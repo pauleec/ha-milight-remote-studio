@@ -1071,6 +1071,79 @@
 
 
 // === MIBOXER_FACIA_EXTENSION_START ===
+  // [PATCH_STUDIO_5_FIXES_V2_CATALOG]
+  function mlrsCatalogAutoContrastInk(bgColor, fallbackDark, fallbackLight) {
+    const darkInk = fallbackDark || '#0f172a';
+    const lightInk = fallbackLight || '#ffffff';
+    if (!bgColor || typeof bgColor !== 'string') return lightInk;
+    const s = bgColor.trim().toLowerCase();
+    if (!s || s === 'auto' || s === 'transparent' || s === 'none') return lightInk;
+    let r = 0, g = 0, b = 0;
+    const hex3 = /^#([0-9a-f]{3})$/i.exec(s);
+    const hex6 = /^#([0-9a-f]{6})$/i.exec(s);
+    const rgb = /^rgba?\(\s*([0-9.]+)[,\s]+([0-9.]+)[,\s]+([0-9.]+)/i.exec(s);
+    if (hex3) {
+      r = parseInt(hex3[1][0] + hex3[1][0], 16);
+      g = parseInt(hex3[1][1] + hex3[1][1], 16);
+      b = parseInt(hex3[1][2] + hex3[1][2], 16);
+    } else if (hex6) {
+      r = parseInt(hex6[1].slice(0, 2), 16);
+      g = parseInt(hex6[1].slice(2, 4), 16);
+      b = parseInt(hex6[1].slice(4, 6), 16);
+    } else if (rgb) {
+      r = Math.min(255, Math.max(0, parseFloat(rgb[1])));
+      g = Math.min(255, Math.max(0, parseFloat(rgb[2])));
+      b = Math.min(255, Math.max(0, parseFloat(rgb[3])));
+    } else {
+      return lightInk;
+    }
+    const lin = (c) => {
+      const v = c / 255;
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    return lum > 0.185 ? darkInk : lightInk;
+  }
+
+  function mlrsResolveSliderTrackAutoColor(o) {
+    const cfg = (o && o.cfg) || {};
+    const facia = (o && o.facia) || {};
+    const pc = (o && o.pc) || {};
+    const col = (o && o.col) || {};
+    const bgImg = o && o.bgImg;
+    if (cfg.sliderTrackColor && cfg.sliderTrackColor !== 'auto') return cfg.sliderTrackColor;
+    if (facia.sliderTrackColor && facia.sliderTrackColor !== 'auto') return facia.sliderTrackColor;
+    if (o && o.hasGfx) return '#ffffff';
+    const effStyle = cfg.style || pc.st || facia.defaultPadStyle || 'keycap';
+    if (effStyle === 'dark_pill') return '#ffffff';
+    if (effStyle === 'light_pill') return '#0f172a';
+    if (bgImg) {
+      const pid = String(bgImg.presetId || '');
+      const idx = Number((o && o.segIdx) || 0);
+      if (/^sunflower/.test(pid)) {
+        if (o && o.isRing) return '#ffffff';
+        if (o && o.isSegBar) return '#0f172a';
+        return '#ffffff';
+      }
+      if (/^perkins/.test(pid)) {
+        return (idx % 2 === 0) ? '#09090b' : '#ffffff';
+      }
+      if (/^(env_zones|quad_accessible)/.test(pid)) {
+        if (o && o.isRing) return (idx % 4 === 2) ? '#ffffff' : '#0f172a';
+        return (idx % 4 === 2) ? '#ffffff' : '#0f172a';
+      }
+      if (/^(brass_inlay|walnut)/.test(pid)) return '#ffffff';
+      const surf = (effStyle === 'keycap' && Number(bgImg.padAlpha ?? 72) >= 65)
+        ? (cfg.fill || col.padFill || facia.bgColor || col.glass || col.bg || '#111827')
+        : (facia.bgColor || col.glass || col.bg || '#111827');
+      return mlrsCatalogAutoContrastInk(surf, '#0f172a', '#ffffff');
+    }
+    const surf = (effStyle === 'outline' || effStyle === 'minimal')
+      ? (facia.bgColor || col.glass || col.bg || '#ffffff')
+      : (cfg.fill || (facia.bgColor ? facia.bgColor : (col.padFill || col.glass || col.bg || '#ffffff')));
+    return mlrsCatalogAutoContrastInk(surf, '#0f172a', '#ffffff');
+  }
+  // [/PATCH_STUDIO_5_FIXES_V2_CATALOG]
   const CAPACITIVE_LAYOUTS = new Set([
     'b8', 'b_strip', 'b0', 'b5', 'u_panel', 'm4',
     'k_display', 's_puck', 'fut087',
@@ -1184,7 +1257,19 @@
     coffee:     { group: 'device', name: 'Morning Scene', svg: '<path d="M17 8h1a3 3 0 0 1 0 6h-1M5 8h12v6a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V8zm-1 13h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' },
     timer:      { group: 'device', name: 'Delay Off / Timer', svg: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 9v4l2.5 2M9.5 2h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' },
     lock:       { group: 'device', name: 'Away / Lock', svg: '<rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' },
-    warm_cool:  { group: 'device', name: 'Warm / Cool CCT', svg: '<path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 0v16" fill="none" stroke="currentColor" stroke-width="1.9"/>' }
+    warm_cool:  { group: 'device', name: 'Warm / Cool CCT', svg: '<path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 0v16" fill="none" stroke="currentColor" stroke-width="1.9"/>' },
+    garage_door:{ group: 'device', name: 'Garage Roller Door', svg: '<path d="M3 9.5L12 4l9 5.5V20h-2v-8H5v8H3V9.5zm4 2.5h10m-10 3h10m-10 3h10" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>' },
+    gate:       { group: 'device', name: 'Driveway Gate', svg: '<path d="M3 7v12M21 7v12M3 10h18M3 16h18M7 7v12M12 5v14M17 7v12" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>' },
+    robot_vac:  { group: 'device', name: 'Robot Vacuum', svg: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="9" r="1.6" fill="currentColor"/><path d="M7.5 15.5h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' },
+    cctv:       { group: 'device', name: 'Cameras / Intercom', svg: '<path d="M3 9l11-4 5 4-9 4-7-4zm9 4v4h6M18 9l3 2.5-2 2.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>' },
+    kettle:     { group: 'device', name: 'Morning Kettle / Coffee', svg: '<path d="M6 19h10l-1-10H7L6 19zm10-8h2.5a2 2 0 0 1 0 4H15.5M5 9l-2-2m6-3v2m4-2v2" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>' },
+    sprinkler:  { group: 'device', name: 'Garden Irrigation', svg: '<path d="M9 20h6m-3-4v4m-5-7c1.5-2 3-3 5-3s3.5 1 5 3M6 8c1-1.5 2-2 3-2m9 2c-1-1.5-2-2-3-2M12 4v3" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/>' },
+    ev_car:     { group: 'device', name: 'EV Charger', svg: '<path d="M5 16l1.5-5h9L17 16M4 16h14v3H4v-3zm2.5 3v1.5m9-1.5v1.5M19 7l-2 3h3l-2 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' },
+    fireplace:  { group: 'device', name: 'Fireplace', svg: '<path d="M4 5h16v15H4V5zm8 15c-2.5 0-4-1.8-4-4 0-2.5 2.5-4.2 4-6.5 1.5 2.3 4 4 4 6.5 0 2.2-1.5 4-4 4z" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"/>' },
+    awning:     { group: 'device', name: 'Patio Awning / Pergola', svg: '<path d="M4 5v15M4 6h16l-2 5H4M8 11v3m5-3v3m5-3v3" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>' },
+    shield_home:{ group: 'device', name: 'Home Alarm / Security', svg: '<path d="M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4-1.7-7-5-7-9.5V6l7-3zm-2.5 9l2 2 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>' },
+    sos_help:   { group: 'device', name: 'Care Alert / Call Help', svg: '<path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10zm0-10v4m-2-2h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' },
+    bell:       { group: 'device', name: 'Chime / Doorbell', svg: '<path d="M18 15V10a6 6 0 1 0-12 0v5l-2 2h16l-2-2zm-7.5 4a2 2 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>' }
   };
 
   const FACIA_FONTS = {
@@ -1194,6 +1279,362 @@
     rounded:   { name: 'Soft Rounded',              stack: '"SF Pro Rounded","Nunito","Segoe UI",sans-serif', charFactor: 0.56 },
     mono:      { name: 'Technical Mono',            stack: 'ui-monospace,SFMono-Regular,Consolas,monospace', charFactor: 0.60 },
     serif:     { name: 'Architectural Serif',       stack: 'Georgia,"Times New Roman",serif', charFactor: 0.54 }
+  };
+
+  function svgToDataUri(svgStr) {
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svgStr.trim().replace(/\s+/g, ' '));
+  }
+
+  // Generate a single botanical petal from hub (hx, hy) at rStart out to tip at (tx, ty)
+  function radialPetalPath(hx, hy, rStart, angleDeg, rTip, halfWidthDeg, bellyFrac) {
+    const pL = polarPt(hx, hy, rStart, angleDeg - halfWidthDeg * 0.85);
+    const pR = polarPt(hx, hy, rStart, angleDeg + halfWidthDeg * 0.85);
+    const r1 = rStart + (rTip - rStart) * 0.42;
+    const r2 = rStart + (rTip - rStart) * (bellyFrac || 0.86);
+    const c1L = polarPt(hx, hy, r1, angleDeg - halfWidthDeg * 1.04);
+    const c2L = polarPt(hx, hy, r2, angleDeg - halfWidthDeg * 0.92);
+    const tip = polarPt(hx, hy, rTip, angleDeg);
+    const c2R = polarPt(hx, hy, r2, angleDeg + halfWidthDeg * 0.92);
+    const c1R = polarPt(hx, hy, r1, angleDeg + halfWidthDeg * 1.04);
+    return `M ${pL.x.toFixed(2)} ${pL.y.toFixed(2)} C ${c1L.x.toFixed(2)} ${c1L.y.toFixed(2)} ${c2L.x.toFixed(2)} ${c2L.y.toFixed(2)} ${tip.x.toFixed(2)} ${tip.y.toFixed(2)} C ${c2R.x.toFixed(2)} ${c2R.y.toFixed(2)} ${c1R.x.toFixed(2)} ${c1R.y.toFixed(2)} ${pR.x.toFixed(2)} ${pR.y.toFixed(2)} Z`;
+  }
+
+  // Build exact 1:1 hardware-aligned SVG background artwork for ANY MiBoxer model & segment count!
+  function buildDynamicFaciaArtwork(modelOrId, touchZones, presetId) {
+    const m = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || MODELS[0]) : (modelOrId || MODELS[0]);
+    const bp = getPanelBlueprint(m);
+    const gx = bp.glass.x, gy = bp.glass.y, gw = bp.glass.w, gh = bp.glass.h;
+    const tz = touchZones || {};
+
+    const ringSlot = bp.slots.find(s => s.type === 'ring');
+    const barSlots = bp.slots.filter(s => s.type === 'vbar' || s.type === 'hbar');
+    const discreteSlots = bp.slots.filter(s => s.type === 'circle' || s.type === 'rect' || s.type === 'rocker');
+
+    const getSegInfo = (slot) => {
+      if (!slot || !slot.surf) return { enabled: false, n: 1, off: 0 };
+      const sc = tz[slot.surf];
+      if (sc && sc.enabled && Number(sc.segments) >= 2) {
+        return { enabled: true, n: Number(sc.segments), off: Number(sc.offset_deg ?? sc.offsetDeg ?? 0) };
+      }
+      return { enabled: false, n: 1, off: 0 };
+    };
+
+    // -------------------------------------------------------------------------
+    // PRESET 1: DUAL-COROLLA BOTANICAL SUNFLOWER (Shifted Hub + Inner & Outer Petals!)
+    // -------------------------------------------------------------------------
+    if (presetId === 'sunflower_auto' || presetId === 'sunflower_6' || presetId === 'sunflower_8') {
+      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#071936"/>`;
+      // Subtle botanical radial glow
+      const glowCx = ringSlot ? ringSlot.cx : (gx + gw / 2);
+      const glowCy = (m.layout === 'k_display') ? 103 : (ringSlot ? ringSlot.cy : (gy + gh * 0.42));
+      out += `<defs>
+        <radialGradient id="sfGlow" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#1e3a5f" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#071936" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="sfOuterPet" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#eab308"/><stop offset="55%" stop-color="#facc15"/><stop offset="100%" stop-color="#fef08a"/>
+        </linearGradient>
+        <linearGradient id="sfInnerPet" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#b45309"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fbbf24"/>
+        </linearGradient>
+      </defs>`;
+      out += `<circle cx="${glowCx}" cy="${glowCy}" r="${Math.max(gw, gh) * 0.52}" fill="url(#sfGlow)"/>`;
+
+      if (ringSlot) {
+        const seg = getSegInfo(ringSlot);
+        const nOuter = seg.enabled ? seg.n : (presetId === 'sunflower_8' ? 8 : 6);
+        const offDeg = seg.enabled ? seg.off : (nOuter === 4 ? -45 : -180 / nOuter);
+        const span = 360 / nOuter;
+
+        // 1) OUTER COROLLA PETALS: Locked to outer ring center (ringSlot.cx, ringSlot.cy) & exact user segment angles!
+        for (let i = 0; i < nOuter; i++) {
+          const midA = offDeg + (i + 0.5) * span;
+          const hw = Math.min(41, span * 0.46);
+          const rStart = Math.max(10, ringSlot.rIn - 1.2);
+          const rTip = ringSlot.rOut - 0.2;
+          const dPet = radialPetalPath(ringSlot.cx, ringSlot.cy, rStart, midA, rTip, hw, 0.62);
+          const veinP1 = polarPt(ringSlot.cx, ringSlot.cy, ringSlot.rIn + 2, midA);
+          const veinP2 = polarPt(ringSlot.cx, ringSlot.cy, rTip - 3.2, midA);
+          out += `<path d="${dPet}" fill="url(#sfOuterPet)" stroke="#ca8a04" stroke-width="1.15"/>`;
+          out += `<line x1="${veinP1.x.toFixed(1)}" y1="${veinP1.y.toFixed(1)}" x2="${veinP2.x.toFixed(1)}" y2="${veinP2.y.toFixed(1)}" stroke="#ca8a04" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>`;
+        }
+        // Clean dark botanical ring separator between inner disc and outer ring
+        out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${ringSlot.rIn.toFixed(1)}" fill="#081d3d" stroke="#ca8a04" stroke-width="1.1"/>`;
+
+        // 2) INNER COROLLA & SHIFTED SEED CENTER:
+        if (m.layout === 'k_display') {
+          // K6 SPECIAL: Center button `btn_on` is LOWER at (95, 103), LED display is at (75..115, 57..75)!
+          const hubX = 95, hubY = 103, hubR = 16.2;
+          const innerBtns = discreteSlots.filter(s => s.key !== 'btn_on' && s.cx !== undefined);
+          innerBtns.forEach(bs => {
+            const dx = bs.cx - hubX, dy = bs.cy - hubY;
+            const dist = Math.hypot(dx, dy);
+            const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+            // Petal swells out around the exact physical button center (bs.cx, bs.cy) and tapers past it!
+            const dIn = radialPetalPath(hubX, hubY, hubR - 2, ang, dist + bs.r + 3.2, 18.5, 0.66);
+            out += `<path d="${dIn}" fill="url(#sfInnerPet)" stroke="#d97706" stroke-width="1.0"/>`;
+            out += `<circle cx="${bs.cx}" cy="${bs.cy}" r="${(bs.r + 1.4).toFixed(1)}" fill="rgba(15,23,42,0.22)" stroke="#fef08a" stroke-width="0.7" opacity="0.8"/>`;
+          });
+          // Frame the 100% LED cutout window cleanly so no petal looks chopped!
+          if (bp.cutout) {
+            out += `<rect x="${bp.cutout.x - 2}" y="${bp.cutout.y - 2}" width="${bp.cutout.w + 4}" height="${bp.cutout.h + 4}" rx="${bp.cutout.rx + 1.5}" fill="#1e1b18" stroke="#eab308" stroke-width="1.3"/>`;
+          }
+          // Shifted dark brown sunflower seed disc centered right on `btn_on` (95, 103)!
+          out += `<circle cx="${hubX}" cy="${hubY}" r="${hubR}" fill="#3b1d0a" stroke="#eab308" stroke-width="1.8"/>`;
+          out += `<circle cx="${hubX}" cy="${hubY}" r="${(hubR - 3.2).toFixed(1)}" fill="none" stroke="#92400e" stroke-width="1.1" stroke-dasharray="2.2 2.8"/>`;
+        } else {
+          // B0, B8, S1/S2, FUT087, FUT089, FUT092: Center seed hub at center button / ring center
+          const centerBtn = discreteSlots.find(s => s.cx === ringSlot.cx && s.cy === ringSlot.cy);
+          const hubR = centerBtn ? (centerBtn.r + 3.0) : Math.max(12, ringSlot.rIn * 0.72);
+          // For S-puck (4 inner buttons around center), draw 4 inner petals too!
+          const innerAround = discreteSlots.filter(s => s !== centerBtn && s.cx !== undefined && Math.hypot(s.cx - ringSlot.cx, s.cy - ringSlot.cy) < ringSlot.rIn);
+          innerAround.forEach(bs => {
+            const dx = bs.cx - ringSlot.cx, dy = bs.cy - ringSlot.cy;
+            const dist = Math.hypot(dx, dy);
+            const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+            out += `<path d="${radialPetalPath(ringSlot.cx, ringSlot.cy, 6, ang, dist + bs.r + 2.2, 24, 0.65)}" fill="url(#sfInnerPet)" stroke="#d97706" stroke-width="0.9"/>`;
+          });
+          if (!innerAround.length) {
+            out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${hubR.toFixed(1)}" fill="#3b1d0a" stroke="#eab308" stroke-width="1.8"/>`;
+            out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${Math.max(4, hubR - 3.5).toFixed(1)}" fill="none" stroke="#92400e" stroke-width="1.1" stroke-dasharray="2.2 2.8"/>`;
+          }
+        }
+      }
+
+      // 3) LINEAR BARS & DISCRETE BUTTONS (B8, B0, B1..B4, U1..U3, M4, B5, Handhelds):
+      //    Draw golden petal capsules for segmented/unsplit bars & warm leaf/petal frames for lower buttons!
+      barSlots.forEach(bs => {
+        const seg = getSegInfo(bs);
+        const vert = bs.type === 'vbar';
+        if (seg.enabled) {
+          const gap = 2.0;
+          for (let i = 0; i < seg.n; i++) {
+            const idx = vert ? (seg.n - 1 - i) : i;
+            const rx = vert ? bs.x : bs.x + idx * ((bs.w + gap) / seg.n);
+            const ry = vert ? bs.y + idx * ((bs.h + gap) / seg.n) : bs.y;
+            const rw = vert ? bs.w : (bs.w - gap * (seg.n - 1)) / seg.n;
+            const rh = vert ? (bs.h - gap * (seg.n - 1)) / seg.n : bs.h;
+            out += `<rect x="${(rx - 0.6).toFixed(1)}" y="${(ry - 0.6).toFixed(1)}" width="${(rw + 1.2).toFixed(1)}" height="${(rh + 1.2).toFixed(1)}" rx="${Math.min(7, Math.min(rw, rh) / 2).toFixed(1)}" fill="url(#sfOuterPet)" stroke="#ca8a04" stroke-width="1.0"/>`;
+          }
+        } else {
+          out += `<rect x="${(bs.x - 0.8).toFixed(1)}" y="${(bs.y - 0.8).toFixed(1)}" width="${(bs.w + 1.6).toFixed(1)}" height="${(bs.h + 1.6).toFixed(1)}" rx="${Math.min(8, Math.min(bs.w, bs.h) / 2).toFixed(1)}" fill="#102a4c" stroke="#eab308" stroke-width="1.0"/>`;
+        }
+      });
+
+      // Lower / non-ring buttons get subtle golden-rimmed botanical pods so every physical button belongs to the artwork!
+      discreteSlots.forEach(ds => {
+        if (ringSlot && ds.cx !== undefined && Math.hypot(ds.cx - ringSlot.cx, ds.cy - ringSlot.cy) <= ringSlot.rIn + 2) return;
+        if (ds.type === 'circle') {
+          out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.5).toFixed(1)}" fill="#12312b" stroke="#eab308" stroke-width="1.0"/>`;
+        } else {
+          out += `<rect x="${(ds.x - 1.2).toFixed(1)}" y="${(ds.y - 1.2).toFixed(1)}" width="${(ds.w + 2.4).toFixed(1)}" height="${(ds.h + 2.4).toFixed(1)}" rx="${(ds.rx || 4) + 1}" fill="${ds.type === 'rocker' ? '#12312b' : '#162d4c'}" stroke="#eab308" stroke-width="0.95"/>`;
+        }
+      });
+
+      return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
+    }
+
+    // -------------------------------------------------------------------------
+    // PRESET 2: SCENIC ENVIRONMENTAL ZONES (Daylight Sun / Sky Breeze / Starry Night / Lush Garden)
+    // -------------------------------------------------------------------------
+    if (presetId === 'env_zones_auto' || presetId === 'quad_accessible' || presetId === 'b8_banded_rows') {
+      const zonePalette = ['#f59e0b', '#38bdf8', '#1e293b', '#10b981', '#fb7185', '#8b5cf6', '#eab308', '#14b8a6'];
+      const innerPalette = ['#d97706', '#0284c7', '#0f172a', '#059669', '#e11d48', '#6d28d9', '#ca8a04', '#0d9488'];
+      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#0f172a"/>`;
+
+      if (ringSlot) {
+        const seg = getSegInfo(ringSlot);
+        const nSeg = seg.enabled ? seg.n : 4;
+        const offDeg = seg.enabled ? seg.off : -45;
+        const span = 360 / nSeg;
+        const rOuter = ringSlot.rOut + 2.0;
+        const rInner = ringSlot.rIn;
+        const cx = ringSlot.cx, cy = ringSlot.cy;
+        const hubR = (m.layout === 'k_display') ? 18.0 : Math.max(13, rInner * 0.36);
+        const hubCy = (m.layout === 'k_display') ? 103 : cy;
+
+        for (let i = 0; i < nSeg; i++) {
+          const sA = offDeg + i * span, eA = offDeg + (i + 1) * span;
+          out += `<path d="${ringWedgePath(cx, cy, 4, rInner, sA, eA)}" fill="${innerPalette[i % innerPalette.length]}" opacity="0.88"/>`;
+        }
+        if (nSeg === 4) {
+          const sunY = (m.layout === 'k_display') ? (cy - rInner + 12) : (cy - rInner * 0.56);
+          out += `<circle cx="${cx}" cy="${sunY.toFixed(1)}" r="15" fill="#fef08a" opacity="0.85"/>`;
+          out += `<circle cx="${cx}" cy="${sunY.toFixed(1)}" r="21" fill="#fde047" opacity="0.32"/>`;
+          out += `<path d="M ${(cx + 18).toFixed(1)} ${(cy - 16).toFixed(1)} Q ${(cx + 34).toFixed(1)} ${(cy - 22).toFixed(1)} ${(cx + 50).toFixed(1)} ${(cy - 13).toFixed(1)}" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>`;
+          out += `<path d="M ${(cx + 22).toFixed(1)} ${(cy + 16).toFixed(1)} Q ${(cx + 38).toFixed(1)} ${(cy + 10).toFixed(1)} ${(cx + 52).toFixed(1)} ${(cy + 19).toFixed(1)}" fill="none" stroke="#bae6fd" stroke-width="2.0" stroke-linecap="round" opacity="0.68"/>`;
+          const mX = cx + 4, mY = cy + rInner - 14;
+          out += `<path d="M ${(mX - 6).toFixed(1)} ${(mY - 9).toFixed(1)} A 10.5 10.5 0 1 0 ${(mX + 8).toFixed(1)} ${(mY + 5).toFixed(1)} A 8.2 8.2 0 1 1 ${(mX - 6).toFixed(1)} ${(mY - 9).toFixed(1)} Z" fill="#fde047" opacity="0.92"/>`;
+          out += `<circle cx="${(cx - 14).toFixed(1)}" cy="${(mY - 4).toFixed(1)}" r="1.5" fill="#fef9c3" opacity="0.9"/>`;
+          out += `<circle cx="${(cx + 17).toFixed(1)}" cy="${(mY - 7).toFixed(1)}" r="1.2" fill="#fef9c3" opacity="0.8"/>`;
+          const lX = cx - rInner + 15, lY = cy - 18;
+          out += `<path d="M ${lX.toFixed(1)} ${(lY + 12).toFixed(1)} Q ${(lX - 8).toFixed(1)} ${lY.toFixed(1)} ${(lX + 5).toFixed(1)} ${(lY - 5).toFixed(1)} Q ${(lX + 9).toFixed(1)} ${(lY + 6).toFixed(1)} ${lX.toFixed(1)} ${(lY + 12).toFixed(1)} Z" fill="#6ee7b7" opacity="0.65"/>`;
+          out += `<path d="M ${(lX + 4).toFixed(1)} ${(lY + 42).toFixed(1)} Q ${(lX - 6).toFixed(1)} ${(lY + 34).toFixed(1)} ${(lX + 8).toFixed(1)} ${(lY + 28).toFixed(1)} Q ${(lX + 11).toFixed(1)} ${(lY + 38).toFixed(1)} ${(lX + 4).toFixed(1)} ${(lY + 42).toFixed(1)} Z" fill="#a7f3d0" opacity="0.58"/>`;
+        }
+        for (let i = 0; i < nSeg; i++) {
+          const sA = offDeg + i * span, eA = offDeg + (i + 1) * span;
+          out += `<path d="${ringWedgePath(cx, cy, rInner, rOuter, sA, eA)}" fill="${zonePalette[i % zonePalette.length]}" stroke="#ffffff" stroke-width="2.0"/>`;
+        }
+        out += `<circle cx="${cx}" cy="${cy}" r="${rInner.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="2.2"/>`;
+        out += `<circle cx="${cx}" cy="${hubCy}" r="${hubR.toFixed(1)}" fill="#0f172a" stroke="#f8fafc" stroke-width="1.6"/>`;
+      }
+
+      barSlots.forEach((bs, bIdx) => {
+        const seg = getSegInfo(bs);
+        const vert = bs.type === 'vbar';
+        if (seg.enabled) {
+          const gap = 2.0;
+          for (let i = 0; i < seg.n; i++) {
+            const idx = vert ? (seg.n - 1 - i) : i;
+            const rx = vert ? bs.x : bs.x + idx * ((bs.w + gap) / seg.n);
+            const ry = vert ? bs.y + idx * ((bs.h + gap) / seg.n) : bs.y;
+            const rw = vert ? bs.w : (bs.w - gap * (seg.n - 1)) / seg.n;
+            const rh = vert ? (bs.h - gap * (seg.n - 1)) / seg.n : bs.h;
+            out += `<rect x="${(rx - 1.2).toFixed(1)}" y="${(ry - 1.2).toFixed(1)}" width="${(rw + 2.4).toFixed(1)}" height="${(rh + 2.4).toFixed(1)}" rx="4" fill="${zonePalette[(i + bIdx * 2) % zonePalette.length]}" stroke="#ffffff" stroke-width="1.3"/>`;
+          }
+        } else {
+          out += `<rect x="${(bs.x - 1.2).toFixed(1)}" y="${(bs.y - 1.2).toFixed(1)}" width="${(bs.w + 2.4).toFixed(1)}" height="${(bs.h + 2.4).toFixed(1)}" rx="5" fill="${bIdx === 0 ? '#0284c7' : '#f59e0b'}" opacity="0.90" stroke="#ffffff" stroke-width="1.2"/>`;
+        }
+      });
+
+      if (m.layout === 'b8') {
+        out += `<rect x="15" y="142" width="160" height="27" rx="6" fill="#f59e0b" opacity="0.92"/>`;
+        out += `<rect x="15" y="170.5" width="160" height="29" rx="7" fill="#10b981" opacity="0.90"/>`;
+        out += `<rect x="15" y="202" width="160" height="29" rx="7" fill="#38bdf8" opacity="0.90"/>`;
+      } else {
+        discreteSlots.forEach((ds, dIdx) => {
+          if (ds.type === 'circle') {
+            out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.8).toFixed(1)}" fill="rgba(15,23,42,0.55)" stroke="#ffffff" stroke-width="1.25"/>`;
+          } else {
+            const hc = zonePalette[dIdx % zonePalette.length];
+            out += `<rect x="${(ds.x - 1.5).toFixed(1)}" y="${(ds.y - 1.5).toFixed(1)}" width="${(ds.w + 3.0).toFixed(1)}" height="${(ds.h + 3.0).toFixed(1)}" rx="${(ds.rx || 4) + 1.5}" fill="${ds.type === 'rocker' ? hc : '#1e293b'}" fill-opacity="${ds.type === 'rocker' ? '0.86' : '0.92'}" stroke="#ffffff" stroke-width="1.2"/>`;
+          }
+        });
+      }
+      if (bp.cutout) {
+        out += `<rect x="${bp.cutout.x - 2}" y="${bp.cutout.y - 2}" width="${bp.cutout.w + 4}" height="${bp.cutout.h + 4}" rx="${bp.cutout.rx + 1.5}" fill="#090d16" stroke="#f8fafc" stroke-width="1.3"/>`;
+      }
+      return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
+    }
+
+    // -------------------------------------------------------------------------
+    // PRESET 3: PERKINS LOW-VISION HIGH-CONTRAST YELLOW & BLACK (>80% LRV)
+    // -------------------------------------------------------------------------
+    if (presetId === 'perkins_auto' || presetId === 'perkins_hc') {
+      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#09090b"/>`;
+      if (ringSlot) {
+        const seg = getSegInfo(ringSlot);
+        const nSeg = seg.enabled ? seg.n : 4;
+        const offDeg = seg.enabled ? seg.off : -45;
+        const span = 360 / nSeg;
+        for (let i = 0; i < nSeg; i++) {
+          const isYellow = (i % 2 === 0);
+          out += `<path d="${ringWedgePath(ringSlot.cx, ringSlot.cy, ringSlot.rIn, ringSlot.rOut + 4, offDeg + i * span, offDeg + (i + 1) * span)}" fill="${isYellow ? '#facc15' : '#18181b'}" stroke="#ffffff" stroke-width="2.0"/>`;
+        }
+        out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${ringSlot.rIn.toFixed(1)}" fill="#09090b" stroke="#facc15" stroke-width="2.2"/>`;
+      }
+      barSlots.forEach(bs => {
+        const seg = getSegInfo(bs);
+        const vert = bs.type === 'vbar';
+        if (seg.enabled) {
+          const gap = 2.0;
+          for (let i = 0; i < seg.n; i++) {
+            const idx = vert ? (seg.n - 1 - i) : i;
+            const rx = vert ? bs.x : bs.x + idx * ((bs.w + gap) / seg.n);
+            const ry = vert ? bs.y + idx * ((bs.h + gap) / seg.n) : bs.y;
+            const rw = vert ? bs.w : (bs.w - gap * (seg.n - 1)) / seg.n;
+            const rh = vert ? (bs.h - gap * (seg.n - 1)) / seg.n : bs.h;
+            out += `<rect x="${(rx - 1).toFixed(1)}" y="${(ry - 1).toFixed(1)}" width="${(rw + 2).toFixed(1)}" height="${(rh + 2).toFixed(1)}" rx="4" fill="${i % 2 === 0 ? '#facc15' : '#18181b'}" stroke="#ffffff" stroke-width="1.5"/>`;
+          }
+        } else {
+          out += `<rect x="${(bs.x - 1).toFixed(1)}" y="${(bs.y - 1).toFixed(1)}" width="${(bs.w + 2).toFixed(1)}" height="${(bs.h + 2).toFixed(1)}" rx="4" fill="#facc15" stroke="#ffffff" stroke-width="1.5"/>`;
+        }
+      });
+      discreteSlots.forEach(ds => {
+        if (ds.type === 'circle') {
+          out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.8).toFixed(1)}" fill="#09090b" stroke="#facc15" stroke-width="1.8"/>`;
+        } else {
+          out += `<rect x="${(ds.x - 1.4).toFixed(1)}" y="${(ds.y - 1.4).toFixed(1)}" width="${(ds.w + 2.8).toFixed(1)}" height="${(ds.h + 2.8).toFixed(1)}" rx="${(ds.rx || 4) + 1}" fill="#09090b" stroke="#facc15" stroke-width="1.6"/>`;
+        }
+      });
+      return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
+    }
+
+    // -------------------------------------------------------------------------
+    // PRESET 4: ARCHITECTURAL WALNUT & BRUSHED BRASS INLAY (All Remotes)
+    // -------------------------------------------------------------------------
+    let out = `<defs>
+      <linearGradient id="walnutBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#3b2112"/><stop offset="50%" stop-color="#56321d"/><stop offset="100%" stop-color="#29150a"/>
+      </linearGradient>
+    </defs>
+    <rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="url(#walnutBg)"/>`;
+    for (let k = 1; k <= 7; k++) {
+      const yLine = gy + (gh * k) / 8;
+      out += `<path d="M ${gx} ${yLine.toFixed(1)} Q ${(gx + gw * 0.35).toFixed(1)} ${(yLine - 5).toFixed(1)} ${(gx + gw * 0.68).toFixed(1)} ${(yLine + 4).toFixed(1)} T ${gx + gw} ${yLine.toFixed(1)}" fill="none" stroke="#221006" stroke-width="1.8" opacity="0.5"/>`;
+    }
+    if (ringSlot) {
+      out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${(ringSlot.rOut + 1.4).toFixed(1)}" fill="none" stroke="#d4af37" stroke-width="1.3"/>`;
+      out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${(ringSlot.rIn - 1.2).toFixed(1)}" fill="#231208" stroke="#d4af37" stroke-width="1.2"/>`;
+    }
+    discreteSlots.forEach(ds => {
+      if (ds.type === 'circle') {
+        out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.4).toFixed(1)}" fill="#1c0f07" stroke="#d4af37" stroke-width="1.0"/>`;
+      } else {
+        out += `<rect x="${(ds.x - 1.2).toFixed(1)}" y="${(ds.y - 1.2).toFixed(1)}" width="${(ds.w + 2.4).toFixed(1)}" height="${(ds.h + 2.4).toFixed(1)}" rx="${(ds.rx || 4) + 1}" fill="#1c0f07" stroke="#d4af37" stroke-width="0.95"/>`;
+      }
+    });
+    return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
+  }
+
+  const FACIA_BG_GALLERY = [
+    {
+      id: 'sunflower_auto',
+      name: '\uD83C\uDF3B Dual-Petal Sunflower (Auto-Aligned to Inner Buttons & Outer Segments)',
+      dynamic: true, fit: 'stretch', opacity: 96, padAlpha: 18, prefTheme: 'matte_black', prefInnerStyle: 'dark_pill'
+    },
+    {
+      id: 'env_zones_auto',
+      name: '\uD83E\uDDED Environmental Day / Breeze / Night / Garden (Hardware-Aligned Zones)',
+      dynamic: true, fit: 'stretch', opacity: 95, padAlpha: 20, prefTheme: 'pure_white', prefInnerStyle: 'dark_pill'
+    },
+    {
+      id: 'perkins_auto',
+      name: '\uD83D\uDC41\uFE0F Perkins Low-Vision Yellow & Black (>80% LRV Hardware-Aligned)',
+      dynamic: true, fit: 'stretch', opacity: 98, padAlpha: 15, prefTheme: 'ink_bw', prefInnerStyle: 'dark_pill'
+    },
+    {
+      id: 'brass_inlay_auto',
+      name: '\uD83E\uDEB5 Walnut & Brushed Brass Inlay (Custom-Fit to Every Button)',
+      dynamic: true, fit: 'stretch', opacity: 94, padAlpha: 35, prefTheme: 'charcoal_brass', prefInnerStyle: 'dark_pill'
+    }
+  ];
+
+  const SLIDER_GRAPHICS = {
+    none:        { name: 'None (Clean Track & Arrows Only)' },
+    brightness:  { name: '\u2600\uFE0F Brightness / Dimmer (Graduated Glow + Dots)' },
+    cct:         { name: '\uD83C\uDF21\uFE0F Colour Temp CCT (2700K Warm \u2194 6500K Cool)' },
+    hue:         { name: '\uD83C\uDF08 Rainbow Hue Spectrum (RGB Colour Sweep)' },
+    saturation:  { name: '\uD83D\uDCA7 Colour Saturation (Pure White \u2194 Vivid Rich)' },
+    temperature: { name: '\u2744\uFE0F\uD83D\uDD25 Climate Temperature (Cool Blue \u2194 Warm Red + Ticks)' },
+    speed:       { name: '\uD83C\uDF00 Fan / Motor Speed (Progressive Velocity Bars)' },
+    height:      { name: '\uD83E\uDE9F Blind / Curtain / Door Height (Louvre Slat Lines)' },
+    volume:      { name: '\uD83D\uDD0A Audio Volume / dB Gain (Rising Level Bars)' },
+    angle:       { name: '\uD83D\uDCD0 Louvre / Awning / Tilt Angle (Protractor Degree Ticks)' },
+    beam_pool:   { name: '\uD83D\uDD26 Spotlight Beam / Pool Width (Spot \u2194 Flood Cone)' },
+    water_flow:  { name: '\uD83D\uDCA6 Irrigation / Water Flow (Aqua Pressure Droplets)' },
+    timer:       { name: '\u23F3 Sleep / Timer Countdown (Tapering Sand Segments)' },
+    tempo_beat:  { name: '\uD83C\uDFB5 Music / Beat FX Speed (Pulse Waveform Density)' }
+  };
+
+
+  const ROOM_PANEL_THEMES = {
+    none: { name: 'Standard / Gallery Only' },
+    kids_room: { name: '🧸 Children\'s Room (Playful Pastel & Starlight)' },
+    corporate_office: { name: '🏢 Corporate Office (Crisp Slate & Architectural Grid)' },
+    garage_workshop: { name: '🔧 Garage & Workshop (High-Vis Amber & Blueprint)' },
+    outdoor_patio: { name: '🌿 Outdoor & Garden (Sunlit Terracotta & Botanical)' }
   };
 
   const FACIA_THEMES = {
@@ -1538,7 +1979,7 @@
     const pads = facia.pads || {};
     const defStyle = facia.defaultPadStyle || 'keycap';
     const selKey = o.selectedPadKey || null;
-    const showStencilSlots = Boolean(o.editorMode);
+    const showStencilSlots = Boolean(o.editorMode && (facia.showUnusedSlots !== false));
     const tz = o.touchZones || {};
     const u = m.id.replace(/[^a-zA-Z0-9]/g, '') + '_' + (o.uid || 'st');
 
@@ -1589,12 +2030,168 @@
     const borderGlow = isBdrLum ? ` filter="url(#glow_${u})"` : '';
 
     // Helper: draw configurable slider track (pitch + end arrows: 'chevron' | 'triangle' | 'ticks' | 'dots' | 'none')
+    // Wordless Graphical Slider Overlays (14 functional metaphors for both curved ring slices & straight bar segments!)
+    function renderSliderGraphicOverlay(gOpts) {
+      const kind = gOpts.graphic || 'none';
+      if (!kind || kind === 'none' || !SLIDER_GRAPHICS[kind] || darkPreview) return '';
+      const inv = Number(gOpts.sMin ?? 0) > Number(gOpts.sMax ?? 100);
+      const uidG = gOpts.uid;
+      const stopsMap = {
+        brightness:  ['#1e293b', '#475569', '#38bdf8', '#bae6fd', '#fef08a'],
+        cct:         ['#f59e0b', '#fbbf24', '#fef9c3', '#bae6fd', '#38bdf8'],
+        hue:         ['#ef4444', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#ec4899'],
+        saturation:  ['#f8fafc', '#e2e8f0', '#93c5fd', '#3b82f6', '#1d4ed8'],
+        temperature: ['#0284c7', '#38bdf8', '#10b981', '#f59e0b', '#ef4444'],
+        speed:       ['#0f172a', '#0369a1', '#0ea5e9', '#22d3ee', '#67e8f9'],
+        height:      ['#334155', '#475569', '#64748b', '#94a3b8', '#e2e8f0'],
+        volume:      ['#064e3b', '#059669', '#10b981', '#eab308', '#ef4444'],
+        angle:       ['#1e293b', '#334155', '#0284c7', '#38bdf8', '#7dd3fc'],
+        beam_pool:   ['#1e1b4b', '#312e81', '#6366f1', '#fde047', '#fef9c3'],
+        water_flow:  ['#0c4a6e', '#0369a1', '#0284c7', '#06b6d4', '#67e8f9'],
+        timer:       ['#78350f', '#b45309', '#d97706', '#f59e0b', '#fef3c7'],
+        tempo_beat:  ['#3b0764', '#7e22ce', '#d946ef', '#ec4899', '#22d3ee']
+      };
+      const baseCols = (stopsMap[kind] || stopsMap.brightness).slice();
+      if (inv) baseCols.reverse();
+
+      const lerpHex = (c1, c2, t) => {
+        const p = (h) => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+        const a = p(c1), b = p(c2);
+        return `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
+      };
+      const sampleGrad = (uFrac) => {
+        const f = Math.max(0, Math.min(1, uFrac)) * (baseCols.length - 1);
+        const i0 = Math.floor(f), i1 = Math.min(baseCols.length - 1, i0 + 1);
+        return lerpHex(baseCols[i0], baseCols[i1], f - i0);
+      };
+
+      // --- A) CURVED RING WEDGE OVERLAY ---
+      if (gOpts.shape === 'wedge') {
+        const { cx, cy, rIn, rOut, sDeg, eDeg } = gOpts;
+        const span = Math.max(8, eDeg - sDeg);
+        const steps = Math.max(10, Math.min(24, Math.round(span / 4)));
+        const clipId = `sgclip_${uidG}`;
+        let out = `<defs><clipPath id="${clipId}"><path d="${ringWedgePath(cx, cy, rIn + 0.5, rOut - 0.5, sDeg, eDeg)}"/></clipPath></defs>`;
+        out += `<g clip-path="url(#${clipId})" pointer-events="none">`;
+        // Smooth multi-band angular colour wash across the slice
+        for (let k = 0; k < steps; k++) {
+          const a0 = sDeg + (k / steps) * span;
+          const a1 = sDeg + ((k + 1.08) / steps) * span;
+          out += `<path d="${ringWedgePath(cx, cy, rIn, rOut, a0, Math.min(eDeg, a1))}" fill="${sampleGrad(k / (steps - 1))}" opacity="0.76"/>`;
+        }
+        // Functional vector motifs along the arc!
+        const nMarks = Math.max(5, Math.min(9, Math.round(span / 10)));
+        const thick = rOut - rIn;
+        for (let mIdx = 0; mIdx < nMarks; mIdx++) {
+          const frac = (mIdx + 0.65) / (nMarks + 0.3);
+          const prog = inv ? (1 - frac) : frac;
+          const ang = sDeg + frac * span;
+          if (kind === 'brightness' || kind === 'water_flow') {
+            const pt = polarPt(cx, cy, rIn + thick * 0.24, ang);
+            const rPip = 0.65 + prog * 1.35;
+            out += `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="${rPip.toFixed(2)}" fill="${kind === 'water_flow' ? '#e0f2fe' : '#ffffff'}" opacity="0.88"/>`;
+          } else if (kind === 'speed' || kind === 'volume' || kind === 'timer') {
+            const barH = Math.max(2.0, thick * (0.16 + prog * 0.42));
+            const p1 = polarPt(cx, cy, rIn + 1.4, ang);
+            const p2 = polarPt(cx, cy, rIn + 1.4 + barH, ang);
+            out += `<line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" stroke="#ffffff" stroke-width="${(1.0 + prog * 1.1).toFixed(2)}" stroke-linecap="round" opacity="0.72"/>`;
+          } else if (kind === 'height') {
+            // Blind slat arcs stacked near outer/inner rim showing open vs closed density
+            if (mIdx < 4) {
+              const rSlat = rIn + 1.8 + mIdx * (thick * 0.16);
+              const sp1 = polarPt(cx, cy, rSlat, sDeg + 3), sp2 = polarPt(cx, cy, rSlat, sDeg + span * 0.45);
+              out += `<path d="M ${sp1.x.toFixed(2)} ${sp1.y.toFixed(2)} A ${rSlat.toFixed(2)} ${rSlat.toFixed(2)} 0 0 1 ${sp2.x.toFixed(2)} ${sp2.y.toFixed(2)}" fill="none" stroke="#ffffff" stroke-width="0.95" opacity="0.65"/>`;
+            }
+          } else if (kind === 'angle' || kind === 'temperature') {
+            const isMaj = (mIdx % 2 === 0);
+            const p1 = polarPt(cx, cy, rIn + 1.0, ang);
+            const p2 = polarPt(cx, cy, rIn + (isMaj ? 4.4 : 2.6), ang);
+            out += `<line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" stroke="#ffffff" stroke-width="${isMaj ? '1.2' : '0.85'}" opacity="0.82"/>`;
+          } else if (kind === 'beam_pool') {
+            const halfW = 1.0 + prog * (thick * 0.34);
+            const midR = (rIn + rOut) / 2;
+            const p1 = polarPt(cx, cy, midR - halfW, ang), p2 = polarPt(cx, cy, midR + halfW, ang);
+            out += `<line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" stroke="#fef9c3" stroke-width="1.15" stroke-linecap="round" opacity="0.62"/>`;
+          } else if (kind === 'tempo_beat') {
+            const amp = (mIdx % 2 === 0 ? 1 : -1) * (1.2 + prog * (thick * 0.24));
+            const pt = polarPt(cx, cy, (rIn + rOut) / 2 + amp, ang);
+            out += `<circle cx="${pt.x.toFixed(2)}" cy="${pt.y.toFixed(2)}" r="1.15" fill="#fdf4ff" opacity="0.82"/>`;
+          }
+        }
+        out += `</g>`;
+        return out;
+      }
+
+      // --- B) RECTANGULAR BAR / LINEAR SEGMENT OVERLAY ---
+      const { x, y, w, h, vert } = gOpts;
+      const gradId = `sggrad_${uidG}`;
+      const clipId = `sgclip_${uidG}`;
+      // Vertical bars run bottom (min) -> top (max); horizontal bars run left (min) -> right (max)
+      const gx1 = vert ? '0%' : '0%', gy1 = vert ? '100%' : '0%';
+      const gx2 = vert ? '0%' : '100%', gy2 = vert ? '0%' : '0%';
+      const stopsXml = baseCols.map((c, idx) => `<stop offset="${Math.round((idx / (baseCols.length - 1)) * 100)}%" stop-color="${c}"/>`).join('');
+      let out = `<defs>
+        <linearGradient id="${gradId}" x1="${gx1}" y1="${gy1}" x2="${gx2}" y2="${gy2}">${stopsXml}</linearGradient>
+        <clipPath id="${clipId}"><rect x="${(x + 0.5).toFixed(2)}" y="${(y + 0.5).toFixed(2)}" width="${Math.max(1, w - 1).toFixed(2)}" height="${Math.max(1, h - 1).toFixed(2)}" rx="${Math.min(5, Math.min(w, h) / 2).toFixed(1)}"/></clipPath>
+      </defs>`;
+      out += `<g clip-path="url(#${clipId})" pointer-events="none">`;
+      out += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="url(#${gradId})" opacity="0.78"/>`;
+
+      const len = vert ? h : w;
+      const cross = vert ? w : h;
+      const nPips = Math.max(5, Math.min(10, Math.round(len / 9)));
+      for (let k = 0; k < nPips; k++) {
+        const frac = (k + 0.65) / (nPips + 0.3); // 0 = bottom/left, 1 = top/right
+        const prog = inv ? (1 - frac) : frac;
+        const posAlong = vert ? (y + h - frac * h) : (x + frac * w);
+        if (kind === 'brightness' || kind === 'water_flow') {
+          const rDot = 0.6 + prog * Math.min(1.6, cross * 0.14);
+          const cxP = vert ? (x + 3.2) : posAlong;
+          const cyP = vert ? posAlong : (y + 3.2);
+          out += `<circle cx="${cxP.toFixed(2)}" cy="${cyP.toFixed(2)}" r="${rDot.toFixed(2)}" fill="#ffffff" opacity="0.86"/>`;
+        } else if (kind === 'speed' || kind === 'volume' || kind === 'timer') {
+          const barLen = Math.max(2.2, cross * (0.18 + prog * 0.48));
+          if (vert) {
+            out += `<line x1="${(x + 1.5).toFixed(2)}" y1="${posAlong.toFixed(2)}" x2="${(x + 1.5 + barLen).toFixed(2)}" y2="${posAlong.toFixed(2)}" stroke="#ffffff" stroke-width="1.25" stroke-linecap="round" opacity="0.74"/>`;
+          } else {
+            out += `<line x1="${posAlong.toFixed(2)}" y1="${(y + h - 1.5).toFixed(2)}" x2="${posAlong.toFixed(2)}" y2="${(y + h - 1.5 - barLen).toFixed(2)}" stroke="#ffffff" stroke-width="1.25" stroke-linecap="round" opacity="0.74"/>`;
+          }
+        } else if (kind === 'height') {
+          // Blind slats denser near top (closed) and wider apart toward bottom
+          const slatY = y + 2.2 + Math.pow(k / Math.max(1, nPips - 1), 1.45) * (h - 4.4);
+          if (vert) {
+            out += `<line x1="${(x + 2).toFixed(2)}" y1="${slatY.toFixed(2)}" x2="${(x + w - 4.5).toFixed(2)}" y2="${slatY.toFixed(2)}" stroke="#ffffff" stroke-width="1.0" opacity="0.68"/>`;
+          } else {
+            out += `<line x1="${posAlong.toFixed(2)}" y1="${(y + 2).toFixed(2)}" x2="${posAlong.toFixed(2)}" y2="${(y + h - 4).toFixed(2)}" stroke="#ffffff" stroke-width="1.0" opacity="0.68"/>`;
+          }
+        } else if (kind === 'angle' || kind === 'temperature') {
+          const tickL = (k % 2 === 0) ? Math.min(4.8, cross * 0.34) : Math.min(2.8, cross * 0.20);
+          if (vert) {
+            out += `<line x1="${(x + 1.2).toFixed(2)}" y1="${posAlong.toFixed(2)}" x2="${(x + 1.2 + tickL).toFixed(2)}" y2="${posAlong.toFixed(2)}" stroke="#ffffff" stroke-width="${k % 2 === 0 ? '1.2' : '0.85'}" opacity="0.82"/>`;
+          } else {
+            out += `<line x1="${posAlong.toFixed(2)}" y1="${(y + 1.2).toFixed(2)}" x2="${posAlong.toFixed(2)}" y2="${(y + 1.2 + tickL).toFixed(2)}" stroke="#ffffff" stroke-width="${k % 2 === 0 ? '1.2' : '0.85'}" opacity="0.82"/>`;
+          }
+        } else if (kind === 'beam_pool') {
+          const spread = 1.0 + prog * (cross * 0.36);
+          if (vert) {
+            const midX = x + w * 0.42;
+            out += `<line x1="${(midX - spread).toFixed(2)}" y1="${posAlong.toFixed(2)}" x2="${(midX + spread).toFixed(2)}" y2="${posAlong.toFixed(2)}" stroke="#fef9c3" stroke-width="1.15" stroke-linecap="round" opacity="0.65"/>`;
+          } else {
+            const midY = y + h * 0.45;
+            out += `<line x1="${posAlong.toFixed(2)}" y1="${(midY - spread).toFixed(2)}" x2="${posAlong.toFixed(2)}" y2="${(midY + spread).toFixed(2)}" stroke="#fef9c3" stroke-width="1.15" stroke-linecap="round" opacity="0.65"/>`;
+          }
+        }
+      }
+      out += `</g>`;
+      return out;
+    }
+
     function renderSliderTrackMarkup(optsTrk) {
       const pitch = Number(optsTrk.pitch ?? 2.2);
       const arrowStyle = optsTrk.arrows || 'chevron';
       const strokeCol = optsTrk.color || col.ink;
       const dashAttr = pitch <= 0.1 ? '' : ` stroke-dasharray="${(pitch * 0.95).toFixed(2)},${(pitch * 0.85).toFixed(2)}" stroke-linecap="round"`;
-      const sw = 1.2;
+      const sw = 1.4;
       let mOut = '';
 
       // Emit an arrowhead or cap at (px, py) pointing in unit direction (ux, uy)
@@ -1616,7 +2213,7 @@
           return `<polygon points="${tipX.toFixed(2)},${tipY.toFixed(2)} ${(bx + nx * hw).toFixed(2)},${(by + ny * hw).toFixed(2)} ${(bx - nx * hw).toFixed(2)},${(by - ny * hw).toFixed(2)}" fill="${strokeCol}" pointer-events="none"/>`;
         }
         // Default: 'chevron'
-        return `<polyline points="${(bx + nx * hw).toFixed(2)},${(by + ny * hw).toFixed(2)} ${tipX.toFixed(2)},${tipY.toFixed(2)} ${(bx - nx * hw).toFixed(2)},${(by - ny * hw).toFixed(2)}" fill="none" stroke="${strokeCol}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
+        return `<polyline points="${(bx + nx * hw).toFixed(2)},${(by + ny * hw).toFixed(2)} ${tipX.toFixed(2)},${tipY.toFixed(2)} ${(bx - nx * hw).toFixed(2)},${(by - ny * hw).toFixed(2)}" fill="none" stroke="${strokeCol}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`;
       };
 
       const sMin = Number(optsTrk.sMin ?? 0), sMax = Number(optsTrk.sMax ?? 100);
@@ -1650,6 +2247,10 @@
           mOut += emitCap(ex, ey,  ux,  uy, !startIsMax);
         }
       }
+      if (optsTrk.withHalo && mOut && !o.stencilMode) {
+        const hCol = mlrsCatalogAutoContrastInk(strokeCol, 'rgba(15,23,42,0.82)', 'rgba(255,255,255,0.85)');
+        return `<g pointer-events="none" style="filter:drop-shadow(0 0 1.1px ${hCol})">${mOut}</g>`;
+      }
       return mOut;
     }
 
@@ -1675,8 +2276,11 @@
       const iy = bp.glass.y + (bp.glass.h - ih) / 2 + (panY / 100) * bp.glass.h;
       const rawOp = Math.max(0.05, Math.min(1, Number(bgImg.opacity ?? 88) / 100));
       const effOp = darkPreview ? (rawOp * 0.18) : rawOp;
+      const liveBgHref = (bgImg.presetId && /^(sunflower|env_zones|quad_accessible|b8_banded|perkins|brass_inlay|walnut)/.test(bgImg.presetId))
+        ? buildDynamicFaciaArtwork(m, tz, bgImg.presetId)
+        : bgImg.dataUrl;
       bgImgMarkup = `<defs><clipPath id="${clipId}"><rect x="${bp.glass.x}" y="${bp.glass.y}" width="${bp.glass.w}" height="${bp.glass.h}" rx="${bp.glass.rx}"/></clipPath></defs>` +
-        `<g clip-path="url(#${clipId})" pointer-events="none"><image href="${escXml(bgImg.dataUrl)}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${iw.toFixed(2)}" height="${ih.toFixed(2)}" preserveAspectRatio="${par}" opacity="${effOp.toFixed(2)}"/></g>`;
+        `<g clip-path="url(#${clipId})" pointer-events="none" style="pointer-events:none"><image pointer-events="none" style="pointer-events:none" href="${escXml(liveBgHref)}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${iw.toFixed(2)}" height="${ih.toFixed(2)}" preserveAspectRatio="${par}" opacity="${effOp.toFixed(2)}"/></g>`;
     }
 
     let body = `${defs}
@@ -1695,17 +2299,23 @@
 
     if (facia.panelTitle) {
       const titleTxt = String(facia.panelTitle).trim().toUpperCase();
+      const hdrCol = darkPreview ? (isHdrLum ? LUM_CORE : DIM_NIGHT_INK) : (facia.headerColor || (bgImg ? '#f8fafc' : hdrInk));
       if (bp.outer && bp.outer.rx >= bp.outer.w * 0.45 && bp.outer.w === bp.outer.h) {
-        const tcx = bp.outer.x + bp.outer.w / 2;
-        const tcy = bp.outer.y + bp.outer.h / 2;
-        const tr = bp.outer.w / 2 + 5.5;
+        const tcx = bp.glass.x + bp.glass.w / 2;
+        const tcy = bp.glass.y + bp.glass.h / 2;
+        const ringS = bp.slots.find(x => x.type === 'ring');
+        const tr = (m.layout === 'k_display') ? 54.5 : (ringS ? Math.max(20, ringS.rIn - 5.5) : (bp.glass.w * 0.34));
+        const halfSw = (m.layout === 'k_display') ? 27 : 48;
         const tArcId = `ptArc_${u}`;
-        const pA = polarPt(tcx, tcy, tr, 225);
-        const pB = polarPt(tcx, tcy, tr, 135);
-        body += `<defs><path id="${tArcId}" d="M ${pA.x.toFixed(2)} ${pA.y.toFixed(2)} A ${tr.toFixed(2)} ${tr.toFixed(2)} 0 0 0 ${pB.x.toFixed(2)} ${pB.y.toFixed(2)}"/></defs>`;
-        body += `<text font-family="${escXml(panelFontStack)}" font-size="${(6.4 * panelFontScale).toFixed(2)}" font-weight="800" letter-spacing="0.9" fill="${hdrInk}"${headerGlow} pointer-events="none"><textPath href="#${tArcId}" startOffset="50%" text-anchor="middle">${escXml(titleTxt)}</textPath></text>`;
+        const pA = polarPt(tcx, tcy, tr, -halfSw);
+        const pB = polarPt(tcx, tcy, tr, halfSw);
+        const pillBg = (!darkPreview && bgImg)
+          ? `<path d="M ${pA.x.toFixed(2)} ${pA.y.toFixed(2)} A ${tr.toFixed(2)} ${tr.toFixed(2)} 0 0 1 ${pB.x.toFixed(2)} ${pB.y.toFixed(2)}" fill="none" stroke="rgba(15,23,42,0.78)" stroke-width="5.6" stroke-linecap="round"/>`
+          : '';
+        body += `<defs><path id="${tArcId}" d="M ${pA.x.toFixed(2)} ${pA.y.toFixed(2)} A ${tr.toFixed(2)} ${tr.toFixed(2)} 0 0 1 ${pB.x.toFixed(2)} ${pB.y.toFixed(2)}"/></defs>` + pillBg;
+        body += `<text font-family="${escXml(panelFontStack)}" font-size="${(3.35 * panelFontScale).toFixed(2)}" font-weight="800" letter-spacing="0.45" fill="${hdrCol}"${headerGlow} pointer-events="none"><textPath href="#${tArcId}" startOffset="50%" text-anchor="middle" dy="0.34em">${escXml(titleTxt.slice(0, 22))}</textPath></text>`;
       } else {
-        body += `<text x="${(bp.vw / 2).toFixed(1)}" y="${bp.titleY}" text-anchor="middle" font-family="${escXml(panelFontStack)}" font-size="${(7.2 * panelFontScale).toFixed(2)}" font-weight="800" letter-spacing="0.7" fill="${hdrInk}"${headerGlow} pointer-events="none">${escXml(titleTxt)}</text>`;
+        body += `<text x="${(bp.vw / 2).toFixed(1)}" y="${bp.titleY}" text-anchor="middle" font-family="${escXml(panelFontStack)}" font-size="${(7.2 * panelFontScale).toFixed(2)}" font-weight="800" letter-spacing="0.7" fill="${hdrCol}"${headerGlow} pointer-events="none">${escXml(titleTxt)}</text>`;
       }
     } else if (facia.hideLogo === false) {
       body += `<text x="${bp.glass.x + 12}" y="${bp.titleY}" font-family="Inter,system-ui,sans-serif" font-size="8" font-weight="800" fill="${col.subInk}" pointer-events="none">MiBOXER®</text>`;
@@ -1737,39 +2347,78 @@
     function fitText(str, maxW, desiredFs, minFs, charFactor) {
       const s = String(str || '').trim();
       if (!s) return { text: '', fs: minFs };
-      const usableW = Math.max(7, maxW - 3.0);
-      const cf = charFactor || 0.55;
-      const byWidth = usableW / Math.max(1, s.length * cf);
-      const fs = Math.max(minFs, Math.min(desiredFs, byWidth));
-      const maxChars = Math.max(1, Math.floor(usableW / Math.max(0.1, fs * cf)));
-      const clipped = s.length > maxChars ? (maxChars > 2 ? s.slice(0, maxChars - 1) + '…' : s.slice(0, maxChars)) : s;
-      return { text: clipped, fs };
+      const usableW = Math.max(8, maxW - 2.0);
+      const cf = charFactor || 0.54;
+      const idealFs = usableW / Math.max(1, s.length * cf);
+      const fs = Math.max(minFs || 2.8, Math.min(desiredFs || 8.5, idealFs));
+      const maxChars = Math.max(1, Math.floor(usableW / Math.max(0.12, fs * cf)));
+      const text = s.length > maxChars ? (maxChars > 2 ? s.slice(0, maxChars - 1) + '…' : s.slice(0, maxChars)) : s;
+      return { text, fs };
     }
 
+    function resolveIconObj(icoKey, cfg, isEndSlot) {
+      if (!icoKey || icoKey === 'none') return null;
+      if (isEndSlot && cfg && cfg.customEndSvg) {
+        return { svg: cfg.customEndSvg, vb: Number(cfg.customEndVb || 24) };
+      }
+      if (!isEndSlot && cfg && cfg.customSvg && (icoKey === 'custom' || String(icoKey).indexOf(':') !== -1 || !FACIA_ICONS[icoKey])) {
+        return { svg: cfg.customSvg, vb: Number(cfg.customVb || 24) };
+      }
+      const std = FACIA_ICONS[icoKey];
+      return (std && std.svg) ? { svg: std.svg, vb: 24 } : null;
+    }
+
+    function paintIconMarkup(icoObj, x, y, sz, inkCol) {
+      if (!icoObj || !icoObj.svg) return '';
+      const vb = icoObj.vb || 24;
+      const colored = icoObj.svg.replace(/currentColor/g, inkCol);
+      return `<g transform="translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${(sz / vb).toFixed(4)})" pointer-events="none">${colored}</g>`;
+    }
+
+    function renderModeBadgeOverlay(cx, cy, bw, bh, cfg, inkCol) {
+      if (!cfg || !cfg.segmentMode || cfg.segmentMode === 'slider') return '';
+      const steps = (cfg.multifunc && cfg.multifunc.enabled) ? Math.max(2, Math.min(8, Number(cfg.multifunc.steps || 4))) : 0;
+      const isToggle = !steps && (cfg.segmentMode === 'toggle' || cfg.badgeStyle === 'toggle');
+      if (!steps && !isToggle) return '';
+      const w = Math.min(bw * 0.72, 22);
+      const yTop = cy + Math.min(bh * 0.34, 7.5);
+      if (steps > 0) {
+        const gap = 1.2;
+        const barW = Math.max(1.4, (w - gap * (steps - 1)) / steps);
+        const startX = cx - (steps * barW + (steps - 1) * gap) / 2;
+        let bars = '';
+        for (let i = 0; i < steps; i++) {
+          const frac = (i + 1) / steps;
+          const hBar = 1.4 + frac * 3.0;
+          bars += `<rect x="${(startX + i * (barW + gap)).toFixed(2)}" y="${(yTop + 4.4 - hBar).toFixed(2)}" width="${barW.toFixed(2)}" height="${hBar.toFixed(2)}" rx="0.5" fill="${inkCol}" opacity="${(0.45 + frac * 0.55).toFixed(2)}" pointer-events="none"/>`;
+        }
+        return bars;
+      }
+      const pillW = Math.min(w, 12), pillH = 4.2;
+      const px = cx - pillW / 2, py = yTop;
+      return `<g pointer-events="none"><rect x="${px.toFixed(2)}" y="${py.toFixed(2)}" width="${pillW.toFixed(2)}" height="${pillH.toFixed(2)}" rx="${(pillH / 2).toFixed(2)}" fill="none" stroke="${inkCol}" stroke-width="0.9" opacity="0.8"/><circle cx="${(px + pillW * 0.74).toFixed(2)}" cy="${(py + pillH / 2).toFixed(2)}" r="1.35" fill="${inkCol}" opacity="0.9"/></g>`;
+    }
     function drawGlyphContent(cx, cy, bw, bh, cfg, fallbackLbl, fallbackSub) {
       // Default wide pads (bw >= bh * 1.32) to 'left' if iconPos not explicitly set, else 'top'
       const rawPos = (cfg && cfg.iconPos) || '';
       const iconPos = rawPos || ((bw >= bh * 1.45 && cfg && cfg.segmentMode === 'slider') ? 'left' : 'top');
-      const icoKey = iconPos === 'none' ? 'none' : ((cfg && cfg.icon) || 'none');
-      const ico = FACIA_ICONS[icoKey];
+      const icoKey = iconPos === 'none' ? 'none' : ((cfg && cfg.icon) || (cfg && cfg.customSvg ? 'custom' : 'none'));
+      const ico = resolveIconObj(icoKey, cfg, false);
       const hasIco = Boolean(ico && ico.svg);
 
       const endKey = iconPos === 'both' ? ((cfg && cfg.iconEnd) || icoKey) : 'none';
-      const icoEnd = FACIA_ICONS[endKey];
+      const icoEnd = resolveIconObj(endKey, cfg, true);
       const hasEndIco = Boolean(iconPos === 'both' && icoEnd && icoEnd.svg);
 
       const rawLbl = (cfg && cfg.label !== undefined) ? String(cfg.label) : (fallbackLbl || '');
-      let rawSub = (cfg && cfg.sublabel !== undefined) ? String(cfg.sublabel) : (fallbackSub || '');
-      if (!rawSub && cfg) {
-        if (cfg.segmentMode === 'slider') {
-          rawSub = `${Number(cfg.sliderMin ?? 0)}–${Number(cfg.sliderMax ?? 100)}%`;
-        } else if (cfg.multifunc && cfg.multifunc.enabled) {
-          rawSub = `1-${cfg.multifunc.steps || 4} • Hold`;
-        }
-      }
+      const rawSub = (cfg && cfg.sublabel !== undefined) ? String(cfg.sublabel) : '';
       const slotLum = isSlotLum(cfg);
-      const ink = darkPreview ? (slotLum ? LUM_CORE : DIM_NIGHT_INK) : ((cfg && cfg.color) || col.ink);
-      const effSubInk = darkPreview ? (slotLum ? LUM_INK : DIM_NIGHT_INK) : col.subInk;
+      const effSt = (cfg && cfg.style) || defStyle;
+      const forcedInk = effSt === 'dark_pill' ? '#ffffff' : (effSt === 'light_pill' ? '#0f172a' : null);
+      const forcedSub = effSt === 'dark_pill' ? '#cbd5e1' : (effSt === 'light_pill' ? '#334155' : null);
+      const ink = darkPreview ? (slotLum ? LUM_CORE : DIM_NIGHT_INK) : ((cfg && cfg.color) || forcedInk || col.ink);
+      const effSubInk = darkPreview ? (slotLum ? LUM_INK : DIM_NIGHT_INK) : (forcedSub || col.subInk);
+      const haloAttr = (!darkPreview && ((bgImg && effSt === 'minimal') || (cfg && cfg.sliderGraphic && cfg.sliderGraphic !== 'none'))) ? ` paint-order="stroke" stroke="${ink === '#ffffff' || ink === '#f8fafc' ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.82)'}" stroke-width="0.55" stroke-linejoin="round"` : '';
       const glowGrp = (darkPreview && slotLum) ? ` filter="url(#glow_${u})"` : '';
       const pf = resolvePadFont(cfg);
 
@@ -1798,34 +2447,38 @@
         const tH = (lblFit.text ? lblFit.fs * 1.10 : 0) + (subFit.text ? subFit.fs * 1.12 : 0);
         let ty = cy - tH / 2;
         if (lblFit.text) {
-          out += `<text x="${textCx.toFixed(2)}" y="${(ty + lblFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${lblFit.fs.toFixed(2)}" font-weight="700" fill="${ink}" pointer-events="none">${escXml(lblFit.text)}</text>`;
+          out += `<text x="${textCx.toFixed(2)}" y="${(ty + lblFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${lblFit.fs.toFixed(2)}" font-weight="800" fill="${ink}"${haloAttr} pointer-events="none">${escXml(lblFit.text)}</text>`;
           ty += lblFit.fs * 1.10;
         }
         if (subFit.text) {
-          out += `<text x="${textCx.toFixed(2)}" y="${(ty + subFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${subFit.fs.toFixed(2)}" font-weight="600" fill="${effSubInk}" pointer-events="none">${escXml(subFit.text)}</text>`;
+          out += `<text x="${textCx.toFixed(2)}" y="${(ty + subFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${subFit.fs.toFixed(2)}" font-weight="700" fill="${effSubInk}"${haloAttr} pointer-events="none">${escXml(subFit.text)}</text>`;
         }
 
         const iy = cy - icoSz / 2;
         if (hasIco && (iconPos === 'left' || iconPos === 'both')) {
           const ix = iconPos === 'both' ? (cx - padW / 2 + 1.2) : Math.max(cx - padW / 2 + 1.0, textCx - textAvailW / 2 - icoSz - 0.6);
-          out += `<g transform="translate(${ix.toFixed(2)},${iy.toFixed(2)}) scale(${(icoSz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
+          out += paintIconMarkup(ico, ix, iy, icoSz, ink);
         } else if (hasIco && iconPos === 'right') {
           const ix = Math.min(cx + padW / 2 - icoSz - 1.0, textCx + textAvailW / 2 + 0.6);
-          out += `<g transform="translate(${ix.toFixed(2)},${iy.toFixed(2)}) scale(${(icoSz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
+          out += paintIconMarkup(ico, ix, iy, icoSz, ink);
         }
         if (hasEndIco) {
           const ixEnd = cx + padW / 2 - icoSz - 1.2;
-          out += `<g transform="translate(${ixEnd.toFixed(2)},${iy.toFixed(2)}) scale(${(icoSz / 24).toFixed(4)})" pointer-events="none">${icoEnd.svg.replace(/currentColor/g, ink)}</g>`;
+          out += paintIconMarkup(icoEnd, ixEnd, iy, icoSz, ink);
         }
         return out;
       }
 
       // VERTICAL LAYOUT ('top', 'bottom', or 'none')
       const minD = Math.min(padW, padH);
-      const baseLblFs = Math.min(7.8, minD * (hasIco ? 0.25 : 0.36)) * pf.scale;
+      const _preExplicitSub = Boolean(cfg && cfg.sublabel !== undefined && String(cfg.sublabel).trim() !== '');
+      const _preRawSub = (cfg && cfg.sublabel !== undefined) ? String(cfg.sublabel).trim() : String(fallbackSub || '').trim();
+      const _preWantSub = Boolean(_preRawSub && (_preExplicitSub ? bh >= 17.5 : bh >= (hasIco ? 23.5 : 15.0)));
+      const baseLblFs = Math.min(7.8, minD * (hasIco ? (_preWantSub ? 0.24 : 0.285) : 0.36)) * pf.scale;
       const lblFit = rawLbl ? fitText(rawLbl, padW, baseLblFs, 3.2, pf.charFactor) : { text: '', fs: 0 };
       const baseSubFs = Math.min(4.9, (lblFit.fs || minD * 0.22 * pf.scale) * 0.72);
-      const wantSub = rawSub && (padH >= (hasIco ? 16.5 : 12.0));
+      const explicitSub = Boolean(cfg && cfg.sublabel !== undefined && String(cfg.sublabel).trim() !== '');
+      const wantSub = Boolean(rawSub && (explicitSub ? padH >= 17.5 : padH >= (hasIco ? 23.5 : 15.0)));
       const subFit = wantSub ? fitText(rawSub, padW, baseSubFs, 2.8, pf.charFactor) : { text: '', fs: 0 };
 
       const textBlockH = (lblFit.text ? lblFit.fs * 1.12 : 0) + (subFit.text ? subFit.fs * 1.15 : 0);
@@ -1838,16 +2491,16 @@
 
       const renderIconAt = (iy) => {
         const ix = cx - icoSz / 2;
-        return `<g transform="translate(${ix.toFixed(2)},${iy.toFixed(2)}) scale(${(icoSz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
+        return paintIconMarkup(ico, ix, iy, icoSz, ink);
       };
       const renderTextAt = (yStart) => {
         let ty = yStart, tOut = '';
         if (lblFit.text) {
-          tOut += `<text x="${cx.toFixed(2)}" y="${(ty + lblFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${lblFit.fs.toFixed(2)}" font-weight="700" fill="${ink}" pointer-events="none">${escXml(lblFit.text)}</text>`;
+          tOut += `<text x="${cx.toFixed(2)}" y="${(ty + lblFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${lblFit.fs.toFixed(2)}" font-weight="800" fill="${ink}"${haloAttr} pointer-events="none">${escXml(lblFit.text)}</text>`;
           ty += lblFit.fs * 1.12;
         }
         if (subFit.text) {
-          tOut += `<text x="${cx.toFixed(2)}" y="${(ty + subFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${subFit.fs.toFixed(2)}" font-weight="600" fill="${effSubInk}" pointer-events="none">${escXml(subFit.text)}</text>`;
+          tOut += `<text x="${cx.toFixed(2)}" y="${(ty + subFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${subFit.fs.toFixed(2)}" font-weight="700" fill="${effSubInk}"${haloAttr} pointer-events="none">${escXml(subFit.text)}</text>`;
         }
         return tOut;
       };
@@ -1862,6 +2515,7 @@
         }
         out += renderTextAt(yCursor);
       }
+      out += renderModeBadgeOverlay(cx, cy, bw, bh, cfg, ink);
       return glowGrp ? `<g${glowGrp}>${out}</g>` : out;
     }
 
@@ -1883,10 +2537,19 @@
       if (st === 'blank') return { st, fill: glassCol, stroke: showStencilSlots ? pStroke : 'none', dash: showStencilSlots ? '2 2' : '', op: showStencilSlots ? '0.45' : '1', lum: slotLum };
       if (st === 'minimal') return { st, fill: glassCol, stroke: showStencilSlots ? pStroke : 'none', dash: showStencilSlots ? '1.5 1.5' : '', op: '1', lum: slotLum };
       if (st === 'outline') return { st, fill: glassCol, stroke: pStroke, dash: '', op: '1', lum: slotLum };
+      if (st === 'dark_pill') {
+        const a = bgImg ? Math.max(0.76, Number(bgImg.padAlpha ?? 86) / 100) : 0.92;
+        return { st: 'dark_pill', fill: `rgba(15, 23, 42, ${a.toFixed(2)})`, stroke: slotLum ? '#10b981' : '#f8fafc', dash: '', op: '1', lum: slotLum, forceInk: '#ffffff', forceSub: '#cbd5e1' };
+      }
+      if (st === 'light_pill') {
+        const a = bgImg ? Math.max(0.82, Number(bgImg.padAlpha ?? 88) / 100) : 0.95;
+        return { st: 'light_pill', fill: `rgba(255, 255, 255, ${a.toFixed(2)})`, stroke: slotLum ? '#10b981' : '#0f172a', dash: '', op: '1', lum: slotLum, forceInk: '#0f172a', forceSub: '#334155' };
+      }
       const padAlphaPct = bgImg ? Number(bgImg.padAlpha ?? 72) : 100;
       const pFill = (cfg && cfg.fill)
         || (bgImg ? hexToRgba(col.padFill || '#ffffff', padAlphaPct / 100) : (facia.bgColor ? 'rgba(255,255,255,0.06)' : col.padFill));
-      return { st: 'keycap', fill: pFill, stroke: pStroke, dash: '', op: '1', lum: slotLum };
+      const bgStroke = bgImg ? (facia.boundaryColor || (col.mono ? col.padStroke : 'rgba(15,23,42,0.75)')) : pStroke;
+      return { st: 'keycap', fill: pFill, stroke: slotLum ? '#10b981' : bgStroke, dash: '', op: '1', lum: slotLum };
     }
 
     function selRingRect(x, y, w, h, rx) {
@@ -1914,22 +2577,35 @@
             const isSelected = selKey === sKey;
             const isLumSeg = Boolean((lumCfg.enabled && lumCfg.slots) || cfg.luminous);
             const glowSeg = isLumSeg ? ` filter="url(#glow_${u})"` : '';
-            body += `<path class="mbx-seg-hit" data-seg-act="${sKey}" data-pad-key="${sKey}" data-sdeg="${sDeg.toFixed(1)}" data-edeg="${eDeg.toFixed(1)}" data-cx="${s.cx}" data-cy="${s.cy}" ${pc.st === 'blank' ? 'data-blanked="1"' : ''} d="${d}" fill="${pc.fill}" stroke="${isSelected ? col.accent : pc.stroke}" stroke-width="${isSelected ? 2 : 1.05}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''}${glowSeg} style="cursor:pointer"/>`;
+            const hasSegGfx = Boolean(!darkPreview && cfg && cfg.sliderGraphic && cfg.sliderGraphic !== 'none');
+            const ringTransBg = Boolean(!darkPreview && bgImg && cfg.style !== 'dark_pill' && cfg.style !== 'light_pill');
+            if (hasSegGfx && pc.st !== 'blank') {
+              body += renderSliderGraphicOverlay({ shape: 'wedge', uid: `${u}_rg_${i}`, graphic: cfg.sliderGraphic, cx: s.cx, cy: s.cy, rIn: s.rIn, rOut: s.rOut, sDeg, eDeg, sMin: cfg.sliderMin ?? 0, sMax: cfg.sliderMax ?? 100 });
+            }
+            body += `<path class="mbx-seg-hit" data-seg-act="${sKey}" data-pad-key="${sKey}" data-sdeg="${sDeg.toFixed(1)}" data-edeg="${eDeg.toFixed(1)}" data-cx="${s.cx}" data-cy="${s.cy}" data-rin="${s.rIn}" data-rout="${s.rOut}" ${pc.st === 'blank' ? 'data-blanked="1"' : ''} d="${d}" fill="${(ringTransBg || hasSegGfx) ? 'rgba(0,0,0,0.001)' : pc.fill}" pointer-events="all" stroke="${isSelected ? col.accent : ((ringTransBg || hasSegGfx) ? 'rgba(255,255,255,0.65)' : pc.stroke)}" stroke-width="${isSelected ? 2 : 1.05}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''}${glowSeg} style="cursor:pointer"/>`;
 
             const defL = (surfCfg.labels && surfCfg.labels[i]) || `${i + 1}`;
             const lblStr = (cfg && cfg.label !== undefined) ? String(cfg.label).trim() : defL;
             const arcSpan = Math.max(10, eDeg - sDeg);
             // Default wide ring segments (>= 50 deg) to 'left' so icon sits in the angular flank beside Main+Sub text!
-            const iconPos = (cfg && cfg.iconPos) || (arcSpan >= 50 ? 'left' : 'top');
-            const icoKey = iconPos === 'none' ? 'none' : ((cfg && cfg.icon) || 'none');
-            const ico = FACIA_ICONS[icoKey];
+            const physArcLen = (arcSpan * Math.PI / 180) * ((s.rIn + s.rOut) / 2);
+            const iconPos = (cfg && cfg.iconPos) || ((arcSpan >= 68 && physArcLen >= 42) ? 'left' : 'top');
+            const icoKey = iconPos === 'none' ? 'none' : ((cfg && cfg.icon) || (cfg && cfg.customSvg ? 'custom' : 'none'));
+            const ico = resolveIconObj(icoKey, cfg, false);
             const hasIco = Boolean(ico && ico.svg);
             const endKey = iconPos === 'both' ? ((cfg && cfg.iconEnd) || icoKey) : 'none';
-            const icoEnd = FACIA_ICONS[endKey];
+            const icoEnd = resolveIconObj(endKey, cfg, true);
             const hasEndIco = Boolean(iconPos === 'both' && icoEnd && icoEnd.svg);
 
-            const ink = darkPreview ? (isLumSeg ? LUM_CORE : DIM_NIGHT_INK) : ((cfg && cfg.color) || col.ink);
-            const segSubInk = darkPreview ? (isLumSeg ? LUM_INK : DIM_NIGHT_INK) : col.subInk;
+            const autoBgInk = hasSegGfx ? '#ffffff'
+              : (ringTransBg && bgImg.presetId === 'sunflower_auto') ? '#0f172a'
+              : (ringTransBg && bgImg.presetId === 'env_zones_auto') ? ((i % 4 === 2) ? '#ffffff' : '#0f172a')
+              : (ringTransBg && bgImg.presetId === 'perkins_auto') ? ((i % 2 === 0) ? '#09090b' : '#facc15')
+              : null;
+            const autoBgSub = autoBgInk === '#0f172a' ? '#1e293b' : (autoBgInk === '#ffffff' ? '#f1f5f9' : null);
+            const ink = darkPreview ? (isLumSeg ? LUM_CORE : DIM_NIGHT_INK) : ((cfg && cfg.color) || autoBgInk || (ringTransBg ? col.ink : (pc.forceInk || col.ink)));
+            const segSubInk = darkPreview ? (isLumSeg ? LUM_INK : DIM_NIGHT_INK) : (autoBgSub || (ringTransBg ? col.subInk : (pc.forceSub || col.subInk)));
+            const ringHalo = (!darkPreview && (bgImg || hasSegGfx)) ? ` paint-order="stroke" stroke="${(ink === '#ffffff' || ink === '#f8fafc' || ink === '#facc15' || ink === '#f1f5f9') ? 'rgba(15,23,42,0.90)' : 'rgba(254,252,232,0.92)'}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"` : '';
             const pf = resolvePadFont(cfg);
 
             if (pc.st !== 'blank') {
@@ -1957,7 +2633,7 @@
                 const lgFlag = subSpan > 180 ? '1' : '0';
                 const arcId = `arc_${u}_${i}_${idSuffix}`;
                 body += `<defs><path id="${arcId}" d="M ${pStart.x.toFixed(2)} ${pStart.y.toFixed(2)} A ${rBand.toFixed(2)} ${rBand.toFixed(2)} 0 ${lgFlag} ${sweep} ${pEnd.x.toFixed(2)} ${pEnd.y.toFixed(2)}"/></defs>`;
-                body += `<text font-family="${escXml(fontStack || pf.stack)}" font-size="${fitted.fs.toFixed(2)}" font-weight="${weight}" fill="${fillCol}" pointer-events="none"><textPath href="#${arcId}" startOffset="50%" text-anchor="middle" dy="0.34em">${escXml(fitted.text)}</textPath></text>`;
+                body += `<text font-family="${escXml(fontStack || pf.stack)}" font-size="${fitted.fs.toFixed(2)}" font-weight="${weight}" fill="${fillCol}"${ringHalo} pointer-events="none"><textPath href="#${arcId}" startOffset="50%" text-anchor="middle" dy="0.34em">${escXml(fitted.text)}</textPath></text>`;
               };
 
               if (arcSpan >= 42) {
@@ -1979,26 +2655,30 @@
                   if (hasIco && (iconPos === 'left' || iconPos === 'both')) {
                     const iDeg = readLeftDeg + dirSign * (icoSpanDeg * 0.48);
                     const ip = polarPt(s.cx, s.cy, rMid, iDeg);
-                    body += `<g transform="translate(${(ip.x - icoSz / 2).toFixed(2)},${(ip.y - icoSz / 2).toFixed(2)}) scale(${(icoSz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
+                    body += paintIconMarkup(ico, ip.x - icoSz / 2, ip.y - icoSz / 2, icoSz, ink);
                     txtLeftDeg += dirSign * (icoSpanDeg * 0.95);
                   }
                   if (hasIco && iconPos === 'right') {
                     const iDeg = readRightDeg - dirSign * (icoSpanDeg * 0.48);
                     const ip = polarPt(s.cx, s.cy, rMid, iDeg);
-                    body += `<g transform="translate(${(ip.x - icoSz / 2).toFixed(2)},${(ip.y - icoSz / 2).toFixed(2)}) scale(${(icoSz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
+                    body += paintIconMarkup(ico, ip.x - icoSz / 2, ip.y - icoSz / 2, icoSz, ink);
                     txtRightDeg -= dirSign * (icoSpanDeg * 0.95);
                   }
                   if (hasEndIco) {
                     const iDegEnd = readRightDeg - dirSign * (icoSpanDeg * 0.48);
                     const ipEnd = polarPt(s.cx, s.cy, rMid, iDegEnd);
-                    body += `<g transform="translate(${(ipEnd.x - icoSz / 2).toFixed(2)},${(ipEnd.y - icoSz / 2).toFixed(2)}) scale(${(icoSz / 24).toFixed(4)})" pointer-events="none">${icoEnd.svg.replace(/currentColor/g, ink)}</g>`;
+                    body += paintIconMarkup(icoEnd, ipEnd.x - icoSz / 2, ipEnd.y - icoSz / 2, icoSz, ink);
                     txtRightDeg -= dirSign * (icoSpanDeg * 0.95);
                   }
 
                   // Visual "above" vs "below" radii (accounting for lower-half flip so Main Label is always visually ABOVE Sub-Label!)
-                  const rVisualTop = isLowerArc ? (s.rIn + ringThick * 0.34) : (s.rIn + ringThick * 0.66);
-                  const rVisualBot = isLowerArc ? (s.rIn + ringThick * 0.69) : (s.rIn + ringThick * 0.31);
-                  const mainR = subStr ? rVisualTop : rMid;
+                  const rVisualTop = isSlider
+                    ? (isLowerArc ? (s.rIn + ringThick * 0.28) : (s.rIn + ringThick * 0.49))
+                    : (isLowerArc ? (s.rIn + ringThick * 0.34) : (s.rIn + ringThick * 0.66));
+                  const rVisualBot = isSlider
+                    ? (isLowerArc ? (s.rIn + ringThick * 0.57) : (s.rIn + ringThick * 0.21))
+                    : (isLowerArc ? (s.rIn + ringThick * 0.69) : (s.rIn + ringThick * 0.31));
+                  const mainR = subStr ? rVisualTop : (isSlider ? (isLowerArc ? s.rIn + ringThick * 0.42 : s.rIn + ringThick * 0.43) : rMid);
                   const baseMainFs = Math.max(4.0, Math.min(6.4, ringThick * (subStr ? 0.31 : 0.36))) * pf.scale;
                   emitSubArcText('lbl', mainR, txtLeftDeg, txtRightDeg, lblStr, baseMainFs, 3.0, '800', ink, pf.stack);
                   if (subStr && ringThick >= 12.5) {
@@ -2012,18 +2692,22 @@
                   const rVisLow  = isLowerArc ? (s.rIn + ringThick * 0.77) : (s.rIn + ringThick * 0.24);
 
                   if (hasIco && iconPos === 'top') {
-                    const ip = polarPt(s.cx, s.cy, rVisHigh, midDeg);
-                    const isz = Math.max(4.4, Math.min(6.4, ringThick * 0.33));
-                    body += `<g transform="translate(${(ip.x - isz / 2).toFixed(2)},${(ip.y - isz / 2).toFixed(2)}) scale(${(isz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
-                    const lblR = subStr ? (isLowerArc ? s.rIn + ringThick * 0.53 : s.rIn + ringThick * 0.47) : rVisLow;
-                    emitSubArcText('lbl', lblR, readLeftDeg, readRightDeg, lblStr, Math.min(5.6, ringThick * 0.27) * pf.scale, 2.9, '800', ink, pf.stack);
-                    if (subStr && ringThick >= 16) {
-                      emitSubArcText('sub', rVisLow, readLeftDeg, readRightDeg, subStr, Math.min(4.0, ringThick * 0.20) * pf.scale, 2.6, '700', segSubInk, pf.stack);
+                    const rIco = isLowerArc ? (s.rIn + ringThick * 0.30) : (s.rIn + ringThick * 0.72);
+                    const ip = polarPt(s.cx, s.cy, rIco, midDeg);
+                    const isz = Math.max(4.5, Math.min(6.6, ringThick * 0.32));
+                    body += paintIconMarkup(ico, ip.x - isz / 2, ip.y - isz / 2, isz, ink);
+                    const hasSubRoom = Boolean(subStr && ringThick >= 19.5 && physArcLen >= 38);
+                    const lblR = hasSubRoom
+                      ? (isLowerArc ? s.rIn + ringThick * 0.56 : s.rIn + ringThick * 0.44)
+                      : (isLowerArc ? s.rIn + ringThick * 0.68 : s.rIn + ringThick * 0.32);
+                    emitSubArcText('lbl', lblR, readLeftDeg, readRightDeg, lblStr, Math.min(5.4, ringThick * 0.26) * pf.scale, 2.9, '800', ink, pf.stack);
+                    if (hasSubRoom) {
+                      emitSubArcText('sub', rVisLow, readLeftDeg, readRightDeg, subStr, Math.min(3.9, ringThick * 0.19) * pf.scale, 2.5, '700', segSubInk, pf.stack);
                     }
                   } else if (hasIco && iconPos === 'bottom') {
                     const ip = polarPt(s.cx, s.cy, rVisLow, midDeg);
                     const isz = Math.max(4.4, Math.min(6.4, ringThick * 0.33));
-                    body += `<g transform="translate(${(ip.x - isz / 2).toFixed(2)},${(ip.y - isz / 2).toFixed(2)}) scale(${(isz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
+                    body += paintIconMarkup(ico, ip.x - isz / 2, ip.y - isz / 2, isz, ink);
                     const lblR = subStr ? rVisHigh : rVisHigh;
                     emitSubArcText('lbl', lblR, readLeftDeg, readRightDeg, lblStr, Math.min(5.6, ringThick * 0.27) * pf.scale, 2.9, '800', ink, pf.stack);
                     if (subStr && ringThick >= 16) {
@@ -2031,8 +2715,10 @@
                     }
                   } else {
                     // Text Only ('none')
-                    const mainR = subStr ? (isLowerArc ? s.rIn + ringThick * 0.35 : s.rIn + ringThick * 0.65) : rVisMid;
-                    const subR  = isLowerArc ? s.rIn + ringThick * 0.68 : s.rIn + ringThick * 0.32;
+                    const mainR = subStr
+                      ? (isSlider ? (isLowerArc ? s.rIn + ringThick * 0.28 : s.rIn + ringThick * 0.49) : (isLowerArc ? s.rIn + ringThick * 0.35 : s.rIn + ringThick * 0.65))
+                      : (isSlider ? (isLowerArc ? s.rIn + ringThick * 0.42 : s.rIn + ringThick * 0.43) : rVisMid);
+                    const subR  = isSlider ? (isLowerArc ? s.rIn + ringThick * 0.57 : s.rIn + ringThick * 0.21) : (isLowerArc ? s.rIn + ringThick * 0.68 : s.rIn + ringThick * 0.32);
                     emitSubArcText('lbl', mainR, readLeftDeg, readRightDeg, lblStr, Math.min(6.4, ringThick * 0.35) * pf.scale, 3.1, '800', ink, pf.stack);
                     if (subStr) {
                       emitSubArcText('sub', subR, readLeftDeg, readRightDeg, subStr, Math.min(4.5, ringThick * 0.24) * pf.scale, 2.7, '700', segSubInk, pf.stack);
@@ -2042,12 +2728,12 @@
 
                 // Configurable slider track (dot pitch + end arrows) along outer rim
                 if (isSlider) {
-                  const trkR = s.rIn + ringThick * 0.90;
+                  const trkR = s.rIn + ringThick * 0.88;
                   body += renderSliderTrackMarkup({
                     kind: 'arc', cx: s.cx, cy: s.cy, r: trkR, sDeg, eDeg,
                     pitch: cfg.sliderPitch ?? facia.sliderPitch ?? 2.2,
                     arrows: cfg.sliderArrows || facia.sliderArrows || 'chevron',
-                    color: darkPreview && isLumSeg ? LUM_INK : ink,
+                    color: darkPreview ? (isLumSeg ? LUM_INK : DIM_NIGHT_INK) : mlrsResolveSliderTrackAutoColor({ cfg, facia, pc, col, bgImg, hasGfx: hasSegGfx, isRing: true, segIdx: i }), withHalo: Boolean(!darkPreview && (bgImg || hasSegGfx)),
                     sMin, sMax
                   });
                 }
@@ -2055,7 +2741,7 @@
                 const mp = polarPt(s.cx, s.cy, (s.rIn + s.rOut) / 2, midDeg);
                 if (hasIco) {
                   const isz = Math.max(5.5, Math.min(8.5, ringThick * 0.56));
-                  body += `<g transform="translate(${(mp.x - isz / 2).toFixed(2)},${(mp.y - isz / 2).toFixed(2)}) scale(${(isz / 24).toFixed(4)})" pointer-events="none">${ico.svg.replace(/currentColor/g, ink)}</g>`;
+                  body += paintIconMarkup(ico, mp.x - isz / 2, mp.y - isz / 2, isz, ink);
                 } else if (lblStr) {
                   const cFs = Math.max(4.4, Math.min(6.6, ringThick * 0.42)) * pf.scale;
                   body += `<text x="${mp.x.toFixed(2)}" y="${(mp.y + cFs * 0.35).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${cFs.toFixed(2)}" font-weight="800" fill="${ink}" pointer-events="none">${escXml(lblStr.slice(0, 4))}</text>`;
@@ -2071,6 +2757,7 @@
         const pc = padColors(cfg);
         const rMid = (s.rIn + s.rOut) / 2, rw = s.rOut - s.rIn;
         if (pc.st === 'blank') {
+          if (facia.showUnusedSlots === false) return;
           if (showStencilSlots) body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" data-blanked="1" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="${col.padStroke}" stroke-width="${rw}" stroke-dasharray="2 3" opacity="0.3" style="cursor:pointer"/>`;
           return;
         }
@@ -2079,18 +2766,18 @@
           body += `<circle cx="${s.cx}" cy="${s.cy}" r="${s.rOut}" fill="none" stroke="${pc.stroke}" stroke-width="1.1"${glowR}/>`;
           body += `<circle cx="${s.cx}" cy="${s.cy}" r="${s.rIn}" fill="none" stroke="${pc.stroke}" stroke-width="1.1"${glowR}/>`;
           body += `<circle cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="${pc.lum ? LUM_INK : DIM_NIGHT_INK}" stroke-width="1.4" stroke-dasharray="2.4 3.0" opacity="0.85"${glowR} pointer-events="none"/>`;
-          body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="transparent" stroke-width="${rw}" style="cursor:pointer"/>`;
+          body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" data-rin="${s.rIn}" data-rout="${s.rOut}" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="transparent" stroke-width="${rw}" pointer-events="stroke" style="cursor:pointer"/>`;
         } else if (isMono || facia.sliderStyle === 'mono_ticks' || facia.sliderStyle === 'minimal') {
           body += `<circle cx="${s.cx}" cy="${s.cy}" r="${s.rOut}" fill="none" stroke="${col.padStroke}" stroke-width="0.9"/>`;
           body += `<circle cx="${s.cx}" cy="${s.cy}" r="${s.rIn}" fill="none" stroke="${col.padStroke}" stroke-width="0.9"/>`;
           body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="${col.ink}" stroke-width="${facia.sliderStyle === 'minimal' ? 1.5 : rw * 0.55}" ${facia.sliderStyle === 'mono_ticks' ? 'stroke-dasharray="2.2 3.2"' : ''} opacity="${facia.sliderStyle === 'minimal' ? 0.5 : 0.75}" style="cursor:pointer"/>`;
-          body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="transparent" stroke-width="${rw}" style="cursor:pointer"/>`;
+          body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" data-rin="${s.rIn}" data-rout="${s.rOut}" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="transparent" stroke-width="${rw}" pointer-events="stroke" style="cursor:pointer"/>`;
         } else {
           const cols12 = ['#ef4444','#f97316','#eab308','#84cc16','#22c55e','#14b8a6','#06b6d4','#3b82f6','#6366f1','#a855f7','#ec4899','#f43f5e'];
           for (let i = 0; i < 12; i++) {
             body += `<path d="${ringWedgePath(s.cx, s.cy, s.rIn, s.rOut, i * 30, (i + 1) * 30 + 0.6)}" fill="${cols12[i]}" pointer-events="none"/>`;
           }
-          body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="transparent" stroke-width="${rw}" style="cursor:pointer"/>`;
+          body += `<circle class="mbx-hit" data-act="hue" data-pad-key="${s.key}" data-rin="${s.rIn}" data-rout="${s.rOut}" cx="${s.cx}" cy="${s.cy}" r="${rMid}" fill="none" stroke="transparent" stroke-width="${rw}" pointer-events="stroke" style="cursor:pointer"/>`;
         }
         if (selKey === s.key) body += `<circle cx="${s.cx}" cy="${s.cy}" r="${s.rOut + 2}" fill="none" stroke="${col.accent}" stroke-width="1.8" stroke-dasharray="3 1.5" pointer-events="none"/>`;
         return;
@@ -2113,7 +2800,11 @@
             const rw = vert ? s.w : (s.w - gap * (n - 1)) / n;
             const rh = vert ? (s.h - gap * (n - 1)) / n : s.h;
             const isSelected = selKey === sKey;
-            body += `<rect class="mbx-seg-hit" data-seg-act="${sKey}" data-pad-key="${sKey}" ${pc.st === 'blank' ? 'data-blanked="1"' : ''} x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="3" fill="${pc.fill}" stroke="${isSelected ? col.accent : pc.stroke}" stroke-width="${isSelected ? 1.9 : 1.0}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''}${pc.lum ? ` filter="url(#glow_${u})"` : ''} style="cursor:pointer"/>`;
+            const hasBarSegGfx = Boolean(!darkPreview && cfg && cfg.sliderGraphic && cfg.sliderGraphic !== 'none');
+            if (hasBarSegGfx && pc.st !== 'blank') {
+              body += renderSliderGraphicOverlay({ shape: 'rect', uid: `${u}_bsg_${s.key}_${i}`, graphic: cfg.sliderGraphic, x: rx, y: ry, w: rw, h: rh, vert, sMin: cfg.sliderMin ?? 0, sMax: cfg.sliderMax ?? 100 });
+            }
+            body += `<rect class="mbx-seg-hit" data-seg-act="${sKey}" data-pad-key="${sKey}" ${pc.st === 'blank' ? 'data-blanked="1"' : ''} x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="3" fill="${hasBarSegGfx ? 'rgba(0,0,0,0.001)' : pc.fill}" pointer-events="all" stroke="${isSelected ? col.accent : (hasBarSegGfx ? '#ffffff' : pc.stroke)}" stroke-width="${isSelected ? 1.9 : 1.0}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''}${pc.lum ? ` filter="url(#glow_${u})"` : ''} style="cursor:pointer"/>`;
             const defL = (surfCfg.labels && surfCfg.labels[i]) || `${i + 1}`;
             if (pc.st !== 'blank') {
               const barInk = (cfg && cfg.color) || col.ink;
@@ -2122,9 +2813,9 @@
               // Reserve 3.2mm at the edge opposite the icon for the dashed linear slider track
               const glyphCy = isBarSlider ? (iconOnBottom ? (ry + rh / 2 + 1.4) : (ry + rh / 2 - 1.4)) : (ry + rh / 2);
               const glyphH = isBarSlider ? Math.max(8, rh - 3.2) : rh;
-              body += drawGlyphContent(rx + rw / 2, glyphCy, rw, glyphH, cfg, defL, '');
+              body += drawGlyphContent(rx + rw / 2, glyphCy, rw, glyphH, hasBarSegGfx && !cfg.color ? Object.assign({ color: '#ffffff', style: 'minimal' }, cfg) : cfg, defL, '');
               if (isBarSlider) {
-                const trkCol = darkPreview ? (isSlotLum(cfg) ? LUM_INK : DIM_NIGHT_INK) : barInk;
+                const trkCol = darkPreview ? (isSlotLum(cfg) ? LUM_INK : DIM_NIGHT_INK) : mlrsResolveSliderTrackAutoColor({ cfg, facia, pc, col, bgImg, hasGfx: hasBarSegGfx, isRing: false, isSegBar: true, segIdx: i });
                 const sMinB = Number(cfg.sliderMin ?? 0), sMaxB = Number(cfg.sliderMax ?? 100);
                 const pitchB = cfg.sliderPitch ?? facia.sliderPitch ?? 2.2;
                 const arrowsB = cfg.sliderArrows || facia.sliderArrows || 'chevron';
@@ -2145,12 +2836,13 @@
         const cfg = pads[s.key] || {};
         const pc = padColors(cfg);
         if (pc.st === 'blank') {
+          if (facia.showUnusedSlots === false) return;
           if (showStencilSlots) body += `<rect class="mbx-hit" data-act="${s.act}" data-pad-key="${s.key}" data-blanked="1" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${Math.min(s.w, s.h) / 2}" fill="none" stroke="${col.padStroke}" stroke-dasharray="2 2" opacity="0.35" style="cursor:pointer"/>`;
           return;
         }
         const forceFactory = cfg.sliderArrows === 'factory';
         const hasCustomLook = !forceFactory && Boolean(
-          cfg.customTrack || cfg.sliderArrows || cfg.sliderPitch !== undefined ||
+          cfg.customTrack || cfg.sliderArrows || cfg.sliderTrackColor || (cfg.sliderGraphic && cfg.sliderGraphic !== 'none') || cfg.sliderPitch !== undefined ||
           cfg.label !== undefined || cfg.sublabel !== undefined ||
           (cfg.icon && cfg.icon !== 'none') || (cfg.iconEnd && cfg.iconEnd !== 'none') ||
           cfg.style || isMono || darkPreview || pc.lum
@@ -2166,10 +2858,14 @@
         const rad = Math.min(6, Math.min(s.w, s.h) / 2);
         const glowBar = pc.lum ? ` filter="url(#glow_${u})"` : '';
         const barStroke = selKey === s.key ? col.accent : pc.stroke;
-        body += `<rect class="mbx-hit" data-act="${s.act}" ${s.zone !== undefined ? `data-zone="${s.zone}"` : ''} data-pad-key="${s.key}" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${rad}" fill="${gradFill}" stroke="${barStroke}" stroke-width="${selKey === s.key ? 1.9 : 1.0}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''} opacity="${pc.op}"${glowBar} style="cursor:pointer"/>`;
+        const hasContGfx = Boolean(!darkPreview && cfg && cfg.sliderGraphic && cfg.sliderGraphic !== 'none');
+        if (hasContGfx) {
+          body += renderSliderGraphicOverlay({ shape: 'rect', uid: `${u}_cbg_${s.key}`, graphic: cfg.sliderGraphic, x: s.x, y: s.y, w: s.w, h: s.h, vert, sMin: cfg.sliderMin ?? 0, sMax: cfg.sliderMax ?? 100 });
+        }
+        body += `<rect class="mbx-hit" data-act="${s.act}" ${s.zone !== undefined ? `data-zone="${s.zone}"` : ''} data-pad-key="${s.key}" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="${rad}" fill="${hasContGfx ? 'rgba(0,0,0,0.001)' : gradFill}" pointer-events="all" stroke="${barStroke}" stroke-width="${selKey === s.key ? 1.9 : 1.0}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''} opacity="${pc.op}"${glowBar} style="cursor:pointer"/>`;
 
         if (hasCustomLook) {
-          const trkCol = darkPreview ? (pc.lum ? LUM_INK : DIM_NIGHT_INK) : ((cfg && cfg.color) || col.ink);
+          const trkCol = darkPreview ? (pc.lum ? LUM_INK : DIM_NIGHT_INK) : mlrsResolveSliderTrackAutoColor({ cfg, facia, pc, col, bgImg, hasGfx: hasContGfx, isRing: false, isSegBar: false, segIdx: 0 });
           const inkV = darkPreview ? (pc.lum ? LUM_CORE : DIM_NIGHT_INK) : ((cfg && cfg.color) || col.ink);
           const subInkV = darkPreview ? (pc.lum ? LUM_INK : DIM_NIGHT_INK) : col.subInk;
           const pitchU = cfg.sliderPitch ?? facia.sliderPitch ?? 2.2;
@@ -2288,7 +2984,8 @@
 
   // Ready-to-load Smart Showcase Presets per Panel Type!
   function getSamplePresetsForModel(modelOrId) {
-    const m = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || MODELS[0]) : (modelOrId || MODELS[0]);
+    const rawM = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || { id: modelOrId }) : (modelOrId || MODELS[0]);
+    const m = resolveBaseModel(rawM) || rawM;
     const isBlk = m.finish === 'black';
     const defTheme = isBlk ? 'matte_black' : 'pure_white';
 
@@ -2308,9 +3005,9 @@
           facia: {
             enabled: true, theme: defTheme, panelTitle: 'MASTER SUITE', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
             pads: {
-              hue_seg_1: { icon: 'fan',       label: 'Fan',     multifunc: { enabled: true, steps: 6, unit: 'Spd' } },
-              hue_seg_2: { icon: 'blinds',    label: 'Blinds',  multifunc: { enabled: true, steps: 4, unit: 'Pos' } },
-              hue_seg_3: { icon: 'curtains',  label: 'Drapes',  multifunc: { enabled: true, steps: 4, unit: 'Pos' } },
+              hue_seg_1: { icon: 'fan',       label: 'Fan',     sublabel: '1-6 • Hold', multifunc: { enabled: true, steps: 6, unit: 'Spd' }, luminous: true },
+              hue_seg_2: { icon: 'blinds',    iconEnd: 'moon',  iconPos: 'both', label: 'Blinds',  sublabel: '100→0% Slide', segmentMode: 'slider', sliderGraphic: 'height', sliderMin: 100, sliderMax: 0, sliderPitch: 2.1, sliderArrows: 'triangle', luminous: true },
+              hue_seg_3: { icon: 'curtains',  iconEnd: 'sun',   iconPos: 'both', label: 'Curtains',sublabel: '0→100% Slide', segmentMode: 'slider', sliderMin: 0, sliderMax: 100, sliderPitch: 2.1, sliderArrows: 'chevron', luminous: true },
               hue_seg_4: { icon: 'ac',        label: 'AC',      multifunc: { enabled: true, steps: 5, unit: 'Temp' } },
               hue_seg_5: { icon: 'speaker',   label: 'Sonos',   multifunc: { enabled: true, steps: 5, unit: 'Vol' } },
               hue_seg_6: { icon: 'strip',     label: 'Cove',    multifunc: { enabled: true, steps: 4, unit: 'Hue' } },
@@ -2379,12 +3076,12 @@
             panelTitle: 'HYBRID SLIDER STUDIO', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
             luminous: { enabled: true, border: true, header: true, slots: false },
             pads: {
-              hue_seg_1: { icon: 'blinds',     iconEnd: 'sun',    iconPos: 'both',  label: 'Blinds',  sublabel: '100→0% Slide', segmentMode: 'slider', sliderMin: 100, sliderMax: 0, sliderPitch: 2.2, sliderArrows: 'chevron', luminous: true },
-              hue_seg_2: { icon: 'fan',        iconEnd: 'sparkles', iconPos: 'both', label: 'Fan Spd', sublabel: '0→100% Slide', segmentMode: 'slider', sliderMin: 0,   sliderMax: 100, sliderPitch: 1.5, sliderArrows: 'triangle', luminous: true },
+              hue_seg_1: { icon: 'blinds',     iconEnd: 'sun',    iconPos: 'both',  label: 'Blinds',  sublabel: '100→0% Slide', segmentMode: 'slider', sliderGraphic: 'height', sliderMin: 100, sliderMax: 0, sliderPitch: 2.2, sliderArrows: 'chevron', luminous: true },
+              hue_seg_2: { icon: 'fan',        iconEnd: 'sparkles', iconPos: 'both', label: 'Fan Spd', sublabel: '0→100% Slide', segmentMode: 'slider', sliderGraphic: 'speed', sliderMin: 0,   sliderMax: 100, sliderPitch: 1.5, sliderArrows: 'triangle', luminous: true },
               hue_seg_3: { icon: 'ac',         iconPos: 'left',   label: 'Climate', sublabel: '1-5 • Hold', multifunc: { enabled: true, steps: 5, unit: 'Temp' } },
               hue_seg_4: { icon: 'tv',         iconPos: 'right',  label: 'Cinema',  sublabel: 'Tap Toggle' },
-              sat_seg_1: { icon: 'sun',        iconPos: 'top',    label: 'Dimmer',  segmentMode: 'slider', sliderMin: 15,  sliderMax: 100, sliderPitch: 2.0, sliderArrows: 'dots', luminous: true },
-              sat_seg_2: { icon: 'coffee',     iconPos: 'top',    label: 'Warmth',  segmentMode: 'slider', sliderMin: 0,   sliderMax: 100, sliderPitch: 2.6, sliderArrows: 'ticks' },
+              sat_seg_1: { icon: 'sun',        iconPos: 'top',    label: 'Dimmer',  segmentMode: 'slider', sliderGraphic: 'brightness', sliderMin: 15,  sliderMax: 100, sliderPitch: 2.0, sliderArrows: 'chevron', luminous: true },
+              sat_seg_2: { icon: 'coffee',     iconPos: 'top',    label: 'Warmth',  segmentMode: 'slider', sliderGraphic: 'cct', sliderMin: 0,   sliderMax: 100, sliderPitch: 2.6, sliderArrows: 'ticks' },
               bri_bar:   { customTrack: true, icon: 'moon', iconEnd: 'sun', iconPos: 'both', label: 'Master Dim', sublabel: '5\u2192100%', segmentMode: 'slider', sliderMin: 5, sliderMax: 100, sliderPitch: 2.0, sliderArrows: 'chevron', luminous: true },
               center_w:  { icon: 'downlight',  iconPos: 'top',    label: 'Main W' },
               btn_on:    { icon: 'power',      iconPos: 'top',    label: 'ON', luminous: true },
@@ -2476,52 +3173,95 @@
       ];
     }
 
-    // 2b. K-SERIES ROTARY / COMPACT DIALS (K6 / K6B / K1 / FUT087): Dedicated Ring-Arc + Center Pad Templates!
-    if (/^k/i.test(m.id) || m.layout === 'k6' || m.kind === 'k6' || (m.zones === 1 && m.layout !== 'b0' && (!m.width_mm || m.width_mm <= 76))) {
+    // 2b. K-SERIES ROTARY / COMPACT DIALS (K6 / K5 / K1 / FUT087): Whole-Home Smart Hub Templates (Zero Lighting Jargon!)
+    if (/^k/i.test(m.id) || m.layout === 'k_display' || m.layout === 'k6' || m.kind === 'k6') {
       return [
         {
-          id: 'k6_hybrid_quadrant_sliders',
-          name: 'Hybrid 4-Quadrant Ring Sliders + Multi-Step (K6)',
-          desc: 'Splits the K6 touch ring into 2 curved Variable Sliders (Dimmer 10→100%, Blinds 100→0%) + 2 Tap/Step pads (Fan 1-5, Cinema)',
+          id: 'k6_whole_home_hub',
+          name: 'Whole-Home Smart Dial (Blinds + Fan + Garage + AC + Vacuum + Security)',
+          desc: 'Replaces BRI/CCT/SAT with real whole-home controls: 2 Curved Ring Sliders (Blinds 100->0%, Lounge Dimmer 10->100%), 2 Ring Multi-Steps (Ceiling Fan, Split AC), and 7 crisp center buttons (Garage, Gate, Robot Vac, Kettle, Sonos, Alarm & Master)',
           touch_zones: {
-            hue_ring: { enabled: true, segments: 4, offset_deg: -45, zone_mask: 65535, labels: ['Dimmer','Fan','Blinds','Cinema'] },
+            hue_ring: { enabled: true, segments: 4, offset_deg: -45, zone_mask: 65535, labels: ['Dimmer','Fan','Blinds','AC'] },
             sat_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] },
             bri_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] },
             cct_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] }
           },
           facia: {
             enabled: true, theme: defTheme, fontFamily: 'geometric', fontScale: 105,
-            panelTitle: 'K6 SMART DIAL', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            panelTitle: 'WHOLE-HOME SMART DIAL', defaultPadStyle: 'dark_pill', showLedPinhole: true, hideLogo: true,
             luminous: { enabled: true, border: true, header: true, slots: false },
             pads: {
-              hue_seg_1: { icon: 'moon',     iconEnd: 'sun',      iconPos: 'both',  label: 'Dimmer', sublabel: '10→100%', segmentMode: 'slider', sliderMin: 10, sliderMax: 100, sliderPitch: 2.0, sliderArrows: 'chevron', luminous: true },
-              hue_seg_2: { icon: 'fan',      iconPos: 'left',     label: 'Fan',    sublabel: '1-5 • Hold', multifunc: { enabled: true, steps: 5, unit: 'Spd' } },
-              hue_seg_3: { icon: 'blinds',   iconEnd: 'sun',      iconPos: 'both',  label: 'Blinds', sublabel: '100→0%', segmentMode: 'slider', sliderMin: 100, sliderMax: 0, sliderPitch: 2.2, sliderArrows: 'triangle', luminous: true },
-              hue_seg_4: { icon: 'tv',       iconPos: 'right',    label: 'Cinema', sublabel: 'Toggle' },
-              center_w:  { icon: 'power',    iconPos: 'top',      label: 'Master', sublabel: 'Tap / Hold', luminous: true },
-              btn_on:    { icon: 'power',    iconPos: 'top',      label: 'ON', luminous: true }
+              hue_seg_1: { style: 'outline', icon: 'sun',         iconEnd: 'bulb',     iconPos: 'both',  label: 'Lights',  sublabel: '10→100%', segmentMode: 'slider', sliderMin: 10,  sliderMax: 100, sliderPitch: 2.0, sliderArrows: 'chevron', luminous: true },
+              hue_seg_2: { style: 'outline', icon: 'fan',         iconPos: 'left',     label: 'Fan',     sublabel: '1-6 • Hold', multifunc: { enabled: true, steps: 6, unit: 'Spd' }, luminous: true },
+              hue_seg_3: { style: 'outline', icon: 'blinds',      iconEnd: 'moon',     iconPos: 'both',  label: 'Blinds',  sublabel: '100→0%', segmentMode: 'slider', sliderMin: 100, sliderMax: 0,   sliderPitch: 2.2, sliderArrows: 'triangle', luminous: true },
+              hue_seg_4: { style: 'outline', icon: 'ac',          iconPos: 'left',     label: 'Climate', sublabel: '1-5 • Hold', multifunc: { enabled: true, steps: 5, unit: 'Temp' } },
+              btn_on:    { style: 'dark_pill', icon: 'home_all',    iconPos: 'top',      label: 'Home', luminous: true },
+              btn_bri:   { style: 'dark_pill', icon: 'kettle',      iconPos: 'top',      label: 'Morning' },
+              btn_cct:   { style: 'dark_pill', icon: 'garage_door', iconPos: 'top',      label: 'Garage', luminous: true },
+              btn_pal:   { style: 'dark_pill', icon: 'sprinkler',   iconPos: 'top',      label: 'Garden' },
+              btn_sat:   { style: 'dark_pill', icon: 'robot_vac',   iconPos: 'top',      label: 'Vacuum' },
+              btn_m:     { style: 'dark_pill', icon: 'tv',          iconPos: 'top',      label: 'Cinema' },
+              btn_dly:   { style: 'dark_pill', icon: 'shield_home', iconPos: 'top',      label: 'Arm Away', luminous: true }
             }
           }
         },
         {
-          id: 'k6_six_device_dial',
-          name: '6-Device Smart Room Ring (Fan / Blinds / AC / Sonos / Lights)',
-          desc: 'Turns K6 ring into 6 dedicated room device buttons with Step-Cycle & Hold toggle',
+          id: 'k6_accessible_assisted_living',
+          name: 'Accessible Care & Easy-Living Dial (Large Icons, Zero Clutter)',
+          desc: 'Designed for older or low-vision residents: 4 intuitive outer zones (Daylight, Breeze Fan, Curtains, Night Sleep) + Care Call, Kettle & TV',
           touch_zones: {
-            hue_ring: { enabled: true, segments: 6, offset_deg: -30, zone_mask: 65535, labels: ['Lights','Fan','Blinds','AC','Sonos','Scene'] },
+            hue_ring: { enabled: true, segments: 4, offset_deg: -45, zone_mask: 65535, labels: ['Bright','Breeze','Curtains','Night'] },
             sat_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] },
             bri_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] },
             cct_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] }
           },
           facia: {
-            enabled: true, theme: defTheme, panelTitle: 'STUDIO DIAL', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            enabled: true, theme: 'pure_white', fontFamily: 'sans', fontScale: 115,
+            panelTitle: 'EASY ROOM CONTROL', defaultPadStyle: 'dark_pill', showLedPinhole: true, hideLogo: true,
+            luminous: { enabled: true, border: true, header: true, slots: true },
             pads: {
-              hue_seg_1: { icon: 'bulb',     iconPos: 'top', label: 'Lights', multifunc: { enabled: true, steps: 4, unit: 'Bri' } },
-              hue_seg_2: { icon: 'fan',      iconPos: 'top', label: 'Fan',    multifunc: { enabled: true, steps: 5, unit: 'Spd' } },
-              hue_seg_3: { icon: 'blinds',   iconPos: 'top', label: 'Blinds', multifunc: { enabled: true, steps: 4, unit: 'Pos' } },
-              hue_seg_4: { icon: 'ac',       iconPos: 'top', label: 'AC',     multifunc: { enabled: true, steps: 4, unit: 'Temp' } },
-              hue_seg_5: { icon: 'speaker',  iconPos: 'top', label: 'Sonos',  multifunc: { enabled: true, steps: 5, unit: 'Vol' } },
-              hue_seg_6: { icon: 'sparkles', iconPos: 'top', label: 'Scene' }
+              hue_seg_1: { style: 'outline', icon: 'sun',      iconPos: 'left', label: 'Daylight', sublabel: 'Bright On' },
+              hue_seg_2: { style: 'outline', icon: 'fan',      iconPos: 'left', label: 'Fan',      sublabel: 'Tap Speed', multifunc: { enabled: true, steps: 4, unit: 'Spd' } },
+              hue_seg_3: { style: 'outline', icon: 'moon',     iconPos: 'left', label: 'Bedtime',  sublabel: 'All Off' },
+              hue_seg_4: { style: 'outline', icon: 'curtains', iconPos: 'left', label: 'Curtains', sublabel: 'Open/Shut' },
+              btn_on:    { style: 'dark_pill', icon: 'sos_help', iconPos: 'top',  label: 'Call Help', luminous: true },
+              btn_bri:   { style: 'blank' },
+              btn_cct:   { style: 'blank' },
+              btn_pal:   { style: 'dark_pill', icon: 'kettle',   iconPos: 'top',  label: 'Kettle' },
+              btn_sat:   { style: 'dark_pill', icon: 'tv',       iconPos: 'top',  label: 'TV On' },
+              btn_m:     { style: 'blank' },
+              btn_dly:   { style: 'blank' }
+            }
+          }
+        },
+        {
+          id: 'k6_sunflower_6_petal',
+          name: 'Dual-Petal Sunflower Whole-Home Ring (Aligned Inner + Outer Petals)',
+          desc: 'Pairs perfectly with the 6-Petal Sunflower graphic: 6 outer device petals + 6 crisp inner room/appliance badges',
+          touch_zones: {
+            hue_ring: { enabled: true, segments: 6, offset_deg: -30, zone_mask: 65535, labels: ['Lights','Fan','Blinds','AC','Sonos','Garden'] },
+            sat_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] },
+            bri_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] },
+            cct_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] }
+          },
+          facia: {
+            enabled: true, theme: 'matte_black', panelTitle: 'SMART GARDEN & HOME', defaultPadStyle: 'dark_pill', showLedPinhole: true, hideLogo: true,
+            luminous: { enabled: true, border: true, header: true, slots: true },
+            bgImage: { presetId: 'sunflower_auto', name: 'Dual-Petal Sunflower', dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>', fit: 'stretch', scale: 100, x: 0, y: 0, opacity: 96, padAlpha: 18 },
+            pads: {
+              hue_seg_1: { style: 'minimal', color: '#0f172a', sliderTrackColor: '#0f172a', icon: 'sun', iconEnd: 'bulb', iconPos: 'both', label: 'Lights', sublabel: '10→100% Slide', segmentMode: 'slider', sliderGraphic: 'brightness', sliderMin: 10, sliderMax: 100, sliderPitch: 1.9, sliderArrows: 'chevron', luminous: true },
+              hue_seg_2: { style: 'minimal', color: '#0f172a', icon: 'fan',       iconPos: 'top',    label: 'Fan',    sublabel: '1-6 • Hold', multifunc: { enabled: true, steps: 6, unit: 'Spd' }, luminous: true },
+              hue_seg_3: { style: 'minimal', color: '#0f172a', sliderTrackColor: '#ffffff', icon: 'blinds', iconEnd: 'moon', iconPos: 'both', label: 'Blinds', sublabel: '100→0% Slide', segmentMode: 'slider', sliderGraphic: 'height', sliderMin: 100, sliderMax: 0, sliderPitch: 2.0, sliderArrows: 'triangle', luminous: true },
+              hue_seg_4: { style: 'minimal', color: '#0f172a', icon: 'ac',        iconPos: 'top',    label: 'AC',     sublabel: '1-5 • Hold', multifunc: { enabled: true, steps: 5, unit: 'Temp' }, luminous: true },
+              hue_seg_5: { style: 'minimal', color: '#0f172a', icon: 'speaker',   iconPos: 'top',    label: 'Sonos',  sublabel: '1-5 • Vol',  multifunc: { enabled: true, steps: 5, unit: 'Vol' }, luminous: true },
+              hue_seg_6: { style: 'minimal', color: '#0f172a', sliderTrackColor: '#ffffff', icon: 'sprinkler', iconEnd: 'sun', iconPos: 'both', label: 'Lawn', sublabel: '0→100% Spray', segmentMode: 'slider', sliderGraphic: 'water_flow', sliderMin: 0, sliderMax: 100, sliderPitch: 2.0, sliderArrows: 'chevron', luminous: true },
+              btn_on:    { style: 'dark_pill', icon: 'power',       label: 'Master', luminous: true },
+              btn_bri:   { style: 'dark_pill', icon: 'curtains',    label: 'Curtains', luminous: true },
+              btn_cct:   { style: 'dark_pill', icon: 'garage_door', label: 'Garage', luminous: true },
+              btn_pal:   { style: 'dark_pill', icon: 'gate',        label: 'Gate', luminous: true },
+              btn_sat:   { style: 'dark_pill', icon: 'heater',      label: 'Radiator', luminous: true },
+              btn_m:     { style: 'dark_pill', icon: 'sparkles',    label: 'Party FX', luminous: true },
+              btn_dly:   { style: 'dark_pill', icon: 'shield_home', label: 'Lockdown', luminous: true }
             }
           }
         }
@@ -2569,8 +3309,8 @@
         facia: {
           enabled: true, theme: defTheme, panelTitle: 'APARTMENT SUITE', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
           pads: {
-            [segPref + '1']: { icon: 'fan',      label: 'Fan',     multifunc: { enabled: true, steps: 6, unit: 'Spd' } },
-            [segPref + '2']: { icon: 'blinds',   label: 'Blinds',  multifunc: { enabled: true, steps: 4, unit: 'Pos' } },
+            [segPref + '1']: { icon: 'fan',      label: 'Fan',     sublabel: '1-6 • Hold', multifunc: { enabled: true, steps: 6, unit: 'Spd' }, luminous: true },
+            [segPref + '2']: { icon: 'blinds',   iconEnd: 'sun',   iconPos: 'both', label: 'Blinds',  sublabel: '100→0%', segmentMode: 'slider', sliderMin: 100, sliderMax: 0, sliderPitch: 2.0, sliderArrows: 'chevron', luminous: true },
             [segPref + '3']: { icon: 'ac',       label: 'Climate', multifunc: { enabled: true, steps: 5, unit: 'Temp' } },
             [segPref + '4']: { icon: 'speaker',  label: 'Sonos',   multifunc: { enabled: true, steps: 5, unit: 'Vol' } },
             zone_0: { icon: 'home_all', label: 'All' },
@@ -2697,6 +3437,47 @@
   }
 
   const _baseRenderModelSvg = renderModelSvg;
+  
+  // === TIGHTEN_HERO_PUCK_VIEWBOX ===
+  function tightenCompactRemoteViewBox(svgStr, m, opts) {
+    if (!svgStr || (opts && opts.size === 'thumb')) return svgStr;
+    const vbMatch = svgStr.match(/viewBox="([0-9.\-]+)\s+([0-9.\-]+)\s+([0-9.\-]+)\s+([0-9.\-]+)"/);
+    if (!vbMatch) return svgStr;
+    const vbW = Number(vbMatch[3]), vbH = Number(vbMatch[4]);
+    if (!vbW || !vbH || (vbW / vbH) > 0.90) return svgStr; // Already square!
+
+    const lay = String((m && m.layout) || '');
+    const isRoundOrSquare = /^(k_display|k6|s_puck|fut087|b0|b_strip|b5|k0|k1|k2|k3|k4|esr2t|push3)$/i.test(lay)
+      || /^(K[0-6]|S[12]|B[0-5]|FUT087|ESR2T|PUSH3)/i.test(String((m && m.id) || ''));
+    if (!isRoundOrSquare) return svgStr;
+
+    // Find the outer physical shell (<circle r>=42> for round pucks, or square <rect width>=80> for 86x86 panels)
+    let bestBox = null;
+    const circRe = /<circle\b[^>]*?\bcx="([0-9.]+)"[^>]*?\bcy="([0-9.]+)"[^>]*?\br="([0-9.]+)"/g;
+    let cm;
+    while ((cm = circRe.exec(svgStr)) !== null) {
+      const cx = Number(cm[1]), cy = Number(cm[2]), r = Number(cm[3]);
+      if (r >= 42 && r * 2 < vbH * 0.82) {
+        if (!bestBox || r * 2 > bestBox.w) bestBox = { x: cx - r, y: cy - r, w: r * 2, h: r * 2 };
+      }
+    }
+    const rectRe = /<rect\b[^>]*?\bx="([0-9.]+)"[^>]*?\by="([0-9.]+)"[^>]*?\bwidth="([0-9.]+)"[^>]*?\bheight="([0-9.]+)"/g;
+    let rm;
+    while ((rm = rectRe.exec(svgStr)) !== null) {
+      const rx = Number(rm[1]), ry = Number(rm[2]), rw = Number(rm[3]), rh = Number(rm[4]);
+      if (rw >= 80 && rh >= 80 && rw < vbW * 0.98 && rh < vbH * 0.85 && Math.abs(rw - rh) <= 30) {
+        if (!bestBox || rw * rh > bestBox.w * bestBox.h) bestBox = { x: rx, y: ry, w: rw, h: rh };
+      }
+    }
+    if (!bestBox) return svgStr;
+    const pad = 12;
+    const nx = (bestBox.x - pad).toFixed(1);
+    const ny = (bestBox.y - pad).toFixed(1);
+    const nw = (bestBox.w + pad * 2).toFixed(1);
+    const nh = (bestBox.h + pad * 2).toFixed(1);
+    return svgStr.replace(/viewBox="[^"]+"/, `viewBox="${nx} ${ny} ${nw} ${nh}"`);
+  }
+
   function renderStudioSvg(modelOrId, opts) {
     const o = opts || {};
     const m = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || MODELS[0]) : (modelOrId || MODELS[0]);
@@ -2761,8 +3542,14 @@
     MODELS,
     FACTORY_MODELS,
     FACIA_ICONS,
+    SLIDER_GRAPHICS,
+    ROOM_PANEL_THEMES,
     FACIA_THEMES,
     FACIA_FONTS,
+    FACIA_BG_GALLERY,
+    autoContrastInk: mlrsCatalogAutoContrastInk,
+    resolveSliderTrackAutoColor: mlrsResolveSliderTrackAutoColor,
+    buildDynamicFaciaArtwork,
     isCapacitiveFlatPanel,
     isSingleStickOnStencilReady,
     getStencilFitMode,
@@ -2896,6 +3683,11 @@
       .mlrs-body { display: grid; grid-template-columns: minmax(290px, 355px) minmax(0, 1fr) minmax(315px, 405px); flex: 1; min-height: 0; overflow: hidden; }
       .mlrs-modal *, .mlrs-modal *::before, .mlrs-modal *::after { box-sizing: border-box; }
       @media (max-width: 1040px) { .mlrs-body { grid-template-columns: 1fr; overflow-y: auto; } }
+      .mlrs-acc-hdr { cursor:pointer; user-select:none; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; margin:-4px -4px 6px -4px; border-radius:7px; background:var(--mlrs-muted); border:1px solid var(--mlrs-border); font-weight:700; font-size:12px; color:var(--mlrs-fg); transition:background .15s; }
+      .mlrs-acc-hdr:hover { border-color:var(--mlrs-ring); }
+      .mlrs-acc-chev { font-size:11px; color:var(--mlrs-muted-fg); font-weight:800; flex-shrink:0; }
+      .mlrs-acc-collapsed > .mlrs-acc-hdr { margin-bottom:-2px; }
+      .mlrs-acc-collapsed > .mlrs-acc-body { display:none !important; }
       .mlrs-col { padding: 14px 16px; overflow-y: auto; overflow-x: hidden; min-width: 0; border-right: 1px solid var(--mlrs-border); background: var(--mlrs-bg); }
       .mlrs-col:last-child { border-right: none; border-left: 1px solid var(--mlrs-border); }
       .mlrs-stage-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--mlrs-muted); padding: 16px; overflow: auto; }
@@ -3062,14 +3854,15 @@
     const vbRatio = (vb[2] > 0 && vb[3] > 0) ? (vb[2] / vb[3]) : 0.71;
     svgEl.removeAttribute('width');
     svgEl.removeAttribute('height');
-    svgEl.style.height = opts.maxHeight || 'clamp(370px, 58vh, 640px)';
-    svgEl.style.maxHeight = '100%';
+    const targetH = (vbRatio > 0.88)
+      ? (opts.squareHeight || 'clamp(350px, 66vh, 500px)')
+      : (opts.maxHeight || 'clamp(390px, 68vh, 640px)');
+    svgEl.style.height = targetH;
+    svgEl.style.minHeight = (vbRatio > 0.88) ? '330px' : '360px';
+    svgEl.style.maxHeight = 'none';
     svgEl.style.width = 'auto';
     svgEl.style.maxWidth = '100%';
     svgEl.style.aspectRatio = `${vb[2] || 220} / ${vb[3] || 310}`;
-    if (vbRatio > 0.88) {
-      svgEl.style.height = opts.squareHeight || 'clamp(330px, 48vh, 520px)';
-    }
     svgEl.style.display = 'block';
     svgEl.style.userSelect = 'none';
 
@@ -3088,13 +3881,20 @@
     svgEl.appendChild(puckLayer);
     const puckTimers = {};
 
-    function showFingerPuck(svgX, svgY, labelText, isRf, keyName) {
+    function showFingerPuck(svgX, svgY, labelText, isRf, keyName, customOpts) {
+      const cOpts = customOpts || {};
       const id = keyName || (isRf ? 'rf' : 'ui');
-      const old = puckLayer.querySelector(`[data-puck-id="${id}"]`);
-      if (old) old.remove();
-      if (puckTimers[id]) clearTimeout(puckTimers[id]);
+      // When pinned for screenshots, clear other UI pucks so only the latest touch stays cleanly visible
+      if (opts.pinTouchPuck && !isRf) {
+        puckLayer.querySelectorAll('[data-puck-id]').forEach(el => el.remove());
+      } else {
+        const old = puckLayer.querySelector(`[data-puck-id="${id}"]`);
+        if (old) old.remove();
+      }
+      if (puckTimers[id]) { clearTimeout(puckTimers[id]); delete puckTimers[id]; }
 
-      const col = isRf ? '#16a34a' : '#ea580c';
+      const isHold = Boolean(cOpts.isHold || /HOLD/i.test(String(labelText || '')));
+      const col = cOpts.color || (isRf ? '#16a34a' : (isHold ? '#7c3aed' : '#ea580c'));
       const g = document.createElementNS(SVG_NS, 'g');
       g.setAttribute('data-puck-id', id);
 
@@ -3128,11 +3928,29 @@
         g.appendChild(txt);
       }
 
+      if (isHold) {
+        halo.setAttribute('r', '12.5');
+        halo.setAttribute('stroke-width', '2.2');
+        halo.setAttribute('fill', 'rgba(124, 58, 237, 0.28)');
+      }
       puckLayer.appendChild(g);
-      puckTimers[id] = setTimeout(() => { g.remove(); }, 1500);
+      const dur = cOpts.persist || opts.pinTouchPuck ? 0 : (cOpts.durationMs || 4500);
+      if (dur > 0) {
+        puckTimers[id] = setTimeout(() => { g.remove(); }, dur);
+      }
     }
 
     function clientToSvgPoint(clientX, clientY) {
+      const rect = svgEl.getBoundingClientRect();
+      const vbRaw = (svgEl.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (rect.width > 0 && rect.height > 0 && vbRaw.length === 4 && vbRaw[2] > 0 && vbRaw[3] > 0) {
+        const vx = vbRaw[0], vy = vbRaw[1], vw = vbRaw[2], vh = vbRaw[3];
+        const sc = Math.min(rect.width / vw, rect.height / vh);
+        const rw = vw * sc, rh = vh * sc;
+        const ox = rect.left + (rect.width - rw) / 2;
+        const oy = rect.top + (rect.height - rh) / 2;
+        return { x: vx + (clientX - ox) / sc, y: vy + (clientY - oy) / sc };
+      }
       const pt = svgEl.createSVGPoint();
       pt.x = clientX; pt.y = clientY;
       const ctm = svgEl.getScreenCTM();
@@ -3177,8 +3995,11 @@
 
       // Wheel vs Bar check: if width & height are roughly square (>35x35), it's a Colour Ring!
       if (normAct === 'hue' && bb.height > 32 && bb.width > 32 && Math.abs(bb.width - bb.height) < 20) {
-        const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2;
-        const r = Math.max(bb.width, bb.height) * 0.42;
+        const c0 = candidates[0];
+        const isCirc0 = c0 && c0.tagName && c0.tagName.toLowerCase() === 'circle' && c0.hasAttribute('r');
+        const cx = isCirc0 ? parseFloat(c0.getAttribute('cx')) : (bb.x + bb.width / 2);
+        const cy = isCirc0 ? parseFloat(c0.getAttribute('cy')) : (bb.y + bb.height / 2);
+        const r = isCirc0 ? parseFloat(c0.getAttribute('r')) : (Math.max(bb.width, bb.height) * 0.42);
         const deg = isRf ? physicalHueToWheelDeg(numVal, cal) : (((numVal % 360) + 360) % 360);
         const pt = polarPt(cx, cy, r, deg);
         return { x: pt.x, y: pt.y, text: `${Math.round(numVal)}°` };
@@ -3280,41 +4101,208 @@
       return { pulseAction, setActiveZone: (z) => { activeZone = Number(z); updateZoneHighlight(); } };
     }
 
-    // Helper for Single-Button Multi-Function pads (Short Tap = +1 Step Cycle, Hold = ON/OFF Toggle)
+    // Helper for All Segmented Sliders, Step-Cycle Pads & Long-Hold Buttons
+    function computeSegmentSliderValue(el, padCfg, clientX, clientY) {
+      const sp = clientToSvgPoint(clientX, clientY);
+      const bb = el.getBBox ? el.getBBox() : null;
+      let px = (sp && Number.isFinite(sp.x)) ? sp.x : (bb ? bb.x + bb.width / 2 : 0);
+      let py = (sp && Number.isFinite(sp.y)) ? sp.y : (bb ? bb.y + bb.height / 2 : 0);
+      let frac = 0.5;
+      const sDegAttr = el.getAttribute('data-sdeg');
+      const eDegAttr = el.getAttribute('data-edeg');
+      if (sDegAttr !== null && eDegAttr !== null) {
+        const cxRing = Number(el.getAttribute('data-cx') || 0);
+        const cyRing = Number(el.getAttribute('data-cy') || 0);
+        const sDeg = Number(sDegAttr), eDeg = Number(eDegAttr);
+        const midD = (sDeg + eDeg) / 2;
+        let ang = Math.atan2(px - cxRing, -(py - cyRing)) * 180 / Math.PI;
+        while (ang - midD > 180) ang -= 360;
+        while (midD - ang > 180) ang += 360;
+        frac = Math.max(0, Math.min(1, (ang - sDeg) / Math.max(1, eDeg - sDeg)));
+        const clampedDeg = sDeg + frac * (eDeg - sDeg);
+        const rInA = Number(el.getAttribute('data-rin') || 0);
+        const rOutA = Number(el.getAttribute('data-rout') || 0);
+        if (rOutA > rInA && rInA > 0) {
+          const curDist = Math.hypot(px - cxRing, py - cyRing);
+          const clampR = Math.max(rInA + 1.5, Math.min(rOutA - 1.5, curDist || ((rInA + rOutA) / 2)));
+          const snapPt = polarPt(cxRing, cyRing, clampR, clampedDeg);
+          px = snapPt.x; py = snapPt.y;
+        }
+      } else if (bb && bb.height > bb.width * 1.35) {
+        frac = Math.max(0, Math.min(1, 1 - (py - bb.y) / Math.max(1, bb.height)));
+      } else {
+        frac = Math.max(0, Math.min(1, (px - (bb ? bb.x : 0)) / Math.max(1, bb ? bb.width : 1)));
+      }
+      const sMin = Number(padCfg.sliderMin ?? 0);
+      const sMax = Number(padCfg.sliderMax ?? 100);
+      const mappedVal = Math.round(sMin + frac * (sMax - sMin));
+      return { px, py, mappedVal, sMin, sMax };
+    }
+
     function attachPadInteraction(el, pKey, baseAct, fixedZone, fixedVal) {
       const padCfg = (facia && facia.pads && facia.pads[pKey]) || {};
       const mf = padCfg.multifunc && padCfg.multifunc.enabled ? padCfg.multifunc : null;
-      let holdTimer = null, heldFired = false;
+      let holdTimer = null, heldFired = false, sliderDragging = false, lastSlideTx = 0, pressActive = false, lastTapMs = 0;
 
-      el.addEventListener('pointerdown', () => {
+      if (padCfg.segmentMode === 'slider' && !/^(btn_|center_|zone_|stk_)/i.test(String(pKey || ''))) {
+        const runSegScrub = (ev, forceTx) => {
+          if (el.getAttribute('data-blanked') === '1') return;
+          const zNext = fixedZone !== null ? fixedZone : activeZone;
+          const r = computeSegmentSliderValue(el, padCfg, ev.clientX, ev.clientY);
+          const badge = `${padCfg.label || pKey}: ${r.mappedVal}% (${r.sMin}%\u2192${r.sMax}%)`;
+          showFingerPuck(r.px, r.py, `${r.mappedVal}%`, false, 'ui_btn');
+          const now = Date.now();
+          if (forceTx || now - lastSlideTx >= 120) {
+            lastSlideTx = now;
+            if (typeof opts.onAction === 'function') {
+              opts.onAction(baseAct, r.mappedVal, zNext, badge, { gesture: 'slider', padKey: pKey });
+            }
+          }
+        };
+        const onWinMove = (ev) => { if (sliderDragging) runSegScrub(ev, false); };
+        const onWinUp = (ev) => {
+          if (!sliderDragging) return;
+          sliderDragging = false;
+          window.removeEventListener('pointermove', onWinMove, true);
+          window.removeEventListener('pointerup', onWinUp, true);
+          window.removeEventListener('pointercancel', onWinUp, true);
+          runSegScrub(ev, true);
+        };
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', (ev) => {
+          if (el.getAttribute('data-blanked') === '1') return;
+          ev.preventDefault(); ev.stopPropagation();
+          sliderDragging = true;
+          window.addEventListener('pointermove', onWinMove, true);
+          window.addEventListener('pointerup', onWinUp, true);
+          window.addEventListener('pointercancel', onWinUp, true);
+          runSegScrub(ev, true);
+        });
+        el.addEventListener('click', (ev) => { ev.stopPropagation(); });
+        return;
+      }
+
+      el.addEventListener('pointerdown', (ev) => {
         if (el.getAttribute('data-blanked') === '1') return;
+        if (ev.button !== undefined && ev.button !== 0) return;
+        ev.stopPropagation();
+        try { el.setPointerCapture(ev.pointerId); } catch (_) {}
+        pressActive = true;
         heldFired = false;
+
+        const sp = clientToSvgPoint(ev.clientX, ev.clientY);
+        const bb = el.getBBox ? el.getBBox() : null;
+        const px = (sp && !Number.isNaN(sp.x) && sp.x !== 0) ? sp.x : (bb ? bb.x + bb.width / 2 : 0);
+        const py = (sp && !Number.isNaN(sp.y) && sp.y !== 0) ? sp.y : (bb ? bb.y + bb.height / 2 : 0);
+
+        showFingerPuck(px, py, 'HOLD\u2026', false, 'ui_btn', { persist: true, color: '#f59e0b' });
+
         holdTimer = setTimeout(() => {
           heldFired = true;
-          const zNext = fixedZone !== null ? fixedZone : activeZone;
-          const bb = el.getBBox ? el.getBBox() : null;
+          let zNext = activeZone;
+          if (fixedZone !== null) {
+            zNext = fixedZone;
+            activeZone = zNext;
+            updateZoneHighlight();
+            if (typeof opts.onZoneChange === 'function') opts.onZoneChange(zNext);
+          }
+          el.classList.add('fire-ui');
+          setTimeout(() => el.classList.remove('fire-ui'), 950);
+
+          const longRfAct = (baseAct === 'off' || baseAct === 'zone_off') ? 'night_mode'
+            : (baseAct === 'on' || baseAct === 'zone_on' || baseAct === 'zone') ? 'set_white'
+            : baseAct;
+
           if (mf) {
             const st = stepCounters[pKey] || { step: 1, on: true };
             st.on = !st.on;
             stepCounters[pKey] = st;
-            const msg = `${padCfg.label || pKey}: ${st.on ? 'ON' : 'OFF'} (Hold Toggle)`;
-            if (bb) showFingerPuck(bb.x + bb.width / 2, bb.y + bb.height / 2, st.on ? 'HOLD: ON' : 'HOLD: OFF', false, 'ui_btn');
-            if (typeof opts.onAction === 'function') opts.onAction(baseAct, st.on ? 100 : 0, zNext, msg);
-          } else if (baseAct === 'on' || baseAct === 'off' || baseAct === 'zone_on' || baseAct === 'zone_off' || baseAct === 'set_white') {
-            const longAct = (baseAct === 'off' || baseAct === 'zone_off') ? 'night_mode' : 'set_white';
-            if (bb) showFingerPuck(bb.x + bb.width / 2, bb.y + bb.height / 2, `HOLD ${longAct.toUpperCase()}`, false, 'ui_btn');
-            if (typeof opts.onAction === 'function') opts.onAction(longAct, 0, zNext);
+            const msg = `${padCfg.label || pKey}: ${st.on ? 'ON' : 'OFF'} (Long Hold Toggle)`;
+            showFingerPuck(px, py, `HOLD: ${st.on ? 'ON' : 'OFF'}`, false, 'ui_btn', { isHold: true, durationMs: 5500 });
+            if (typeof opts.onAction === 'function') {
+              opts.onAction(baseAct, st.on ? 100 : 0, zNext, msg, { gesture: 'long_hold', padKey: pKey, rfAction: longRfAct, holdToggleOn: st.on });
+            }
+          } else {
+            const niceName = padCfg.label || (baseAct === 'zone' ? (zNext === 0 ? 'All' : `Z${zNext}`) : pKey);
+            const holdSub = (padCfg.sublabel && /hold/i.test(padCfg.sublabel)) ? padCfg.sublabel : 'Long Hold';
+            const msg = `${niceName}: ${holdSub} (~0.6s)`;
+            showFingerPuck(px, py, `HOLD: ${niceName}`, false, 'ui_btn', { isHold: true, durationMs: 5500 });
+            if (typeof opts.onAction === 'function') {
+              opts.onAction(baseAct, 0, zNext, msg, { gesture: 'long_hold', padKey: pKey, rfAction: longRfAct });
+            }
           }
-        }, 580);
+        }, 550);
       });
-      const clr = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
-      el.addEventListener('pointerup', clr);
-      el.addEventListener('pointerleave', clr);
+
+      const fireShortTap = (ev) => {
+        if (el.getAttribute('data-blanked') === '1') return;
+        const now = Date.now();
+        if (now - lastTapMs < 260) return;
+        lastTapMs = now;
+        let zNext = activeZone;
+        if (fixedZone !== null) {
+          zNext = fixedZone;
+          activeZone = zNext;
+          updateZoneHighlight();
+          if (typeof opts.onZoneChange === 'function') opts.onZoneChange(zNext);
+        }
+        const sp = clientToSvgPoint(ev.clientX, ev.clientY);
+        const bb = el.getBBox ? el.getBBox() : null;
+        const px = (sp && Number.isFinite(sp.x) && sp.x !== 0) ? sp.x : (bb ? bb.x + bb.width / 2 : 0);
+        const py = (sp && Number.isFinite(sp.y) && sp.y !== 0) ? sp.y : (bb ? bb.y + bb.height / 2 : 0);
+        el.classList.add('fire-ui');
+        setTimeout(() => el.classList.remove('fire-ui'), 420);
+        if (mf) {
+          const maxS = Math.max(2, Number(mf.steps || 4));
+          const st = stepCounters[pKey] || { step: 0, on: true };
+          st.on = true;
+          st.step = (st.step % maxS) + 1;
+          stepCounters[pKey] = st;
+          const badge = `${padCfg.label || pKey}: ${mf.unit || 'Step'} ${st.step}/${maxS} (Tap)`;
+          showFingerPuck(px, py, `${st.step}/${maxS}`, false, 'ui_btn');
+          if (typeof opts.onAction === 'function') {
+            opts.onAction(baseAct, Math.round((st.step / maxS) * 100), zNext, badge, { gesture: 'single_tap', padKey: pKey });
+          }
+          return;
+        }
+        const shortLbl = padCfg.label || (baseAct === 'zone' ? (zNext === 0 ? 'All' : `Z${zNext}`) : baseAct.toUpperCase());
+        showFingerPuck(px, py, shortLbl, false, 'ui_btn');
+        if (typeof opts.onAction === 'function') {
+          opts.onAction(baseAct, fixedVal !== null ? fixedVal : 100, zNext, `${shortLbl}: Single Tap (1x)`, { gesture: 'single_tap', padKey: pKey, zoneSelectOnly: baseAct === 'zone' });
+        }
+      };
+
+      const clr = (ev) => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (ev && ev.pointerId !== undefined) {
+          try { if (el.hasPointerCapture && el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId); } catch (_) {}
+        }
+      };
+      el.addEventListener('pointerup', (ev) => {
+        const wasPress = pressActive;
+        pressActive = false;
+        clr(ev);
+        if (wasPress && !heldFired) {
+          ev.stopPropagation();
+          fireShortTap(ev);
+        }
+      });
+      el.addEventListener('pointercancel', (ev) => { pressActive = false; clr(ev); });
+      el.addEventListener('pointerleave', (ev) => {
+        if (!(el.hasPointerCapture && ev && ev.pointerId !== undefined && el.hasPointerCapture(ev.pointerId))) { pressActive = false; clr(ev); }
+      });
 
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (el.getAttribute('data-blanked') === '1') return;
-        if (heldFired) { heldFired = false; return; }
+        if (heldFired) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          heldFired = false;
+          return;
+        }
+        fireShortTap(ev);
+        return;
         let zNext = activeZone;
         if (fixedZone !== null) {
           zNext = fixedZone;
@@ -3326,47 +4314,24 @@
         const bb = el.getBBox ? el.getBBox() : null;
         const px = (sp && !Number.isNaN(sp.x) && sp.x !== 0) ? sp.x : (bb ? bb.x + bb.width / 2 : 0);
         const py = (sp && !Number.isNaN(sp.y) && sp.y !== 0) ? sp.y : (bb ? bb.y + bb.height / 2 : 0);
-        if (padCfg.segmentMode === 'slider') {
-          let frac = 0.5;
-          const sDegAttr = el.getAttribute('data-sdeg');
-          const eDegAttr = el.getAttribute('data-edeg');
-          if (sDegAttr !== null && eDegAttr !== null) {
-            const cxRing = Number(el.getAttribute('data-cx') || 0);
-            const cyRing = Number(el.getAttribute('data-cy') || 0);
-            const sDeg = Number(sDegAttr), eDeg = Number(eDegAttr);
-            // polarPt uses 0 deg = 12 o'clock clockwise: ang = atan2(dx, -dy)
-            let ang = Math.atan2(px - cxRing, -(py - cyRing)) * 180 / Math.PI;
-            while (ang < sDeg - 15) ang += 360;
-            while (ang > eDeg + 345) ang -= 360;
-            frac = Math.max(0, Math.min(1, (ang - sDeg) / Math.max(1, eDeg - sDeg)));
-          } else if (bb && bb.height > bb.width * 1.35) {
-            // Vertical bar segment: bottom = 0 (start), top = 1 (far/max)
-            frac = Math.max(0, Math.min(1, 1 - (py - bb.y) / Math.max(1, bb.height)));
-          } else {
-            frac = Math.max(0, Math.min(1, (px - (bb ? bb.x : 0)) / Math.max(1, bb ? bb.width : 1)));
-          }
-          const sMin = Number(padCfg.sliderMin ?? 0);
-          const sMax = Number(padCfg.sliderMax ?? 100);
-          const mappedVal = Math.round(sMin + frac * (sMax - sMin));
-          const badge = `${padCfg.label || pKey}: ${mappedVal}% (${sMin}%→${sMax}%)`;
-          showFingerPuck(px, py, `${mappedVal}%`, false, 'ui_btn');
-          if (typeof opts.onAction === 'function') opts.onAction(baseAct, mappedVal, zNext, badge);
-          return;
-        }
         if (mf) {
           const maxS = Math.max(2, Number(mf.steps || 4));
           const st = stepCounters[pKey] || { step: 0, on: true };
           st.on = true;
           st.step = (st.step % maxS) + 1;
           stepCounters[pKey] = st;
-          const badge = `${padCfg.label || pKey}: ${mf.unit || 'Step'} ${st.step}/${maxS}`;
+          const badge = `${padCfg.label || pKey}: ${mf.unit || 'Step'} ${st.step}/${maxS} (Tap)`;
           showFingerPuck(px, py, `${st.step}/${maxS}`, false, 'ui_btn');
-          if (typeof opts.onAction === 'function') opts.onAction(baseAct, Math.round((st.step / maxS) * 100), zNext, badge);
+          if (typeof opts.onAction === 'function') {
+            opts.onAction(baseAct, Math.round((st.step / maxS) * 100), zNext, badge, { gesture: 'single_tap', padKey: pKey });
+          }
           return;
         }
-        showFingerPuck(px, py, padCfg.label || (baseAct === 'zone' ? `Z${zNext}` : baseAct.toUpperCase()), false, 'ui_btn');
-        if (baseAct === 'zone') return;
-        if (typeof opts.onAction === 'function') opts.onAction(baseAct, fixedVal !== null ? fixedVal : 100, zNext, padCfg.label || undefined);
+        const shortLbl = padCfg.label || (baseAct === 'zone' ? (zNext === 0 ? 'All' : `Z${zNext}`) : baseAct.toUpperCase());
+        showFingerPuck(px, py, shortLbl, false, 'ui_btn');
+        if (typeof opts.onAction === 'function') {
+          opts.onAction(baseAct, fixedVal !== null ? fixedVal : 100, zNext, `${shortLbl}: Single Tap (1x)`, { gesture: 'single_tap', padKey: pKey, zoneSelectOnly: baseAct === 'zone' });
+        }
       });
     }
 
@@ -3386,7 +4351,13 @@
       const fixedVal = el.hasAttribute('data-val') ? Number(el.getAttribute('data-val')) : null;
       const tag = el.tagName.toLowerCase();
       const isDiscreteRgbBtn = (act === 'hue' && (fixedVal === 0 || fixedVal === 120 || fixedVal === 240) && tag === 'rect');
-      const isContinuous = (act === 'hue' || act === 'brightness' || act === 'kelvin' || act === 'saturation') && !isDiscreteRgbBtn;
+      const isDiscretePushBtn = isDiscreteRgbBtn
+        || /^(btn_|center_|zone_|stk_)/i.test(String(pKey || ''))
+        || tag === 'text' || tag === 'polygon'
+        || Boolean(el.querySelector && el.querySelector('polygon'))
+        || (tag === 'circle' && el.getAttribute('fill') !== 'none' && parseFloat(el.getAttribute('r') || '0') < 25);
+      const hasCustomPadSlider = Boolean(facia && facia.pads && facia.pads[pKey] && facia.pads[pKey].segmentMode === 'slider');
+      const isContinuous = (act === 'hue' || act === 'brightness' || act === 'kelvin' || act === 'saturation') && !isDiscretePushBtn && !hasCustomPadSlider;
 
       if (isContinuous) {
         let dragging = false, lastTxMs = 0;
@@ -3395,10 +4366,18 @@
           const bb = el.getBBox();
           const sp = clientToSvgPoint(ev.clientX, ev.clientY);
           let outVal = 0, px = sp.x, py = sp.y, lbl = '';
-          if (act === 'hue' && bb.height > bb.width * 0.75) {
-            const cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2, r = Math.max(bb.width, bb.height) * 0.39;
+          if (act === 'hue' && (tag === 'circle' || bb.height > bb.width * 0.75)) {
+            const hasCirc = tag === 'circle' && el.hasAttribute('r');
+            const cx = hasCirc ? parseFloat(el.getAttribute('cx')) : (bb.x + bb.width / 2);
+            const cy = hasCirc ? parseFloat(el.getAttribute('cy')) : (bb.y + bb.height / 2);
+            const rMid = hasCirc ? parseFloat(el.getAttribute('r')) : (Math.max(bb.width, bb.height) * 0.42);
+            const sw = hasCirc ? parseFloat(el.getAttribute('stroke-width') || '14') : 14;
+            const rIn = el.hasAttribute('data-rin') ? parseFloat(el.getAttribute('data-rin')) : (rMid - sw / 2);
+            const rOut = el.hasAttribute('data-rout') ? parseFloat(el.getAttribute('data-rout')) : (rMid + sw / 2);
             let deg = ((Math.atan2(sp.y - cy, sp.x - cx) * 180) / Math.PI + 90 + 360) % 360;
-            const snap = polarPt(cx, cy, r, deg);
+            const rawDist = Math.hypot(sp.x - cx, sp.y - cy);
+            const clampedR = Math.max(rIn + 1.5, Math.min(rOut - 1.5, rawDist || rMid));
+            const snap = polarPt(cx, cy, clampedR, deg);
             px = snap.x; py = snap.y;
             let calDeg = (deg - Number(cal.hue_offset || 0) + 360) % 360;
             if (cal.hue_invert) calDeg = (360 - calDeg) % 360;
@@ -3420,10 +4399,24 @@
             if (typeof opts.onAction === 'function') opts.onAction(act, outVal, fixedZ !== null ? fixedZ : activeZone);
           }
         };
-        el.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); dragging = true; try { el.setPointerCapture(ev.pointerId); } catch (_) {} scrub(ev, true); });
-        el.addEventListener('pointermove', (ev) => { if (dragging) scrub(ev, false); });
-        el.addEventListener('pointerup', (ev) => { if (dragging) { dragging = false; scrub(ev, true); } });
-        el.addEventListener('pointercancel', () => { dragging = false; });
+        const onContMove = (ev) => { if (dragging) scrub(ev, false); };
+        const onContUp = (ev) => {
+          if (!dragging) return;
+          dragging = false;
+          window.removeEventListener('pointermove', onContMove, true);
+          window.removeEventListener('pointerup', onContUp, true);
+          window.removeEventListener('pointercancel', onContUp, true);
+          scrub(ev, true);
+        };
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          dragging = true;
+          window.addEventListener('pointermove', onContMove, true);
+          window.addEventListener('pointerup', onContUp, true);
+          window.addEventListener('pointercancel', onContUp, true);
+          scrub(ev, true);
+        });
         return;
       }
 
@@ -3454,7 +4447,9 @@
         min_pct: Number(cfg.sliderMin ?? 0),
         max_pct: Number(cfg.sliderMax ?? 100),
         track_pitch_mm: Number(cfg.sliderPitch ?? f.sliderPitch ?? 2.2),
-        track_arrows: cfg.sliderArrows || f.sliderArrows || 'chevron'
+        track_arrows: cfg.sliderArrows || f.sliderArrows || 'chevron',
+        track_color: cfg.sliderTrackColor || f.sliderTrackColor || null,
+        slider_graphic: cfg.sliderGraphic || 'none'
       }));
 
     return {
@@ -3497,6 +4492,7 @@
 
   function buildOneToOnePrintSvg(model, facia, touchZones, activeZone) {
     const Cat = root.MiBoxerCatalog;
+    if (facia && facia.bgImage && facia.bgImage.presetId && Cat.buildDynamicFaciaArtwork) { facia.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(model, touchZones, facia.bgImage.presetId); }
     const dims = Cat.getPhysicalDims(model);
     const podMeta = buildPodOrderPayload(model.name || model.id, '', model, facia, touchZones, activeZone);
     const rendered = Cat.renderCapacitiveStencilSvg(model, {
@@ -3628,6 +4624,952 @@
     });
   }
 
+  
+    function applyCollapsibleSidebarCards(backdrop, collapsedSet) {
+      const sides = backdrop.querySelectorAll('.mlrs-body > .mlrs-col');
+      sides.forEach((sideEl, sIdx) => {
+        // Group sequential elements starting at `.mlrs-sec-title` OR bordered card `div`s with a bold title!
+        const kids = Array.from(sideEl.children);
+        if (!kids.length || sideEl.getAttribute('data-acc-ready') === '1') return;
+        sideEl.setAttribute('data-acc-ready', '1');
+
+        // Add subtle Expand/Collapse All bar at very top of each sidebar column
+        const ctrlBar = document.createElement('div');
+        ctrlBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 2px;font-size:10.5px;color:#64748b;font-weight:700';
+        ctrlBar.innerHTML = `<span>${sIdx === 0 ? 'Panel & Artwork Sections' : 'Selected Slot Inspector'}</span><div style="display:flex;gap:6px"><a href="#" data-act="exp" style="color:#0284c7;text-decoration:none">Expand All</a><span>·</span><a href="#" data-act="col" style="color:#64748b;text-decoration:none">Collapse</a></div>`;
+
+        const groups = [];
+        let curGrp = null;
+        kids.forEach((el, kIdx) => {
+          const isSecTitle = el.classList && el.classList.contains('mlrs-sec-title');
+          // Also treat standalone bordered feature boxes on Left (Custom Background Graphic, Luminous Glow Ink) as their own collapsible cards!
+          const txt = (el.textContent || '').trim();
+          const isFeatureCard = !isSecTitle && el.tagName === 'DIV' && (
+            /Custom Background Graphic|Luminous Glow Ink|Panel Header Title|Slot Function & Touch|Button Icon Library/i.test(txt.slice(0, 65))
+          );
+
+          if (isSecTitle) {
+            curGrp = { id: `s${sIdx}_${el.textContent.trim().slice(0, 22).replace(/\W+/g, '_')}`, titleHtml: el.innerHTML, nodes: [] };
+            groups.push(curGrp);
+            el.remove();
+          } else if (isFeatureCard) {
+            const shortT = txt.split('\n')[0].trim().slice(0, 34);
+            const fGrp = { id: `s${sIdx}_fc_${shortT.replace(/\W+/g, '_')}`, titleHtml: shortT, nodes: [el] };
+            groups.push(fGrp);
+            curGrp = null;
+          } else if (curGrp) {
+            curGrp.nodes.push(el);
+          } else {
+            curGrp = { id: `s${sIdx}_g${kIdx}`, titleHtml: sIdx === 1 ? '3. Selected Slot' : ' Configuration', nodes: [el] };
+            groups.push(curGrp);
+          }
+        });
+
+        sideEl.innerHTML = '';
+        sideEl.appendChild(ctrlBar);
+
+        const secWraps = [];
+        groups.forEach((g) => {
+          if (!g.nodes.length) return;
+          const wrap = document.createElement('div');
+          const isCol = collapsedSet.has(g.id);
+          wrap.className = 'mlrs-acc-sec' + (isCol ? ' mlrs-acc-collapsed' : '');
+          wrap.style.cssText = 'margin-bottom:10px;padding:6px;border:1px solid #e2e8f0;border-radius:9px;background:#ffffff;';
+
+          const hdr = document.createElement('div');
+          hdr.className = 'mlrs-acc-hdr';
+          hdr.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${g.titleHtml}</span><span class="mlrs-acc-chev">${isCol ? '▸ Show' : '▾ Hide'}</span>`;
+
+          const body = document.createElement('div');
+          body.className = 'mlrs-acc-body';
+          body.style.cssText = 'padding-top:4px;';
+          g.nodes.forEach(n => body.appendChild(n));
+
+          hdr.onclick = (ev) => {
+            ev.preventDefault();
+            const nowCol = !wrap.classList.contains('mlrs-acc-collapsed');
+            wrap.classList.toggle('mlrs-acc-collapsed', nowCol);
+            if (nowCol) collapsedSet.add(g.id); else collapsedSet.delete(g.id);
+            const ch = hdr.querySelector('.mlrs-acc-chev');
+            if (ch) ch.textContent = nowCol ? '▸ Show' : '▾ Hide';
+          };
+
+          wrap.appendChild(hdr);
+          wrap.appendChild(body);
+          sideEl.appendChild(wrap);
+          secWraps.push({ wrap, hdr, id: g.id });
+        });
+
+        ctrlBar.querySelectorAll('a[data-act]').forEach(a => {
+          a.onclick = (ev) => {
+            ev.preventDefault();
+            const doCol = a.getAttribute('data-act') === 'col';
+            secWraps.forEach(({ wrap, hdr, id }) => {
+              wrap.classList.toggle('mlrs-acc-collapsed', doCol);
+              if (doCol) collapsedSet.add(id); else collapsedSet.delete(id);
+              const ch = hdr.querySelector('.mlrs-acc-chev');
+              if (ch) ch.textContent = doCol ? '▸ Show' : '▾ Hide';
+            });
+          };
+        });
+      });
+    }
+
+
+  function isSlotLinkedToDevice(optsObj, padKey, actName, zoneNum) {
+    if (!optsObj) return false;
+    if (typeof optsObj.isSlotLinked === 'function') {
+      return Boolean(optsObj.isSlotLinked(padKey, actName, zoneNum));
+    }
+    if (optsObj.hasBoundDevice === true) return true;
+    const binds = optsObj.linkedBindings || optsObj.bindings || optsObj.entityBindings || null;
+    if (!binds) return false;
+    if (Array.isArray(binds)) {
+      return binds.some(b => {
+        if (!b || !(b.entity_id || b.targetId || b.device_id || b.device || b.target)) return false;
+        const slotMatch = !b.slot && !b.padKey && !b.control && !b.action
+          ? true
+          : (b.slot === padKey || b.padKey === padKey || b.control === actName || b.action === actName);
+        const zoneMatch = (b.zone === undefined || b.zone === null || b.zone === '*' || Number(b.zone) === Number(zoneNum));
+        return slotMatch && zoneMatch;
+      });
+    }
+    if (typeof binds === 'object') {
+      const entry = binds[padKey] || binds[actName];
+      return Boolean(entry && (typeof entry === 'string' ? entry.trim() : (entry.entity_id || entry.targetId || entry.device || entry.enabled)));
+    }
+    return false;
+  }
+
+  function showUnlinkedSliderNotice(backdropEl, msgText) {
+    if (!backdropEl) return;
+    let pop = backdropEl.querySelector('#mlrsUnlinkedPopup');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'mlrsUnlinkedPopup';
+      pop.style.cssText = [
+        'position:fixed', 'right:22px', 'bottom:68px', 'z-index:10020',
+        'max-width:380px', 'padding:11px 14px', 'border-radius:10px',
+        'background:#fffbeb', 'color:#78350f', 'border:1.5px solid #f59e0b',
+        'box-shadow:0 12px 28px rgba(15,23,42,0.22)',
+        'font-size:12px', 'line-height:1.42', 'display:flex',
+        'align-items:flex-start', 'gap:9px'
+      ].join(';');
+      backdropEl.appendChild(pop);
+    }
+    pop.innerHTML = `<span style="font-size:16px;line-height:1.1">⚠️</span><div style="flex:1"><div style="font-weight:800;margin-bottom:2px">Slider Not Linked to a Device</div><div>${msgText}</div></div><button type="button" aria-label="Dismiss" style="background:none;border:none;color:#92400e;font-weight:800;cursor:pointer;padding:0 2px;font-size:13px">✕</button>`;
+    pop.style.display = 'flex';
+    const closeBtn = pop.querySelector('button');
+    if (closeBtn) closeBtn.onclick = () => { pop.style.display = 'none'; };
+    clearTimeout(pop._hideTimer);
+    pop._hideTimer = setTimeout(() => { if (pop.isConnected) pop.style.display = 'none'; }, 4200);
+  }
+
+
+  function isZoneSelectorSlot(baseModelObj, padKey, actName) {
+    const mid = String((baseModelObj && baseModelObj.id) || '').toUpperCase();
+    const isBSeries = /^B[0-9]/.test(mid);
+    if (!isBSeries) return false;
+    const k = String(padKey || '').toLowerCase();
+    const a = String(actName || '').toLowerCase();
+    return /^zone_[1-8]$/.test(k) || a.includes('zone_select') || a.includes('select_zone');
+  }
+
+
+  function describeModelCapabilities(Cat, m) {
+    const bp = (Cat && Cat.getPanelBlueprint) ? Cat.getPanelBlueprint(m) : { slots: [] };
+    const slots = Array.isArray(bp.slots) ? bp.slots : [];
+    const hasRingOrBar = slots.some(s => Boolean(s && s.surf));
+    const hasZones = Number(m.zones || 1) > 1 || slots.some(s => s && s.key && /^zone_/.test(s.key));
+    const caps = [];
+    if (hasRingOrBar) caps.push('Sliders & Segments');
+    if (hasZones) caps.push(`${m.zones || 4} Zone Keys`);
+    caps.push('Tap / Toggle / Step');
+    return caps;
+  }
+
+  function openSampleRemotesBrowser(opts) {
+    injectStudioStyles();
+    const o = opts || {};
+    const Cat = root.MiBoxerCatalog;
+    if (!Cat || !Array.isArray(Cat.MODELS)) return null;
+
+    const baseModels = Cat.MODELS.filter(m => m && !m.isCustom && Cat.isCapacitiveFlatPanel && Cat.isCapacitiveFlatPanel(m));
+    const list = baseModels.length ? baseModels : Cat.MODELS.filter(m => m && !m.isCustom);
+
+    let selectedModel = list.find(m => m.id === 'K6') || list.find(m => m.id === 'B8') || list[0];
+    let selectedTplIdx = 0;
+    let capFilter = 'all';
+    let testModeActive = true;
+    let testStatus = 'Select a base remote on the left and click a sample template to preview or test.';
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'mlrs-modal-backdrop' + (isHostDark() ? ' mlrs-dark' : '');
+
+    function renderBrowser() {
+      const dims = Cat.getPhysicalDims ? Cat.getPhysicalDims(selectedModel) : { width_mm: 86, height_mm: 86 };
+      const caps = describeModelCapabilities(Cat, selectedModel);
+      const templates = Cat.getSamplePresetsForModel ? (Cat.getSamplePresetsForModel(selectedModel) || []) : [];
+      const filteredModels = list.filter(m => {
+        if (capFilter === 'all') return true;
+        const mCaps = describeModelCapabilities(Cat, m).join(' ').toLowerCase();
+        return mCaps.includes(capFilter);
+      });
+
+      const activeTpl = templates[Math.min(selectedTplIdx, Math.max(0, templates.length - 1))] || templates[0] || {
+        id: 'default_starter',
+        name: `${selectedModel.id} Starter Layout`,
+        desc: 'Default pad and zone layout ready for custom stencil design',
+        touch_zones: normalizeTouchZones(null),
+        facia: { enabled: true, theme: selectedModel.finish === 'black' ? 'matte_black' : 'pure_white', pads: {} }
+      };
+
+      backdrop.innerHTML = `
+        <div class="mlrs-modal" style="max-width:1440px;height:90vh" onclick="event.stopPropagation()">
+          <div class="mlrs-topbar">
+            <div>
+              <div style="font-size:16px;font-weight:800">🧩 Sample Remotes &amp; Custom Stencil Lab</div>
+              <div style="font-size:12px;color:var(--mlrs-muted-fg);margin-top:2px">Explore base remotes, see their controls (sliders, toggles, step-cycles, zones), test sample templates &amp; save custom POD stencils.</div>
+            </div>
+            <button type="button" class="mlrs-btn" id="mlrsSampleCloseBtn">✕ Close</button>
+          </div>
+
+          <div style="display:grid;grid-template-columns:minmax(270px, 340px) 1fr;flex:1;min-height:0;overflow:hidden">
+            <div class="mlrs-col" style="display:flex;flex-direction:column;gap:8px">
+              <div class="mlrs-sec-title" style="margin:0">1. Base Remotes (${filteredModels.length})</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap">
+                <button type="button" class="mlrs-btn ${capFilter === 'all' ? 'active-tab' : ''}" data-cap-f="all" style="padding:3px 8px;font-size:11px">All</button>
+                <button type="button" class="mlrs-btn ${capFilter === 'sliders' ? 'active-tab' : ''}" data-cap-f="sliders" style="padding:3px 8px;font-size:11px">Sliders</button>
+                <button type="button" class="mlrs-btn ${capFilter === 'zone' ? 'active-tab' : ''}" data-cap-f="zone" style="padding:3px 8px;font-size:11px">Zones</button>
+              </div>
+              <div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+                ${filteredModels.map(m => {
+                  const isSel = m.id === selectedModel.id;
+                  const d = Cat.getPhysicalDims ? Cat.getPhysicalDims(m) : { width_mm: 86, height_mm: 86 };
+                  const mCaps = describeModelCapabilities(Cat, m);
+                  return `<button type="button" class="mlrs-wf-item" data-pick-base="${m.id}" style="${isSel ? 'border-color:#0284c7 !important;background:#f0f9ff !important' : ''}">
+                    <span style="min-width:0;flex:1">
+                      <span style="display:block;font-size:12.5px;font-weight:800">${m.id} — ${m.name || m.id}</span>
+                      <span style="display:block;font-size:10.5px;color:var(--mlrs-muted-fg);margin-top:2px">${d.width_mm}×${d.height_mm} mm • ${mCaps.join(' • ')}</span>
+                    </span>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div style="padding:14px 18px;overflow-y:auto;background:var(--mlrs-muted);display:flex;flex-direction:column;gap:12px">
+              <div class="mlrs-box-sub" style="background:var(--mlrs-bg);margin:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:14px;font-weight:800">${selectedModel.id} (${dims.width_mm}×${dims.height_mm} mm)</div>
+                  <div style="font-size:11.5px;color:var(--mlrs-muted-fg);margin-top:2px">Capabilities: <b>${caps.join('</b>, <b>')}</b>. Zone buttons select active zones on multi-zone remotes; sliders and step-cycle keys can be tailored for room control.</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="mlrs-btn ${testModeActive ? 'active-tab' : ''}" id="mlrsSampleToggleTestBtn">${testModeActive ? '✏️ Design Preview' : '🧪 Test Sample Interactive'}</button>
+                  <button type="button" class="mlrs-btn primary" id="mlrsSampleCustomizeBtn">🎨 Customise &amp; Save for POD</button>
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px">
+                ${templates.map((tpl, idx) => {
+                  const svgStr = Cat.renderCapacitiveStencilSvg(selectedModel, {
+                    size: 'large',
+                    uid: `sample_tpl_${selectedModel.id}_${idx}`,
+                    facia: tpl.facia,
+                    touchZones: tpl.touch_zones,
+                    activeZone: 1
+                  });
+                  return `<div style="background:var(--mlrs-bg);border:1px solid var(--mlrs-border);border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                    <div>
+                      <div style="font-size:13px;font-weight:800">${tpl.name}</div>
+                      <div style="font-size:11px;color:var(--mlrs-muted-fg);margin:2px 0 8px">${tpl.desc || 'Sample stencil template'}</div>
+                      <div style="display:flex;align-items:center;justify-content:center;background:var(--mlrs-muted);border-radius:8px;padding:8px;height:230px;overflow:hidden">
+                        ${svgStr.replace(/<svg /, '<svg style="max-height:210px;width:auto;max-width:100%" ')}
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:6px">
+                      <button type="button" class="mlrs-btn" data-test-tpl="${idx}" style="flex:1;justify-content:center;font-size:11.5px">🧪 Test</button>
+                      <button type="button" class="mlrs-btn primary" data-edit-tpl="${idx}" style="flex:1;justify-content:center;font-size:11.5px">✏️ Customise &amp; Save</button>
+                    </div>
+                  </div>`;
+                }).join('')}
+              </div>
+
+              <div class="mlrs-box-sub" style="background:var(--mlrs-bg);margin:0">
+                <div style="font-size:11.5px;font-weight:700;margin-bottom:6px">Interactive Sample Stage (${testModeActive ? 'Interactive Test Active' : 'Template Preview'}) — ${testStatus}</div>
+                <div id="mlrsSampleStage" style="display:flex;align-items:center;justify-content:center;min-height:280px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const stageEl = backdrop.querySelector('#mlrsSampleStage');
+      if (stageEl) {
+        mountInteractiveStage(stageEl, {
+          model: selectedModel,
+          uid: 'sample_browser_stage',
+          maxHeight: '320px',
+          squareHeight: '300px',
+          facia: activeTpl.facia,
+          touchZones: activeTpl.touch_zones,
+          editMode: !testModeActive,
+          onSelectPad: (pk) => {
+            testStatus = `Inspected slot "${pk}" on ${selectedModel.id} — click "Customise & Save for POD" to edit & save.`;
+            const stEl = backdrop.querySelector('#mlrsSampleStage')?.parentElement?.querySelector('div');
+            if (stEl) stEl.textContent = `Interactive Sample Stage (${testModeActive ? 'Interactive Test Active' : 'Template Preview'}) — ${testStatus}`;
+          },
+          onAction: (act, val, z, msg) => {
+            testStatus = msg ? `${msg} (Z${z}, ${act}=${val})` : `Z${z} • ${act}=${val}`;
+          }
+        });
+      }
+
+      backdrop.querySelector('#mlrsSampleCloseBtn').onclick = () => backdrop.remove();
+      backdrop.querySelectorAll('[data-cap-f]').forEach(b => {
+        b.onclick = () => { capFilter = b.getAttribute('data-cap-f'); renderBrowser(); };
+      });
+      backdrop.querySelectorAll('[data-pick-base]').forEach(b => {
+        b.onclick = () => {
+          const found = list.find(x => x.id === b.getAttribute('data-pick-base'));
+          if (found) { selectedModel = found; selectedTplIdx = 0; testStatus = `Switched to ${found.id}`; renderBrowser(); }
+        };
+      });
+      const tBtn = backdrop.querySelector('#mlrsSampleToggleTestBtn');
+      if (tBtn) tBtn.onclick = () => { testModeActive = !testModeActive; renderBrowser(); };
+
+      const launchDesignerWithTpl = (tplObj) => {
+        backdrop.remove();
+        openFaciaDesigner({
+          model: selectedModel,
+          hexId: o.hexId || '0x0000',
+          remoteName: `${selectedModel.id} ${tplObj.name.split(' (')[0]}`,
+          facia: tplObj.facia,
+          touchZones: tplObj.touch_zones,
+          hubUrl: o.hubUrl || '',
+          bindRemoteByDefault: Boolean(o.hexId),
+          onSaveCustomModel: o.onSaveCustomModel
+        });
+      };
+
+      const cBtn = backdrop.querySelector('#mlrsSampleCustomizeBtn');
+      if (cBtn) cBtn.onclick = () => launchDesignerWithTpl(activeTpl);
+
+      backdrop.querySelectorAll('[data-edit-tpl]').forEach(b => {
+        b.onclick = () => {
+          const tpl = templates[Number(b.getAttribute('data-edit-tpl'))] || activeTpl;
+          launchDesignerWithTpl(tpl);
+        };
+      });
+      backdrop.querySelectorAll('[data-test-tpl]').forEach(b => {
+        b.onclick = () => {
+          selectedTplIdx = Number(b.getAttribute('data-test-tpl')) || 0;
+          const tpl = templates[selectedTplIdx] || activeTpl;
+          testModeActive = true;
+          testStatus = `Testing "${tpl.name}" — tap buttons, cycle steps, or scrub sliders.`;
+          renderBrowser();
+          const stg = backdrop.querySelector('#mlrsSampleStage');
+          if (stg && stg.scrollIntoView) stg.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          return;
+          if (stageEl) {
+            mountInteractiveStage(stageEl, {
+              model: selectedModel,
+              uid: 'sample_browser_stage',
+              maxHeight: '320px',
+              squareHeight: '300px',
+              facia: tpl.facia,
+              touchZones: tpl.touch_zones,
+              editMode: false,
+              onAction: (act, val, z, msg) => {
+                testStatus = msg ? `${msg} (Z${z}, ${act}=${val})` : `Z${z} • ${act}=${val}`;
+              }
+            });
+          }
+        };
+      });
+    }
+
+    document.body.appendChild(backdrop);
+    renderBrowser();
+    return backdrop;
+  }
+
+
+  // [PATCH_LIVE_PHONE_QR_3D_V1]
+  function mlrsResolveBuiltInSampleEntry(pubId) {
+    const Cat = root.MiBoxerCatalog;
+    if (!Cat || !Cat.getSamplePresetsForModel) return null;
+    const map = {
+      'SAMPLE_K6_SUNFLOWER': { base: 'K6', idx: 2, name: 'K6 Sunflower Whole-Home & Garden' },
+      'SAMPLE_K6_WHOLEHOME': { base: 'K6', idx: 0, name: 'K6 Whole-Home Smart Dial' },
+      'SAMPLE_K6_CARE':      { base: 'K6', idx: 1, name: 'K6 Accessible Care Dial' },
+      'SAMPLE_B8_HYBRID':    { base: 'B8', idx: 0, name: 'B8 Hybrid Sliders Whole-House' },
+      'SAMPLE_B8_ROOMS':     { base: 'B8', idx: 1, name: 'B8 8-Room Residence Master' },
+      'SAMPLE_B0_SUITE':     { base: 'B0', idx: 0, name: 'B0 Master Suite Controller' },
+      'SAMPLE_B4_APARTMENT': { base: 'B4', idx: 1, name: 'B4 Apartment Suite Panel' },
+      'SAMPLE_B3_SLIDERS':   { base: 'B3', idx: 0, name: 'B3 Dual Linear Sliders' },
+      '0XSK61':              { base: 'K6', idx: 0, name: 'K6 Whole-Home Smart Dial' },
+      '0XSK62':              { base: 'K6', idx: 2, name: 'K6 Sunflower Whole-Home & Garden' },
+      '0XSK63':              { base: 'K6', idx: 1, name: 'K6 Accessible Care Dial' },
+      '0XSB81':              { base: 'B8', idx: 0, name: 'B8 Hybrid Sliders Whole-House' },
+      '0XSB82':              { base: 'B8', idx: 1, name: 'B8 8-Room Residence Master' },
+      '0XSB01':              { base: 'B0', idx: 0, name: 'B0 Master Suite Controller' },
+      '0XSB41':              { base: 'B4', idx: 1, name: 'B4 Apartment Suite Panel' },
+      '0XSB31':              { base: 'B3', idx: 0, name: 'B3 Dual Linear Sliders' },
+      '0X3DB0':              { base: 'B0', idx: 0, name: '3D Suite 1-Zone B0' },
+      '0X3DB4':              { base: 'B4-B', idx: 1, name: '3D Hybrid Matte B4-B' },
+      '0X3DB8':              { base: 'B8', idx: 0, name: '3D Estate 8-Room B8' },
+      '0X8A10':              { base: 'K6', idx: 0, name: 'K6 Smart Rotary Dial' },
+      '0X8A12':              { base: 'K6', idx: 2, name: 'K6 Sunflower Whole-Home' }
+    };
+    const key = String(pubId || '').toUpperCase();
+    let spec = map[key];
+    if (!spec) {
+      if (key.includes('K6')) spec = map['0XSK62'];
+      else if (key.includes('B8')) spec = map['0XSB81'];
+      else if (key.includes('B0')) spec = map['0XSB01'];
+      else if (key.includes('B4')) spec = map['0XSB41'];
+      else if (key.includes('B3')) spec = map['0XSB31'];
+    }
+    if (!spec) return null;
+    const presets = Cat.getSamplePresetsForModel(spec.base) || [];
+    const pr = presets[spec.idx] || presets[0];
+    if (!pr) return null;
+    const fCopy = JSON.parse(JSON.stringify(pr.facia || {}));
+    if (fCopy.bgImage && fCopy.bgImage.presetId && Cat.buildDynamicFaciaArtwork) {
+      fCopy.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(spec.base, pr.touch_zones, fCopy.bgImage.presetId);
+    }
+    return {
+      id: key || '0XSK62',
+      name: spec.name,
+      baseModelId: spec.base,
+      hexId: key || '0x8A12',
+      facia: fCopy,
+      touchZones: JSON.parse(JSON.stringify(pr.touch_zones || {}))
+    };
+  }
+
+  async function mlrsDispatchTo3dTwin(entry, baseMod, act, val, z, meta) {
+    const padKey = (meta && meta.padKey) || act;
+    const fPads = (entry && entry.facia && entry.facia.pads) || {};
+    const pCfg = fPads[padKey] || {};
+    const hint = `${padKey} ${pCfg.label || ''} ${pCfg.icon || ''} ${act}`.toLowerCase();
+    const binds = entry.suggested_bindings || (entry.facia && entry.facia.suggested_bindings) || [];
+    const bMatch = Array.isArray(binds) ? binds.find(b => b && b.slot === padKey) : null;
+
+    let targetId = bMatch && bMatch.twinId ? bMatch.twinId : null;
+    let tzNum = bMatch && bMatch.twinZone !== undefined ? Number(bMatch.twinZone) : null;
+
+    if (!targetId) {
+      if (/garage/.test(hint)) { targetId = 'z6_garage'; tzNum = 6; }
+      else if (/gate/.test(hint)) { targetId = 'z7_gate'; tzNum = 7; }
+      else if (/sprinkler|lawn|irrig|garden/.test(hint)) { targetId = 'z8_sprinklers'; tzNum = 8; }
+      else if (/\bfan\b|breeze/.test(hint)) { targetId = 'z4_fan'; tzNum = 4; }
+      else if (/\bac\b|climate|split|cool/.test(hint)) { targetId = 'z3_ac'; tzNum = 3; }
+      else if (/radiator|heat/.test(hint)) { targetId = 'z5_radiator'; tzNum = 5; }
+      else if (/blind|shade|blockout/.test(hint)) { targetId = 'z2_blinds'; tzNum = 2; }
+      else if (/curtain|drape|sheer|kettle|morning/.test(hint)) { targetId = 'z1_curtains'; tzNum = 1; }
+      else if (/party|cinema|movie|scene|sonos|speaker|tv/.test(hint)) { targetId = 'scene_mode'; tzNum = 9; }
+      else if (/lockdown|alarm|away|bedtime|master|home_all|power|btn_on|btn_off/.test(hint)) { targetId = 'master_all'; tzNum = 0; }
+      else if (/driveway|light|bulb|dimmer|lamp|sun|daylight/.test(hint)) { targetId = 'z0_driveway'; tzNum = 0; }
+      else { tzNum = Number(z ?? 1); }
+    }
+
+    const isSlider = Boolean(meta && meta.gesture === 'slider');
+    const isHold = Boolean(meta && meta.gesture === 'long_hold');
+    let sendAct = act;
+    if (isSlider) sendAct = 'slider';
+    else if (/lockdown|alarm|away|bedtime/.test(hint)) sendAct = 'night_mode';
+    else if (padKey === 'btn_off' || act === 'off' || act === 'zone_off') sendAct = 'off';
+    else if (padKey === 'btn_on' && targetId === 'master_all') sendAct = isHold ? 'night_mode' : 'toggle';
+    else if (isHold) sendAct = (meta && meta.holdToggleOn === false) ? 'off' : (targetId === 'master_all' ? 'night_mode' : 'off');
+    else if (pCfg.multifunc && pCfg.multifunc.enabled) sendAct = 'step';
+    else if (!/^(hue|brightness|kelvin|color_temp|saturation|mode|mode_speed_up|mode_speed_down|zone_on|zone_off)$/.test(act)) sendAct = 'toggle';
+
+    const twinOrigin = (typeof window !== 'undefined' && window.location && window.location.port === '8588')
+      ? window.location.origin
+      : `http://${(typeof window !== 'undefined' && window.location && window.location.hostname && !/localhost|127\.0\.0\.1/.test(window.location.hostname)) ? window.location.hostname : '192.168.6.196'}:8588`;
+
+    try {
+      await fetch(`${twinOrigin}/api/virtual_send`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          device_id: parseInt(String(entry.hexId || '0x8A12').replace(/^0x/i, ''), 16) || 0x8A12,
+          remote_name: entry.name || baseMod.id,
+          remote_type: (baseMod && baseMod.proto) || 'fut089',
+          group_id: tzNum ?? Number(z ?? 1),
+          target_id: targetId,
+          action: sendAct,
+          raw_action: padKey,
+          value: val,
+          gesture: isSlider ? 'slider' : (isHold ? 'hold' : 'single'),
+          hold_on: meta ? meta.holdToggleOn : undefined,
+          source: 'ui'
+        })
+      });
+      const cleanName = String(targetId || ('Z' + tzNum)).replace(/^z[0-9]_/, '').toUpperCase();
+      return `3D House → ${cleanName} (${sendAct.toUpperCase()}${val !== undefined ? ' ' + val : ''})`;
+    } catch (_) {
+      return null;
+    }
+  }
+  // [/PATCH_LIVE_PHONE_QR_3D_V1]
+
+  const PUB_STORAGE_KEY = 'mlrs_published_remotes_v1';
+
+  function loadPublishedRemotes() {
+    try {
+      const raw = localStorage.getItem(PUB_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function savePublishedRemoteRecord(entry) {
+    const list = loadPublishedRemotes().filter(d => d && d.id !== entry.id);
+    list.unshift(entry);
+    while (list.length > 24) list.pop();
+    try {
+      localStorage.setItem(PUB_STORAGE_KEY, JSON.stringify(list));
+      return { ok: true, entry };
+    } catch (err) {
+      return { ok: false, error: String(err) };
+    }
+  }
+
+  function buildWebRemoteShareUrl(pubId, customBaseUrl) {
+    let base = String(customBaseUrl || '').trim();
+    if (!base && typeof window !== 'undefined' && window.location) {
+      base = `${window.location.origin}${window.location.pathname}`;
+    }
+    if (!base) base = 'http://192.168.6.196:8123/';
+    const sep = base.includes('?') ? '&' : '?';
+    return `${base}${sep}mlrs_web_remote=${encodeURIComponent(pubId)}`;
+  }
+
+  function buildQrCodeImgUrl(targetUrl, pxSize) {
+    const sz = pxSize || 220;
+    return `https://api.qrserver.com/v1/create-qr-code/?size=${sz}x${sz}&margin=8&data=${encodeURIComponent(targetUrl)}`;
+  }
+
+  function openPublishQrModal(pubEntry, opts) {
+    injectStudioStyles();
+    const o = opts || {};
+    const Cat = root.MiBoxerCatalog;
+    const baseMod = Cat && Cat.MODELS
+      ? (Cat.MODELS.find(m => m.id === pubEntry.baseModelId && !m.isCustom) || Cat.MODELS[0])
+      : { id: pubEntry.baseModelId || 'B0', name: pubEntry.name };
+
+    let lanHost = (typeof window !== 'undefined' && window.location && window.location.hostname && !/localhost|127\.0\.0\.1/.test(window.location.hostname))
+      ? window.location.hostname
+      : '192.168.6.196';
+    // Default QR target to :8588 (3D Smart Home Twin) so any phone on Wi-Fi opens fullscreen with ZERO HA login wall and drives the 3D House live!
+    let basePageUrl = `http://${lanHost}:8588/`;
+    // Also push published remote JSON to :8588 server memory so the phone can fetch custom designs across devices!
+    try {
+      fetch(`http://${lanHost}:8588/api/published_remote`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pubEntry)
+      }).catch(() => {});
+    } catch (_) {}
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'mlrs-modal-backdrop' + (isHostDark() ? ' mlrs-dark' : '');
+
+    function renderQrModal() {
+      const shareUrl = buildWebRemoteShareUrl(pubEntry.id, basePageUrl);
+      const qrImgSrc = buildQrCodeImgUrl(shareUrl, 230);
+      const previewSvg = (Cat && Cat.renderCapacitiveStencilSvg)
+        ? Cat.renderCapacitiveStencilSvg(baseMod, {
+            size: 'large',
+            uid: `pub_qr_${pubEntry.id}`,
+            facia: pubEntry.facia,
+            touchZones: pubEntry.touchZones,
+            activeZone: 1
+          })
+        : '';
+
+      backdrop.innerHTML = `
+        <div class="mlrs-modal" style="max-width:860px;height:auto;max-height:92vh" onclick="event.stopPropagation()">
+          <div class="mlrs-topbar">
+            <div>
+              <div style="font-size:16px;font-weight:800">🚀 Published Live Web Remote — ${pubEntry.name}</div>
+              <div style="font-size:12px;color:var(--mlrs-muted-fg);margin-top:2px">Scan the QR code on any phone, tablet, or wall kiosk on your LAN to launch this exact remote full-screen.</div>
+            </div>
+            <button type="button" class="mlrs-btn" id="mlrsQrCloseBtn">✕ Close</button>
+          </div>
+
+          <div style="padding:18px 22px;display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:center;overflow-y:auto">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--mlrs-muted);border:1px solid var(--mlrs-border);border-radius:12px;padding:16px">
+              <div style="font-size:11.5px;font-weight:700;margin-bottom:8px;color:var(--mlrs-muted-fg)">Live Stencil Preview (${baseMod.id})</div>
+              <div style="height:260px;display:flex;align-items:center;justify-content:center">
+                ${previewSvg.replace(/<svg /, '<svg style="max-height:245px;width:auto;max-width:100%" ')}
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
+              <div style="background:#ffffff;padding:12px;border-radius:14px;border:2px solid #0284c7;box-shadow:0 8px 24px rgba(2,132,199,0.16)">
+                <img src="${qrImgSrc}" alt="QR Code for ${pubEntry.name}" width="210" height="210" style="display:block;border-radius:6px"/>
+              </div>
+              <div style="font-size:12px;font-weight:700;color:#059669">✅ Ready for Phone / Tablet / Browser Fullscreen</div>
+              <div style="width:100%;text-align:left">
+                <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px">LAN Host URL (editable for HA :8123 or Homebridge :8581):</label>
+                <div style="display:flex;gap:6px">
+                  <input type="text" class="mlrs-input" id="mlrsQrBaseInp" value="${basePageUrl.replace(/"/g, '&quot;')}" style="font-size:11.5px"/>
+                  <button type="button" class="mlrs-btn" id="mlrsQrUpdateBtn">Update QR</button>
+                </div>
+              </div>
+              <div style="width:100%;text-align:left">
+                <label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px">Direct Web Remote Link:</label>
+                <div style="display:flex;gap:6px">
+                  <input type="text" class="mlrs-input" id="mlrsQrFullUrl" readonly value="${shareUrl.replace(/"/g, '&quot;')}" style="font-size:11px;font-family:monospace"/>
+                  <button type="button" class="mlrs-btn primary" id="mlrsQrCopyBtn">📋 Copy</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;width:100%;margin-top:4px">
+                <button type="button" class="mlrs-btn primary" id="mlrsQrLaunchNowBtn" style="flex:1;justify-content:center;padding:8px 12px">📱 Launch Fullscreen Web Remote Now</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      backdrop.querySelector('#mlrsQrCloseBtn').onclick = () => backdrop.remove();
+      backdrop.querySelector('#mlrsQrUpdateBtn').onclick = () => {
+        const v = (backdrop.querySelector('#mlrsQrBaseInp').value || '').trim();
+        if (v) { basePageUrl = v; renderQrModal(); }
+      };
+      backdrop.querySelector('#mlrsQrCopyBtn').onclick = async () => {
+        const u = backdrop.querySelector('#mlrsQrFullUrl').value;
+        try { await navigator.clipboard.writeText(u); } catch (_) {}
+        const b = backdrop.querySelector('#mlrsQrCopyBtn');
+        b.textContent = '✅ Copied!';
+        setTimeout(() => { if (b.isConnected) b.textContent = '📋 Copy'; }, 2000);
+      };
+      backdrop.querySelector('#mlrsQrLaunchNowBtn').onclick = () => {
+        backdrop.remove();
+        mountPublishedWebRemoteView(pubEntry.id, o);
+      };
+    }
+
+    document.body.appendChild(backdrop);
+    renderQrModal();
+    return backdrop;
+  }
+
+  function mountPublishedWebRemoteView(pubId, opts) {
+    injectStudioStyles();
+    const o = opts || {};
+    const Cat = root.MiBoxerCatalog;
+    const allPub = loadPublishedRemotes();
+    let entry = allPub.find(p => p && String(p.id).toUpperCase() === String(pubId || '').toUpperCase())
+      || mlrsResolveBuiltInSampleEntry(pubId)
+      || (o && o.directEntry)
+      || allPub[0];
+
+    const overlay = document.createElement('div');
+    overlay.id = 'mlrsFullscreenWebRemote';
+    overlay.style.cssText = [
+      'position:fixed', 'inset:0', 'z-index:10050',
+      'background:radial-gradient(circle at 50% 25%, #1e293b 0%, #09090b 85%)',
+      'color:#f8fafc', 'display:flex', 'flex-direction:column',
+      'align-items:center', 'justify-content:space-between',
+      'padding:14px 16px', 'height:100dvh', 'width:100vw',
+      'box-sizing:border-box', 'user-select:none', 'touch-action:manipulation'
+    ].join(';');
+
+    if (!entry && pubId && !(o && o._triedRemoteFetch)) {
+      overlay.innerHTML = `<div style="margin:auto;text-align:center;padding:24px"><div style="font-size:26px;margin-bottom:8px">📡</div><div style="font-size:15px;font-weight:800">Syncing Live Remote from 3D Hub…</div></div>`;
+      document.body.appendChild(overlay);
+      fetch(`/api/published_remote?id=${encodeURIComponent(pubId)}`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(remObj => {
+          overlay.remove();
+          const resolved = (remObj && remObj.id) ? remObj : mlrsResolveBuiltInSampleEntry('0XSK62');
+          if (resolved) savePublishedRemoteRecord(resolved);
+          mountPublishedWebRemoteView((resolved && resolved.id) || '0XSK62', Object.assign({}, o, { directEntry: resolved, _triedRemoteFetch: true }));
+        })
+        .catch(() => {
+          overlay.remove();
+          const fb = mlrsResolveBuiltInSampleEntry('0XSK62');
+          mountPublishedWebRemoteView('0XSK62', Object.assign({}, o, { directEntry: fb, _triedRemoteFetch: true }));
+        });
+      return overlay;
+    }
+    if (!entry) {
+      overlay.innerHTML = `
+        <div style="margin:auto;text-align:center;max-width:360px;padding:24px;background:#18181b;border:1px solid #27272a;border-radius:14px">
+          <div style="font-size:28px;margin-bottom:8px">📱</div>
+          <div style="font-size:16px;font-weight:800;margin-bottom:6px">Published Remote Not Found Locally</div>
+          <div style="font-size:12.5px;color:#a1a1aa;margin-bottom:14px">Open Stencil Studio on this browser or sync your published remotes first.</div>
+          <button type="button" class="mlrs-btn primary" id="mlrsWebRemExit">Return to Studio</button>
+        </div>`;
+      document.body.appendChild(overlay);
+      overlay.querySelector('#mlrsWebRemExit').onclick = () => overlay.remove();
+      return overlay;
+    }
+
+    const baseMod = Cat && Cat.MODELS
+      ? (Cat.MODELS.find(m => m.id === entry.baseModelId && !m.isCustom) || Cat.MODELS[0])
+      : { id: entry.baseModelId || 'B0', name: entry.name };
+
+    let nightGlow = false;
+
+    function renderWebRemote() {
+      overlay.innerHTML = `
+        <div style="width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div>
+            <div style="font-size:15px;font-weight:800;letter-spacing:0.2px">${entry.name}</div>
+            <div style="font-size:11px;color:#94a3b8">${baseMod.id} • ${entry.hexId || 'Virtual / Linked'} • Live Touch Controller</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="mlrs-btn" id="mlrsWebNightBtn" style="background:#18181b;color:#f8fafc;border-color:#334155;padding:5px 9px;font-size:11.5px">${nightGlow ? '☀️ Day' : '🌙 Glow'}</button>
+            <button type="button" class="mlrs-btn" id="mlrsWebQrBtn" style="background:#18181b;color:#f8fafc;border-color:#334155;padding:5px 9px;font-size:11.5px">📱 QR</button>
+            <button type="button" class="mlrs-btn" id="mlrsWebCloseBtn" style="background:#18181b;color:#f8fafc;border-color:#334155;padding:5px 9px;font-size:11.5px">✕</button>
+          </div>
+        </div>
+
+        <div id="mlrsWebRemoteStage" style="flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0;padding:8px 0"></div>
+
+        <div id="mlrsWebRemoteReadout" style="width:100%;max-width:520px;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:8px 12px;border-radius:10px;background:rgba(24,24,27,0.9);border:1px solid #27272a;color:#e2e8f0">
+          Ready — Tap, Step-Cycle, Hold, or Scrub any control
+        </div>
+      `;
+
+      const stage = overlay.querySelector('#mlrsWebRemoteStage');
+      const readout = overlay.querySelector('#mlrsWebRemoteReadout');
+      overlay.style.background = nightGlow
+        ? 'radial-gradient(circle at 50% 35%, #06131f 0%, #020409 82%)'
+        : 'radial-gradient(circle at 50% 25%, #1e293b 0%, #09090b 85%)';
+      const effWebFacia = nightGlow
+        ? Object.assign({}, entry.facia || {}, {
+            enabled: true,
+            luminous: { enabled: true, border: true, header: true, slots: true }
+          })
+        : entry.facia;
+      mountInteractiveStage(stage, {
+        model: baseMod,
+        uid: `web_remote_live_${entry.id}`,
+        maxHeight: 'min(76dvh, 680px)',
+        squareHeight: 'min(72dvh, 540px)',
+        facia: effWebFacia,
+        touchZones: entry.touchZones,
+        luminousPreview: nightGlow,
+        hasBoundDevice: true,
+        editMode: false,
+        onAction: async (act, val, z, customMsg, meta) => {
+          const twinRes = await mlrsDispatchTo3dTwin(entry, baseMod, act, val, z, meta);
+          const statusTxt = twinRes
+            ? `🟢 ${customMsg || (act + '=' + val)}  →  ${twinRes}`
+            : (customMsg ? `🟢 ${customMsg} (Z${z})` : `🟠 Zone ${z} • ${act} → ${val}`);
+          if (readout) readout.textContent = statusTxt;
+          if (typeof o.onAction === 'function') {
+            o.onAction(act, val, z, entry, meta);
+          } else if (entry.hubBase && entry.hexId && !String(entry.hexId).startsWith('0xV') && !String(entry.hexId).startsWith('0xS')) {
+            try {
+              await fetch(`${String(entry.hubBase).replace(/\/+$/, '')}/gateways/${entry.hexId}/${baseMod.id}/${z}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ [act]: val })
+              });
+            } catch (_) {}
+          }
+        }
+      });
+
+      overlay.querySelector('#mlrsWebNightBtn').onclick = () => { nightGlow = !nightGlow; renderWebRemote(); };
+      overlay.querySelector('#mlrsWebQrBtn').onclick = () => openPublishQrModal(entry, o);
+      overlay.querySelector('#mlrsWebCloseBtn').onclick = () => {
+        overlay.remove();
+        if (typeof window !== 'undefined' && window.history && window.location && window.location.search.includes('mlrs_web_remote=')) {
+          const cleanUrl = window.location.pathname + window.location.hash;
+          window.history.replaceState({}, '', cleanUrl);
+        }
+      };
+    }
+
+    document.body.appendChild(overlay);
+    renderWebRemote();
+    return overlay;
+  }
+
+  function openWipDraftsManager(opts) {
+    injectStudioStyles();
+    const o = opts || {};
+    const Cat = root.MiBoxerCatalog;
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'mlrs-modal-backdrop' + (isHostDark() ? ' mlrs-dark' : '');
+
+    function renderGallery() {
+      const drafts = loadWipDrafts();
+      const published = loadPublishedRemotes();
+
+      backdrop.innerHTML = `
+        <div class="mlrs-modal" style="max-width:1360px;height:88vh" onclick="event.stopPropagation()">
+          <div class="mlrs-topbar">
+            <div>
+              <div style="font-size:16px;font-weight:800">📂 My Work-In-Progress &amp; Published Remotes</div>
+              <div style="font-size:12px;color:var(--mlrs-muted-fg);margin-top:2px">Pick up any saved stencil draft to finish and perfect it, or publish &amp; open its QR code for phones and tablets.</div>
+            </div>
+            <button type="button" class="mlrs-btn" id="mlrsWipMgrClose">✕ Close</button>
+          </div>
+
+          <div style="padding:16px 20px;overflow-y:auto;background:var(--mlrs-muted);flex:1;display:flex;flex-direction:column;gap:18px">
+            <div>
+              <div class="mlrs-sec-title" style="font-size:13.5px">📝 Work-In-Progress Drafts (${drafts.length})</div>
+              ${drafts.length === 0 ? `
+                <div class="mlrs-box-sub" style="background:var(--mlrs-bg);padding:20px;text-align:center">
+                  No saved WIP drafts yet. Open any remote in <b>Stencil Studio</b> and click <b>📝 Save WIP Draft</b> to save your progress here!
+                </div>
+              ` : `
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(275px, 1fr));gap:12px">
+                  ${drafts.map(d => {
+                    const bMod = (Cat && Cat.MODELS)
+                      ? (Cat.MODELS.find(m => m.id === d.baseModelId && !m.isCustom) || Cat.MODELS[0])
+                      : { id: d.baseModelId || 'B0', name: d.name };
+                    const thumbSvg = (Cat && Cat.renderCapacitiveStencilSvg)
+                      ? Cat.renderCapacitiveStencilSvg(bMod, {
+                          size: 'large',
+                          uid: `wip_card_${d.id}`,
+                          facia: d.facia,
+                          touchZones: d.touchZones,
+                          activeZone: 1
+                        })
+                      : '';
+                    return `
+                      <div style="background:var(--mlrs-bg);border:1px solid var(--mlrs-border);border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 2px 8px rgba(15,23,42,0.05)">
+                        <div>
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                            <span style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.name}</span>
+                            <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:#fef3c7;color:#92400e">WIP</span>
+                          </div>
+                          <div style="font-size:11px;color:var(--mlrs-muted-fg);margin:2px 0 8px">Base: <b>${bMod.id}</b> • Saved ${d.savedAtShort || 'recently'}</div>
+                          <div style="height:215px;display:flex;align-items:center;justify-content:center;background:var(--mlrs-muted);border-radius:8px;padding:8px;overflow:hidden">
+                            ${thumbSvg.replace(/<svg /, '<svg style="max-height:198px;width:auto;max-width:100%" ')}
+                          </div>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap">
+                          <button type="button" class="mlrs-btn primary" data-wip-cont="${d.id}" style="flex:1;justify-content:center;font-size:11.5px">✏️ Continue Editing</button>
+                          <button type="button" class="mlrs-btn" data-wip-pub="${d.id}" style="justify-content:center;font-size:11.5px;border-color:#059669;color:#059669;font-weight:700" title="Publish and generate QR code">🚀 Publish</button>
+                          <button type="button" class="mlrs-btn danger-outline" data-wip-del="${d.id}" style="padding:5px 8px;font-size:11px" title="Delete draft">🗑️</button>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+
+            <div>
+              <div class="mlrs-sec-title" style="font-size:13.5px">🚀 Published Live Web Remotes (${published.length})</div>
+              ${published.length === 0 ? `
+                <div class="mlrs-box-sub" style="background:var(--mlrs-bg);padding:16px;text-align:center;font-size:12px;color:var(--mlrs-muted-fg)">
+                  No published web remotes yet. Finish a stencil in <b>Stencil Studio</b> and click <b>🚀 Publish &amp; QR Code</b> to share it to phones &amp; tablets!
+                </div>
+              ` : `
+                <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(275px, 1fr));gap:12px">
+                  ${published.map(p => {
+                    const bMod = (Cat && Cat.MODELS)
+                      ? (Cat.MODELS.find(m => m.id === p.baseModelId && !m.isCustom) || Cat.MODELS[0])
+                      : { id: p.baseModelId || 'B0', name: p.name };
+                    const thumbSvg = (Cat && Cat.renderCapacitiveStencilSvg)
+                      ? Cat.renderCapacitiveStencilSvg(bMod, {
+                          size: 'large',
+                          uid: `pub_card_${p.id}`,
+                          facia: p.facia,
+                          touchZones: p.touchZones,
+                          activeZone: 1
+                        })
+                      : '';
+                    return `
+                      <div style="background:var(--mlrs-bg);border:1.5px solid #0284c7;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                        <div>
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                            <span style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</span>
+                            <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:#dcfce7;color:#166534">LIVE</span>
+                          </div>
+                          <div style="font-size:11px;color:var(--mlrs-muted-fg);margin:2px 0 8px">Base: <b>${bMod.id}</b> • Published ${p.publishedAtShort || 'live'}</div>
+                          <div style="height:200px;display:flex;align-items:center;justify-content:center;background:var(--mlrs-muted);border-radius:8px;padding:8px;overflow:hidden">
+                            ${thumbSvg.replace(/<svg /, '<svg style="max-height:185px;width:auto;max-width:100%" ')}
+                          </div>
+                        </div>
+                        <div style="display:flex;gap:6px">
+                          <button type="button" class="mlrs-btn primary" data-pub-open="${p.id}" style="flex:1;justify-content:center;font-size:11.5px">📱 Open Remote</button>
+                          <button type="button" class="mlrs-btn" data-pub-qr="${p.id}" style="justify-content:center;font-size:11.5px">🔗 QR Code</button>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+
+      backdrop.querySelector('#mlrsWipMgrClose').onclick = () => backdrop.remove();
+      backdrop.querySelectorAll('[data-wip-cont]').forEach(btn => {
+        btn.onclick = () => {
+          const d = loadWipDrafts().find(x => x.id === btn.getAttribute('data-wip-cont'));
+          if (!d) return;
+          backdrop.remove();
+          openFaciaDesigner(Object.assign({}, o, {
+            model: d.baseModelId || 'B0',
+            hexId: d.hexId || o.hexId || '0x0000',
+            remoteName: d.name,
+            draftId: d.id,
+            initialWorkflow: 'resume_draft'
+          }));
+        };
+      });
+      backdrop.querySelectorAll('[data-wip-pub]').forEach(btn => {
+        btn.onclick = () => {
+          const d = loadWipDrafts().find(x => x.id === btn.getAttribute('data-wip-pub'));
+          if (!d) return;
+          const now = new Date();
+          const pubId = `PUB_${(d.baseModelId || 'B0').toUpperCase()}_${Date.now().toString(36).toUpperCase()}`;
+          const rec = {
+            id: pubId,
+            name: d.name,
+            baseModelId: d.baseModelId || 'B0',
+            hexId: d.hexId || '',
+            hubBase: o.hubUrl || '',
+            facia: d.facia,
+            touchZones: d.touchZones,
+            publishedAt: now.toISOString(),
+            publishedAtShort: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          };
+          savePublishedRemoteRecord(rec);
+          backdrop.remove();
+          openPublishQrModal(rec, o);
+        };
+      });
+      backdrop.querySelectorAll('[data-wip-del]').forEach(btn => {
+        btn.onclick = () => {
+          deleteWipDraftRecord(btn.getAttribute('data-wip-del'));
+          renderGallery();
+        };
+      });
+      backdrop.querySelectorAll('[data-pub-open]').forEach(btn => {
+        btn.onclick = () => {
+          const pid = btn.getAttribute('data-pub-open');
+          backdrop.remove();
+          mountPublishedWebRemoteView(pid, o);
+        };
+      });
+      backdrop.querySelectorAll('[data-pub-qr]').forEach(btn => {
+        btn.onclick = () => {
+          const p = loadPublishedRemotes().find(x => x.id === btn.getAttribute('data-pub-qr'));
+          if (p) { backdrop.remove(); openPublishQrModal(p, o); }
+        };
+      });
+    }
+
+    document.body.appendChild(backdrop);
+    renderGallery();
+    return backdrop;
+  }
+
   function openFaciaDesigner(opts) {
     injectStudioStyles();
     const Cat = root.MiBoxerCatalog;
@@ -3666,10 +5608,17 @@
     // Available touch surfaces on this specific panel model
     const panelSurfaces = bp.slots.filter(s => Boolean(s.surf));
     let mode = 'edit';
+    const collapsedSecs = new Set();
     let iconTab = model.zones > 1 ? 'room' : 'device';
+    let extIconPack = 'mdi,lucide,tabler,ph';
+    let extIconQuery = '';
+    let extIconResults = [];
+    let extIconLoading = false;
+    let extIconApplyToEnd = false;
     let activeZone = 1;
     let selectedPadKey = tz.hue_ring.enabled ? 'hue_seg_1' : (bp.slots.find(s => s.key === 'zone_1') ? 'zone_1' : 'btn_on');
     let luminousPreview = false;
+    let pinTouchPuck = true; // Keep last touch/slider reticle visible in Test Mode for easy screenshots!
     let step1Confirmed = false;
     let currentDraftId = opts.draftId || null;
     let refreshTourState = null;
@@ -3796,6 +5745,7 @@
                   ${currentDraftId ? `<button type="button" class="mlrs-btn danger-outline" id="mlrsDelWipBtn" style="padding:2px 6px;font-size:11px" title="Delete this WIP draft">✕</button>` : ''}
                 </span>`;
               })()}
+              <button type="button" class="mlrs-btn" id="mlrsOpenSampleLabBtn" style="border-color:#7c3aed;color:#7c3aed;font-weight:700" title="Browse all Sample Remotes &amp; paired Stencils">🧩 Sample Remotes</button><button type="button" class="mlrs-btn" id="mlrsOpenWipGalleryBtn" style="border-color:#0284c7;color:#0284c7;font-weight:700" title="Browse all saved WIP drafts &amp; published remotes">📂 My WIP Remotes</button>
               <button type="button" class="mlrs-btn" id="mlrsResetBareBtn" title="Reset to a bare factory panel so you can build from scratch">🧼 Bare Panel</button><span style="font-weight:600;color:var(--mlrs-muted-fg)">Templates:</span>
               ${presets.map((pr, idx) => `<button type="button" class="mlrs-btn" data-preset-idx="${idx}" title="${pr.desc}">✨ ${pr.name.split(' (')[0]}</button>`).join('')}
             </div>
@@ -3823,7 +5773,8 @@
                       <select class="mlrs-select" style="width:108px;padding:3px 6px;font-size:11.5px" data-seg-count="${ps.surf}" ${!sc.enabled ? 'disabled' : ''}>
                         ${Array.from({ length: maxS - minS + 1 }, (_, k) => minS + k).map(n => `<option value="${n}" ${sc.segments === n ? 'selected' : ''}>${n} Buttons</option>`).join('')}
                       </select>
-                    </div>`;
+                    </div>
+                  <div style="grid-column:1 / -1;margin-top:4px;padding-top:5px;border-top:1px dashed var(--mlrs-border)"><label style="display:block;margin-bottom:3px;font-size:11px;font-weight:700">Slider Value Mapping</label><select class="mlrs-select" id="mlrsSliderMapType"><option value="percent" ${(curPad.sliderMapType || 'percent') === 'percent' ? 'selected' : ''}>Percentage (0–100%)</option><option value="temperature" ${curPad.sliderMapType === 'temperature' ? 'selected' : ''}>Temperature (°C / °F)</option><option value="kelvin" ${curPad.sliderMapType === 'kelvin' ? 'selected' : ''}>Colour Temp (2700K–6500K)</option><option value="rgb" ${curPad.sliderMapType === 'rgb' ? 'selected' : ''}>RGB / Hue Sweep</option></select><label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;font-weight:600;cursor:pointer"><input type="checkbox" id="mlrsHoldToggles" ${curPad.holdToggles ? 'checked' : ''}/> Long-Press / Hold = Toggle On/Off</label></div>`;
                   }).join('')}
                   <div style="font-size:11px;color:var(--mlrs-muted-fg);margin-top:4px">Enabled bars split into individual icon buttons on both the stencil &amp; ESP32 Hub!</div>
                 </div>
@@ -3846,6 +5797,8 @@
                 <label>Default Pad Style</label>
                 <select class="mlrs-select" id="mlrsDefPadStyle">
                   <option value="keycap" ${draft.defaultPadStyle === 'keycap' ? 'selected' : ''}>Filled Keycap</option>
+                  <option value="dark_pill" ${draft.defaultPadStyle === 'dark_pill' ? 'selected' : ''}>Crisp Dark Badge (Best on Graphics)</option>
+                  <option value="light_pill" ${draft.defaultPadStyle === 'light_pill' ? 'selected' : ''}>Solid White Badge (High Contrast)</option>
                   <option value="outline" ${draft.defaultPadStyle === 'outline' ? 'selected' : ''}>Crisp Stencil Outline</option>
                   <option value="minimal" ${draft.defaultPadStyle === 'minimal' ? 'selected' : ''}>Frameless Icon + Label</option>
                 </select>
@@ -3861,13 +5814,19 @@
                 </div>
               </div>
               <div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid #0284c7">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
                   <label style="font-size:12px;font-weight:700;margin:0">🖼️ Custom Background Graphic</label>
                   <div style="display:flex;gap:4px">
                     <input type="file" id="mlrsBgImgFile" accept="image/*" style="display:none"/>
-                    <button type="button" class="mlrs-btn" id="mlrsBgImgPickBtn" style="padding:2px 8px;font-size:11px;font-weight:600">${(draft.bgImage && draft.bgImage.dataUrl) ? '🔄 Change' : '+ Upload Image'}</button>
+                    <button type="button" class="mlrs-btn" id="mlrsBgImgPickBtn" style="padding:2px 8px;font-size:11px;font-weight:600">${(draft.bgImage && draft.bgImage.dataUrl) ? '🔄 Upload File' : '+ Upload File'}</button>
                     ${(draft.bgImage && draft.bgImage.dataUrl) ? `<button type="button" class="mlrs-btn danger-outline" id="mlrsBgImgClearBtn" style="padding:2px 6px;font-size:11px" title="Remove background graphic">✕</button>` : ''}
                   </div>
+                </div>
+                <div style="margin-bottom:6px">
+                  <select class="mlrs-select" id="mlrsBgGallerySel" style="padding:4px 7px;font-size:11px;font-weight:600">
+                    <option value="">🎨 Or pick a Built-In Accessible / Showcase Artwork…</option>
+                    ${(Cat.FACIA_BG_GALLERY || []).map(g => `<option value="${g.id}" ${(draft.bgImage && draft.bgImage.presetId === g.id) ? 'selected' : ''}>${g.name}</option>`).join('')}
+                  </select>
                 </div>
                 ${(draft.bgImage && draft.bgImage.dataUrl) ? `
                   <div style="font-size:10.5px;color:var(--mlrs-muted-fg);margin-bottom:6px">Artwork: <b>${(draft.bgImage.name || 'Custom Graphic').replace(/[<>&"]/g, '')}</b> — align button overlays onto your graphic:</div>
@@ -3943,14 +5902,16 @@
               </div>
               <div class="mlrs-field" style="display:flex;flex-direction:column;gap:5px">
                 <label style="display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer"><input type="checkbox" id="mlrsMonoChk" ${draft.monochrome ? 'checked' : ''}/> Pure Monochrome / B&amp;W Ink</label>
+                <label style="display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer"><input type="checkbox" id="mlrsShowUnusedChk" ${draft.showUnusedSlots !== false ? 'checked' : ''}/> Show Unused / Unconfigured Buttons</label>
                 <label style="display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer"><input type="checkbox" id="mlrsLedHole" ${draft.showLedPinhole ? 'checked' : ''}/> Show Status LED Pinhole</label>
               </div>
             </div>
 
             <!-- CENTER: Accurate 1:1 Capacitive Stencil Canvas -->
             <div class="mlrs-stage-wrap ${luminousPreview ? 'mlrs-night-room' : ''}">
-              <div style="margin-bottom:10px;font-size:12px;color:var(--mlrs-muted-fg);text-align:center">
-                ${mode === 'edit' ? '👆 <b>Design Mode:</b> Click any button, room rocker, or segmented wheel/bar slot to assign its icon &amp; function' : '🧪 <b>Interactive Test:</b> Short-tap multi-function pads to step (1→6), or <b>Hold 0.6s</b> to toggle ON/OFF!'}
+              <div style="margin-bottom:10px;font-size:12px;color:var(--mlrs-muted-fg);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center">
+                <span>${mode === 'edit' ? '&#128070; <b>Design Mode:</b> Click any button, room rocker, or segmented wheel/bar slot to assign its icon &amp; function' : '&#129514; <b>Interactive Test:</b> Drag sliders, short-tap to step, or <b>Hold Mouse 0.6s</b> on any button for Long-Hold!'}</span>
+                ${mode === 'test' ? `<label style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--mlrs-bg);border:1px solid #0284c7;color:var(--mlrs-fg);font-size:11px;font-weight:700;cursor:pointer" title="Keeps the orange/purple finger-press reticle frozen on screen so you can take screenshots effortlessly!"><input type="checkbox" id="mlrsPinPuckChk" ${pinTouchPuck ? 'checked' : ''}/> &#128204; Pin Touch Reticle (Screenshot Hold)</label>` : ''}
               </div>
               <div class="mlrs-stage-card">
                 <div id="mlrsCanvasStage" style="display:flex;align-items:center;justify-content:center;min-height:415px"></div>
@@ -3980,10 +5941,15 @@
               })()}
 
               ${(() => {
-                const isSegSlot = /^(hue|bri|cct|sat)_seg_\d+$/.test(selectedPadKey);
                 const slotDef = bp.slots.find(sl => sl.key === selectedPadKey);
-                const isUnsplitBar = Boolean(slotDef && (slotDef.type === 'vbar' || slotDef.type === 'hbar') && (!slotDef.surf || !tz[slotDef.surf] || !tz[slotDef.surf].enabled));
-                const supportsSlider = isSegSlot || isUnsplitBar;
+                const isPushBtnSlot = Boolean(
+                  /^(btn_|center_|zone_|stk_)/i.test(String(selectedPadKey || '')) ||
+                  (slotDef && !slotDef.surf && (slotDef.type === 'circle' || slotDef.type === 'rect' || slotDef.type === 'rocker'))
+                );
+                const isSegSlot = !isPushBtnSlot && /^(hue|bri|cct|sat)_seg_\d+$/.test(selectedPadKey);
+                const isUnsplitBar = !isPushBtnSlot && Boolean(slotDef && (slotDef.type === 'vbar' || slotDef.type === 'hbar') && (!slotDef.surf || !tz[slotDef.surf] || !tz[slotDef.surf].enabled));
+                const supportsSlider = !isPushBtnSlot && (isSegSlot || isUnsplitBar);
+                if (!supportsSlider && curPad.segmentMode === 'slider') { curPad.segmentMode = 'button'; }
                 const effMode = isUnsplitBar
                   ? (curPad.segmentMode || 'slider')
                   : ((isSegSlot && curPad.segmentMode === 'slider') ? 'slider' : (curMf.enabled ? 'multistep' : 'button'));
@@ -3991,7 +5957,8 @@
                 <div class="mlrs-box-sub" id="mlrsTourStepBehaviour" style="margin-bottom:10px">
                   <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:6px">Slot Function &amp; Touch Behaviour</label>
                   <div style="display:grid;grid-template-columns:${supportsSlider ? '1fr 1fr 1fr' : '1fr 1fr'};gap:5px;margin-bottom:7px">
-                    <button type="button" class="mlrs-btn ${effMode === 'button' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="button">🔘 Tap / Toggle</button>
+                    <button type="button" class="mlrs-btn ${effMode === 'button' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="button">🔘 Tap</button>
+                    <button type="button" class="mlrs-btn ${effMode === 'toggle' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="toggle">🔀 Toggle</button>
                     <button type="button" class="mlrs-btn ${effMode === 'multistep' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="multistep">🔢 Step Cycle</button>
                     ${supportsSlider ? `<button type="button" class="mlrs-btn ${effMode === 'slider' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="slider">🎚️ ${isUnsplitBar ? 'Slider &amp; Arrows' : 'X–Y% Slider'}</button>` : ''}
                   </div>
@@ -4037,6 +6004,31 @@
                           })()}
                         </select>
                       </div>
+                  ${(() => {
+                    const segMatch = String(selectedPadKey || '').match(/_seg_(\d+)$/);
+                    const segIdx0 = segMatch ? Math.max(0, Number(segMatch[1]) - 1) : 0;
+                    const isRingSlot = /^hue_seg_/.test(String(selectedPadKey || '')) || Boolean(slotDef && slotDef.type === 'ring');
+                    const hasGfxNow = Boolean(curPad.sliderGraphic && curPad.sliderGraphic !== 'none');
+                    const isManualCol = Boolean(curPad.sliderTrackColor && curPad.sliderTrackColor !== 'auto');
+                    const autoCol = (Cat && Cat.resolveSliderTrackAutoColor)
+                      ? Cat.resolveSliderTrackAutoColor({ cfg: Object.assign({}, curPad, { sliderTrackColor: null }), facia: draft, pc: { st: curPad.style || draft.defaultPadStyle }, col: effColors, bgImg: (draft.bgImage && draft.bgImage.dataUrl) ? draft.bgImage : null, hasGfx: hasGfxNow, isRing: isRingSlot, isSegBar: Boolean(isSegSlot && !isRingSlot), segIdx: segIdx0 })
+                      : '#ffffff';
+                    const dispCol = isManualCol ? curPad.sliderTrackColor : autoCol;
+                    const autoLbl = isManualCol ? '↺ Reset Auto' : `✨ Auto (${autoCol.toLowerCase() === '#ffffff' ? 'White' : 'Dark'})`;
+                    return `<div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;padding-top:5px;border-top:1px dashed var(--mlrs-border)">
+                      <label style="margin:0;font-size:11px;font-weight:600">Arrow &amp; Track Colour</label>
+                      <div style="display:flex;align-items:center;gap:6px">
+                        <input type="color" id="mlrsSegTrackCol" value="${dispCol}" style="width:32px;height:25px;padding:1px;border:1px solid var(--mlrs-border);border-radius:5px;cursor:pointer;background:var(--mlrs-input-bg)" title="Pick custom colour for slider dots &amp; end arrows (or click Auto)">
+                        <button type="button" class="mlrs-btn ${!isManualCol ? 'active-tab' : ''}" id="mlrsSegTrackColAuto" style="padding:2px 8px;font-size:10.5px">${autoLbl}</button>
+                      </div>
+                    </div>`;
+                  })()}
+                  <div style="grid-column:1 / -1;margin-top:2px;padding-top:6px;border-top:1px dashed var(--mlrs-border)">
+                    <label style="display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:#0284c7">Slider Visual Graphic Overlay (Wordless Scale)</label>
+                    <select class="mlrs-select" id="mlrsSegGraphic" style="font-weight:600">
+                      ${Object.entries(Cat.SLIDER_GRAPHICS || { none: { name: 'None (Clean Track & Arrows Only)' } }).map(([gk, gv]) => `<option value="${gk}" ${(curPad.sliderGraphic || 'none') === gk ? 'selected' : ''}>${gv.name}</option>`).join('')}
+                    </select>
+                  </div>
                     </div>
                     <div style="font-size:10.5px;color:var(--mlrs-muted-fg);margin-top:5px">Use <code>100 → 0</code> to invert (e.g. Blinds) or <code>15 → 85</code> to cap brightness.</div>
                   ` : ''}
@@ -4100,6 +6092,8 @@
                   <label>Slot Visibility / Style</label>
                   <select class="mlrs-select" id="mlrsPadStyle">
                     <option value="" ${!curPad.style ? 'selected' : ''}>Use Panel Default (${draft.defaultPadStyle})</option>
+                    <option value="dark_pill" ${curPad.style === 'dark_pill' ? 'selected' : ''}>Crisp Dark Badge (High Contrast)</option>
+                    <option value="light_pill" ${curPad.style === 'light_pill' ? 'selected' : ''}>Solid White Badge (High Contrast)</option>
                     <option value="keycap" ${curPad.style === 'keycap' ? 'selected' : ''}>Filled Keycap</option>
                     <option value="outline" ${curPad.style === 'outline' ? 'selected' : ''}>Crisp Outline</option>
                     <option value="minimal" ${curPad.style === 'minimal' ? 'selected' : ''}>Icon + Label Only</option>
@@ -4112,20 +6106,61 @@
               </div>
 
               <div class="mlrs-field">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                  <label style="margin:0">Standardised Icons</label>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:4px;flex-wrap:wrap">
+                  <label style="margin:0">Button Icon Library</label>
                   <div class="mlrs-pill-group">
-                    <button type="button" class="mlrs-btn ${iconTab === 'room' ? 'active-tab' : ''}" style="padding:3px 8px;font-size:11px" id="mlrsTabRoom">Rooms (12)</button>
-                    <button type="button" class="mlrs-btn ${iconTab === 'device' ? 'active-tab' : ''}" style="padding:3px 8px;font-size:11px" id="mlrsTabDev">Devices (20)</button>
+                    <button type="button" class="mlrs-btn ${iconTab === 'room' ? 'active-tab' : ''}" style="padding:3px 7px;font-size:11px" id="mlrsTabRoom">Rooms</button>
+                    <button type="button" class="mlrs-btn ${iconTab === 'device' ? 'active-tab' : ''}" style="padding:3px 7px;font-size:11px" id="mlrsTabDev">Smart Home (${Object.values(Cat.FACIA_ICONS).filter(x => x.group === 'device').length})</button>
+                    <button type="button" class="mlrs-btn ${iconTab === 'repo' ? 'active-tab' : ''}" style="padding:3px 8px;font-size:11px" id="mlrsTabRepo">&#127760; 200k+ Icon Repos</button>
                   </div>
                 </div>
-                <div class="mlrs-icon-grid" id="mlrsIconGrid">
-                  ${iconEntries.map(([k, ic]) => `
-                    <button type="button" class="mlrs-icon-cell ${(curPad.icon || 'none') === k ? 'sel' : ''}" data-ico="${k}" title="${ic.name}">
-                      ${ic.svg ? `<svg viewBox="0 0 24 24" width="18" height="18">${ic.svg}</svg>` : '<span style="font-size:10px;color:var(--mlrs-muted-fg)">None</span>'}
-                    </button>
-                  `).join('')}
-                </div>
+
+                ${iconTab === 'repo' ? `
+                  <div class="mlrs-box-sub" style="margin-bottom:6px;border-left:3px solid #7c3aed">
+                    <div style="font-size:10.5px;color:var(--mlrs-muted-fg);margin-bottom:5px;line-height:1.35">
+                      Search live open-source repositories (<b>Home Assistant MDI</b>, <b>Lucide</b>, <b>Tabler</b>, <b>Phosphor Bold/Fill</b>) &mdash; clicked icons embed offline into your stencil SVG!
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1.15fr auto;gap:5px;margin-bottom:6px">
+                      <select class="mlrs-select" id="mlrsRepoPackSel" style="padding:4px 6px;font-size:11px">
+                        <option value="mdi,lucide,tabler,ph" ${extIconPack === 'mdi,lucide,tabler,ph' ? 'selected' : ''}>All Smart Packs</option>
+                        <option value="mdi" ${extIconPack === 'mdi' ? 'selected' : ''}>HA Material (mdi:)</option>
+                        <option value="lucide" ${extIconPack === 'lucide' ? 'selected' : ''}>Lucide Crisp Line</option>
+                        <option value="tabler" ${extIconPack === 'tabler' ? 'selected' : ''}>Tabler 2px Stroke</option>
+                        <option value="ph" ${extIconPack === 'ph' ? 'selected' : ''}>Phosphor Solid/Fill</option>
+                        <option value="solar" ${extIconPack === 'solar' ? 'selected' : ''}>Solar Bold/Duotone</option>
+                      </select>
+                      <input type="text" class="mlrs-input" id="mlrsRepoSearchInp" placeholder="e.g. garage, kettle, vacuum, dog..." value="${extIconQuery.replace(/"/g, '&quot;')}" style="padding:4px 7px;font-size:11.5px"/>
+                      <button type="button" class="mlrs-btn primary" id="mlrsRepoSearchBtn" style="padding:4px 9px;font-size:11.5px">${extIconLoading ? '...' : 'Find'}</button>
+                    </div>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
+                      ${['garage','gate','roller-shade','curtains','awning','fan','heat-pump','fireplace','radiator','kettle','coffee-maker','robot-vacuum','fridge','washer','sprinkler','mower','speaker','projector','chandelier','floor-lamp','lock-smart','cctv','heart-pulse','paw'].map(q =>
+                        `<button type="button" class="mlrs-btn" data-repo-quick="${q}" style="padding:1px 6px;font-size:10px">${q}</button>`
+                      ).join('')}
+                    </div>
+                    ${(curPad.iconPos === 'both') ? `
+                      <label style="display:flex;align-items:center;gap:5px;font-size:10.5px;margin-bottom:5px;cursor:pointer">
+                        <input type="checkbox" id="mlrsRepoToEndChk" ${extIconApplyToEnd ? 'checked' : ''}/> Apply clicked repo icon to <b>Right / Far-End Secondary Icon</b>
+                      </label>
+                    ` : ''}
+                    ${extIconResults.length ? `
+                      <div class="mlrs-icon-grid" id="mlrsRepoGrid" style="max-height:235px;overflow-y:auto;padding:2px">
+                        ${extIconResults.map((ri, idx) => `
+                          <button type="button" class="mlrs-icon-cell ${curPad.icon === ri.fullName ? 'sel' : ''}" data-repo-idx="${idx}" title="${ri.fullName}">
+                            <svg viewBox="0 0 ${ri.vb} ${ri.vb}" width="19" height="19">${ri.body}</svg>
+                          </button>
+                        `).join('')}
+                      </div>
+                    ` : `<div style="font-size:10.5px;color:var(--mlrs-muted-fg);text-align:center;padding:8px 4px">${extIconLoading ? 'Searching Iconify open repositories&hellip;' : 'Click any quick tag above or type a device/activity name and press Enter!'}</div>`}
+                  </div>
+                ` : `
+                  <div class="mlrs-icon-grid" id="mlrsIconGrid">
+                    ${iconEntries.map(([k, ic]) => `
+                      <button type="button" class="mlrs-icon-cell ${(curPad.icon || 'none') === k ? 'sel' : ''}" data-ico="${k}" title="${ic.name}">
+                        ${ic.svg ? `<svg viewBox="0 0 24 24" width="18" height="18">${ic.svg}</svg>` : '<span style="font-size:10px;color:var(--mlrs-muted-fg)">None</span>'}
+                      </button>
+                    `).join('')}
+                  </div>
+                `}
               </div>
             </div>
           </div>
@@ -4141,6 +6176,7 @@
               ${isEditingExistingCustom ? `<button type="button" class="mlrs-btn" id="mlrsSaveCopyBtn">Save as New Copy</button>` : ''}
               <button type="button" class="mlrs-btn" id="mlrsSaveWipBtn" style="border-color:#0284c7;color:#0284c7;font-weight:700" title="Save your work-in-progress draft so you can close and come back later without overwriting live remotes">📝 Save WIP Draft</button>
               <button type="button" class="mlrs-btn" id="mlrsCancelBtn">Cancel</button>
+              <button type="button" class="mlrs-btn" id="mlrsPublishQrBtn" style="border-color:#059669;background:#ecfdf5;color:#065f46;font-weight:700" title="Finalise, publish &amp; generate a QR code for phones/tablets">🚀 Publish &amp; QR Code</button>
               <button type="button" class="mlrs-btn primary" id="mlrsDeployBtn">${isEditingExistingCustom ? 'Update Custom Remote' : '+ Create Custom Remote'}</button>
             </div>
           </div>
@@ -4154,14 +6190,35 @@
           squareHeight: isFullscreen ? 'min(70vh, 720px)' : 'min(56vh, 500px)',
           facia: draft, touchZones: tz, calibration: cal, activeZone,
           editMode: mode === 'edit', selectedPadKey: mode === 'edit' ? selectedPadKey : null,
-          luminousPreview, stepState,
+          luminousPreview, pinTouchPuck: (mode === 'test' && pinTouchPuck), stepState,
           onSelectPad: (pk) => { selectedPadKey = pk; renderModal(); },
           onZoneChange: (z) => { activeZone = z; },
-          onAction: (act, val, z, customMsg) => {
-            lastTestReadout = customMsg ? `🟢 ${customMsg}  →  Hub TX (${act}=${val}, Z${z})` : `🟠 TX → Zone ${z} • ${act}(${val})`;
-            const b = backdrop.querySelector('#mlrsTestBanner');
-            if (b) b.textContent = lastTestReadout;
-            if (typeof opts.onTestAction === 'function') opts.onTestAction(act, val, z);
+          onAction: (act, val, z, customMsg, meta) => {
+            const isSliderEv = (meta && meta.gesture === 'slider') || /^(brightness|level|kelvin|color_temp|temperature|saturation|hue)$/i.test(String(act || ''));
+            const padIdEv = (meta && meta.padKey) || selectedPadKey;
+            const linked = isSlotLinkedToDevice(opts, padIdEv, act, z);
+            if (mode === 'test' && isSliderEv && !linked) {
+              const warnMsg = `⚠️ Slider "${padIdEv}" (${act}=${val}) is not linked to a device yet — map it in the Visual / Real-World Mapper to drive hardware.`;
+              lastTestReadout = warnMsg;
+              const b = backdrop.querySelector('#mlrsTestBanner');
+              if (b) {
+                b.textContent = warnMsg;
+                b.style.borderColor = '#f59e0b';
+                b.style.background = '#fffbeb';
+                b.style.color = '#92400e';
+              }
+              showUnlinkedSliderNotice(backdrop, `<b>${padIdEv}</b> moved to <b>${val}</b> in Test Mode, but has no bound device or entity yet. Save your stencil and link this slider in the Mapper to adjust a real or virtual device.`);
+            } else {
+              lastTestReadout = customMsg ? `🟢 ${customMsg}  →  Hub TX (${act}=${val}, Z${z})` : `🟠 TX → Zone ${z} • ${act}(${val})`;
+              const b = backdrop.querySelector('#mlrsTestBanner');
+              if (b) {
+                b.textContent = lastTestReadout;
+                b.style.borderColor = '';
+                b.style.background = '';
+                b.style.color = '';
+              }
+            }
+            if (typeof opts.onTestAction === 'function') opts.onTestAction(act, val, z, meta);
           }
         });
         const b = backdrop.querySelector('#mlrsTestBanner');
@@ -4171,6 +6228,8 @@
       refreshStageOnly();
 
       // Mode & Close buttons
+      const pinChk = backdrop.querySelector('#mlrsPinPuckChk');
+      if (pinChk) pinChk.onchange = (e) => { pinTouchPuck = e.target.checked; refreshStageOnly(); };
       backdrop.querySelector('#mlrsModeEdit').onclick = () => { mode = 'edit'; renderModal(); };
       backdrop.querySelector('#mlrsModeTest').onclick = () => { mode = 'test'; lastTestReadout = 'Tap any multi-function device button to cycle steps (1→6), or Hold 0.6s to toggle ON/OFF!'; renderModal(); };
       backdrop.querySelector('#mlrsCloseBtn').onclick = () => backdrop.remove();
@@ -4358,7 +6417,18 @@
           const pr = presets[Number(btn.getAttribute('data-preset-idx'))];
           if (!pr) return;
           tz = normalizeTouchZones(JSON.parse(JSON.stringify(pr.touch_zones)));
-          Object.assign(draft, JSON.parse(JSON.stringify(pr.facia)));
+          const nextF = JSON.parse(JSON.stringify(pr.facia || {}));
+          Object.keys(draft).forEach(k => { delete draft[k]; });
+          Object.assign(draft, {
+            v: 2, enabled: true,
+            theme: baseModel.finish === 'black' ? 'matte_black' : 'pure_white',
+            monochrome: false, bgPattern: 'clean', sliderStyle: 'factory',
+            defaultPadStyle: 'keycap', hideLogo: true, showLedPinhole: true,
+            panelTitle: '', material: 'matte_vinyl_peelable', colors: {}, pads: {}
+          }, nextF, { enabled: true });
+          if (draft.bgImage && draft.bgImage.presetId && Cat.buildDynamicFaciaArtwork) {
+            draft.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(model, tz, draft.bgImage.presetId);
+          }
           selectedPadKey = Object.keys(draft.pads || {})[0] || selectedPadKey;
           step1Confirmed = true;
           lastTestReadout = `Loaded "${pr.name}" — inspect any slot or click 2. Interactive Test to scrub sliders live!`;
@@ -4403,7 +6473,19 @@
         sel.onchange = () => {
           const sk = sel.getAttribute('data-seg-count');
           tz[sk].segments = Number(sel.value);
+          if (sk === 'hue_ring') tz[sk].offset_deg = tz[sk].segments === 4 ? -45 : (-180 / tz[sk].segments);
           while (tz[sk].labels.length < tz[sk].segments) tz[sk].labels.push('');
+          if (draft.bgImage && draft.bgImage.presetId && Cat.buildDynamicFaciaArtwork) {
+            draft.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(model, tz, draft.bgImage.presetId);
+            // Refresh contrast ink for new slices if sunflower / perkins / env_zones
+            for (let si = 1; si <= tz[sk].segments; si++) {
+              const pKey = `hue_seg_${si}`;
+              if (!draft.pads[pKey]) draft.pads[pKey] = {};
+              if (draft.bgImage.presetId === 'sunflower_auto') { draft.pads[pKey].style = 'minimal'; draft.pads[pKey].color = '#0f172a'; }
+              else if (draft.bgImage.presetId === 'perkins_auto') { draft.pads[pKey].style = 'minimal'; draft.pads[pKey].color = (si % 2 === 1) ? '#09090b' : '#facc15'; }
+              else if (draft.bgImage.presetId === 'env_zones_auto') { draft.pads[pKey].style = 'minimal'; draft.pads[pKey].color = (si % 4 === 3) ? '#ffffff' : '#0f172a'; }
+            }
+          }
           renderModal();
         };
       });
@@ -4450,6 +6532,8 @@
       const padLumEl = backdrop.querySelector('#mlrsPadLuminous');
       if (padLumEl) padLumEl.onchange = (e) => { const p = ensurePad(); p.luminous = e.target.checked; refreshStageOnly(); };
       backdrop.querySelector('#mlrsMonoChk').onchange = (e) => { draft.monochrome = e.target.checked; renderModal(); };
+      const unusedEl = backdrop.querySelector('#mlrsShowUnusedChk');
+      if (unusedEl) unusedEl.onchange = (e) => { draft.showUnusedSlots = e.target.checked; renderModal(); };
       backdrop.querySelector('#mlrsLedHole').onchange = (e) => { draft.showLedPinhole = e.target.checked; refreshStageOnly(); };
 
       // Right Column Inspector
@@ -4487,16 +6571,56 @@
       const lumCardPrevBtn = backdrop.querySelector('#mlrsLumCardPreviewBtn');
       if (lumCardPrevBtn) lumCardPrevBtn.onclick = toggleNightPreview;
 
+      const sampleLabBtn = backdrop.querySelector('#mlrsOpenSampleLabBtn');
+      if (sampleLabBtn) { sampleLabBtn.onclick = () => { backdrop.remove(); openSampleRemotesBrowser(opts); }; }
+      const wipGalBtn = backdrop.querySelector('#mlrsOpenWipGalleryBtn');
+      if (wipGalBtn) {
+        wipGalBtn.onclick = () => {
+          backdrop.remove();
+          openWipDraftsManager(opts);
+        };
+      }
+      const pubQrBtn = backdrop.querySelector('#mlrsPublishQrBtn');
+      if (pubQrBtn) {
+        pubQrBtn.onclick = async () => {
+          const cleanName = (customModelName || '').trim() || `${baseModel.id} Published Remote`;
+          const pubId = `PUB_${baseModel.id.toUpperCase()}_${Date.now().toString(36).toUpperCase()}`;
+          const now = new Date();
+          const pubRec = {
+            id: pubId,
+            name: cleanName,
+            baseModelId: baseModel.id,
+            hexId,
+            hubBase,
+            facia: JSON.parse(JSON.stringify(draft)),
+            touchZones: JSON.parse(JSON.stringify(tz)),
+            publishedAt: now.toISOString(),
+            publishedAtShort: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          };
+          savePublishedRemoteRecord(pubRec);
+          if (typeof opts.onPublishWebRemote === 'function') {
+            try { await opts.onPublishWebRemote(pubRec); } catch (_) {}
+          }
+          openPublishQrModal(pubRec, opts);
+        };
+      }
+
       const bareBtn = backdrop.querySelector('#mlrsResetBareBtn');
       if (bareBtn) bareBtn.onclick = () => {
         tz = normalizeTouchZones(null);
-        draft.pads = {};
-        draft.panelTitle = '';
-        draft.luminous = { enabled: false, border: false, header: false, slots: false };
+        Object.keys(draft).forEach(k => { delete draft[k]; });
+        Object.assign(draft, {
+          v: 2, enabled: true,
+          theme: baseModel.finish === 'black' ? 'matte_black' : 'pure_white',
+          monochrome: false, bgPattern: 'clean', sliderStyle: 'factory',
+          defaultPadStyle: 'keycap', hideLogo: false, showLedPinhole: true,
+          panelTitle: '', material: 'matte_vinyl_peelable', colors: {}, pads: {},
+          luminous: { enabled: false, border: false, header: false, slots: false }
+        });
         luminousPreview = false;
         selectedPadKey = (bp.slots && bp.slots[0] && bp.slots[0].key) || 'zone_1';
         step1Confirmed = true;
-        lastTestReadout = `Reset to bare ${baseModel.id} panel — now click Next ▶ in the Guided Path to split a wheel or bar!`;
+        lastTestReadout = `Reset to bare ${baseModel.id} panel — click any slot or template above to customize!`;
         renderModal();
       };
 
@@ -4506,6 +6630,36 @@
         p.sliderPitch = Math.max(0, Math.min(8, Number(e.target.value ?? 2.2)));
         refreshStageOnly();
       };
+      const segTrackColEl = backdrop.querySelector('#mlrsSegTrackCol');
+      if (segTrackColEl) {
+        segTrackColEl.oninput = (ev) => {
+          const p = ensurePad();
+          p.sliderTrackColor = ev.target.value;
+          p.customTrack = true;
+          if (!p.segmentMode) p.segmentMode = 'slider';
+          refreshStageOnly();
+        };
+      }
+      const segTrackAutoBtn = backdrop.querySelector('#mlrsSegTrackColAuto');
+      if (segTrackAutoBtn) {
+        segTrackAutoBtn.onclick = () => {
+          delete ensurePad().sliderTrackColor;
+          renderModal();
+        };
+      }
+      const segGfxEl = backdrop.querySelector('#mlrsSegGraphic');
+      if (segGfxEl) {
+        segGfxEl.onchange = (ev) => {
+          const p = ensurePad();
+          p.sliderGraphic = ev.target.value;
+          p.customTrack = true;
+          if (!p.segmentMode) p.segmentMode = 'slider';
+          if (ev.target.value === 'height' && p.sliderMin === undefined && p.sliderMax === undefined) {
+            p.sliderMin = 100; p.sliderMax = 0;
+          }
+          renderModal();
+        };
+      }
       const segArrowsEl = backdrop.querySelector('#mlrsSegArrows');
       if (segArrowsEl) segArrowsEl.onchange = (e) => {
         const p = ensurePad();
@@ -4530,7 +6684,10 @@
         b.onclick = () => {
           const mVal = b.getAttribute('data-slot-mode');
           const p = ensurePad();
-          if (mVal === 'slider') {
+          if (mVal === 'toggle') {
+            p.segmentMode = 'toggle';
+            if (p.multifunc) p.multifunc.enabled = false;
+          } else if (mVal === 'slider') {
             p.segmentMode = 'slider';
             if (p.sliderMin === undefined) p.sliderMin = 0;
             if (p.sliderMax === undefined) p.sliderMax = 100;
@@ -4567,8 +6724,104 @@
       const mfU = backdrop.querySelector('#mlrsMfUnit');
       if (mfU) mfU.oninput = (e) => { ensurePad().multifunc.unit = e.target.value; refreshStageOnly(); };
 
+      const runIconifySearch = async (qStr) => {
+        const cleanQ = String(qStr || '').trim();
+        if (!cleanQ) return;
+        extIconQuery = cleanQ;
+        extIconLoading = true;
+        renderModal();
+        try {
+          const fetchMatches = async (term) => {
+            const u = `https://api.iconify.design/search?query=${encodeURIComponent(term)}&prefixes=${encodeURIComponent(extIconPack)}&limit=96`;
+            const r = await fetch(u);
+            const d = await r.json();
+            return Array.isArray(d && d.icons) ? d.icons : [];
+          };
+          let icons = await fetchMatches(cleanQ);
+          // Fallback: if multi-word phrase returned few hits, also try hyphenated stem (e.g. 'robot vacuum' -> 'robot-vacuum') & primary noun!
+          if (icons.length < 8 && cleanQ.includes(' ')) {
+            const hyph = await fetchMatches(cleanQ.replace(/\s+/g, '-'));
+            const lastWord = await fetchMatches(cleanQ.split(/\s+/).pop());
+            icons = Array.from(new Set([...icons, ...hyph, ...lastWord])).slice(0, 96);
+          }
+          const byPref = {};
+          icons.forEach(full => {
+            const [pr, nm] = full.split(':');
+            if (pr && nm) { (byPref[pr] = byPref[pr] || []).push(nm); }
+          });
+          const resolved = [];
+          for (const [pr, names] of Object.entries(byPref)) {
+            const jRes = await fetch(`https://api.iconify.design/${encodeURIComponent(pr)}.json?icons=${encodeURIComponent(names.join(','))}`);
+            const jData = await jRes.json();
+            const defW = Number((jData && jData.width) || 24);
+            const iconsMap = (jData && jData.icons) || {};
+            names.forEach(nm => {
+              const item = iconsMap[nm];
+              if (item && item.body) {
+                resolved.push({
+                  fullName: `${pr}:${nm}`,
+                  shortName: nm,
+                  body: item.body,
+                  vb: Number(item.width || item.height || defW || 24)
+                });
+              }
+            });
+          }
+          extIconResults = resolved;
+        } catch (err) {
+          lastTestReadout = 'Icon repository lookup failed (check internet connection): ' + err;
+        }
+        extIconLoading = false;
+        renderModal();
+      };
+
       backdrop.querySelector('#mlrsTabRoom').onclick = () => { iconTab = 'room'; renderModal(); };
       backdrop.querySelector('#mlrsTabDev').onclick = () => { iconTab = 'device'; renderModal(); };
+      const tabRepoBtn = backdrop.querySelector('#mlrsTabRepo');
+      if (tabRepoBtn) tabRepoBtn.onclick = () => {
+        iconTab = 'repo';
+        if (!extIconResults.length && !extIconLoading) runIconifySearch(extIconQuery || 'smart home');
+        else renderModal();
+      };
+
+      const repoPackSel = backdrop.querySelector('#mlrsRepoPackSel');
+      if (repoPackSel) repoPackSel.onchange = (e) => { extIconPack = e.target.value; if (extIconQuery) runIconifySearch(extIconQuery); };
+      const repoInp = backdrop.querySelector('#mlrsRepoSearchInp');
+      const repoBtn = backdrop.querySelector('#mlrsRepoSearchBtn');
+      if (repoInp) {
+        repoInp.oninput = (e) => { extIconQuery = e.target.value; };
+        repoInp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); runIconifySearch(repoInp.value); } };
+      }
+      if (repoBtn && repoInp) repoBtn.onclick = () => runIconifySearch(repoInp.value);
+      backdrop.querySelectorAll('[data-repo-quick]').forEach(qb => {
+        qb.onclick = () => runIconifySearch(qb.getAttribute('data-repo-quick'));
+      });
+      const repoEndChk = backdrop.querySelector('#mlrsRepoToEndChk');
+      if (repoEndChk) repoEndChk.onchange = (e) => { extIconApplyToEnd = e.target.checked; };
+
+      backdrop.querySelectorAll('#mlrsRepoGrid [data-repo-idx]').forEach(cell => {
+        cell.onclick = () => {
+          const picked = extIconResults[Number(cell.getAttribute('data-repo-idx'))];
+          if (!picked) return;
+          const p = ensurePad();
+          if (extIconApplyToEnd && p.iconPos === 'both') {
+            p.iconEnd = picked.fullName;
+            p.customEndSvg = picked.body;
+            p.customEndVb = picked.vb;
+          } else {
+            p.icon = picked.fullName;
+            p.customSvg = picked.body;
+            p.customVb = picked.vb;
+            if (!p.label) {
+              const nice = picked.shortName.replace(/-(outline|filled|bold|duotone|linear|variant)$/i, '').replace(/-/g, ' ');
+              p.label = nice.charAt(0).toUpperCase() + nice.slice(1, 10);
+              syncLabelToTouchZone(selectedPadKey, p.label);
+            }
+          }
+          lastTestReadout = `Embedded "${picked.fullName}" vector SVG directly into slot ${selectedPadKey}!`;
+          renderModal();
+        };
+      });
       backdrop.querySelectorAll('#mlrsIconGrid .mlrs-icon-cell').forEach(btn => {
         btn.onclick = () => {
           const p = ensurePad();
@@ -4623,6 +6876,97 @@
             bgPickBtn.textContent = '+ Upload Image';
             alert('Could not load image: ' + err);
           }
+        };
+      }
+      const syncDynamicBgDataUrl = () => {
+        if (draft.bgImage && draft.bgImage.presetId && Cat.buildDynamicFaciaArtwork) {
+          draft.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(model, tz, draft.bgImage.presetId);
+        }
+      };
+      const bgGalSel = backdrop.querySelector('#mlrsBgGallerySel');
+      if (bgGalSel) {
+        bgGalSel.onchange = (e) => {
+          const gItem = (Cat.FACIA_BG_GALLERY || []).find(x => x.id === e.target.value);
+          if (!gItem) return;
+          // If the remote has a ring or bar and nothing is segmented yet, enable a sensible default split (4 for zones/Perkins, 6 for Sunflower)
+          const hasRingSlot = panelSurfaces.some(ps => ps.surf === 'hue_ring' && ps.type === 'ring');
+          if (hasRingSlot && !tz.hue_ring.enabled) {
+            tz.hue_ring.enabled = true;
+            tz.hue_ring.segments = gItem.id === 'sunflower_auto' ? 6 : 4;
+            tz.hue_ring.offset_deg = tz.hue_ring.segments === 4 ? -45 : (-180 / tz.hue_ring.segments);
+            while (tz.hue_ring.labels.length < tz.hue_ring.segments) tz.hue_ring.labels.push('');
+          } else if (hasRingSlot && tz.hue_ring.enabled) {
+            // Snap offset_deg cleanly so petals/wedges & touch segments share exact symmetry
+            tz.hue_ring.offset_deg = tz.hue_ring.segments === 4 ? -45 : (-180 / tz.hue_ring.segments);
+          } else if (!hasRingSlot && panelSurfaces.length && !panelSurfaces.some(ps => tz[ps.surf] && tz[ps.surf].enabled)) {
+            const sk0 = panelSurfaces[0].surf;
+            tz[sk0].enabled = true;
+            tz[sk0].segments = 4;
+          }
+
+          const genUrl = Cat.buildDynamicFaciaArtwork
+            ? Cat.buildDynamicFaciaArtwork(model, tz, gItem.id)
+            : gItem.dataUrl;
+
+          draft.bgImage = {
+            presetId: gItem.id,
+            name: gItem.name.replace(/^[^A-Za-z0-9]+/, '').trim(),
+            dataUrl: genUrl,
+            fit: 'stretch',
+            scale: 100, x: 0, y: 0,
+            opacity: gItem.opacity ?? 96,
+            padAlpha: gItem.padAlpha ?? 20
+          };
+          if (gItem.prefTheme && Cat.FACIA_THEMES[gItem.prefTheme]) {
+            draft.theme = gItem.prefTheme;
+            draft.colors = {};
+          }
+          if (gItem.prefInnerStyle) draft.defaultPadStyle = gItem.prefInnerStyle;
+
+          // Tune outer ring slice legibility to match the chosen artwork!
+          const segN = (tz.hue_ring && tz.hue_ring.enabled) ? Number(tz.hue_ring.segments || 4) : 0;
+          for (let si = 1; si <= segN; si++) {
+            const sk = `hue_seg_${si}`;
+            if (!draft.pads[sk]) draft.pads[sk] = {};
+            if (gItem.id === 'sunflower_auto') {
+              // Dark navy ink directly inside each bright golden outer petal!
+              draft.pads[sk].style = 'minimal';
+              draft.pads[sk].color = '#0f172a';
+            } else if (gItem.id === 'perkins_auto') {
+              draft.pads[sk].style = 'minimal';
+              draft.pads[sk].color = (si % 2 === 1) ? '#09090b' : '#facc15';
+            } else if (gItem.id === 'env_zones_auto') {
+              draft.pads[sk].style = 'minimal';
+              // Slice 3 (midnight indigo) gets crisp white text; bright sunrise/sky/emerald slices get dark navy text!
+              draft.pads[sk].color = (si % 4 === 3) ? '#ffffff' : '#0f172a';
+            } else {
+              draft.pads[sk].style = 'outline';
+              delete draft.pads[sk].color;
+            }
+          }
+
+          // Populate K6 inner buttons with smart-home badges if still factory-bare
+          if (baseModel.layout === 'k_display') {
+            const k6SmartDefaults = {
+              btn_on:  { style: 'dark_pill', icon: 'home_all',    label: 'Master',  luminous: true },
+              btn_bri: { style: 'dark_pill', icon: 'kettle',      label: 'Kettle' },
+              btn_cct: { style: 'dark_pill', icon: 'garage_door', label: 'Garage',  luminous: true },
+              btn_pal: { style: 'dark_pill', icon: 'gate',        label: 'Gate' },
+              btn_sat: { style: 'dark_pill', icon: 'robot_vac',   label: 'Vacuum' },
+              btn_m:   { style: 'dark_pill', icon: 'tv',          label: 'Cinema' },
+              btn_dly: { style: 'dark_pill', icon: 'shield_home', label: 'Alarm',   luminous: true }
+            };
+            Object.entries(k6SmartDefaults).forEach(([pk, defObj]) => {
+              if (!draft.pads[pk] || (!draft.pads[pk].label && !draft.pads[pk].icon)) {
+                draft.pads[pk] = Object.assign({}, defObj, draft.pads[pk] || {});
+              } else {
+                draft.pads[pk].style = 'dark_pill';
+              }
+            });
+          }
+
+          lastTestReadout = `Aligned "${draft.bgImage.name}" 1:1 to ${model.id}'s physical buttons & ${segN || 'active'} outer segments! Try changing segment count (3-8) on the left to watch the artwork adapt live.`;
+          renderModal();
         };
       }
       const bgClearBtn = backdrop.querySelector('#mlrsBgImgClearBtn');
@@ -4776,6 +7120,8 @@
           alert('Save failed: ' + err);
         }
       };
+
+      applyCollapsibleSidebarCards(backdrop, collapsedSecs);
     }
 
     document.body.appendChild(backdrop);
@@ -4971,17 +7317,17 @@
       calibration: opts.physicalCalibration || opts.calibration, activeZone: opts.activeZone ?? 1,
       onZoneChange: (z) => { if (opts.onZoneChange) opts.onZoneChange(z); },
       onScrubPreview: opts.onScrubPreview,
-      onAction: (act, val, z, lbl) => { if (opts.onPhysicalAction) opts.onPhysicalAction(act, val, z, lbl); else if (opts.onAction) opts.onAction(act, val, z, lbl); }
+      onAction: (act, val, z, lbl, meta) => { if (opts.onPhysicalAction) opts.onPhysicalAction(act, val, z, lbl, meta); else if (opts.onAction) opts.onAction(act, val, z, lbl, meta); }
     });
 
     const overCtrl = mountInteractiveStage(overEl, {
-      model: overlayModel, uid: `${opts.uid || 'peel'}_cust`, maxHeight: maxH,
+      model: overlayModel, uid: `${opts.uid || 'peel'}_cust`, maxHeight: maxH, squareHeight: opts.squareHeight,
       facia: opts.facia || (overlayModel && overlayModel.facia),
       touchZones: opts.touchZones || (overlayModel && overlayModel.touchZones),
-      calibration: opts.calibration, activeZone: opts.activeZone ?? 1,
+      calibration: opts.calibration, activeZone: opts.activeZone ?? 1, stepState: opts.stepState, pinTouchPuck: opts.pinTouchPuck, hasBoundDevice: true,
       onZoneChange: (z) => { if (opts.onZoneChange) opts.onZoneChange(z); },
       onScrubPreview: opts.onScrubPreview,
-      onAction: (act, val, z, lbl) => { if (opts.onCustomAction) opts.onCustomAction(act, val, z, lbl); else if (opts.onAction) opts.onAction(act, val, z, lbl); }
+      onAction: (act, val, z, lbl, meta) => { if (opts.onCustomAction) opts.onCustomAction(act, val, z, lbl, meta); else if (opts.onAction) opts.onAction(act, val, z, lbl, meta); }
     });
 
     function applyPeel(nextPct, isScrub) {
@@ -5047,6 +7393,46 @@
     setTimeout(() => form.remove(), 5000);
   }
 
+  async function triggerBrowserBlobOrDataDownload(safeName, text, mime) {
+    if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
+      try {
+        const ext = safeName.endsWith('.json') ? '.json' : '.svg';
+        const handle = await window.showSaveFilePicker({
+          suggestedName: safeName,
+          types: [{ description: ext === '.json' ? 'POD JSON' : '1:1 Vector SVG', accept: { [mime]: [ext] } }]
+        });
+        const writable = await handle.createWritable();
+        await writable.write(text);
+        await writable.close();
+        return true;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return false;
+      }
+    }
+    try {
+      const blob = new Blob([text], { type: mime || 'application/octet-stream' });
+      const bUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = bUrl;
+      a.setAttribute('download', safeName);
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(bUrl); }, 60000);
+      return true;
+    } catch (_) {
+      const b64 = btoa(unescape(encodeURIComponent(text)));
+      const a = document.createElement('a');
+      a.href = `data:${mime || 'application/octet-stream'};base64,${b64}`;
+      a.setAttribute('download', safeName);
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 4000);
+      return true;
+    }
+  }
+
   async function downloadTextFile(filename, content, mimeType, opts) {
     const safeName = String(filename || 'stencil_1to1.svg').replace(/[^a-zA-Z0-9._-]/g, '_');
     const mime = mimeType || 'image/svg+xml';
@@ -5065,47 +7451,20 @@
       } catch (_) {}
     }
     const postEndpoint = (opts && opts.downloadEndpoint)
-      || (opts && opts.hubBase ? `${String(opts.hubBase).replace(/\/+$/, '')}/api/remotes/download` : '/api/remotes/download');
-    if (postEndpoint && !root.__MLRS_STAGE_DOWNLOAD) {
-      submitPostDownloadForm(postEndpoint, safeName, text);
-      return true;
-    }
-    if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
+      || (opts && opts.hubBase ? `${String(opts.hubBase).replace(/\/+$/, '')}/api/remotes/download` : '');
+    if (postEndpoint && typeof fetch === 'function') {
       try {
-        const ext = safeName.endsWith('.json') ? '.json' : '.svg';
-        const handle = await window.showSaveFilePicker({
-          suggestedName: safeName,
-          types: [{ description: ext === '.json' ? 'POD JSON' : '1:1 Vector SVG', accept: { [mime]: [ext] } }]
-        });
-        const writable = await handle.createWritable();
-        await writable.write(text);
-        await writable.close();
-        return true;
-      } catch (err) {
-        if (err && err.name === 'AbortError') return false;
-      }
+        const body = new URLSearchParams({ filename: safeName, content: text });
+        const resp = await fetch(postEndpoint, { method: 'POST', body });
+        if (resp && resp.ok) {
+          const respText = await resp.text();
+          if (respText && respText.length > 0 && !/^\s*<!doctype html/i.test(respText)) {
+            return await triggerBrowserBlobOrDataDownload(safeName, respText, mime);
+          }
+        }
+      } catch (_) {}
     }
-    try {
-      const b64 = btoa(unescape(encodeURIComponent(text)));
-      const a = document.createElement('a');
-      a.href = `data:application/octet-stream;base64,${b64}`;
-      a.setAttribute('download', safeName);
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => a.remove(), 4000);
-      return true;
-    } catch (_) {
-      const blob = new Blob([text], { type: 'application/octet-stream' });
-      const bUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = bUrl;
-      a.setAttribute('download', safeName);
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { a.remove(); URL.revokeObjectURL(bUrl); }, 120000);
-      return true;
-    }
+    return await triggerBrowserBlobOrDataDownload(safeName, text, mime);
   }
 
   function mountShowcaseTour(containerEl, opts) {
@@ -5265,11 +7624,55 @@
       .slice(0, 11) || 'Device';
   }
 
-  function synthesizeRemoteForDevices(modelId, selectedDevs) {
+  const GUIDED_APP_PRESETS = {
+    app_sonos: {
+      title: 'SONOS MEDIA CONTROLLER',
+      subtitle: 'Dedicated Sonos volume, transport, room grouping & WLED beat sync',
+      items: [
+        { entity_id: 'media_player.living_sonos_vol', name: 'Sonos Volume', domain: 'media_player', overrideKind: 'slider', customProf: { kind: 'slider', icon: 'speaker', iconEnd: 'music', sMin: 0, sMax: 80, arrows: 'dots', badge: 'Volume (0\u219280%)' } },
+        { entity_id: 'media_player.sonos_play_pause', name: 'Play / Pause', domain: 'media_player', overrideKind: 'button', customProf: { kind: 'button', icon: 'music', badge: 'Tap Play/Pause' } },
+        { entity_id: 'media_player.sonos_next', name: 'Next Track', domain: 'media_player', overrideKind: 'button', customProf: { kind: 'button', icon: 'sparkles', badge: 'Skip Next' } },
+        { entity_id: 'media_player.sonos_source', name: 'PlaylistCycle', domain: 'media_player', overrideKind: 'multistep', customProf: { kind: 'multistep', icon: 'speaker', steps: 5, unit: 'Fav', badge: '5 Playlists' } },
+        { entity_id: 'media_player.sonos_group', name: 'Room Group', domain: 'media_player', overrideKind: 'multistep', customProf: { kind: 'multistep', icon: 'tv', steps: 4, unit: 'Grp', badge: 'Speaker Group' } },
+        { entity_id: 'scene.wled_beat_party', name: 'Beat Party', domain: 'scene', overrideKind: 'button', customProf: { kind: 'button', icon: 'strip', badge: 'WLED Beat Sync' } },
+        { entity_id: 'light.lounge_downlights', name: 'Mood Dimmer', domain: 'light', dimmable: true, overrideKind: 'slider', customProf: { kind: 'slider', icon: 'lamp', iconEnd: 'sun', sMin: 5, sMax: 100, arrows: 'dots', badge: 'Mood Dimmer' } }
+      ]
+    },
+    app_cinema: {
+      title: 'HOME CINEMA SUITE',
+      subtitle: 'One-touch blackout blinds, bias lighting, Sonos TV soundbar & climate',
+      items: [
+        { entity_id: 'cover.living_roller_blinds', name: 'Blackout', domain: 'cover', overrideKind: 'slider', customProf: { kind: 'slider', icon: 'blinds', iconEnd: 'moon', sMin: 100, sMax: 0, arrows: 'chevron', badge: 'Shade 100\u21920%' } },
+        { entity_id: 'media_player.cinema_sonos', name: 'TV Audio', domain: 'media_player', overrideKind: 'slider', customProf: { kind: 'slider', icon: 'tv', iconEnd: 'speaker', sMin: 0, sMax: 85, arrows: 'dots', badge: 'Soundbar Vol' } },
+        { entity_id: 'light.cove_bias_strip', name: 'Bias Glow', domain: 'light', dimmable: true, overrideKind: 'slider', customProf: { kind: 'slider', icon: 'strip', iconEnd: 'sun', sMin: 5, sMax: 60, arrows: 'dots', badge: 'Bias 5\u219260%' } },
+        { entity_id: 'scene.movie_night', name: 'Movie Start', domain: 'scene', overrideKind: 'button', customProf: { kind: 'button', icon: 'sparkles', badge: 'Start Cinema' } },
+        { entity_id: 'scene.intermission', name: 'Pause / Snack', domain: 'scene', overrideKind: 'button', customProf: { kind: 'button', icon: 'coffee', badge: '25% Lights' } },
+        { entity_id: 'climate.split_system_ac', name: 'Quiet AC', domain: 'climate', overrideKind: 'multistep', customProf: { kind: 'multistep', icon: 'ac', steps: 4, unit: 'Temp', badge: 'Quiet Climate' } }
+      ]
+    },
+    app_care: {
+      title: 'EASY-LIVING BEDSIDE',
+      subtitle: 'Uncluttered high-contrast controls with Night Glow for effortless reach',
+      items: [
+        { entity_id: 'light.bedroom_main', name: 'Main Light', domain: 'light', dimmable: true, overrideKind: 'slider', customProf: { kind: 'slider', icon: 'bulb', iconEnd: 'sun', sMin: 10, sMax: 100, arrows: 'dots', badge: 'Easy Dimmer' } },
+        { entity_id: 'fan.ceiling_fan', name: 'Breeze Fan', domain: 'fan', overrideKind: 'multistep', customProf: { kind: 'multistep', icon: 'fan', steps: 4, unit: 'Spd', badge: 'Fan 1-4' } },
+        { entity_id: 'cover.sheer_curtains', name: 'Curtains', domain: 'cover', overrideKind: 'button', customProf: { kind: 'button', icon: 'curtains', badge: 'Open / Close' } },
+        { entity_id: 'scene.night_path', name: 'Night Path', domain: 'scene', overrideKind: 'button', customProf: { kind: 'button', icon: 'moon', badge: 'Hallway 10%' } },
+        { entity_id: 'scene.morning_tea', name: 'Morning', domain: 'scene', overrideKind: 'button', customProf: { kind: 'button', icon: 'coffee', badge: 'Kettle + Blinds' } }
+      ]
+    }
+  };
+
+  function synthesizeRemoteForDevices(modelId, selectedDevs, synthOpts) {
+    const so = synthOpts || {};
+    const usageMode = so.usageMode || 'wall';
+    const panelHeading = so.panelHeading || `${selectedDevs.length}-DEVICE SMART PANEL`;
     const Cat = root.MiBoxerCatalog;
-    const baseModel = Cat.MODELS.find(m => m.id === modelId && !m.isCustom) || Cat.MODELS[0];
-    const bp = Cat.getPanelBlueprint(baseModel);
-    const dims = Cat.getPhysicalDims(baseModel);
+    const baseModel = Cat.MODELS.find(m => m.id === modelId && !m.isCustom);
+    if (!baseModel) return null;
+    const bp = Cat.getPanelBlueprint ? Cat.getPanelBlueprint(baseModel) : null;
+    if (!bp || !Array.isArray(bp.slots) || !bp.slots.length) return null;
+    const dims = Cat.getPhysicalDims ? Cat.getPhysicalDims(baseModel) : { width_mm: 86, height_mm: 86, form_factor: 'panel' };
     const tz = normalizeTouchZones(null);
     const pads = {};
     const bindings = [];
@@ -5277,11 +7680,11 @@
     const sliders = [];
     const stepsAndBtns = [];
     selectedDevs.forEach(d => {
-      const prof = Object.assign({}, inferDeviceProfile(d), d.overrideKind ? { kind: d.overrideKind } : {});
+      const baseProf = d.customProf ? Object.assign({}, d.customProf) : inferDeviceProfile(d);
+      const prof = Object.assign({}, baseProf, d.overrideKind ? { kind: d.overrideKind } : {});
       const item = { dev: d, prof, shortLbl: cleanShortLabel(d.name) };
       if (prof.kind === 'slider') sliders.push(item);
       else if (prof.kind === 'slider_or_zone') {
-        // Put up to 3 primary dimmable lights onto sliders if space allows, rest onto zone rockers/buttons
         if (sliders.length < 3 && selectedDevs.length <= 8) sliders.push(Object.assign({}, item, { prof: Object.assign({}, prof, { kind: 'slider' }) }));
         else stepsAndBtns.push(item);
       } else {
@@ -5289,7 +7692,6 @@
       }
     });
 
-    // Discover physical surfaces on this candidate model
     const ringSlot = bp.slots.find(s => s.surf === 'hue_ring' && s.type === 'ring');
     const hHueSlot = bp.slots.find(s => s.surf === 'hue_ring' && s.type === 'hbar');
     const barSlots = bp.slots.filter(s => s.surf && s.surf !== 'hue_ring');
@@ -5304,14 +7706,12 @@
     const discreteSlots = bp.slots.filter(s => !s.surf && s.key !== 'btn_on' && s.key !== 'btn_off');
     const onOffSlots = bp.slots.filter(s => s.key === 'btn_on' || s.key === 'btn_off');
 
-    // Allocate sliders first across unsplit bars (if 1 slider fits a bar cleanly) or segmented rings/bars!
     const sliderQueue = sliders.slice();
     const btnQueue = stepsAndBtns.slice();
 
     allSegSurfaces.forEach(sf => {
       if (!sliderQueue.length && btnQueue.length <= discreteSlots.length) return;
-      if (sliderQueue.length >= 1 && !sf.isRing && sliderQueue.length === 1 && sf.slotKey) {
-        // Use full unsplit bar as a sleek dedicated Custom Stencil Slider!
+      if (sliderQueue.length === 1 && !sf.isRing && sf.slotKey) {
         const it = sliderQueue.shift();
         pads[sf.slotKey] = {
           customTrack: true, segmentMode: 'slider',
@@ -5320,10 +7720,9 @@
           sliderMin: it.prof.sMin ?? 0, sliderMax: it.prof.sMax ?? 100,
           sliderPitch: 2.0, sliderArrows: it.prof.arrows || 'chevron', luminous: true
         };
-        bindings.push({ slot: sf.slotKey, gesture: 'slider', entity_id: it.dev.entity_id, label: it.dev.name });
+        bindings.push({ slot: sf.slotKey, gesture: 'slider', entity_id: it.dev.entity_id, label: it.dev.name, twinZone: it.dev.twinZone, twinId: it.dev.twinId });
         return;
       }
-      // Otherwise segment this ring/bar to hold sliders + overflow step/toggle buttons
       const wantFromSliders = Math.min(sf.maxSlider, sliderQueue.length);
       const overflowBtns = Math.max(0, btnQueue.length - discreteSlots.length);
       const wantTotal = Math.min(sf.maxBtn, Math.max(wantFromSliders > 0 ? Math.max(2, wantFromSliders) : 0, wantFromSliders + Math.min(sf.maxBtn - wantFromSliders, overflowBtns)));
@@ -5349,23 +7748,22 @@
               sliderMin: it.prof.sMin ?? 0, sliderMax: it.prof.sMax ?? 100,
               sliderPitch: 2.1, sliderArrows: it.prof.arrows || 'chevron', luminous: i === 0
             };
-            bindings.push({ slot: sKey, gesture: 'slider', entity_id: it.dev.entity_id, label: it.dev.name });
+            bindings.push({ slot: sKey, gesture: 'slider', entity_id: it.dev.entity_id, label: it.dev.name, twinZone: it.dev.twinZone, twinId: it.dev.twinId });
           } else if (it.prof.kind === 'multistep') {
             pads[sKey] = {
               icon: it.prof.icon, iconPos: sf.isRing ? 'left' : 'top', label: it.shortLbl,
               sublabel: `1-${it.prof.steps || 5} \u2022 Hold`,
               multifunc: { enabled: true, steps: it.prof.steps || 5, unit: it.prof.unit || 'Spd' }
             };
-            bindings.push({ slot: sKey, gesture: 'single_tap', entity_id: it.dev.entity_id, label: it.dev.name });
+            bindings.push({ slot: sKey, gesture: 'single_tap', entity_id: it.dev.entity_id, label: it.dev.name, twinZone: it.dev.twinZone, twinId: it.dev.twinId });
           } else {
             pads[sKey] = { icon: it.prof.icon, iconPos: sf.isRing ? 'left' : 'top', label: it.shortLbl };
-            bindings.push({ slot: sKey, gesture: 'single_tap', entity_id: it.dev.entity_id, label: it.dev.name });
+            bindings.push({ slot: sKey, gesture: 'single_tap', entity_id: it.dev.entity_id, label: it.dev.name, twinZone: it.dev.twinZone, twinId: it.dev.twinId });
           }
         }
       }
     });
 
-    // Any remaining slider items degrade gracefully to multi-step pads on discrete buttons
     const remAll = sliderQueue.concat(btnQueue);
     const allBtnTargets = discreteSlots.concat(onOffSlots);
     if (onOffSlots.find(s => s.key === 'btn_on') && remAll.length <= discreteSlots.length) {
@@ -5379,7 +7777,6 @@
       if (pads[sl.key]) return;
       const it = remAll.shift();
       if (!it) {
-        // Mask unused extra buttons cleanly so the stencil looks bespoke!
         pads[sl.key] = { style: 'blank' };
         return;
       }
@@ -5391,36 +7788,65 @@
       } else {
         pads[sl.key] = { icon: it.prof.icon, label: it.shortLbl };
       }
-      bindings.push({ slot: sl.key, gesture: 'single_tap', entity_id: it.dev.entity_id, label: it.dev.name });
+      bindings.push({ slot: sl.key, gesture: 'single_tap', entity_id: it.dev.entity_id, label: it.dev.name, twinZone: it.dev.twinZone, twinId: it.dev.twinId });
     });
 
     const unplacedCount = remAll.length;
     const totalCap = allBtnTargets.length + allSegSurfaces.reduce((acc, s) => acc + s.maxBtn, 0);
-    // Score fit quality (0..99)
-    let score = 96;
+
+    let score = 92;
     if (unplacedCount > 0) score -= unplacedCount * 18;
     const ratio = selectedDevs.length / Math.max(1, discreteSlots.length + allSegSurfaces.length * 3);
-    if (ratio < 0.32) score -= Math.round((0.32 - ratio) * 45); // Penalize oversized remote for 1-2 devices
-    if (sliders.length > 0 && allSegSurfaces.length === 0) score -= 25;
-    if (sliders.length >= 3 && baseModel.id === 'B8') score += 5;
-    if (selectedDevs.length <= 5 && (baseModel.id === 'B0' || baseModel.id === 'B3' || baseModel.id === 'K6')) score += 4;
-    score = Math.max(35, Math.min(99, score));
+    if (ratio < 0.30) score -= Math.round((0.30 - ratio) * 40);
+    if (sliders.length > 0 && allSegSurfaces.length === 0) score -= 24;
+
+    const mid = baseModel.id;
+    const isWallGlass = /^(B[0-8]|U[1-3]|M4)/.test(mid);
+    let usageBadge = '';
+
+    if (usageMode === 'wall') {
+      if (isWallGlass) { score += 7; usageBadge = 'Wall Glass Fit'; }
+      else if (mid === 'K6') { score += 5; usageBadge = 'Rotary Wall Dial'; }
+      else { score -= 18; usageBadge = 'Handheld (Not Wall)'; }
+    } else if (usageMode === 'sofa') {
+      if (/^(FUT089|FUT089S|C8)/.test(mid)) { score += 8; usageBadge = 'Ergonomic Sofa Remote'; }
+      else if (/^(K6|K3S|S2)/.test(mid)) { score += 7; usageBadge = 'Coffee-Table / Bedside Puck'; }
+      else { score -= 14; usageBadge = 'Wall Plate Form Factor'; }
+    } else if (usageMode === 'phone_qr') {
+      if (mid === 'B8' && sliders.length >= 2) { score += 8; usageBadge = 'Ideal Mobile Portrait Layout'; }
+      else if (mid === 'B0' || mid === 'K6' || mid === 'B4') { score += 6; usageBadge = 'Thumb-Friendly Phone Kiosk'; }
+      else if (/^FUT/.test(mid)) { score += 3; usageBadge = 'Tall Phone Remote'; }
+    }
+
+    if (so.purposeMode === 'room' && so.subChoice === 'Whole House') {
+      if (mid === 'B8' && usageMode !== 'sofa') { score += 11; usageBadge = '8-Zone Whole-Home Master Glass'; }
+      else if ((mid === 'FUT089' || mid === 'C8') && usageMode === 'sofa') { score += 11; usageBadge = '8-Zone Whole-Home Sofa Master'; }
+      else if (baseModel.zones < 8) { score -= 8; }
+    } else if (so.purposeMode === 'room' && (so.subChoice === 'Garage' || so.subChoice === 'Garden & Patio' || so.subChoice === 'AC & Fan Room')) {
+      if (usageMode === 'wall' && (mid === 'B0' || mid === 'B3' || mid === 'B4' || mid === 'K6')) { score += 8; }
+      if (usageMode === 'sofa' && (mid === 'K6' || mid === 'S2W+')) { score += 10; usageBadge = 'Compact Rotary / Table Dial'; }
+      if (mid === 'B8' && selectedDevs.length <= 5) { score -= 9; }
+    }
+    if (so.purposeMode === 'app' && so.subChoice === 'app_sonos' && (mid === 'K6' || mid === 'B0' || mid === 'FUT089')) {
+      score += 4;
+    }
+    score = Math.max(30, Math.min(99, score));
 
     const facia = {
       v: 2, enabled: true,
-      theme: baseModel.finish === 'black' ? 'matte_black' : 'pure_white',
+      theme: (usageMode === 'phone_qr' || usageMode === 'sofa' || baseModel.finish === 'black') ? 'matte_black' : 'pure_white',
       fontFamily: 'geometric', fontScale: 100,
-      panelTitle: `${selectedDevs.length}-DEVICE SMART PANEL`,
+      panelTitle: String(panelHeading).slice(0, 26).toUpperCase(),
       defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
-      luminous: { enabled: true, border: true, header: true, slots: false },
+      luminous: { enabled: true, border: true, header: true, slots: usageMode === 'sofa' },
       pads
     };
 
     const summaryReason = unplacedCount === 0
-      ? `Fits all ${selectedDevs.length} selected device(s) (${sliders.length} variable slider${sliders.length === 1 ? '' : 's'} + ${selectedDevs.length - sliders.length} tap/step pad${selectedDevs.length - sliders.length === 1 ? '' : 's'}) on ${dims.width_mm}\u00d7${dims.height_mm} mm ${dims.form_factor || 'glass'}.`
-      : `Places ${selectedDevs.length - unplacedCount} of ${selectedDevs.length} devices (${unplacedCount} overflow \u2014 pick B8 or FUT089 for higher capacity).`;
+      ? `${usageBadge ? usageBadge + ' \u2022 ' : ''}Fits all ${selectedDevs.length} controls (${sliders.length} variable slider${sliders.length === 1 ? '' : 's'} + ${selectedDevs.length - sliders.length} tap/step pad${selectedDevs.length - sliders.length === 1 ? '' : 's'}) on ${dims.width_mm}\u00d7${dims.height_mm} mm.`
+      : `Places ${selectedDevs.length - unplacedCount} of ${selectedDevs.length} controls (${unplacedCount} overflow \u2014 pick higher-capacity layout).`;
 
-    return { model: baseModel, dims, score, unplacedCount, totalCap, tz, facia, bindings, summaryReason };
+    return { model: baseModel, dims, score, unplacedCount, totalCap, tz, facia, bindings, summaryReason, usageBadge, sliderCount: sliders.length };
   }
 
   function openDeviceRecommenderWizard(opts) {
@@ -5428,145 +7854,278 @@
     const o = opts || {};
     const Cat = root.MiBoxerCatalog;
 
-    // Seed device list from HA / Homebridge entities (or rich starter catalog if standalone/empty)
-    let rawDevs = Array.isArray(o.devices) ? o.devices.slice() : [];
-    if (!rawDevs.length) {
-      rawDevs = [
-        { entity_id: 'cover.living_roller_blinds', name: 'Living Blinds', domain: 'cover' },
-        { entity_id: 'cover.sheer_curtains', name: 'Sheer Curtains', domain: 'cover' },
-        { entity_id: 'fan.ceiling_fan', name: 'Ceiling Fan', domain: 'fan' },
-        { entity_id: 'climate.split_system_ac', name: 'Split AC', domain: 'climate' },
-        { entity_id: 'light.lounge_downlights', name: 'Lounge Lights', domain: 'light', dimmable: true },
-        { entity_id: 'light.kitchen_island', name: 'Kitchen Pendant', domain: 'light', dimmable: true },
-        { entity_id: 'media_player.living_sonos', name: 'Living Sonos', domain: 'media_player' },
-        { entity_id: 'scene.movie_night', name: 'Cinema Scene', domain: 'scene' }
-      ];
-    }
+    const twinStarterDevs = [
+      // Climate Suite (AC + Ceiling Fan Room)
+      { entity_id: 'climate.bedroom_split_ac', name: 'Split System AC (16–28°C)', domain: 'climate', room: 'AC & Fan Room', twinZone: 3, twinId: 'z3_ac' },
+      { entity_id: 'fan.lounge_fan', name: 'Ceiling Fan (6-Speed / RPM)', domain: 'fan', room: 'AC & Fan Room', twinZone: 4, twinId: 'z4_fan' },
+      { entity_id: 'cover.study_blinds', name: 'Room Roller Blinds', domain: 'cover', room: 'AC & Fan Room', twinZone: 2, twinId: 'z2_blinds' },
+      { entity_id: 'light.lounge_downlights', name: 'Room Downlights', domain: 'light', dimmable: true, room: 'AC & Fan Room', twinZone: 1, twinId: 'z1_curtains' },
+      // Garage & Driveway
+      { entity_id: 'cover.garage_door', name: 'Garage Roller Door', domain: 'cover', room: 'Garage', overrideKind: 'button', twinZone: 6, twinId: 'z6_garage', customProf: { kind: 'button', icon: 'garage_door', badge: 'Door Open/Shut' } },
+      { entity_id: 'cover.entrance_gate', name: 'Driveway Entrance Gate', domain: 'cover', room: 'Garage', overrideKind: 'button', twinZone: 7, twinId: 'z7_gate', customProf: { kind: 'button', icon: 'gate', badge: 'Gate Slide' } },
+      { entity_id: 'light.driveway_lights', name: 'Garage & Driveway Floods', domain: 'light', dimmable: true, room: 'Garage', twinZone: 0, twinId: 'z0_driveway' },
+      { entity_id: 'scene.garage_lockdown', name: 'Night Security Lockdown', domain: 'scene', room: 'Garage', twinZone: 0, twinId: 'master_all', customProf: { kind: 'button', icon: 'shield_home', badge: 'Lockdown Tap' } },
+      // Garden & Patio
+      { entity_id: 'switch.lawn_sprinklers', name: 'Lawn Pop-Up Sprinklers', domain: 'switch', room: 'Garden & Patio', overrideKind: 'slider', twinZone: 8, twinId: 'z8_sprinklers', customProf: { kind: 'slider', icon: 'sprinkler', iconEnd: 'sun', sMin: 0, sMax: 100, arrows: 'dots', badge: 'Water Throw 0–100%' } },
+      { entity_id: 'cover.living_curtains', name: 'Patio Curtains / Awning', domain: 'cover', room: 'Garden & Patio', twinZone: 1, twinId: 'z1_curtains' },
+      { entity_id: 'light.garden_pathway', name: 'Garden & Pathway Lights', domain: 'light', dimmable: true, room: 'Garden & Patio', twinZone: 0, twinId: 'z0_driveway', customProf: { kind: 'slider', icon: 'garden', iconEnd: 'sun', sMin: 10, sMax: 100, arrows: 'chevron', badge: 'Dimmer 10–100%' } },
+      { entity_id: 'scene.scene_beat_mode', name: 'Sunset / Beat Party Scene', domain: 'scene', room: 'Garden & Patio', twinZone: 9, twinId: 'scene_mode', customProf: { kind: 'button', icon: 'sparkles', badge: 'Scene Cycle' } },
+      // Additional Whole-House / Hallway & Audio
+      { entity_id: 'climate.hall_radiator', name: 'Hallway Hydronic Radiator', domain: 'climate', room: 'Living & Hall', twinZone: 5, twinId: 'z5_radiator' },
+      { entity_id: 'media_player.living_sonos', name: 'Lounge Sonos Audio', domain: 'media_player', room: 'Living & Hall', twinZone: 9, twinId: 'scene_mode' }
+    ];
 
-    const selectedMap = new Map();
-    // Pre-select up to 5 diverse sample devices on first open so recommendations render live immediately!
-    const seenDom = new Set();
-    rawDevs.forEach(d => {
-      if (selectedMap.size < 5 && !seenDom.has(d.domain)) {
-        seenDom.add(d.domain);
-        selectedMap.set(d.entity_id, Object.assign({}, d));
-      }
-    });
-    if (selectedMap.size < 3) {
-      rawDevs.slice(0, 4).forEach(d => selectedMap.set(d.entity_id, Object.assign({}, d)));
-    }
+    let rawDevs = Array.isArray(o.devices) && o.devices.length ? o.devices.map(d => {
+      const nm = `${d.name || ''} ${d.entity_id || ''}`.toLowerCase();
+      const guessedRoom = d.room || (/bed|bath|hall/.test(nm) ? 'Bedroom & Bath' : (/garag|gate|drive|lawn|patio|front/.test(nm) ? 'Garage & Exterior' : 'Living & Study'));
+      return Object.assign({}, d, { room: guessedRoom });
+    }) : twinStarterDevs.slice();
 
-    let filterDom = 'all';
+    let purposeMode = o.initialPurpose || 'room';
+    let subChoice = o.initialSubChoice || 'Whole House';
+    let usageMode = o.initialUsage || 'wall';
     let searchTxt = '';
-    const candidateModelIds = ['B8', 'B0', 'B4', 'B3', 'U3', 'M4', 'K6', 'FUT089'];
+    const selectedMap = new Map();
 
+    function applyGuidedPresetSelection() {
+      selectedMap.clear();
+      if (purposeMode === 'app') {
+        const preset = GUIDED_APP_PRESETS[subChoice] || GUIDED_APP_PRESETS.app_sonos;
+        preset.items.forEach(it => {
+          if (!rawDevs.some(r => r.entity_id === it.entity_id)) rawDevs.unshift(Object.assign({}, it, { room: 'Application' }));
+          selectedMap.set(it.entity_id, Object.assign({}, it));
+        });
+      } else if (purposeMode === 'room') {
+        const targetRoom = subChoice || 'Whole House';
+        if (targetRoom === 'Whole House') {
+          // Curated 8-zone Whole-House Master selection spanning every 3D House subsystem!
+          const whOrder = [
+            'cover.living_curtains', 'cover.study_blinds', 'climate.bedroom_split_ac', 'fan.lounge_fan',
+            'climate.hall_radiator', 'cover.garage_door', 'cover.entrance_gate', 'switch.lawn_sprinklers',
+            'light.driveway_lights', 'scene.scene_beat_mode'
+          ];
+          const picked = whOrder.map(id => rawDevs.find(d => d.entity_id === id)).filter(Boolean);
+          (picked.length >= 4 ? picked : rawDevs.slice(0, 9)).slice(0, 10).forEach(d => selectedMap.set(d.entity_id, Object.assign({}, d)));
+        } else if (targetRoom === 'Garage') {
+          const gIds = ['cover.garage_door', 'cover.entrance_gate', 'light.driveway_lights', 'scene.garage_lockdown'];
+          const matches = rawDevs.filter(d => d.room === 'Garage' || gIds.includes(d.entity_id) || /garag|gate|drive/i.test(d.name));
+          (matches.length ? matches : rawDevs.slice(0, 4)).slice(0, 6).forEach(d => selectedMap.set(d.entity_id, Object.assign({}, d)));
+        } else if (targetRoom === 'Garden & Patio') {
+          const pIds = ['switch.lawn_sprinklers', 'cover.entrance_gate', 'light.garden_pathway', 'cover.living_curtains', 'scene.scene_beat_mode'];
+          const matches = pIds.map(id => rawDevs.find(d => d.entity_id === id)).filter(Boolean);
+          const extra = rawDevs.filter(d => d.room === 'Garden & Patio' && !matches.includes(d));
+          (matches.concat(extra).length ? matches.concat(extra) : rawDevs.slice(0, 4)).slice(0, 6).forEach(d => selectedMap.set(d.entity_id, Object.assign({}, d)));
+        } else {
+          const matches = rawDevs.filter(d => d.room === targetRoom);
+          (matches.length ? matches : rawDevs.slice(0, 5)).slice(0, 8).forEach(d => selectedMap.set(d.entity_id, Object.assign({}, d)));
+        }
+      } else if (purposeMode === 'group') {
+        const grpFilter = {
+          grp_shades: d => d.domain === 'cover' || /blind|curtain|shade|garag|gate/i.test(d.name),
+          grp_climate: d => d.domain === 'climate' || d.domain === 'fan' || /ac|fan|radiator|heat/i.test(d.name),
+          grp_lighting: d => d.domain === 'light' || d.domain === 'scene' || /light|lamp|strip|scene/i.test(d.name),
+          grp_exterior: d => d.room === 'Garage & Exterior' || /garag|gate|drive|sprinkler|lock/i.test(d.name)
+        }[subChoice] || (d => d.domain === 'cover');
+        const matches = rawDevs.filter(grpFilter);
+        (matches.length ? matches : rawDevs.slice(0, 4)).slice(0, 8).forEach(d => selectedMap.set(d.entity_id, Object.assign({}, d)));
+      } else {
+        rawDevs.slice(0, 5).forEach(d => selectedMap.set(d.entity_id, Object.assign({}, d)));
+      }
+    }
+
+    applyGuidedPresetSelection();
+
+    const allCandidateIds = ['B8', 'B0', 'B4', 'B3', 'U3', 'K6', 'K3S', 'FUT089S', 'FUT089', 'C8', 'S2W+'];
     const backdrop = document.createElement('div');
     backdrop.className = 'mlrs-modal-backdrop' + (isHostDark() ? ' mlrs-dark' : '');
 
+    function currentPanelHeading() {
+      if (purposeMode === 'app') return (GUIDED_APP_PRESETS[subChoice] || GUIDED_APP_PRESETS.app_sonos).title;
+      if (purposeMode === 'room') {
+        const hMap = { 'Whole House': 'WHOLE-HOUSE MASTER', 'Garage': 'GARAGE & GATE', 'Garden & Patio': 'GARDEN & PATIO', 'AC & Fan Room': 'CLIMATE & FAN SUITE' };
+        return hMap[subChoice] || `${subChoice || 'ROOM'} CONTROLLER`;
+      }
+      if (purposeMode === 'group') {
+        const map = { grp_shades: 'SHADES & ACCESS', grp_climate: 'CLIMATE & FANS', grp_lighting: 'LIGHTING & SCENES', grp_exterior: 'GARAGE & EXTERIOR' };
+        return map[subChoice] || 'GROUP CONTROLLER';
+      }
+      return `${selectedMap.size}-CONTROL SMART REMOTE`;
+    }
+
     function renderWiz() {
       const selArr = Array.from(selectedMap.values());
-      const recs = candidateModelIds
-        .map(mid => synthesizeRemoteForDevices(mid, selArr))
+      const heading = currentPanelHeading();
+
+      let nSliders = 0, nSteps = 0, nBtns = 0;
+      selArr.forEach(d => {
+        const p = d.customProf || inferDeviceProfile(d);
+        const k = d.overrideKind || (p.kind === 'slider_or_zone' ? 'slider' : p.kind);
+        if (k === 'slider') nSliders++;
+        else if (k === 'multistep') nSteps++;
+        else nBtns++;
+      });
+
+      const recs = allCandidateIds
+        .map(mid => synthesizeRemoteForDevices(mid, selArr, { usageMode, purposeMode, subChoice, panelHeading: heading }))
+        .filter(Boolean)
         .sort((a, b) => b.score - a.score)
         .slice(0, 3);
 
-      const domains = ['all', ...Array.from(new Set(rawDevs.map(d => d.domain)))];
+      const roomsList = Array.from(new Set(['Living & Study', 'Bedroom & Bath', 'Garage & Exterior', ...rawDevs.map(d => d.room).filter(r => r && r !== 'Application')]));
       const filteredDevs = rawDevs.filter(d => {
-        if (filterDom !== 'all' && d.domain !== filterDom) return false;
-        if (searchTxt && !`${d.name} ${d.entity_id} ${d.domain}`.toLowerCase().includes(searchTxt.toLowerCase())) return false;
+        if (searchTxt && !`${d.name} ${d.entity_id} ${d.domain} ${d.room || ''}`.toLowerCase().includes(searchTxt.toLowerCase())) return false;
         return true;
       });
 
+      let subPillsHtml = '';
+      if (purposeMode === 'room') {
+        subPillsHtml = roomsList.map(rm => `<button type="button" class="mlrs-btn ${subChoice === rm ? 'primary' : ''}" data-sub-choice="${rm.replace(/"/g, '&quot;')}" style="padding:4px 10px;font-size:11.5px">\uD83C\uDFE0 ${rm}</button>`).join('');
+      } else if (purposeMode === 'group') {
+        const grps = [
+          ['grp_shades', '\uD83E\uDE9F Blinds, Curtains & Doors'],
+          ['grp_climate', '\u2744\uFE0F AC, Fans & Heating'],
+          ['grp_lighting', '\uD83D\uDCA1 Lighting & Scenes'],
+          ['grp_exterior', '\uD83D\uDE97 Garage, Gate & Lawn']
+        ];
+        subPillsHtml = grps.map(([gid, glbl]) => `<button type="button" class="mlrs-btn ${subChoice === gid ? 'primary' : ''}" data-sub-choice="${gid}" style="padding:4px 10px;font-size:11.5px">${glbl}</button>`).join('');
+      } else if (purposeMode === 'app') {
+        const apps = [
+          ['app_sonos', '\uD83C\uDFB5 Sonos Media & Beat Sync'],
+          ['app_cinema', '\uD83C\uDFAC Home Cinema Suite'],
+          ['app_care', '\uD83D\uDECF\uFE0F Easy Bedside / Care']
+        ];
+        subPillsHtml = apps.map(([aid, albl]) => `<button type="button" class="mlrs-btn ${subChoice === aid ? 'primary' : ''}" data-sub-choice="${aid}" style="padding:4px 10px;font-size:11.5px">${albl}</button>`).join('');
+      }
+
       backdrop.innerHTML = `
-        <div class="mlrs-modal" style="max-width:1440px;height:90vh" onclick="event.stopPropagation()">
+        <div class="mlrs-modal" style="max-width:1460px;height:92vh" onclick="event.stopPropagation()">
           <div class="mlrs-topbar">
             <div>
-              <div style="font-size:16px;font-weight:800">\uD83E\uDE84 Smart Device-to-Remote Recommender &amp; Auto-Builder</div>
-              <div style="font-size:12px;color:var(--mlrs-muted-fg);margin-top:2px">Tick the Home Assistant / Homebridge devices you want on one remote \u2014 we rank the best-fit MiBoxer hardware &amp; pre-build your custom stencil!</div>
+              <div style="font-size:16px;font-weight:800">\uD83E\uDDED Guided Smart Remote Selector &amp; Auto-Builder</div>
+              <div style="font-size:12px;color:var(--mlrs-muted-fg);margin-top:2px">Tell us what the remote controls and where it lives \u2014 we size the sliders/buttons, pick the best template &amp; generate a live QR or wall stencil!</div>
             </div>
             <button type="button" class="mlrs-btn" id="mlrsWizClose">\u2715 Close</button>
           </div>
 
-          <div style="display:grid;grid-template-columns:minmax(330px, 410px) 1fr;flex:1;min-height:0;overflow:hidden">
-            <!-- LEFT: Device Picker & Custom Slot Adder -->
-            <div class="mlrs-col" style="display:flex;flex-direction:column;gap:8px">
-              <div class="mlrs-sec-title" style="margin:0">1. Select Devices to Put on One Remote (${selArr.length} chosen)</div>
-              <div style="display:flex;gap:6px">
-                <input type="text" class="mlrs-input" id="mlrsWizSearch" placeholder="Search lights, blinds, fans, AC, Sonos\u2026" value="${searchTxt.replace(/"/g, '&quot;')}"/>
-                <button type="button" class="mlrs-btn" id="mlrsWizClearSel" style="white-space:nowrap;padding:4px 8px;font-size:11px">Clear</button>
+          <div style="padding:10px 16px;border-bottom:1px solid var(--mlrs-border);background:var(--mlrs-bg);display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--mlrs-muted-fg);margin-bottom:5px">Step 1 \u2014 What is this remote for?</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:${subPillsHtml ? '7px' : '0'}">
+                <button type="button" class="mlrs-btn ${purposeMode === 'room' ? 'active-tab' : ''}" data-purp="room" style="padding:5px 10px;font-size:12px;font-weight:700">\uD83C\uDFE0 Specific Room</button>
+                <button type="button" class="mlrs-btn ${purposeMode === 'group' ? 'active-tab' : ''}" data-purp="group" style="padding:5px 10px;font-size:12px;font-weight:700">\u26A1 Functional Group</button>
+                <button type="button" class="mlrs-btn ${purposeMode === 'app' ? 'active-tab' : ''}" data-purp="app" style="padding:5px 10px;font-size:12px;font-weight:700">\uD83C\uDFB5 Dedicated App (Sonos / Cinema)</button>
+                <button type="button" class="mlrs-btn ${purposeMode === 'custom' ? 'active-tab' : ''}" data-purp="custom" style="padding:5px 10px;font-size:12px;font-weight:700">\uD83C\uDF9B\uFE0F Custom Mix</button>
               </div>
-              <div style="display:flex;gap:4px;flex-wrap:wrap">
-                ${domains.map(dm => `<button type="button" class="mlrs-btn ${filterDom === dm ? 'active-tab' : ''}" data-wiz-dom="${dm}" style="padding:3px 8px;font-size:11px;text-transform:capitalize">${dm === 'all' ? 'All (' + rawDevs.length + ')' : dm}</button>`).join('')}
+              ${subPillsHtml ? `<div style="display:flex;gap:5px;flex-wrap:wrap">${subPillsHtml}</div>` : ''}
+            </div>
+
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;color:var(--mlrs-muted-fg);margin-bottom:5px">Step 2 \u2014 How will this remote be placed &amp; used?</div>
+              <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px">
+                <button type="button" class="mlrs-btn ${usageMode === 'wall' ? 'primary' : ''}" data-usage="wall" style="flex-direction:column;align-items:flex-start;padding:6px 9px;gap:2px">
+                  <span style="font-size:12px;font-weight:800">\uD83D\uDDBC\uFE0F Wall Panel</span>
+                  <span style="font-size:10px;opacity:0.85;text-align:left">Entryway glass + POD stencil</span>
+                </button>
+                <button type="button" class="mlrs-btn ${usageMode === 'sofa' ? 'primary' : ''}" data-usage="sofa" style="flex-direction:column;align-items:flex-start;padding:6px 9px;gap:2px">
+                  <span style="font-size:12px;font-weight:800">\uD83D\uDECB\uFE0F Sofa / Bedside</span>
+                  <span style="font-size:10px;opacity:0.85;text-align:left">Handheld or rotary puck</span>
+                </button>
+                <button type="button" class="mlrs-btn ${usageMode === 'phone_qr' ? 'primary' : ''}" data-usage="phone_qr" style="flex-direction:column;align-items:flex-start;padding:6px 9px;gap:2px">
+                  <span style="font-size:12px;font-weight:800">\uD83D\uDCF1 Phone QR Kiosk</span>
+                  <span style="font-size:10px;opacity:0.85;text-align:left">Zero-hardware Wi-Fi remote</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:minmax(320px, 395px) 1fr;flex:1;min-height:0;overflow:hidden">
+            <div class="mlrs-col" style="display:flex;flex-direction:column;gap:7px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <div class="mlrs-sec-title" style="margin:0">Step 3 \u2014 Controls Included (${selArr.length})</div>
+                <button type="button" class="mlrs-btn" id="mlrsWizClearSel" style="padding:2px 7px;font-size:10.5px">Clear</button>
               </div>
 
-              <div style="flex:1;min-height:160px;overflow-y:auto;border:1px solid var(--mlrs-border);border-radius:8px;padding:6px;background:var(--mlrs-muted)">
+              <div style="padding:6px 9px;border-radius:7px;background:var(--mlrs-muted);border:1px solid var(--mlrs-border);font-size:11px;display:flex;gap:8px;flex-wrap:wrap">
+                <span><b>\uD83C\uDF9A\uFE0F ${nSliders}</b> Slider${nSliders === 1 ? '' : 's'}</span>
+                <span>\u2022</span>
+                <span><b>\uD83D\uDD22 ${nSteps}</b> Step-Cycle${nSteps === 1 ? '' : 's'}</span>
+                <span>\u2022</span>
+                <span><b>\uD83D\uDD18 ${nBtns}</b> Tap/Hold</span>
+              </div>
+
+              <input type="text" class="mlrs-input" id="mlrsWizSearch" placeholder="Filter or add household devices\u2026" value="${searchTxt.replace(/"/g, '&quot;')}"/>
+
+              <div style="flex:1;min-height:140px;overflow-y:auto;border:1px solid var(--mlrs-border);border-radius:8px;padding:6px;background:var(--mlrs-muted)">
                 ${filteredDevs.slice(0, 80).map(d => {
                   const checked = selectedMap.has(d.entity_id);
                   const chosenObj = selectedMap.get(d.entity_id) || d;
-                  const prof = inferDeviceProfile(chosenObj);
+                  const prof = chosenObj.customProf || inferDeviceProfile(chosenObj);
                   const effKind = chosenObj.overrideKind || (prof.kind === 'slider_or_zone' ? 'slider' : prof.kind);
-                  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 7px;margin-bottom:4px;border-radius:6px;background:var(--mlrs-bg);border:1px solid ${checked ? '#0284c7' : 'var(--mlrs-border)'}">
+                  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;margin-bottom:4px;border-radius:6px;background:var(--mlrs-bg);border:1px solid ${checked ? '#0284c7' : 'var(--mlrs-border)'}">
                     <label style="display:flex;align-items:center;gap:7px;cursor:pointer;min-width:0;flex:1;margin:0">
                       <input type="checkbox" data-wiz-chk="${d.entity_id.replace(/"/g, '&quot;')}" ${checked ? 'checked' : ''}/>
                       <span style="min-width:0;flex:1">
                         <span style="display:block;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}</span>
-                        <span style="display:block;font-size:10px;color:var(--mlrs-muted-fg)">${d.domain} \u2022 ${d.entity_id}</span>
+                        <span style="display:block;font-size:10px;color:var(--mlrs-muted-fg)">${d.room || d.domain} \u2022 ${prof.badge || d.domain}</span>
                       </span>
                     </label>
                     ${checked ? `
-                      <select class="mlrs-select" data-wiz-kind="${d.entity_id.replace(/"/g, '&quot;')}" style="width:108px;padding:2px 5px;font-size:10.5px">
+                      <select class="mlrs-select" data-wiz-kind="${d.entity_id.replace(/"/g, '&quot;')}" style="width:104px;padding:2px 4px;font-size:10.5px">
                         <option value="slider" ${effKind === 'slider' ? 'selected' : ''}>\uD83C\uDF9A\uFE0F Slider</option>
-                        <option value="multistep" ${effKind === 'multistep' ? 'selected' : ''}>\uD83D\uDD22 Step Cycle</option>
-                        <option value="button" ${effKind === 'button' ? 'selected' : ''}>\uD83D\uDD18 Tap Button</option>
+                        <option value="multistep" ${effKind === 'multistep' ? 'selected' : ''}>\uD83D\uDD22 Step</option>
+                        <option value="button" ${effKind === 'button' ? 'selected' : ''}>\uD83D\uDD18 Button</option>
                       </select>
-                    ` : `<span style="font-size:10px;color:var(--mlrs-muted-fg);white-space:nowrap">${prof.badge}</span>`}
+                    ` : ''}
                   </div>`;
                 }).join('')}
               </div>
 
               <div class="mlrs-box-sub" style="margin:0">
-                <div style="font-size:11px;font-weight:700;margin-bottom:4px">Planning ahead? Add a custom device slot:</div>
+                <div style="font-size:10.5px;font-weight:700;margin-bottom:4px">+ Add custom control or future device:</div>
                 <div style="display:flex;gap:5px">
-                  <input type="text" class="mlrs-input" id="mlrsWizCustomName" placeholder="e.g. Patio Pergola Louvres" style="padding:4px 7px;font-size:11.5px"/>
-                  <select class="mlrs-select" id="mlrsWizCustomDom" style="width:98px;padding:4px 5px;font-size:11px">
+                  <input type="text" class="mlrs-input" id="mlrsWizCustomName" placeholder="e.g. Sonos Patio / Pergola" style="padding:4px 7px;font-size:11.5px"/>
+                  <select class="mlrs-select" id="mlrsWizCustomDom" style="width:94px;padding:4px 5px;font-size:11px">
+                    <option value="media_player">Audio</option>
                     <option value="cover">Blinds</option>
                     <option value="light">Light</option>
                     <option value="fan">Fan</option>
                     <option value="climate">AC</option>
-                    <option value="media_player">Audio</option>
                     <option value="scene">Scene</option>
                   </select>
-                  <button type="button" class="mlrs-btn primary" id="mlrsWizAddCustom" style="padding:4px 9px;font-size:11.5px">+ Add</button>
+                  <button type="button" class="mlrs-btn primary" id="mlrsWizAddCustom" style="padding:4px 8px;font-size:11.5px">+ Add</button>
                 </div>
               </div>
             </div>
 
-            <!-- RIGHT: Top 3 Ranked MiBoxer Remotes + Live Pre-Configured Stencil Previews -->
-            <div style="padding:14px 18px;overflow-y:auto;background:var(--mlrs-muted)">
-              <div class="mlrs-sec-title">2. Best-Fit MiBoxer Remotes &amp; Auto-Built Stencil Layouts (Click to Use or Edit)</div>
-              ${selArr.length === 0 ? `<div class="mlrs-box-sub" style="background:var(--mlrs-bg);padding:24px;text-align:center">Tick one or more devices on the left to generate ranked hardware &amp; stencil recommendations!</div>` : `
-                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:12px">
+            <div style="padding:12px 16px;overflow-y:auto;background:var(--mlrs-muted)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+                <div class="mlrs-sec-title" style="margin:0">Step 4 \u2014 Tailored Remote Recommendations for "${heading}"</div>
+                <span style="font-size:11px;color:var(--mlrs-muted-fg)">Ranked for <b>${usageMode === 'wall' ? 'Wall Mounting' : (usageMode === 'sofa' ? 'Sofa / Bedside Ergonomics' : 'Fullscreen Phone QR')}</b></span>
+              </div>
+              ${selArr.length === 0 ? `<div class="mlrs-box-sub" style="background:var(--mlrs-bg);padding:24px;text-align:center">Pick a preset above or tick controls on the left to build your tailored remote!</div>` : `
+                <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(295px, 1fr));gap:12px">
                   ${recs.map((rc, rIdx) => {
                     const svgHtml = Cat.renderCapacitiveStencilSvg(rc.model, {
                       size: 'large', uid: `wiz_rec_${rIdx}`, facia: rc.facia, touchZones: rc.tz, activeZone: 1
                     });
-                    return `<div style="background:var(--mlrs-bg);border:${rIdx === 0 ? '2px solid #0284c7' : '1px solid var(--mlrs-border)'};border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px rgba(15,23,42,0.05)">
+                    return `<div style="background:var(--mlrs-bg);border:${rIdx === 0 ? '2px solid #0284c7' : '1px solid var(--mlrs-border)'};border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px rgba(15,23,42,0.06)">
                       <div>
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
-                          <span style="font-size:13.5px;font-weight:800">${rIdx === 0 ? '\uD83C\uDFC6 #1 Best Match: ' : '#' + (rIdx + 1) + ' '}MiBoxer ${rc.model.id}</span>
-                          <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:${rIdx === 0 ? '#dcfce7' : '#e0f2fe'};color:${rIdx === 0 ? '#166534' : '#0369a1'}">${rc.score}% Fit</span>
+                          <span style="font-size:13.5px;font-weight:800">${rIdx === 0 ? '\uD83C\uDFC6 #1 Recommended: ' : '#' + (rIdx + 1) + ' '}${rc.model.id}</span>
+                          <span style="padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;background:${rIdx === 0 ? '#dcfce7' : '#e0f2fe'};color:${rIdx === 0 ? '#166534' : '#0369a1'}">${rc.score}% Match</span>
                         </div>
                         <div style="font-size:11px;color:var(--mlrs-muted-fg);margin-bottom:8px;line-height:1.38">${rc.summaryReason}</div>
-                        <div style="display:flex;align-items:center;justify-content:center;background:var(--mlrs-muted);border:1px solid var(--mlrs-border);border-radius:9px;padding:10px;height:275px;overflow:hidden">
-                          <div style="height:100%;display:flex;align-items:center;justify-content:center">${svgHtml.replace(/<svg /, '<svg style="max-height:252px;width:auto;max-width:100%" ')}</div>
+                        <div style="display:flex;align-items:center;justify-content:center;background:var(--mlrs-muted);border:1px solid var(--mlrs-border);border-radius:9px;padding:10px;height:265px;overflow:hidden">
+                          <div style="height:100%;display:flex;align-items:center;justify-content:center">${svgHtml.replace(/<svg /, '<svg style="max-height:245px;width:auto;max-width:100%" ')}</div>
                         </div>
                         <div style="margin-top:8px;font-size:10.5px;color:var(--mlrs-muted-fg)">
-                          <b>Auto-mapped (${rc.bindings.length}):</b> ${rc.bindings.slice(0, 6).map(b => `<code style="background:var(--mlrs-muted);padding:1px 4px;border-radius:3px">${b.slot}\u2192${cleanShortLabel(b.label)}</code>`).join(' ')}${rc.bindings.length > 6 ? ` +${rc.bindings.length - 6} more` : ''}
+                          <b>Configured (${rc.bindings.length}):</b> ${rc.bindings.slice(0, 6).map(b => `<code style="background:var(--mlrs-muted);padding:1px 4px;border-radius:3px">${b.slot}\u2192${cleanShortLabel(b.label)}</code>`).join(' ')}${rc.bindings.length > 6 ? ` +${rc.bindings.length - 6}` : ''}
                         </div>
                       </div>
                       <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
-                        <button type="button" class="mlrs-btn primary" data-wiz-edit="${rIdx}" style="flex:1;justify-content:center;font-size:11.5px">\uD83C\uDFA8 Open &amp; Edit in Stencil Studio</button>
-                        <button type="button" class="mlrs-btn" data-wiz-apply="${rIdx}" style="justify-content:center;font-size:11.5px;border-color:#059669;color:#059669;font-weight:700">\u2705 Use As-Is</button>
+                        <button type="button" class="mlrs-btn ${usageMode === 'phone_qr' ? 'primary' : ''}" data-wiz-qr="${rIdx}" style="flex:1;justify-content:center;font-size:11.5px;font-weight:700">\uD83D\uDCF1 Publish &amp; Scan QR</button>
+                        <button type="button" class="mlrs-btn ${usageMode !== 'phone_qr' ? 'primary' : ''}" data-wiz-edit="${rIdx}" style="flex:1;justify-content:center;font-size:11.5px">\uD83C\uDFA8 Edit Stencil</button>
+                        <button type="button" class="mlrs-btn" data-wiz-apply="${rIdx}" style="justify-content:center;font-size:11px;border-color:#059669;color:#059669;font-weight:700">\u2705 Save</button>
                       </div>
                     </div>`;
                   }).join('')}
@@ -5577,14 +8136,35 @@
         </div>`;
 
       backdrop.querySelector('#mlrsWizClose').onclick = () => backdrop.remove();
+      backdrop.querySelectorAll('[data-purp]').forEach(btn => {
+        btn.onclick = () => {
+          purposeMode = btn.getAttribute('data-purp');
+          if (purposeMode === 'room') subChoice = 'Whole House';
+          else if (purposeMode === 'group') subChoice = 'grp_shades';
+          else if (purposeMode === 'app') subChoice = 'app_sonos';
+          applyGuidedPresetSelection();
+          renderWiz();
+        };
+      });
+      backdrop.querySelectorAll('[data-sub-choice]').forEach(btn => {
+        btn.onclick = () => {
+          subChoice = btn.getAttribute('data-sub-choice');
+          applyGuidedPresetSelection();
+          renderWiz();
+        };
+      });
+      backdrop.querySelectorAll('[data-usage]').forEach(btn => {
+        btn.onclick = () => {
+          usageMode = btn.getAttribute('data-usage');
+          renderWiz();
+        };
+      });
+
       const sInp = backdrop.querySelector('#mlrsWizSearch');
       if (sInp) {
         sInp.oninput = (e) => { searchTxt = e.target.value; renderWiz(); const el2 = backdrop.querySelector('#mlrsWizSearch'); if (el2) { el2.focus(); el2.setSelectionRange(searchTxt.length, searchTxt.length); } };
       }
-      backdrop.querySelector('#mlrsWizClearSel').onclick = () => { selectedMap.clear(); renderWiz(); };
-      backdrop.querySelectorAll('[data-wiz-dom]').forEach(b => {
-        b.onclick = () => { filterDom = b.getAttribute('data-wiz-dom'); renderWiz(); };
-      });
+      backdrop.querySelector('#mlrsWizClearSel').onclick = () => { purposeMode = 'custom'; selectedMap.clear(); renderWiz(); };
       backdrop.querySelectorAll('[data-wiz-chk]').forEach(chk => {
         chk.onchange = () => {
           const eid = chk.getAttribute('data-wiz-chk');
@@ -5606,13 +8186,35 @@
         const dm = backdrop.querySelector('#mlrsWizCustomDom').value || 'light';
         if (!nm) return;
         const eid = `${dm}.custom_${nm.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
-        const newDev = { entity_id: eid, name: nm, domain: dm, dimmable: true };
+        const newDev = { entity_id: eid, name: nm, domain: dm, dimmable: true, room: 'Custom' };
         rawDevs.unshift(newDev);
         selectedMap.set(eid, newDev);
         renderWiz();
       };
 
-      // Action 1: Open in Stencil Studio to fine-tune (background photo, glow, labels)
+      backdrop.querySelectorAll('[data-wiz-qr]').forEach(btn => {
+        btn.onclick = () => {
+          const rc = recs[Number(btn.getAttribute('data-wiz-qr'))];
+          if (!rc) return;
+          const pubName = `${heading} (${rc.model.id})`;
+          const pubId = `guided_${rc.model.id.toLowerCase()}_${heading.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 22)}`;
+          const entry = {
+            id: pubId,
+            name: pubName,
+            baseModelId: rc.model.id,
+            hexId: o.hexId || '0xV100',
+            hubBase: o.hubUrl || 'http://192.168.7.121',
+            touchZones: rc.tz,
+            facia: rc.facia,
+            bindings: rc.bindings,
+            publishedAt: new Date().toISOString()
+          };
+          savePublishedRemoteRecord(entry);
+          backdrop.remove();
+          openPublishQrModal(entry, o);
+        };
+      });
+
       backdrop.querySelectorAll('[data-wiz-edit]').forEach(btn => {
         btn.onclick = () => {
           const rc = recs[Number(btn.getAttribute('data-wiz-edit'))];
@@ -5621,7 +8223,7 @@
           openFaciaDesigner({
             model: rc.model,
             hexId: o.hexId || '',
-            remoteName: `${rc.model.id} ${selArr.length}-Device Custom`,
+            remoteName: `${heading} (${rc.model.id})`,
             facia: rc.facia,
             touchZones: rc.tz,
             hubUrl: o.hubUrl || '',
@@ -5634,12 +8236,11 @@
         };
       });
 
-      // Action 2: Use As-Is right away!
       backdrop.querySelectorAll('[data-wiz-apply]').forEach(btn => {
         btn.onclick = async () => {
           const rc = recs[Number(btn.getAttribute('data-wiz-apply'))];
           if (!rc) return;
-          const cleanName = `${rc.model.id} ${selArr.length}-Device Smart Panel`;
+          const cleanName = `${heading} (${rc.model.id})`;
           const targetId = slugifyCustomId(rc.model.id, cleanName);
           const payload = {
             id: targetId,
@@ -5664,6 +8265,7 @@
     return backdrop;
   }
 
+
   function mountWorkflowLauncher(containerEl, handlers) {
     injectStudioStyles(containerEl);
     if (!containerEl) return null;
@@ -5673,6 +8275,13 @@
 
     const wipCount = loadWipDrafts().length;
     const items = [
+      {
+        id: 'sample_catalog',
+        icon: '\uD83E\uDDE9',
+        title: 'Browse Sample Remotes & Stencils',
+        desc: 'Explore ready-made K6, B8, B0, B4 & handheld sample remotes with their custom stencils!',
+        run: () => openSampleRemotesBrowser(h)
+      },
       {
         id: 'recommender',
         icon: '\uD83E\uDE84',
@@ -5692,7 +8301,7 @@
         icon: wipCount > 0 ? '\uD83D\uDCC2' : '\u2728',
         title: wipCount > 0 ? `Resume WIP Draft (${wipCount}) or Template` : 'Create from Starter Template',
         desc: wipCount > 0 ? `Jump right back into your saved work-in-progress stencil draft (or pick a template).` : 'Start from a Hybrid Arc + Bar Slider or Room Rocker template and customise labels & glow.',
-        run: () => h.onOpenStencil && h.onOpenStencil(wipCount > 0 ? 'resume_draft' : 'template_edit')
+        run: () => wipCount > 0 ? openWipDraftsManager(h) : (h.onOpenStencil && h.onOpenStencil('template_edit'))
       },
       {
         id: 'mapper',
@@ -5768,9 +8377,56 @@
   root.MiLightRemoteStudio = {
     version: '2.5.0',
     normalizeTouchZones, defaultCalibration, resolvePhysicalToCustomAction, resolveCustomToPhysicalAction, mountInteractiveStage, mountPeelableStage, downloadTextFile, mountShowcaseTour, mountWorkflowLauncher,
-    buildPodOrderPayload, buildOneToOnePrintSvg, openPrintSheetWindow, openFaciaDesigner, openDeviceRecommenderWizard, loadWipDrafts
+    buildPodOrderPayload, buildOneToOnePrintSvg, openPrintSheetWindow, openFaciaDesigner, openSampleRemotesBrowser, openDeviceRecommenderWizard, loadWipDrafts, loadPublishedRemotes, openWipDraftsManager, openPublishQrModal, mountPublishedWebRemoteView, dispatchTo3dTwin: (typeof mlrsDispatchTo3dTwin === 'function' ? mlrsDispatchTo3dTwin : null)
   };
+
+  if (typeof window !== 'undefined' && window.location && window.location.search) {
+    try {
+      const qParams = new URLSearchParams(window.location.search);
+      const autoWebId = qParams.get('mlrs_web_remote');
+      if (autoWebId) {
+        const bootFn = () => mountPublishedWebRemoteView(autoWebId, {});
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootFn);
+        else setTimeout(bootFn, 250);
+      }
+    } catch (_) {}
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
+
+// === MLRS_MAIN_PANEL_LONG_HOLD_HELPER ===
+  function __mlrsSyncMainPanelHoldUi(host, act, val, z, lbl, meta) {
+    if (!host || !meta || meta.gesture !== 'long_hold') return;
+    const root = host.shadowRoot || host;
+    // 1. Highlight the `Long Hold` gesture card in Step A of 1. Button Mapper immediately!
+    const gestCards = root.querySelectorAll('[data-gesture], [data-gest]');
+    if (gestCards.length) {
+      gestCards.forEach(c => {
+        const gVal = c.getAttribute('data-gesture') || c.getAttribute('data-gest') || '';
+        const isLH = gVal === 'long_hold' || gVal === 'hold';
+        c.classList.toggle('active', isLH);
+        c.classList.toggle('sel', isLH);
+        if (isLH) {
+          c.style.borderColor = '#7c3aed';
+          c.style.boxShadow = '0 0 0 2px rgba(124,58,237,0.28)';
+        } else {
+          c.style.boxShadow = '';
+        }
+      });
+    }
+    // 2. If Step A has a `▶ Test` button inside the Long Hold card and Live Dispatch is checked, trigger the real HA Long-Hold automation!
+    const liveChk = root.querySelector('#liveDispatchChk, input[type="checkbox"][id*="live" i]');
+    const liveOn = !liveChk || liveChk.checked;
+    if (liveOn && typeof host._runSimulatedGesture === 'function') {
+      try { host._runSimulatedGesture('long_hold', act, z, val); } catch (_) {}
+    } else if (liveOn) {
+      const lhTestBtn = root.querySelector('[data-test-gesture="long_hold"], [data-gesture="long_hold"] button, [data-gest="long_hold"] button');
+      if (lhTestBtn && !host._inHoldAutoTest) {
+        host._inHoldAutoTest = true;
+        try { lhTestBtn.click(); } catch (_) {}
+        setTimeout(() => { host._inHoldAutoTest = false; }, 300);
+      }
+    }
+  }
 
 const MBX_SVG_NS = "http://www.w3.org/2000/svg";
 const ANALOG_ACTS = new Set(["hue", "brightness", "kelvin", "color_temp", "saturation"]);
@@ -6190,7 +8846,8 @@ return false;
         }
         let sendAct = act === "zone_on" ? "on" : (act === "zone_off" ? "off" : act);
         let sendVal = undefined;
-        if (ANALOG_ACTS.has(act) && svgEl) {
+        const _pKey = el.getAttribute("data-pad-key") || ""; const _tag = el.tagName.toLowerCase(); const _isDiscBtn = /^(btn_|center_|zone_|stk_)/i.test(_pKey) || _tag === "text" || _tag === "polygon" || Boolean(el.querySelector && el.querySelector("polygon")) || (_tag === "circle" && el.getAttribute("fill") !== "none" && parseFloat(el.getAttribute("r") || "0") < 25);
+        if (ANALOG_ACTS.has(act) && !_isDiscBtn && svgEl) {
           const pt = this._svgRootPoint(svgEl, ev.clientX, ev.clientY);
           const bb = this._barBBox(el);
           if (bb) {
@@ -6403,6 +9060,16 @@ return false;
 
   // Convert screen pointer into ROOT <svg> viewBox coordinates (immune to child rotate(145) transforms!)
   _svgRootPoint(svgEl, clientX, clientY) {
+    const rect = svgEl.getBoundingClientRect();
+    const vbRaw = (svgEl.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    if (rect.width > 0 && rect.height > 0 && vbRaw.length === 4 && vbRaw[2] > 0 && vbRaw[3] > 0) {
+      const vx = vbRaw[0], vy = vbRaw[1], vw = vbRaw[2], vh = vbRaw[3];
+      const sc = Math.min(rect.width / vw, rect.height / vh);
+      const rw = vw * sc, rh = vh * sc;
+      const ox = rect.left + (rect.width - rw) / 2;
+      const oy = rect.top + (rect.height - rh) / 2;
+      return { x: vx + (clientX - ox) / sc, y: vy + (clientY - oy) / sc };
+    }
     const pt = svgEl.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
@@ -7157,6 +9824,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             <label style="display:inline-flex;align-items:center;gap:5px;margin:0;text-transform:none;font-size:12px;cursor:pointer;">
               <input id="liveSendChk" type="checkbox" checked /> Live Dispatch
             </label>
+            <button id="openSampleCatalogTopBtn" type="button" style="background:#0284c7;border-color:#0284c7;color:#fff;font-weight:700">🧩 Sample Remotes &amp; Stencils</button>
             <button id="openRecommenderWizBtn" type="button" style="background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700">🪄 Recommend Remote</button>
             <button id="openHubStencilStudioBtn" type="button" style="background:#0f172a;color:#fff;">🎨 Stencil Studio</button>
             <button id="refreshBtn" type="button">🔄 Sync Remotes</button>
@@ -7174,8 +9842,16 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         <div class="workspace">
           <!-- FRAME 1: Remotes Sidebar -->
           <div class="sub-frame">
-            <div class="sub-frame-hdr">
-              <h3 class="sub-frame-title">1. Remotes &amp; Stencils</h3>
+            <div class="sub-frame-hdr" style="flex-direction:column;align-items:stretch;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <h3 class="sub-frame-title">1. Remotes &amp; Stencils</h3>
+                <button type="button" id="openSampleLabSideBtn" style="padding:3px 8px;font-size:10.5px;background:#0284c7;border-color:#0284c7;color:#fff;">🧩 All Samples</button>
+              </div>
+              <div id="remFilterTabs" style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4px;">
+                <button type="button" class="sec pill active" data-rfilt="all" style="padding:3px 5px;font-size:10.5px;">All</button>
+                <button type="button" class="sec pill" data-rfilt="hub" style="padding:3px 5px;font-size:10.5px;">My Hub</button>
+                <button type="button" class="sec pill" data-rfilt="samples" style="padding:3px 5px;font-size:10.5px;">✨ Samples</button>
+              </div>
             </div>
             <div id="remStrip" class="rem-strip"></div>
           </div>
@@ -7362,6 +10038,26 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     this.querySelectorAll("#haInspTabs .insp-tab").forEach((b) => {
       b.onclick = () => switchHaInspTab(b.dataset.itab);
     });
+    const openSampleLabNow = () => {
+      if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openSampleRemotesBrowser) {
+        window.MiLightRemoteStudio.openSampleRemotesBrowser({
+          hexId: this._selHex,
+          hubUrl: this._getHubUrl(),
+          onSaveCustomModel: async () => { await this._loadRemotes(); this._refreshStudioView(); }
+        });
+      }
+    };
+    const scTopBtn = this.querySelector("#openSampleCatalogTopBtn");
+    if (scTopBtn) scTopBtn.onclick = openSampleLabNow;
+    const scSideBtn = this.querySelector("#openSampleLabSideBtn");
+    if (scSideBtn) scSideBtn.onclick = openSampleLabNow;
+    this.querySelectorAll("#remFilterTabs [data-rfilt]").forEach((fb) => {
+      fb.onclick = () => {
+        this._remSidebarFilter = fb.getAttribute("data-rfilt") || "all";
+        this.querySelectorAll("#remFilterTabs [data-rfilt]").forEach((x) => x.classList.toggle("active", x === fb));
+        this._refreshStudioView();
+      };
+    });
     const stBtn2 = this.querySelector("#openHubStencilStudioBtn2");
     if (stBtn2) stBtn2.onclick = () => this.querySelector("#openHubStencilStudioBtn")?.click();
     const stBtn = this.querySelector("#openHubStencilStudioBtn");
@@ -7490,12 +10186,72 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
       window.MiLightRemoteStudio.mountShowcaseTour(tourMount, {
         tourId: "ha_studio_main",
         steps: [
-          { title: "Live 2.4 GHz RF vs Virtual Screen Reticles", body: "Physical MiBoxer wall-panel touches glow Green (RF) while screen clicks/drags glow Amber (UI) with 1:1 finger tracking.", actionLabel: "Pulse Live Demo", onAction: () => { const a = this._computedAction(); this._triggerVisualFeedback(this._selHex, a, this._selZone, "ui"); } },
-          { title: "Real-World Peel-Back Custom Stencils", body: "Select 0x3DB8 (3D Estate B8) and peel back the custom vinyl decal to inspect the bare factory B8 glass panel paired underneath.", actionLabel: "Peel Back 0x3DB8 (55%)", onAction: () => { const r = (this._remotes||[]).find(x=>String(x.hex).toUpperCase()==="0X3DB8"); if (r) { this._selHex = r.hex; this._peelPct = 55; this._refreshStudioView(); } } },
-          { title: "Visual Button & Gesture Mapper (Zero YAML Required)", body: "Click any pad or wheel slice on the remote, test 1x / 2x / 3x / Hold gestures with the ▶ Test buttons, and save directly to HA Automations.", actionLabel: "Test 2x Double Tap", onAction: () => { const b = this.querySelector('[data-test-tap="double"]'); if (b) b.click(); } },
-          { title: "Physical Finger Position Calibration", body: "Use Calibrate Wheel + Sliders under any physical remote so raw MiBoxer capacitive angles align 1:1 with screen clock degrees.", actionLabel: "Highlight Calibration", onAction: () => { if (this._switchInspTab) this._switchInspTab("link"); } },
-          { title: "Fullscreen Capacitive Stencil Studio", body: "Design custom multi-zone room icons, mask unused buttons, and configure Step-Cycle (1 to 6) + Long-Hold pads.", actionLabel: "Open Stencil Studio", onAction: () => { this.querySelector("#openHubStencilStudioBtn")?.click(); } },
-          { title: "1:1 Millimeter SVG, 10 mm Ruler Print & POD JSON", body: "Export true-scale 1:1 vector stencils (extension-safe download) or print sheets with a 10 mm verification box.", actionLabel: "Download 1:1 SVG", onAction: () => { if (this._switchInspTab) this._switchInspTab("pod"); this.querySelector("#dlSvg1to1Btn")?.click(); } }
+          { title: "Live 2.4 GHz RF vs Virtual Screen Reticles", body: "Physical MiBoxer wall-panel touches glow Green (RF) while screen clicks/drags glow Amber (UI) with 1:1 finger tracking.", actionLabel: "Pulse Live Demo", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } const a = this._computedAction(); this._triggerVisualFeedback(this._selHex, a, this._selZone, "ui"); } },
+          { title: "Real-World Peel-Back Custom Stencils", body: "Select 0x3DB8 (3D Estate B8) and peel back the custom vinyl decal to inspect the bare factory B8 glass panel paired underneath.", actionLabel: "Peel Back 0x3DB8 (55%)", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } const r = (this._remotes||[]).find(x=>String(x.hex).toUpperCase()==="0X3DB8"); if (r) { this._selHex = r.hex; this._peelPct = 55; this._refreshStudioView(); } } },
+          { title: "Visual Button & Gesture Mapper (Zero YAML Required)", body: "Click any pad or wheel slice on the remote, test 1x / 2x / 3x / Hold gestures with the ▶ Test buttons, and save directly to HA Automations.", actionLabel: "Test 2x Double Tap", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } const b = this.querySelector('[data-test-tap="double"]'); if (b) b.click(); } },
+          { title: "Physical Finger Position Calibration", body: "Use Calibrate Wheel + Sliders under any physical remote so raw MiBoxer capacitive angles align 1:1 with screen clock degrees.", actionLabel: "Highlight Calibration", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } if (this._switchInspTab) this._switchInspTab("link"); } },
+          { title: "Fullscreen Capacitive Stencil Studio", body: "Design custom multi-zone room icons, mask unused buttons, and configure Step-Cycle (1 to 6) + Long-Hold pads.", actionLabel: "Open Stencil Studio", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } this.querySelector("#openHubStencilStudioBtn")?.click(); } },
+          { title: "1:1 Millimeter SVG, 10 mm Ruler Print & POD JSON", body: "Export true-scale 1:1 vector stencils (extension-safe download) or print sheets with a 10 mm verification box.", actionLabel: "Download 1:1 SVG", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } if (this._switchInspTab) this._switchInspTab("pod"); this.querySelector("#dlSvg1to1Btn")?.click(); } }
         ]
       });
     }
@@ -7694,7 +10450,9 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     const C = window.MiBoxerCatalog;
     const strip = this.querySelector("#remStrip");
     if (strip && C) {
-      strip.innerHTML = this._remotes.map((r, idx) => {
+      const _rfMode = this._remSidebarFilter || "all";
+      const _visRemotes = this._remotes.filter((r) => _rfMode === "samples" ? Boolean(r.isSampleCatalog || String(r.name || "").includes("[Showcase]")) : (_rfMode === "hub" ? !r.isSampleCatalog : true));
+      strip.innerHTML = _visRemotes.map((r, idx) => {
         const hx = r.hex.toUpperCase();
         const mod = this._resolveModel(r);
         const sel = hx === this._selHex.toUpperCase() ? "selected" : "";
@@ -7773,7 +10531,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         const zAttr = el.getAttribute("data-zone");
         if (act === "hue") return; // Handled cleanly by unified _bindHueWheelInteractive ring!
 
-        if (ANALOG_ACTS.has(act) && svgEl) {
+        const _pKey = el.getAttribute("data-pad-key") || ""; const _tag = el.tagName.toLowerCase(); const _isDiscBtn = /^(btn_|center_|zone_|stk_)/i.test(_pKey) || _tag === "text" || _tag === "polygon" || Boolean(el.querySelector && el.querySelector("polygon")) || (_tag === "circle" && el.getAttribute("fill") !== "none" && parseFloat(el.getAttribute("r") || "0") < 25);
+        if (ANALOG_ACTS.has(act) && !_isDiscBtn && svgEl) {
           const segBlocked =
             ((act === "kelvin" || act === "color_temp") && tz.cct_bar.enabled && ((tz.cct_bar.zone_mask ?? 0xFFFF) & zBit)) ||
             (act === "saturation" && tz.sat_bar.enabled && ((tz.sat_bar.zone_mask ?? 0xFFFF) & zBit)) ||
@@ -7847,6 +10606,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             </button>
             <input id="haPeelSlider" type="range" min="0" max="100" value="${peelPct}" style="width:110px;cursor:pointer;accent-color:#0284c7;" title="Peel back custom stencil to see original remote underneath" />
             <span id="haPeelReadout" style="font-weight:700;min-width:110px;">${peelPct === 0 ? 'Stencil On (0%)' : (peelPct >= 98 ? `Bare ${physMod.id}` : `Peeled ${Math.round(peelPct)}%`)}</span>
+            <button type="button" id="haOpenQrLiveBtn" style="padding:4px 10px;font-size:11.5px;background:#059669;border-color:#059669;color:#fff;">📱 Phone QR &amp; Live 3D</button>
+            <button type="button" id="haOpenFsGlowBtn" style="padding:4px 10px;font-size:11.5px;background:#0f172a;border-color:#334155;color:#6ee7b7;">🌙 Fullscreen + Glow</button>
           </div>`;
 
         // Stack bare physical SVG underneath custom stencil SVG inside faceplateBox for real-world diagonal corner peel!
@@ -7872,8 +10633,125 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         this._renderAnalogIndicators(bareBox, physHex, this._selZone);
         this._renderAnalogIndicators(overBox, String(custTarget.hex).toUpperCase(), this._selZone);
 
-        // Re-bind clicks on overBox & bareBox
+        // Mount full Interactive Stage (sliders, step-cycles, long-hold & live 3D Virtual Twin dispatch!) right on HA Main Panel!
+        if (!this._haMainStepState) this._haMainStepState = {};
+        if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.mountInteractiveStage && overBox) {
+          const bMod = C.resolveBaseModel ? C.resolveBaseModel(custMod) : custMod;
+          const fLive = JSON.parse(JSON.stringify(custTarget.facia || custMod.facia || { enabled: true, pads: {} }));
+          // Guarantee Sample/Showcase remotes on HA Main Page also have live X->Y% sliders enabled even if cached!
+          if (fLive.pads) {
+            const p = fLive.pads;
+            const anySl = Object.values(p).some(x => x && x.segmentMode === 'slider');
+            if (!anySl && String(bMod.id).toUpperCase().startsWith('K6')) {
+              if (p.hue_seg_1) Object.assign(p.hue_seg_1, { segmentMode: 'slider', sliderMin: 10, sliderMax: 100, sublabel: '10→100%', multifunc: { enabled: false } });
+              if (p.hue_seg_3) Object.assign(p.hue_seg_3, { segmentMode: 'slider', sliderMin: 100, sliderMax: 0, sublabel: '100→0%', multifunc: { enabled: false } });
+              if (p.hue_seg_6) Object.assign(p.hue_seg_6, { segmentMode: 'slider', sliderMin: 0, sliderMax: 100, sublabel: '0→100%', multifunc: { enabled: false } });
+            }
+          }
+          window.MiLightRemoteStudio.mountInteractiveStage(overBox, {
+            model: custMod,
+            size: 'large',
+            uid: 'ha_main_live_over',
+            maxHeight: 'clamp(380px, calc(100vh - 275px), 650px)',
+            squareHeight: 'clamp(360px, 52vh, 480px)',
+            facia: fLive,
+            touchZones: custTarget.touch_zones || custMod.touchZones,
+            activeZone: this._selZone,
+            stepState: this._haMainStepState,
+            hasBoundDevice: true,
+            pinTouchPuck: true,
+            onZoneChange: (zNext) => {
+              this._selZone = Number(zNext);
+              this._activeZones[String(custTarget.hex || '').toUpperCase()] = this._selZone;
+              this._updateYaml();
+            },
+            onAction: async (act, val, zNext, customMsg, meta) => {
+              const padKey = (meta && meta.padKey) || act;
+              this._baseAct = padKey;
+              this._selZone = Number(zNext ?? this._selZone);
+              this._updateYaml();
+
+              // 1) Drive 3D Smart Home Twin (:8588) virtual devices live!
+              if (this._liveSend && window.MiLightRemoteStudio.dispatchTo3dTwin) {
+                const entryObj = {
+                  id: custTarget.hex,
+                  name: custTarget.name || custMod.name,
+                  hexId: custTarget.hex,
+                  facia: fLive,
+                  touchZones: custTarget.touch_zones || custMod.touchZones,
+                  suggested_bindings: custTarget.suggested_bindings || custMod.suggestedBindings || []
+                };
+                const twinStatus = await window.MiLightRemoteStudio.dispatchTo3dTwin(entryObj, bMod, act, val, this._selZone, meta);
+                const toast = this.querySelector("#liveToast");
+                if (toast) {
+                  toast.className = "live-toast ui show";
+                  toast.textContent = twinStatus ? `🟠 ${customMsg || (padKey + '=' + val)}  •  ${twinStatus}` : `🟠 ${customMsg || (padKey + '=' + val)}`;
+                  clearTimeout(toast._t);
+                  toast._t = setTimeout(() => toast.classList.remove("show"), 1800);
+                }
+                const stLine = this.querySelector("#status");
+                if (stLine && twinStatus) stLine.textContent = `🟢 Live Virtual Dispatch: ${customMsg || padKey} → ${twinStatus}`;
+              }
+
+              // 2) Also drive matching Home Assistant Twin virtual entity directly via this._hass if registered in HA!
+              if (this._liveSend && this._hass && this._hass.states) {
+                const pCfg = (fLive.pads && fLive.pads[padKey]) || {};
+                const hint = `${padKey} ${pCfg.label || ''} ${pCfg.icon || ''}`.toLowerCase();
+                const allIds = Object.keys(this._hass.states);
+                const findHaEntity = (kw, domPref) => allIds.find(id => (!domPref || id.startsWith(domPref + '.')) && kw.test(id.toLowerCase()));
+                const isSlider = Boolean(meta && meta.gesture === 'slider');
+                const isHoldOff = Boolean(meta && meta.gesture === 'long_hold' && meta.holdToggleOn === false);
+                try {
+                  if (/blind/.test(hint)) {
+                    const eid = findHaEntity(/z2_study_blinds|study_blinds|blind/, 'cover');
+                    if (eid) await this._hass.callService('cover', isSlider ? 'set_cover_position' : (isHoldOff ? 'close_cover' : 'toggle'), isSlider ? { entity_id: eid, position: Number(val) } : { entity_id: eid });
+                  } else if (/curtain|drape/.test(hint)) {
+                    const eid = findHaEntity(/z1_living_curtains|curtain/, 'cover');
+                    if (eid) await this._hass.callService('cover', isSlider ? 'set_cover_position' : (isHoldOff ? 'close_cover' : 'toggle'), isSlider ? { entity_id: eid, position: Number(val) } : { entity_id: eid });
+                  } else if (/garage/.test(hint)) {
+                    const eid = findHaEntity(/z6_garage|garage/, 'cover');
+                    if (eid) await this._hass.callService('cover', 'toggle', { entity_id: eid });
+                  } else if (/gate/.test(hint)) {
+                    const eid = findHaEntity(/z7_entrance_gate|gate/, 'cover');
+                    if (eid) await this._hass.callService('cover', 'toggle', { entity_id: eid });
+                  } else if (/sprinkler|lawn/.test(hint)) {
+                    const eid = findHaEntity(/z8_lawn_sprinklers|sprinkler/, 'switch') || findHaEntity(/sprinkler/, null);
+                    if (eid) {
+                      const dom = eid.split('.')[0];
+                      await this._hass.callService(dom, isSlider ? (Number(val) > 5 ? 'turn_on' : 'turn_off') : 'toggle', { entity_id: eid });
+                    }
+                  } else if (/\bfan\b/.test(hint)) {
+                    const eid = findHaEntity(/z4_lounge_fan|lounge_fan|fan/, 'fan');
+                    if (eid) {
+                      if (isHoldOff) await this._hass.callService('fan', 'turn_off', { entity_id: eid });
+                      else if (isSlider || (pCfg.multifunc && pCfg.multifunc.enabled)) await this._hass.callService('fan', 'set_percentage', { entity_id: eid, percentage: Number(val) });
+                      else await this._hass.callService('fan', 'toggle', { entity_id: eid });
+                    }
+                  } else if (/\bac\b|climate|split/.test(hint)) {
+                    const eid = findHaEntity(/z3_bedroom_split_ac|split_ac|ac/, 'climate');
+                    if (eid) {
+                      if (isHoldOff) await this._hass.callService('climate', 'turn_off', { entity_id: eid });
+                      else {
+                        const temp = Math.round(17 + (Number(val || 50) / 100) * 10);
+                        await this._hass.callService('climate', 'set_temperature', { entity_id: eid, temperature: temp, hvac_mode: temp >= 24 ? 'heat' : 'cool' });
+                      }
+                    }
+                  } else if (/light|driveway|dimmer/.test(hint)) {
+                    const eid = findHaEntity(/driveway_lights|lounge/, 'light');
+                    if (eid) await this._hass.callService('light', isSlider ? 'turn_on' : 'toggle', isSlider ? { entity_id: eid, brightness_pct: Number(val) } : { entity_id: eid });
+                  }
+                } catch (_) {}
+              }
+
+              // 3) Fire normal Studio virtual event for real Hub remotes
+              if (!String(custTarget.hex || '').toUpperCase().startsWith('0XS')) {
+                this._throttledSend(custTarget.hex, this._selZone, padKey, val);
+              }
+            }
+          });
+        }
         const bindLayerClicks = (layerBox, targetRem) => {
+          if (layerBox === overBox && window.MiLightRemoteStudio && window.MiLightRemoteStudio.mountInteractiveStage) return;
           if (!layerBox || !targetRem) return;
           const tHx = String(targetRem.hex || "").toUpperCase();
           layerBox.querySelectorAll(".mbx-seg-hit").forEach((segEl) => {
@@ -7902,7 +10780,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             const act = el.getAttribute("data-act") || "";
             const zAttr = el.getAttribute("data-zone");
             if (act === "hue") return;
-            if (ANALOG_ACTS.has(act) && sEl && targetRem !== custTarget) {
+            const _pk2 = el.getAttribute("data-pad-key") || ""; const _tg2 = el.tagName.toLowerCase(); const _disc2 = /^(btn_|center_|zone_|stk_)/i.test(_pk2) || _tg2 === "text" || _tg2 === "polygon" || (_tg2 === "circle" && el.getAttribute("fill") !== "none" && parseFloat(el.getAttribute("r") || "0") < 25);
+            if (ANALOG_ACTS.has(act) && !_disc2 && sEl && targetRem !== custTarget) {
               this._bindBarInteractive(sEl, el, act);
               return;
             }
@@ -7965,6 +10844,43 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           setHaPeel(curP < 40 ? 52 : (curP < 92 ? 100 : 0), false);
         };
         const pb = modeTabs.querySelector("#haPeelBtn"); if (pb) pb.onclick = stepPeel;
+        const buildPubRecForCur = () => {
+          const bId = custMod.baseModel || custMod.base || custMod.id || 'K6';
+          const cleanId = String(custTarget.hex || 'CUSTOM').toUpperCase();
+          const fClone = JSON.parse(JSON.stringify(custTarget.facia || custMod.facia || { enabled: true, pads: {} }));
+          if (fClone.bgImage && fClone.bgImage.presetId && C.buildDynamicFaciaArtwork) {
+            fClone.bgImage.dataUrl = C.buildDynamicFaciaArtwork(bId, custTarget.touch_zones || custMod.touchZones, fClone.bgImage.presetId);
+          }
+          const rec = {
+            id: cleanId,
+            name: custTarget.name || custMod.name || bId,
+            baseModelId: bId,
+            hexId: custTarget.hex || '0x8A10',
+            hubBase: this._getHubUrl(),
+            facia: fClone,
+            touchZones: JSON.parse(JSON.stringify(custTarget.touch_zones || custMod.touchZones || {}))
+          };
+          if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openPublishQrModal) {
+            try { localStorage.setItem('mlrs_published_remotes_v1', JSON.stringify([rec, ...(window.MiLightRemoteStudio.loadPublishedRemotes ? window.MiLightRemoteStudio.loadPublishedRemotes().filter(x => x && x.id !== rec.id) : [])].slice(0, 20))); } catch (_) {}
+          }
+          return rec;
+        };
+        const qrB = modeTabs.querySelector("#haOpenQrLiveBtn");
+        if (qrB) qrB.onclick = () => {
+          const rec = buildPubRecForCur();
+          if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openPublishQrModal) {
+            window.MiLightRemoteStudio.openPublishQrModal(rec, {});
+          }
+        };
+        const fsB = modeTabs.querySelector("#haOpenFsGlowBtn");
+        if (fsB) fsB.onclick = () => {
+          const rec = buildPubRecForCur();
+          if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.mountPublishedWebRemoteView) {
+            const ov = window.MiLightRemoteStudio.mountPublishedWebRemoteView(rec.id, { directEntry: rec });
+            // Auto-click Night Glow button if user clicked Fullscreen + Glow!
+            setTimeout(() => { const nb = ov && ov.querySelector('#mlrsWebNightBtn'); if (nb) nb.click(); }, 60);
+          }
+        };
         const pc = fpBox.querySelector("#haPeelCorner"); if (pc) pc.onclick = stepPeel;
         const sl = modeTabs.querySelector("#haPeelSlider");
         if (sl) {
@@ -8264,6 +11180,36 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         this._selHex = this._remotes[0].hex;
       }
       await this._mergeHubMetaIntoRemotes();
+      if (window.MiBoxerCatalog && window.MiBoxerCatalog.getSamplePresetsForModel) {
+        const C = window.MiBoxerCatalog;
+        const sampleSpecs = [
+          { hex: "0xSK61", base: "K6", idx: 0, name: "[Sample] K6 Whole-Home Dial", zones: 1 },
+          { hex: "0xSK62", base: "K6", idx: 2, name: "[Sample] K6 Sunflower Ring", zones: 1 },
+          { hex: "0xSK63", base: "K6", idx: 1, name: "[Sample] K6 Accessible Care", zones: 1 },
+          { hex: "0xSB81", base: "B8", idx: 0, name: "[Sample] B8 Hybrid Sliders", zones: 8 },
+          { hex: "0xSB82", base: "B8", idx: 1, name: "[Sample] B8 8-Room Control", zones: 8 },
+          { hex: "0xSB01", base: "B0", idx: 0, name: "[Sample] B0 Master Suite", zones: 1 },
+          { hex: "0xSB41", base: "B4", idx: 1, name: "[Sample] B4 Apartment Suite", zones: 4 },
+          { hex: "0xSB31", base: "B3", idx: 0, name: "[Sample] B3 Dual Sliders", zones: 4 }
+        ];
+        const existingHexes = new Set(this._remotes.map((r) => String(r.hex || "").toUpperCase()));
+        sampleSpecs.forEach((sp) => {
+          if (existingHexes.has(sp.hex.toUpperCase())) return;
+          const presets = C.getSamplePresetsForModel(sp.base) || [];
+          const pr = presets[sp.idx] || presets[0];
+          if (!pr) return;
+          this._remotes.push({
+            hex: sp.hex,
+            name: sp.name,
+            model: sp.base,
+            visual_model: sp.base,
+            zones: sp.zones,
+            facia: JSON.parse(JSON.stringify(pr.facia)),
+            touch_zones: JSON.parse(JSON.stringify(pr.touch_zones)),
+            isSampleCatalog: true
+          });
+        });
+      }
       statusEl.textContent = `Synced ${this._remotes.length} remote(s) via ${data.source || "HA"} — drag faceplate or click 🎯 Calibrate Physical Finger Position!`;
       this._refreshStudioView();
     } catch (e) {
@@ -8272,3 +11218,60 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
   }
 }
 customElements.define("milight-remote-studio-panel", MilightRemoteStudioPanel);
+
+
+(function mlrsBindRecommendRemoteButton() {
+  function attachRecBtn() {
+    const btns = Array.from(document.querySelectorAll('button, a')).filter(el => /recommend\s+remote/i.test((el.textContent || '').trim()));
+    btns.forEach(btn => {
+      if (btn.dataset.mlrsRecBound === '1') return;
+      btn.dataset.mlrsRecBound = '1';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const Studio = window.MiLightRemoteStudio;
+        if (!Studio || typeof Studio.openDeviceRecommenderWizard !== 'function') return;
+        const devs = [];
+        if (window.hass && window.hass.states) {
+          Object.entries(window.hass.states).forEach(([eid, st]) => {
+            const dom = eid.split('.')[0];
+            if (['light', 'cover', 'fan', 'climate', 'media_player', 'scene', 'script', 'switch'].includes(dom)) {
+              const attr = (st && st.attributes) || {};
+              devs.push({
+                entity_id: eid,
+                name: attr.friendly_name || eid,
+                domain: dom,
+                dimmable: dom === 'light'
+              });
+            }
+          });
+        }
+        Studio.openDeviceRecommenderWizard({
+          devices: devs,
+          onSaveCustomModel: async (saveRes, suggestedBindings) => {
+            if (typeof window.syncRemotesNow === 'function') {
+              await window.syncRemotesNow();
+            } else if (typeof window.refreshRemotes === 'function') {
+              await window.refreshRemotes();
+            }
+            if (saveRes && saveRes.customModel && suggestedBindings && window.hass && window.hass.callService) {
+              try {
+                await window.hass.callService('milight_remote_studio', 'sync_remote_config', {
+                  hex: saveRes.customModel.id,
+                  name: saveRes.customModel.name,
+                  suggested_bindings: suggestedBindings
+                });
+              } catch (_) {}
+            }
+          }
+        });
+      }, true);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachRecBtn);
+  } else {
+    attachRecBtn();
+  }
+  setInterval(attachRecBtn, 1200);
+})();

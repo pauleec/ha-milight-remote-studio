@@ -1,3 +1,39 @@
+
+    // === MLRS_MAIN_PANEL_LONG_HOLD_HELPER ===
+  function __mlrsSyncMainPanelHoldUi(host, act, val, z, lbl, meta) {
+    if (!host || !meta || meta.gesture !== 'long_hold') return;
+    const root = host.shadowRoot || host;
+    // 1. Highlight the `Long Hold` gesture card in Step A of 1. Button Mapper immediately!
+    const gestCards = root.querySelectorAll('[data-gesture], [data-gest]');
+    if (gestCards.length) {
+      gestCards.forEach(c => {
+        const gVal = c.getAttribute('data-gesture') || c.getAttribute('data-gest') || '';
+        const isLH = gVal === 'long_hold' || gVal === 'hold';
+        c.classList.toggle('active', isLH);
+        c.classList.toggle('sel', isLH);
+        if (isLH) {
+          c.style.borderColor = '#7c3aed';
+          c.style.boxShadow = '0 0 0 2px rgba(124,58,237,0.28)';
+        } else {
+          c.style.boxShadow = '';
+        }
+      });
+    }
+    // 2. If Step A has a `▶ Test` button inside the Long Hold card and Live Dispatch is checked, trigger the real HA Long-Hold automation!
+    const liveChk = root.querySelector('#liveDispatchChk, input[type="checkbox"][id*="live" i]');
+    const liveOn = !liveChk || liveChk.checked;
+    if (liveOn && typeof host._runSimulatedGesture === 'function') {
+      try { host._runSimulatedGesture('long_hold', act, z, val); } catch (_) {}
+    } else if (liveOn) {
+      const lhTestBtn = root.querySelector('[data-test-gesture="long_hold"], [data-gesture="long_hold"] button, [data-gest="long_hold"] button');
+      if (lhTestBtn && !host._inHoldAutoTest) {
+        host._inHoldAutoTest = true;
+        try { lhTestBtn.click(); } catch (_) {}
+        setTimeout(() => { host._inHoldAutoTest = false; }, 300);
+      }
+    }
+  }
+
 const MBX_SVG_NS = "http://www.w3.org/2000/svg";
 const ANALOG_ACTS = new Set(["hue", "brightness", "kelvin", "color_temp", "saturation"]);
 // In miboxer_catalog.js, circle dash0 starts at 3 o'clock (90 deg from 12 o'clock) + rotate(145) = 235 deg clockwise from 12 o'clock!
@@ -416,7 +452,8 @@ return false;
         }
         let sendAct = act === "zone_on" ? "on" : (act === "zone_off" ? "off" : act);
         let sendVal = undefined;
-        if (ANALOG_ACTS.has(act) && svgEl) {
+        const _pKey = el.getAttribute("data-pad-key") || ""; const _tag = el.tagName.toLowerCase(); const _isDiscBtn = /^(btn_|center_|zone_|stk_)/i.test(_pKey) || _tag === "text" || _tag === "polygon" || Boolean(el.querySelector && el.querySelector("polygon")) || (_tag === "circle" && el.getAttribute("fill") !== "none" && parseFloat(el.getAttribute("r") || "0") < 25);
+        if (ANALOG_ACTS.has(act) && !_isDiscBtn && svgEl) {
           const pt = this._svgRootPoint(svgEl, ev.clientX, ev.clientY);
           const bb = this._barBBox(el);
           if (bb) {
@@ -629,6 +666,16 @@ return false;
 
   // Convert screen pointer into ROOT <svg> viewBox coordinates (immune to child rotate(145) transforms!)
   _svgRootPoint(svgEl, clientX, clientY) {
+    const rect = svgEl.getBoundingClientRect();
+    const vbRaw = (svgEl.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    if (rect.width > 0 && rect.height > 0 && vbRaw.length === 4 && vbRaw[2] > 0 && vbRaw[3] > 0) {
+      const vx = vbRaw[0], vy = vbRaw[1], vw = vbRaw[2], vh = vbRaw[3];
+      const sc = Math.min(rect.width / vw, rect.height / vh);
+      const rw = vw * sc, rh = vh * sc;
+      const ox = rect.left + (rect.width - rw) / 2;
+      const oy = rect.top + (rect.height - rh) / 2;
+      return { x: vx + (clientX - ox) / sc, y: vy + (clientY - oy) / sc };
+    }
     const pt = svgEl.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
@@ -1383,6 +1430,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             <label style="display:inline-flex;align-items:center;gap:5px;margin:0;text-transform:none;font-size:12px;cursor:pointer;">
               <input id="liveSendChk" type="checkbox" checked /> Live Dispatch
             </label>
+            <button id="openSampleCatalogTopBtn" type="button" style="background:#0284c7;border-color:#0284c7;color:#fff;font-weight:700">🧩 Sample Remotes &amp; Stencils</button>
             <button id="openRecommenderWizBtn" type="button" style="background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700">🪄 Recommend Remote</button>
             <button id="openHubStencilStudioBtn" type="button" style="background:#0f172a;color:#fff;">🎨 Stencil Studio</button>
             <button id="refreshBtn" type="button">🔄 Sync Remotes</button>
@@ -1400,8 +1448,16 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         <div class="workspace">
           <!-- FRAME 1: Remotes Sidebar -->
           <div class="sub-frame">
-            <div class="sub-frame-hdr">
-              <h3 class="sub-frame-title">1. Remotes &amp; Stencils</h3>
+            <div class="sub-frame-hdr" style="flex-direction:column;align-items:stretch;gap:6px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <h3 class="sub-frame-title">1. Remotes &amp; Stencils</h3>
+                <button type="button" id="openSampleLabSideBtn" style="padding:3px 8px;font-size:10.5px;background:#0284c7;border-color:#0284c7;color:#fff;">🧩 All Samples</button>
+              </div>
+              <div id="remFilterTabs" style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4px;">
+                <button type="button" class="sec pill active" data-rfilt="all" style="padding:3px 5px;font-size:10.5px;">All</button>
+                <button type="button" class="sec pill" data-rfilt="hub" style="padding:3px 5px;font-size:10.5px;">My Hub</button>
+                <button type="button" class="sec pill" data-rfilt="samples" style="padding:3px 5px;font-size:10.5px;">✨ Samples</button>
+              </div>
             </div>
             <div id="remStrip" class="rem-strip"></div>
           </div>
@@ -1588,6 +1644,26 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     this.querySelectorAll("#haInspTabs .insp-tab").forEach((b) => {
       b.onclick = () => switchHaInspTab(b.dataset.itab);
     });
+    const openSampleLabNow = () => {
+      if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openSampleRemotesBrowser) {
+        window.MiLightRemoteStudio.openSampleRemotesBrowser({
+          hexId: this._selHex,
+          hubUrl: this._getHubUrl(),
+          onSaveCustomModel: async () => { await this._loadRemotes(); this._refreshStudioView(); }
+        });
+      }
+    };
+    const scTopBtn = this.querySelector("#openSampleCatalogTopBtn");
+    if (scTopBtn) scTopBtn.onclick = openSampleLabNow;
+    const scSideBtn = this.querySelector("#openSampleLabSideBtn");
+    if (scSideBtn) scSideBtn.onclick = openSampleLabNow;
+    this.querySelectorAll("#remFilterTabs [data-rfilt]").forEach((fb) => {
+      fb.onclick = () => {
+        this._remSidebarFilter = fb.getAttribute("data-rfilt") || "all";
+        this.querySelectorAll("#remFilterTabs [data-rfilt]").forEach((x) => x.classList.toggle("active", x === fb));
+        this._refreshStudioView();
+      };
+    });
     const stBtn2 = this.querySelector("#openHubStencilStudioBtn2");
     if (stBtn2) stBtn2.onclick = () => this.querySelector("#openHubStencilStudioBtn")?.click();
     const stBtn = this.querySelector("#openHubStencilStudioBtn");
@@ -1716,12 +1792,72 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
       window.MiLightRemoteStudio.mountShowcaseTour(tourMount, {
         tourId: "ha_studio_main",
         steps: [
-          { title: "Live 2.4 GHz RF vs Virtual Screen Reticles", body: "Physical MiBoxer wall-panel touches glow Green (RF) while screen clicks/drags glow Amber (UI) with 1:1 finger tracking.", actionLabel: "Pulse Live Demo", onAction: () => { const a = this._computedAction(); this._triggerVisualFeedback(this._selHex, a, this._selZone, "ui"); } },
-          { title: "Real-World Peel-Back Custom Stencils", body: "Select 0x3DB8 (3D Estate B8) and peel back the custom vinyl decal to inspect the bare factory B8 glass panel paired underneath.", actionLabel: "Peel Back 0x3DB8 (55%)", onAction: () => { const r = (this._remotes||[]).find(x=>String(x.hex).toUpperCase()==="0X3DB8"); if (r) { this._selHex = r.hex; this._peelPct = 55; this._refreshStudioView(); } } },
-          { title: "Visual Button & Gesture Mapper (Zero YAML Required)", body: "Click any pad or wheel slice on the remote, test 1x / 2x / 3x / Hold gestures with the ▶ Test buttons, and save directly to HA Automations.", actionLabel: "Test 2x Double Tap", onAction: () => { const b = this.querySelector('[data-test-tap="double"]'); if (b) b.click(); } },
-          { title: "Physical Finger Position Calibration", body: "Use Calibrate Wheel + Sliders under any physical remote so raw MiBoxer capacitive angles align 1:1 with screen clock degrees.", actionLabel: "Highlight Calibration", onAction: () => { if (this._switchInspTab) this._switchInspTab("link"); } },
-          { title: "Fullscreen Capacitive Stencil Studio", body: "Design custom multi-zone room icons, mask unused buttons, and configure Step-Cycle (1 to 6) + Long-Hold pads.", actionLabel: "Open Stencil Studio", onAction: () => { this.querySelector("#openHubStencilStudioBtn")?.click(); } },
-          { title: "1:1 Millimeter SVG, 10 mm Ruler Print & POD JSON", body: "Export true-scale 1:1 vector stencils (extension-safe download) or print sheets with a 10 mm verification box.", actionLabel: "Download 1:1 SVG", onAction: () => { if (this._switchInspTab) this._switchInspTab("pod"); this.querySelector("#dlSvg1to1Btn")?.click(); } }
+          { title: "Live 2.4 GHz RF vs Virtual Screen Reticles", body: "Physical MiBoxer wall-panel touches glow Green (RF) while screen clicks/drags glow Amber (UI) with 1:1 finger tracking.", actionLabel: "Pulse Live Demo", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } const a = this._computedAction(); this._triggerVisualFeedback(this._selHex, a, this._selZone, "ui"); } },
+          { title: "Real-World Peel-Back Custom Stencils", body: "Select 0x3DB8 (3D Estate B8) and peel back the custom vinyl decal to inspect the bare factory B8 glass panel paired underneath.", actionLabel: "Peel Back 0x3DB8 (55%)", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } const r = (this._remotes||[]).find(x=>String(x.hex).toUpperCase()==="0X3DB8"); if (r) { this._selHex = r.hex; this._peelPct = 55; this._refreshStudioView(); } } },
+          { title: "Visual Button & Gesture Mapper (Zero YAML Required)", body: "Click any pad or wheel slice on the remote, test 1x / 2x / 3x / Hold gestures with the ▶ Test buttons, and save directly to HA Automations.", actionLabel: "Test 2x Double Tap", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } const b = this.querySelector('[data-test-tap="double"]'); if (b) b.click(); } },
+          { title: "Physical Finger Position Calibration", body: "Use Calibrate Wheel + Sliders under any physical remote so raw MiBoxer capacitive angles align 1:1 with screen clock degrees.", actionLabel: "Highlight Calibration", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } if (this._switchInspTab) this._switchInspTab("link"); } },
+          { title: "Fullscreen Capacitive Stencil Studio", body: "Design custom multi-zone room icons, mask unused buttons, and configure Step-Cycle (1 to 6) + Long-Hold pads.", actionLabel: "Open Stencil Studio", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } this.querySelector("#openHubStencilStudioBtn")?.click(); } },
+          { title: "1:1 Millimeter SVG, 10 mm Ruler Print & POD JSON", body: "Export true-scale 1:1 vector stencils (extension-safe download) or print sheets with a 10 mm verification box.", actionLabel: "Download 1:1 SVG", onAction: (_arg0, _arg1, _arg2, _arg3, meta) => {
+          const _isHold = Boolean(meta && meta.gesture === 'long_hold');
+          if (_isHold) {
+            this._selectedGesture = 'long_hold';
+            this._lastHoldTs = Date.now();
+            try { __mlrsSyncMainPanelHoldUi(this, _arg0, _arg1, _arg2, _arg3, meta); } catch (_) {}
+          } else if (meta && meta.gesture === 'single_tap') {
+            if (this._selectedGesture === 'long_hold' && (!this._lastHoldTs || Date.now() - this._lastHoldTs > 1200)) {
+              if (!this._lastHoldTs || Date.now() - this._lastHoldTs > 900) this._selectedGesture = 'single_tap';
+            }
+          } if (this._switchInspTab) this._switchInspTab("pod"); this.querySelector("#dlSvg1to1Btn")?.click(); } }
         ]
       });
     }
@@ -1920,7 +2056,9 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     const C = window.MiBoxerCatalog;
     const strip = this.querySelector("#remStrip");
     if (strip && C) {
-      strip.innerHTML = this._remotes.map((r, idx) => {
+      const _rfMode = this._remSidebarFilter || "all";
+      const _visRemotes = this._remotes.filter((r) => _rfMode === "samples" ? Boolean(r.isSampleCatalog || String(r.name || "").includes("[Showcase]")) : (_rfMode === "hub" ? !r.isSampleCatalog : true));
+      strip.innerHTML = _visRemotes.map((r, idx) => {
         const hx = r.hex.toUpperCase();
         const mod = this._resolveModel(r);
         const sel = hx === this._selHex.toUpperCase() ? "selected" : "";
@@ -1999,7 +2137,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         const zAttr = el.getAttribute("data-zone");
         if (act === "hue") return; // Handled cleanly by unified _bindHueWheelInteractive ring!
 
-        if (ANALOG_ACTS.has(act) && svgEl) {
+        const _pKey = el.getAttribute("data-pad-key") || ""; const _tag = el.tagName.toLowerCase(); const _isDiscBtn = /^(btn_|center_|zone_|stk_)/i.test(_pKey) || _tag === "text" || _tag === "polygon" || Boolean(el.querySelector && el.querySelector("polygon")) || (_tag === "circle" && el.getAttribute("fill") !== "none" && parseFloat(el.getAttribute("r") || "0") < 25);
+        if (ANALOG_ACTS.has(act) && !_isDiscBtn && svgEl) {
           const segBlocked =
             ((act === "kelvin" || act === "color_temp") && tz.cct_bar.enabled && ((tz.cct_bar.zone_mask ?? 0xFFFF) & zBit)) ||
             (act === "saturation" && tz.sat_bar.enabled && ((tz.sat_bar.zone_mask ?? 0xFFFF) & zBit)) ||
@@ -2073,6 +2212,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             </button>
             <input id="haPeelSlider" type="range" min="0" max="100" value="${peelPct}" style="width:110px;cursor:pointer;accent-color:#0284c7;" title="Peel back custom stencil to see original remote underneath" />
             <span id="haPeelReadout" style="font-weight:700;min-width:110px;">${peelPct === 0 ? 'Stencil On (0%)' : (peelPct >= 98 ? `Bare ${physMod.id}` : `Peeled ${Math.round(peelPct)}%`)}</span>
+            <button type="button" id="haOpenQrLiveBtn" style="padding:4px 10px;font-size:11.5px;background:#059669;border-color:#059669;color:#fff;">📱 Phone QR &amp; Live 3D</button>
+            <button type="button" id="haOpenFsGlowBtn" style="padding:4px 10px;font-size:11.5px;background:#0f172a;border-color:#334155;color:#6ee7b7;">🌙 Fullscreen + Glow</button>
           </div>`;
 
         // Stack bare physical SVG underneath custom stencil SVG inside faceplateBox for real-world diagonal corner peel!
@@ -2098,8 +2239,125 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         this._renderAnalogIndicators(bareBox, physHex, this._selZone);
         this._renderAnalogIndicators(overBox, String(custTarget.hex).toUpperCase(), this._selZone);
 
-        // Re-bind clicks on overBox & bareBox
+        // Mount full Interactive Stage (sliders, step-cycles, long-hold & live 3D Virtual Twin dispatch!) right on HA Main Panel!
+        if (!this._haMainStepState) this._haMainStepState = {};
+        if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.mountInteractiveStage && overBox) {
+          const bMod = C.resolveBaseModel ? C.resolveBaseModel(custMod) : custMod;
+          const fLive = JSON.parse(JSON.stringify(custTarget.facia || custMod.facia || { enabled: true, pads: {} }));
+          // Guarantee Sample/Showcase remotes on HA Main Page also have live X->Y% sliders enabled even if cached!
+          if (fLive.pads) {
+            const p = fLive.pads;
+            const anySl = Object.values(p).some(x => x && x.segmentMode === 'slider');
+            if (!anySl && String(bMod.id).toUpperCase().startsWith('K6')) {
+              if (p.hue_seg_1) Object.assign(p.hue_seg_1, { segmentMode: 'slider', sliderMin: 10, sliderMax: 100, sublabel: '10→100%', multifunc: { enabled: false } });
+              if (p.hue_seg_3) Object.assign(p.hue_seg_3, { segmentMode: 'slider', sliderMin: 100, sliderMax: 0, sublabel: '100→0%', multifunc: { enabled: false } });
+              if (p.hue_seg_6) Object.assign(p.hue_seg_6, { segmentMode: 'slider', sliderMin: 0, sliderMax: 100, sublabel: '0→100%', multifunc: { enabled: false } });
+            }
+          }
+          window.MiLightRemoteStudio.mountInteractiveStage(overBox, {
+            model: custMod,
+            size: 'large',
+            uid: 'ha_main_live_over',
+            maxHeight: 'clamp(380px, calc(100vh - 275px), 650px)',
+            squareHeight: 'clamp(360px, 52vh, 480px)',
+            facia: fLive,
+            touchZones: custTarget.touch_zones || custMod.touchZones,
+            activeZone: this._selZone,
+            stepState: this._haMainStepState,
+            hasBoundDevice: true,
+            pinTouchPuck: true,
+            onZoneChange: (zNext) => {
+              this._selZone = Number(zNext);
+              this._activeZones[String(custTarget.hex || '').toUpperCase()] = this._selZone;
+              this._updateYaml();
+            },
+            onAction: async (act, val, zNext, customMsg, meta) => {
+              const padKey = (meta && meta.padKey) || act;
+              this._baseAct = padKey;
+              this._selZone = Number(zNext ?? this._selZone);
+              this._updateYaml();
+
+              // 1) Drive 3D Smart Home Twin (:8588) virtual devices live!
+              if (this._liveSend && window.MiLightRemoteStudio.dispatchTo3dTwin) {
+                const entryObj = {
+                  id: custTarget.hex,
+                  name: custTarget.name || custMod.name,
+                  hexId: custTarget.hex,
+                  facia: fLive,
+                  touchZones: custTarget.touch_zones || custMod.touchZones,
+                  suggested_bindings: custTarget.suggested_bindings || custMod.suggestedBindings || []
+                };
+                const twinStatus = await window.MiLightRemoteStudio.dispatchTo3dTwin(entryObj, bMod, act, val, this._selZone, meta);
+                const toast = this.querySelector("#liveToast");
+                if (toast) {
+                  toast.className = "live-toast ui show";
+                  toast.textContent = twinStatus ? `🟠 ${customMsg || (padKey + '=' + val)}  •  ${twinStatus}` : `🟠 ${customMsg || (padKey + '=' + val)}`;
+                  clearTimeout(toast._t);
+                  toast._t = setTimeout(() => toast.classList.remove("show"), 1800);
+                }
+                const stLine = this.querySelector("#status");
+                if (stLine && twinStatus) stLine.textContent = `🟢 Live Virtual Dispatch: ${customMsg || padKey} → ${twinStatus}`;
+              }
+
+              // 2) Also drive matching Home Assistant Twin virtual entity directly via this._hass if registered in HA!
+              if (this._liveSend && this._hass && this._hass.states) {
+                const pCfg = (fLive.pads && fLive.pads[padKey]) || {};
+                const hint = `${padKey} ${pCfg.label || ''} ${pCfg.icon || ''}`.toLowerCase();
+                const allIds = Object.keys(this._hass.states);
+                const findHaEntity = (kw, domPref) => allIds.find(id => (!domPref || id.startsWith(domPref + '.')) && kw.test(id.toLowerCase()));
+                const isSlider = Boolean(meta && meta.gesture === 'slider');
+                const isHoldOff = Boolean(meta && meta.gesture === 'long_hold' && meta.holdToggleOn === false);
+                try {
+                  if (/blind/.test(hint)) {
+                    const eid = findHaEntity(/z2_study_blinds|study_blinds|blind/, 'cover');
+                    if (eid) await this._hass.callService('cover', isSlider ? 'set_cover_position' : (isHoldOff ? 'close_cover' : 'toggle'), isSlider ? { entity_id: eid, position: Number(val) } : { entity_id: eid });
+                  } else if (/curtain|drape/.test(hint)) {
+                    const eid = findHaEntity(/z1_living_curtains|curtain/, 'cover');
+                    if (eid) await this._hass.callService('cover', isSlider ? 'set_cover_position' : (isHoldOff ? 'close_cover' : 'toggle'), isSlider ? { entity_id: eid, position: Number(val) } : { entity_id: eid });
+                  } else if (/garage/.test(hint)) {
+                    const eid = findHaEntity(/z6_garage|garage/, 'cover');
+                    if (eid) await this._hass.callService('cover', 'toggle', { entity_id: eid });
+                  } else if (/gate/.test(hint)) {
+                    const eid = findHaEntity(/z7_entrance_gate|gate/, 'cover');
+                    if (eid) await this._hass.callService('cover', 'toggle', { entity_id: eid });
+                  } else if (/sprinkler|lawn/.test(hint)) {
+                    const eid = findHaEntity(/z8_lawn_sprinklers|sprinkler/, 'switch') || findHaEntity(/sprinkler/, null);
+                    if (eid) {
+                      const dom = eid.split('.')[0];
+                      await this._hass.callService(dom, isSlider ? (Number(val) > 5 ? 'turn_on' : 'turn_off') : 'toggle', { entity_id: eid });
+                    }
+                  } else if (/\bfan\b/.test(hint)) {
+                    const eid = findHaEntity(/z4_lounge_fan|lounge_fan|fan/, 'fan');
+                    if (eid) {
+                      if (isHoldOff) await this._hass.callService('fan', 'turn_off', { entity_id: eid });
+                      else if (isSlider || (pCfg.multifunc && pCfg.multifunc.enabled)) await this._hass.callService('fan', 'set_percentage', { entity_id: eid, percentage: Number(val) });
+                      else await this._hass.callService('fan', 'toggle', { entity_id: eid });
+                    }
+                  } else if (/\bac\b|climate|split/.test(hint)) {
+                    const eid = findHaEntity(/z3_bedroom_split_ac|split_ac|ac/, 'climate');
+                    if (eid) {
+                      if (isHoldOff) await this._hass.callService('climate', 'turn_off', { entity_id: eid });
+                      else {
+                        const temp = Math.round(17 + (Number(val || 50) / 100) * 10);
+                        await this._hass.callService('climate', 'set_temperature', { entity_id: eid, temperature: temp, hvac_mode: temp >= 24 ? 'heat' : 'cool' });
+                      }
+                    }
+                  } else if (/light|driveway|dimmer/.test(hint)) {
+                    const eid = findHaEntity(/driveway_lights|lounge/, 'light');
+                    if (eid) await this._hass.callService('light', isSlider ? 'turn_on' : 'toggle', isSlider ? { entity_id: eid, brightness_pct: Number(val) } : { entity_id: eid });
+                  }
+                } catch (_) {}
+              }
+
+              // 3) Fire normal Studio virtual event for real Hub remotes
+              if (!String(custTarget.hex || '').toUpperCase().startsWith('0XS')) {
+                this._throttledSend(custTarget.hex, this._selZone, padKey, val);
+              }
+            }
+          });
+        }
         const bindLayerClicks = (layerBox, targetRem) => {
+          if (layerBox === overBox && window.MiLightRemoteStudio && window.MiLightRemoteStudio.mountInteractiveStage) return;
           if (!layerBox || !targetRem) return;
           const tHx = String(targetRem.hex || "").toUpperCase();
           layerBox.querySelectorAll(".mbx-seg-hit").forEach((segEl) => {
@@ -2128,7 +2386,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             const act = el.getAttribute("data-act") || "";
             const zAttr = el.getAttribute("data-zone");
             if (act === "hue") return;
-            if (ANALOG_ACTS.has(act) && sEl && targetRem !== custTarget) {
+            const _pk2 = el.getAttribute("data-pad-key") || ""; const _tg2 = el.tagName.toLowerCase(); const _disc2 = /^(btn_|center_|zone_|stk_)/i.test(_pk2) || _tg2 === "text" || _tg2 === "polygon" || (_tg2 === "circle" && el.getAttribute("fill") !== "none" && parseFloat(el.getAttribute("r") || "0") < 25);
+            if (ANALOG_ACTS.has(act) && !_disc2 && sEl && targetRem !== custTarget) {
               this._bindBarInteractive(sEl, el, act);
               return;
             }
@@ -2191,6 +2450,43 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           setHaPeel(curP < 40 ? 52 : (curP < 92 ? 100 : 0), false);
         };
         const pb = modeTabs.querySelector("#haPeelBtn"); if (pb) pb.onclick = stepPeel;
+        const buildPubRecForCur = () => {
+          const bId = custMod.baseModel || custMod.base || custMod.id || 'K6';
+          const cleanId = String(custTarget.hex || 'CUSTOM').toUpperCase();
+          const fClone = JSON.parse(JSON.stringify(custTarget.facia || custMod.facia || { enabled: true, pads: {} }));
+          if (fClone.bgImage && fClone.bgImage.presetId && C.buildDynamicFaciaArtwork) {
+            fClone.bgImage.dataUrl = C.buildDynamicFaciaArtwork(bId, custTarget.touch_zones || custMod.touchZones, fClone.bgImage.presetId);
+          }
+          const rec = {
+            id: cleanId,
+            name: custTarget.name || custMod.name || bId,
+            baseModelId: bId,
+            hexId: custTarget.hex || '0x8A10',
+            hubBase: this._getHubUrl(),
+            facia: fClone,
+            touchZones: JSON.parse(JSON.stringify(custTarget.touch_zones || custMod.touchZones || {}))
+          };
+          if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openPublishQrModal) {
+            try { localStorage.setItem('mlrs_published_remotes_v1', JSON.stringify([rec, ...(window.MiLightRemoteStudio.loadPublishedRemotes ? window.MiLightRemoteStudio.loadPublishedRemotes().filter(x => x && x.id !== rec.id) : [])].slice(0, 20))); } catch (_) {}
+          }
+          return rec;
+        };
+        const qrB = modeTabs.querySelector("#haOpenQrLiveBtn");
+        if (qrB) qrB.onclick = () => {
+          const rec = buildPubRecForCur();
+          if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openPublishQrModal) {
+            window.MiLightRemoteStudio.openPublishQrModal(rec, {});
+          }
+        };
+        const fsB = modeTabs.querySelector("#haOpenFsGlowBtn");
+        if (fsB) fsB.onclick = () => {
+          const rec = buildPubRecForCur();
+          if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.mountPublishedWebRemoteView) {
+            const ov = window.MiLightRemoteStudio.mountPublishedWebRemoteView(rec.id, { directEntry: rec });
+            // Auto-click Night Glow button if user clicked Fullscreen + Glow!
+            setTimeout(() => { const nb = ov && ov.querySelector('#mlrsWebNightBtn'); if (nb) nb.click(); }, 60);
+          }
+        };
         const pc = fpBox.querySelector("#haPeelCorner"); if (pc) pc.onclick = stepPeel;
         const sl = modeTabs.querySelector("#haPeelSlider");
         if (sl) {
@@ -2490,6 +2786,36 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         this._selHex = this._remotes[0].hex;
       }
       await this._mergeHubMetaIntoRemotes();
+      if (window.MiBoxerCatalog && window.MiBoxerCatalog.getSamplePresetsForModel) {
+        const C = window.MiBoxerCatalog;
+        const sampleSpecs = [
+          { hex: "0xSK61", base: "K6", idx: 0, name: "[Sample] K6 Whole-Home Dial", zones: 1 },
+          { hex: "0xSK62", base: "K6", idx: 2, name: "[Sample] K6 Sunflower Ring", zones: 1 },
+          { hex: "0xSK63", base: "K6", idx: 1, name: "[Sample] K6 Accessible Care", zones: 1 },
+          { hex: "0xSB81", base: "B8", idx: 0, name: "[Sample] B8 Hybrid Sliders", zones: 8 },
+          { hex: "0xSB82", base: "B8", idx: 1, name: "[Sample] B8 8-Room Control", zones: 8 },
+          { hex: "0xSB01", base: "B0", idx: 0, name: "[Sample] B0 Master Suite", zones: 1 },
+          { hex: "0xSB41", base: "B4", idx: 1, name: "[Sample] B4 Apartment Suite", zones: 4 },
+          { hex: "0xSB31", base: "B3", idx: 0, name: "[Sample] B3 Dual Sliders", zones: 4 }
+        ];
+        const existingHexes = new Set(this._remotes.map((r) => String(r.hex || "").toUpperCase()));
+        sampleSpecs.forEach((sp) => {
+          if (existingHexes.has(sp.hex.toUpperCase())) return;
+          const presets = C.getSamplePresetsForModel(sp.base) || [];
+          const pr = presets[sp.idx] || presets[0];
+          if (!pr) return;
+          this._remotes.push({
+            hex: sp.hex,
+            name: sp.name,
+            model: sp.base,
+            visual_model: sp.base,
+            zones: sp.zones,
+            facia: JSON.parse(JSON.stringify(pr.facia)),
+            touch_zones: JSON.parse(JSON.stringify(pr.touch_zones)),
+            isSampleCatalog: true
+          });
+        });
+      }
       statusEl.textContent = `Synced ${this._remotes.length} remote(s) via ${data.source || "HA"} — drag faceplate or click 🎯 Calibrate Physical Finger Position!`;
       this._refreshStudioView();
     } catch (e) {
@@ -2498,3 +2824,60 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
   }
 }
 customElements.define("milight-remote-studio-panel", MilightRemoteStudioPanel);
+
+
+(function mlrsBindRecommendRemoteButton() {
+  function attachRecBtn() {
+    const btns = Array.from(document.querySelectorAll('button, a')).filter(el => /recommend\s+remote/i.test((el.textContent || '').trim()));
+    btns.forEach(btn => {
+      if (btn.dataset.mlrsRecBound === '1') return;
+      btn.dataset.mlrsRecBound = '1';
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const Studio = window.MiLightRemoteStudio;
+        if (!Studio || typeof Studio.openDeviceRecommenderWizard !== 'function') return;
+        const devs = [];
+        if (window.hass && window.hass.states) {
+          Object.entries(window.hass.states).forEach(([eid, st]) => {
+            const dom = eid.split('.')[0];
+            if (['light', 'cover', 'fan', 'climate', 'media_player', 'scene', 'script', 'switch'].includes(dom)) {
+              const attr = (st && st.attributes) || {};
+              devs.push({
+                entity_id: eid,
+                name: attr.friendly_name || eid,
+                domain: dom,
+                dimmable: dom === 'light'
+              });
+            }
+          });
+        }
+        Studio.openDeviceRecommenderWizard({
+          devices: devs,
+          onSaveCustomModel: async (saveRes, suggestedBindings) => {
+            if (typeof window.syncRemotesNow === 'function') {
+              await window.syncRemotesNow();
+            } else if (typeof window.refreshRemotes === 'function') {
+              await window.refreshRemotes();
+            }
+            if (saveRes && saveRes.customModel && suggestedBindings && window.hass && window.hass.callService) {
+              try {
+                await window.hass.callService('milight_remote_studio', 'sync_remote_config', {
+                  hex: saveRes.customModel.id,
+                  name: saveRes.customModel.name,
+                  suggested_bindings: suggestedBindings
+                });
+              } catch (_) {}
+            }
+          }
+        });
+      }, true);
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachRecBtn);
+  } else {
+    attachRecBtn();
+  }
+  setInterval(attachRecBtn, 1200);
+})();

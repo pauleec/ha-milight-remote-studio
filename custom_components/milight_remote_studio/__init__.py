@@ -112,7 +112,7 @@ async def _publish_remote_discovery(hass: HomeAssistant, remote: dict[str, Any],
             "event_types": event_types,
             "json_attributes_topic": f"{prefix}/zone/{z}/event",
             "device": {
-                "identifiers": [f"milight_remote_{slug}"],
+                "identifiers": ["milight_smart_home_twin_v1"] if (name.startswith("[Showcase]") or hex_id.upper().startswith("0X3DB")) else [f"milight_remote_{slug}"],
                 "name": f"{name} ({hex_id})",
                 "manufacturer": "MiBoxer / Futlight",
                 "model": model,
