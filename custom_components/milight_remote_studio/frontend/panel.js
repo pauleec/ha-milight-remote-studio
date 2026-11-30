@@ -10451,18 +10451,75 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     const strip = this.querySelector("#remStrip");
     if (strip && C) {
       const _rfMode = this._remSidebarFilter || "all";
-      const _visRemotes = this._remotes.filter((r) => _rfMode === "samples" ? Boolean(r.isSampleCatalog || String(r.name || "").includes("[Showcase]")) : (_rfMode === "hub" ? !r.isSampleCatalog : true));
-      strip.innerHTML = _visRemotes.map((r, idx) => {
-        const hx = r.hex.toUpperCase();
+      const _isSampleItem = (r) => Boolean(r.isSampleCatalog || /\[?(showcase|sample)\]?/i.test(String(r.name || "")) || String(r.hex || "").toUpperCase().startsWith("SAMPLE_"));
+      const _canHaveStencil = (mod) => Boolean(mod && (mod.isCustom || (C.isCapacitiveFlatPanel && C.isCapacitiveFlatPanel(mod))));
+      const _baseKeyOf = (r, mod) => {
+        const raw = (mod && (mod.baseModel || mod.base_model || mod.base)) || r.model || (mod && mod.id) || "";
+        return String(raw).replace(/-B$/i, "").toUpperCase();
+      };
+      const _baseList = this._remotes.filter((r) => {
+        if (_rfMode === "samples") return _isSampleItem(r);
+        if (_rfMode === "hub") return !_isSampleItem(r);
+        return true;
+      });
+      const _customByBase = {};
+      _baseList.forEach((r) => {
         const mod = this._resolveModel(r);
-        const sel = hx === this._selHex.toUpperCase() ? "selected" : "";
-        const z = this._activeZones[hx] ?? (hx === this._selHex.toUpperCase() ? this._selZone : 1);
+        const isCust = Boolean((mod && mod.isCustom) || /^CUST_/i.test(String(r.model || "")));
+        if (isCust) {
+          const bk = _baseKeyOf(r, mod);
+          if (!_customByBase[bk]) _customByBase[bk] = [];
+          _customByBase[bk].push({ r, mod });
+        }
+      });
+      const _orderedRows = [];
+      const _usedHexes = new Set();
+      _baseList.forEach((r) => {
+        const mod = this._resolveModel(r);
+        const isCust = Boolean((mod && mod.isCustom) || /^CUST_/i.test(String(r.model || "")));
+        if (isCust) return;
+        const hx = String(r.hex || "").toUpperCase();
+        _usedHexes.add(hx);
+        _orderedRows.push({ r, mod, isStencilChild: false, canStencil: _canHaveStencil(mod) });
+        const bk = _baseKeyOf(r, mod);
+        (_customByBase[bk] || []).forEach((ch) => {
+          const chx = String(ch.r.hex || "").toUpperCase();
+          _usedHexes.add(chx);
+          _orderedRows.push({ r: ch.r, mod: ch.mod, isStencilChild: true, canStencil: true });
+        });
+        delete _customByBase[bk];
+      });
+      Object.values(_customByBase).forEach((arr) => {
+        arr.forEach((ch) => {
+          const chx = String(ch.r.hex || "").toUpperCase();
+          if (!_usedHexes.has(chx)) {
+            _usedHexes.add(chx);
+            _orderedRows.push({ r: ch.r, mod: ch.mod, isStencilChild: false, canStencil: true });
+          }
+        });
+      });
+      strip.innerHTML = _orderedRows.map(({ r, mod, isStencilChild, canStencil }, idx) => {
+        const hx = String(r.hex || "").toUpperCase();
+        const sel = hx === String(this._selHex || "").toUpperCase() ? "selected" : "";
+        const z = this._activeZones[hx] ?? (hx === String(this._selHex || "").toUpperCase() ? this._selZone : 1);
         const tel = this._lastTelemetry[hx];
         const pillHtml = tel ? `<span class="src-pill ${tel.source}">${tel.source === "rf" ? "🟢 RF" : "🟠 UI"}</span>` : "";
+        const capBadge = isStencilChild
+          ? `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#eef2ff;color:#4338ca;font-weight:700;">↳ Stencil</span>`
+          : (canStencil
+            ? `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-weight:700;">Stencil</span>`
+            : `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#64748b;font-weight:600;">No Stencil</span>`);
+        const cardStyle = isStencilChild
+          ? "margin-left:12px;border-left:2px solid #6366f1;background:rgba(99,102,241,0.04);"
+          : (canStencil
+            ? "border-color:rgba(16,185,129,0.45);"
+            : "border-style:dashed;border-color:rgba(148,163,184,0.65);background:rgba(148,163,184,0.06);");
         const thumbSvg = C.renderModelSvg(mod, { size: "thumb", activeZone: z, uid: `card${idx}`, facia: r.facia, touchZones: r.touch_zones });
-        return `<div class="rem-card ${sel}" data-hex="${r.hex}" data-hex-up="${hx}">
+        return `<div class="rem-card ${sel}" data-hex="${r.hex}" data-hex-up="${hx}" style="${cardStyle}">
           <div class="rem-thumb">${thumbSvg}</div>
           <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:2px;">${capBadge}${pillHtml}</div>
+            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:2px;">${capBadge}${pillHtml}</div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <h3 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.name || mod.name}</h3>
               <span class="pill-slot">${pillHtml}</span>
