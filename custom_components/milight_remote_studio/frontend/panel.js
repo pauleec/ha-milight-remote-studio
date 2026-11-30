@@ -10510,16 +10510,14 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             ? `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-weight:700;">Stencil</span>`
             : `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#64748b;font-weight:600;">No Stencil</span>`);
         const cardStyle = isStencilChild
-          ? "margin-left:10px;border-left:2px solid #6366f1;"
-          : (canStencil ? "" : "opacity:0.88;");border-left:2px solid #6366f1;background:rgba(99,102,241,0.04);"
+          ? "margin-left:10px;border-left:2px solid #6366f1;background:rgba(99,102,241,0.04);"
           : (canStencil
             ? "border-color:rgba(16,185,129,0.45);"
-            : "border-style:dashed;border-color:rgba(148,163,184,0.65);background:rgba(148,163,184,0.06);");
+            : "opacity:0.88;border-style:dashed;border-color:rgba(148,163,184,0.65);background:rgba(148,163,184,0.06);");
         const thumbSvg = C.renderModelSvg(mod, { size: "thumb", activeZone: z, uid: `card${idx}`, facia: r.facia, touchZones: r.touch_zones });
         return `<div class="rem-card ${sel}" data-hex="${r.hex}" data-hex-up="${hx}" style="${cardStyle}">
           <div class="rem-thumb">${thumbSvg}</div>
           <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:2px;">${capBadge}${pillHtml}</div>
             <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:2px;">${capBadge}${pillHtml}</div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <h3 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.name || mod.name}</h3>
