@@ -496,9 +496,67 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "topic": msg.topic,
         })
 
+    _recent_rf_sig: dict[str, float] = {}
+
+    async def _on_hub_update(msg: mqtt.ReceiveMessage) -> None:
+        # Handles raw physical remote packets on milight/updates/<hex>/<type>/<group> even when touch_zones are disabled!
+        try:
+            data = json.loads(msg.payload)
+        except Exception:
+            return
+        if not isinstance(data, dict):
+            return
+        parts = msg.topic.strip("/").split("/")
+        if len(parts) < 5:
+            return
+        raw_hx = parts[-3].upper()
+        hx = ("0x" + raw_hx[2:]) if raw_hx.startswith("0X") else f"0x{raw_hx}"
+        try:
+            zone = int(parts[-1])
+        except ValueError:
+            zone = int(data.get("group_id", 1))
+
+        act = None
+        val: Any = None
+        if "hue" in data:
+            act, val = "hue", data["hue"]
+        elif "saturation" in data:
+            act, val = "saturation", data["saturation"]
+        elif "color_temp" in data or "kelvin" in data:
+            act, val = "kelvin", data.get("color_temp", data.get("kelvin"))
+        elif "level" in data or "brightness" in data:
+            act = "brightness"
+            val = data["level"] if "level" in data else round((float(data["brightness"]) / 255.0) * 100.0, 1)
+        elif "command" in data:
+            cmd = str(data["command"]).lower()
+            act = "set_white" if cmd in ("white_mode", "set_white") else ("night_mode" if cmd == "night_mode" else cmd)
+        elif "mode" in data:
+            act, val = "mode", data["mode"]
+        elif "state" in data:
+            act = "on" if str(data["state"]).upper() == "ON" else "off"
+
+        if not act:
+            return
+        sig = f"{hx}:{zone}:{act}:{val}"
+        now_m = time.monotonic()
+        if now_m - _recent_rf_sig.get(sig, 0.0) < 0.12:
+            return
+        _recent_rf_sig[sig] = now_m
+
+        hass.bus.async_fire(f"{DOMAIN}_event", {
+            "hex": hx,
+            "zone": zone,
+            "action": act,
+            "base_action": act,
+            "source": "rf",
+            "value": val,
+            "topic": msg.topic,
+        })
+
     u0 = await mqtt.async_subscribe(hass, f"{topic_prefix}/remotes_registry/+", _on_registry_msg, qos=0)
     u1 = await mqtt.async_subscribe(hass, f"{topic_prefix}/+/zone/+/event", _on_remote_event, qos=0)
-    u2 = await mqtt.async_subscribe(hass, f"{topic_prefix}/actions/+/zone/+/event", _on_remote_event, qos=0)
+    u2 = await mqtt.async_subscribe(hass, "milight/actions/+/zone/+/event", _on_remote_event, qos=0)
+    u3 = await mqtt.async_subscribe(hass, "milight/updates/+/+/+", _on_hub_update, qos=0)
 
     domain_store = hass.data.setdefault(DOMAIN, {})
     if not domain_store.get("_views_registered"):
@@ -520,14 +578,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             frontend_url_path=DOMAIN,
             sidebar_title="Mi-Light Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=1796046214",
+            module_url=f"/{DOMAIN}_static/panel.js?v=1796049030",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
         )
         domain_store["_views_registered"] = True
 
-    domain_store[entry.entry_id] = {"remotes": remotes_cache, "config": cfg, "unsubs": [u0, u1, u2], "session": http_session}
+    domain_store[entry.entry_id] = {"remotes": remotes_cache, "config": cfg, "unsubs": [u0, u1, u2, u3], "session": http_session}
     await refresh_remotes()
     return True
 

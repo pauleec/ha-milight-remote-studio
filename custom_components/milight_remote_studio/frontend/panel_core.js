@@ -121,7 +121,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       return normDeg((h - cal.hueTopRaw) * dir);
     }
     // Default catalog alignment: raw hue 0 sits at 235 deg (7:50 o'clock) sweeping CW
-    return normDeg(SVG_WHEEL_HUE0_DEG + h);
+    return normDeg(248 - h);
   }
 
   // Maps visual angle on screen (0 deg = 12 o'clock CW) -> raw hue to send to Hub
@@ -131,7 +131,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const dir = cal.hueDir || 1;
       return Math.round(normDeg(cal.hueTopRaw + visDeg * dir));
     }
-    return Math.round(normDeg(visDeg - SVG_WHEEL_HUE0_DEG));
+    return Math.round(normDeg(248 - visDeg));
   }
 
   // Maps raw RF slider value -> 0..100% visual position (0% = left / bottom, 100% = right / top)
@@ -281,7 +281,40 @@ return false;
             const cHex = String(cRem.hex || "").toUpperCase();
             const cal = this._calibrations[cHex] || this._calibrations[hx] || {};
             const conv = window.MiLightRemoteStudio.resolvePhysicalToCustomAction(act, d.value, z, cRem.touch_zones, cal);
-            this._triggerVisualFeedback(cHex, conv.converted ? conv.action : act, z, d.source || "rf", conv.converted ? conv.value : d.value);
+            const effAct = conv.converted ? conv.action : act;
+            const effVal = conv.converted ? conv.value : d.value;
+            this._triggerVisualFeedback(cHex, effAct, z, d.source || "rf", effVal);
+            if ((d.source || "rf") === "rf" && window.MiLightRemoteStudio.dispatchTo3dTwin) {
+              const cMod = this._resolveModel(cRem);
+              const bMod = (window.MiBoxerCatalog && window.MiBoxerCatalog.resolveBaseModel) ? window.MiBoxerCatalog.resolveBaseModel(cMod) : cMod;
+              const fPads = (cRem.facia && cRem.facia.pads) || (cMod && cMod.facia && cMod.facia.pads) || {};
+              const pKey = fPads[effAct] ? effAct : (fPads[`btn_${effAct}`] ? `btn_${effAct}` : (effAct === "set_white" ? "center_w" : (effAct === "night_mode" ? "btn_60s" : effAct)));
+              const padCfg = fPads[pKey] || {};
+              let outVal = effVal;
+              let gest = "single_tap";
+              if (padCfg.segmentMode === "slider") {
+                gest = "slider";
+                const pct = this._rfSliderToPct(hx, act, d.value);
+                if (pct !== null && !effAct.startsWith("hue_seg_")) {
+                  const sMin = Number(padCfg.sliderMin ?? 0), sMax = Number(padCfg.sliderMax ?? 100);
+                  outVal = Math.round(sMin + (pct / 100) * (sMax - sMin));
+                } else if (effAct.startsWith("hue_seg_") && d.value !== undefined) {
+                  const tz = normTouchZones(cRem.touch_zones);
+                  const n = Math.max(2, Number(tz.hue_ring.segments || 6));
+                  const span = 360 / n;
+                  const visDeg = this._rfHueToVisualDeg(hx, d.value);
+                  const segIdx = Math.max(0, Number(effAct.split("_").pop()) - 1);
+                  const sDeg = Number(tz.hue_ring.offset_deg || 0) + segIdx * span;
+                  const frac = Math.max(0, Math.min(1, (((visDeg - sDeg) % 360 + 360) % 360) / span));
+                  const sMin = Number(padCfg.sliderMin ?? 0), sMax = Number(padCfg.sliderMax ?? 100);
+                  outVal = Math.round(sMin + frac * (sMax - sMin));
+                }
+              }
+              window.MiLightRemoteStudio.dispatchTo3dTwin(
+                { id: cHex, name: cRem.name, hexId: cHex, facia: cRem.facia || (cMod && cMod.facia), touchZones: cRem.touch_zones, suggested_bindings: cRem.suggested_bindings || [] },
+                bMod, pKey, outVal ?? 100, z, { gesture: gest, padKey: pKey }
+              );
+            }
           }
         });
       }
@@ -959,9 +992,9 @@ sliderDefs.forEach(({ key, sel }) => {
           fpPill.className = `src-pill ${isRf ? "rf" : "ui"}`;
           fpPill.textContent = isRf ? "🟢 Physical RF" : "🟠 Virtual UI";
         }
-        if (fpBox) { fpBox.querySelectorAll("svg").forEach((s) => { s.removeAttribute("width"); s.removeAttribute("height"); }); }
+        const _earlyFp = this.querySelector("#faceplateBox"); if (_earlyFp) { _earlyFp.querySelectorAll("svg").forEach((s) => { s.removeAttribute("width"); s.removeAttribute("height"); }); }
     const badge = this.querySelector("#selSummary");
-        if (badge) badge.textContent = `${this._selHex} · Zone ${this._selZone} · ${this._computedAction()}`;
+        if (isRf && !ANALOG_ACTS.has(cleanAct)) { this._baseAct = cleanAct; this._updateYaml(); } else if (badge) { badge.textContent = `${this._selHex} · Zone ${this._selZone} · ${this._computedAction()}`; }
       }
     }
 
@@ -993,6 +1026,17 @@ sliderDefs.forEach(({ key, sel }) => {
       this._pulseHits(compBox, act, z, cls);
     }
 
+    this.querySelectorAll(`.rem-card[data-hex-up="${hx}"]`).forEach((cEl) => {
+      cEl.classList.remove("mlrs-rf-pulse");
+      void cEl.offsetWidth;
+      cEl.classList.add("mlrs-rf-pulse");
+      clearTimeout(cEl._rfT);
+      cEl._rfT = setTimeout(() => cEl.classList.remove("mlrs-rf-pulse"), 1800);
+    });
+    if (typeof window.mlrsPulsePhysicalPress === "function") {
+      const pairLnk = this._remotes.find((r) => String(r.linked_hex_id || "").toUpperCase() === hx);
+      window.mlrsPulsePhysicalPress({ hex: hx, linkedHex: pairLnk ? String(pairLnk.hex || "").toUpperCase() : "", zone: z, action: act, value: rawVal, source: isRf ? "rf" : "ui", rootEl: this });
+    }
     const toast = this.querySelector("#liveToast");
     if (toast) {
       toast.className = `live-toast ${isRf ? "rf" : "ui"} show`;
@@ -2501,7 +2545,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     }
 
     const badge = this.querySelector("#selSummary");
-    if (badge) badge.textContent = `${this._selHex} · Zone ${this._selZone} · ${this._computedAction()}`;
+    if (isRf && !ANALOG_ACTS.has(cleanAct)) { this._baseAct = cleanAct; this._updateYaml(); } else if (badge) { badge.textContent = `${this._selHex} · Zone ${this._selZone} · ${this._computedAction()}`; }
     this._updateYaml();
   }
 
@@ -2823,7 +2867,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     }
   }
 }
-customElements.define("milight-remote-studio-panel", MilightRemoteStudioPanel);
+if (!customElements.get("milight-remote-studio-panel")) customElements.define("milight-remote-studio-panel", MilightRemoteStudioPanel);
 
 
 (function mlrsBindRecommendRemoteButton() {
