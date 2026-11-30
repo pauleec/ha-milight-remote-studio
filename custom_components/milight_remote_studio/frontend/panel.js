@@ -8515,7 +8515,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       return normDeg((h - cal.hueTopRaw) * dir);
     }
     // Default catalog alignment: raw hue 0 sits at 235 deg (7:50 o'clock) sweeping CW
-    return normDeg(SVG_WHEEL_HUE0_DEG + h);
+    return normDeg(248 - h);
   }
 
   // Maps visual angle on screen (0 deg = 12 o'clock CW) -> raw hue to send to Hub
@@ -8525,7 +8525,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const dir = cal.hueDir || 1;
       return Math.round(normDeg(cal.hueTopRaw + visDeg * dir));
     }
-    return Math.round(normDeg(visDeg - SVG_WHEEL_HUE0_DEG));
+    return Math.round(normDeg(248 - visDeg));
   }
 
   // Maps raw RF slider value -> 0..100% visual position (0% = left / bottom, 100% = right / top)
@@ -9353,7 +9353,7 @@ sliderDefs.forEach(({ key, sel }) => {
           fpPill.className = `src-pill ${isRf ? "rf" : "ui"}`;
           fpPill.textContent = isRf ? "🟢 Physical RF" : "🟠 Virtual UI";
         }
-        if (fpBox) { fpBox.querySelectorAll("svg").forEach((s) => { s.removeAttribute("width"); s.removeAttribute("height"); }); }
+        const _earlyFp = this.querySelector("#faceplateBox"); if (_earlyFp) { _earlyFp.querySelectorAll("svg").forEach((s) => { s.removeAttribute("width"); s.removeAttribute("height"); }); }
     const badge = this.querySelector("#selSummary");
         if (badge) badge.textContent = `${this._selHex} · Zone ${this._selZone} · ${this._computedAction()}`;
       }
@@ -9387,6 +9387,16 @@ sliderDefs.forEach(({ key, sel }) => {
       this._pulseHits(compBox, act, z, cls);
     }
 
+    this.querySelectorAll(`.rem-card[data-hex-up="${hx}"]`).forEach((cEl) => {
+      cEl.classList.remove("mlrs-rf-pulse");
+      void cEl.offsetWidth;
+      cEl.classList.add("mlrs-rf-pulse");
+      clearTimeout(cEl._rfT);
+      cEl._rfT = setTimeout(() => cEl.classList.remove("mlrs-rf-pulse"), 1800);
+    });
+    if (typeof window.mlrsPulsePhysicalPress === "function") {
+      window.mlrsPulsePhysicalPress({ hex: hx, zone: z, action: act, value: rawVal, source: isRf ? "rf" : "ui", rootEl: this });
+    }
     const toast = this.querySelector("#liveToast");
     if (toast) {
       toast.className = `live-toast ${isRf ? "rf" : "ui"} show`;
@@ -11273,7 +11283,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     }
   }
 }
-customElements.define("milight-remote-studio-panel", MilightRemoteStudioPanel);
+if (!customElements.get("milight-remote-studio-panel")) customElements.define("milight-remote-studio-panel", MilightRemoteStudioPanel);
 
 
 (function mlrsBindRecommendRemoteButton() {
