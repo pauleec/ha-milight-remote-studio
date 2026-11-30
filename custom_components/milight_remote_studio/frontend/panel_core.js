@@ -810,7 +810,7 @@ return null;
       if (wg && wg.rTrack > 0) {
         const pos = mbxPolar(wg.cx, wg.cy, wg.rTrack, st.hue.visDeg);
         const isRf = st.hue.src === "rf";
-        const colorDeg = normDeg(st.hue.visDeg - SVG_WHEEL_HUE0_DEG);
+        const colorDeg = normDeg(240 - st.hue.visDeg);
         const glowCol = isRf ? "rgba(34,197,94,.95)" : "rgba(245,158,11,.95)";
 
         const halo = document.createElementNS(MBX_SVG_NS, "circle");
@@ -1025,12 +1025,20 @@ sliderDefs.forEach(({ key, sel }) => {
       if (String(pairNow.physical.hex).toUpperCase() === hx) {
         this._renderAnalogIndicators(bareBox, hx, z, cleanAct);
         this._pulseHits(bareBox, act, z, cls);
+        if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.resolvePhysicalToCustomAction) {
+          const tz = pairNow.custom.touch_zones || (this._resolveModel(pairNow.custom) || {}).touchZones;
+          const cal = pairNow.custom.calibration || (this._resolveModel(pairNow.custom) || {}).calibration;
+          const conv = window.MiLightRemoteStudio.resolvePhysicalToCustomAction(act, rawVal, z, tz, cal);
+          const cAct = (conv && conv.converted) ? conv.action : act;
+          if (!String(cAct).includes("_seg_")) this._renderAnalogIndicators(overBox, hx, z, cleanAct);
+          this._pulseHits(overBox, cAct, z, cls);
+        }
       }
       if (String(pairNow.custom.hex).toUpperCase() === hx) {
         this._renderAnalogIndicators(overBox, hx, z, cleanAct);
         this._pulseHits(overBox, act, z, cls);
       }
-    } else if (this._selHex.toUpperCase() === hx && fpBox) {
+    } else if (fpBox && (this._selHex.toUpperCase() === hx || (pairNow && String(pairNow.physical.hex).toUpperCase() === hx))) {
       this._renderAnalogIndicators(fpBox, hx, z, cleanAct);
       this._pulseHits(fpBox, act, z, cls);
     }
@@ -1416,9 +1424,9 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         .src-pill.ui { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
 
         /* Center Frame: Peel-Back Faceplate Stage */
-        #faceplateBox { display: flex; justify-content: center; align-items: center; flex: 1; min-height: 390px; padding: 8px; user-select: none; overflow: hidden; }
-        #faceplateBox { min-height: 240px !important; max-height: calc(100vh - 285px) !important; }
-        #faceplateBox svg { width: auto !important; height: auto !important; max-width: 100% !important; max-height: calc(100vh - 305px) !important; object-fit: contain; filter: drop-shadow(0 12px 26px rgba(0,0,0,.24)); }
+        #faceplateBox { display: flex; justify-content: center; align-items: center; flex: 1; min-height: 320px; max-height: calc(100vh - 290px); padding: 10px; box-sizing: border-box; user-select: none; overflow: hidden; }
+        #haPeelStack, #haBareLayer, #haStencilLayer { max-height: 100%; max-width: 100%; display: flex; justify-content: center; align-items: center; }
+        #faceplateBox svg { width: auto !important; height: clamp(300px, calc(100vh - 335px), 540px) !important; max-width: 96% !important; max-height: calc(100vh - 335px) !important; filter: drop-shadow(0 10px 22px rgba(0,0,0,.22)); }
         .mbx-hit { cursor: pointer; }
         .mbx-selected:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > rect,
         .mbx-selected:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > circle,
@@ -2628,7 +2636,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     }
 
     const badge = this.querySelector("#selSummary");
-    if (isRf && !ANALOG_ACTS.has(cleanAct)) { this._baseAct = cleanAct; this._updateYaml(); } else if (badge) { badge.textContent = `${this._selHex} · Zone ${this._selZone} · ${this._computedAction()}`; }
+    if (badge) { badge.textContent = `${this._selHex} · Zone ${this._selZone} · ${this._computedAction()}`; }
     this._updateYaml();
   }
 
