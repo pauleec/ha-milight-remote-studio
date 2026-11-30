@@ -449,6 +449,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             remotes_cache[hx] = rem
             await _publish_remote_discovery(hass, rem, hub_device_id)
 
+    _last_actions_topic_ts: dict[str, float] = {}
+    _discrete_lift_lock: dict[str, float] = {}
+
     async def _on_remote_event(msg: mqtt.ReceiveMessage) -> None:
         try:
             data = json.loads(msg.payload)
@@ -459,7 +462,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             return
 
         if str(gesture_action) not in ("hue", "brightness", "kelvin", "color_temp", "saturation"):
-            await mqtt.async_publish(hass, msg.topic[:-6] + "ha_event", json.dumps({"event_type": str(gesture_action)}), retain=False)
+            now_l = time.monotonic()
+            lkey = f"{msg.topic}:{gesture_action}"
+            prev_l = _discrete_lift_lock.get(lkey, 0.0)
+            _discrete_lift_lock[lkey] = now_l
+            if (now_l - prev_l) >= 0.52:
+                await mqtt.async_publish(hass, msg.topic[:-6] + "ha_event", json.dumps({"event_type": str(gesture_action)}), retain=False)
 
         # Parse prefix and zone from <prefix>/zone/<z>/event
         m = re.match(r"^(.+)/zone/(\d+)/event$", msg.topic)
@@ -486,7 +494,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raw_src = str(data.get("source") or "").lower()
         is_ui = raw_src in ("ui", "web", "virtual", "ha_studio", "homebridge") or str(data.get("gesture") or "") == "virtual"
 
-        hass.bus.async_fire(f"{DOMAIN}_event", {
+        if not is_ui and hx:
+            _last_actions_topic_ts[f"{hx.upper()}:{zone}"] = time.monotonic()
+        _ev_data = {
             "hex": hx,
             "zone": zone,
             "action": str(gesture_action),
@@ -494,7 +504,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "source": "ui" if is_ui else "rf",
             "value": _extract_analog_val(data, str(gesture_action)),
             "topic": msg.topic,
-        })
+        }
+        hass.bus.async_fire(f"{DOMAIN}_event", _ev_data)
+        hass.bus.async_fire("milight_remote_event", _ev_data)
 
     _recent_rf_sig: dict[str, float] = {}
 
@@ -537,13 +549,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         if not act:
             return
-        sig = f"{hx}:{zone}:{act}:{val}"
         now_m = time.monotonic()
-        if now_m - _recent_rf_sig.get(sig, 0.0) < 0.12:
+        if now_m - _last_actions_topic_ts.get(f"{hx.upper()}:{zone}", 0.0) < 0.85:
+            return
+        sig = f"{hx.upper()}:{zone}:{act}:{val}"
+        if now_m - _recent_rf_sig.get(sig, 0.0) < 0.18:
             return
         _recent_rf_sig[sig] = now_m
 
-        hass.bus.async_fire(f"{DOMAIN}_event", {
+        _u_data = {
             "hex": hx,
             "zone": zone,
             "action": act,
@@ -551,7 +565,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "source": "rf",
             "value": val,
             "topic": msg.topic,
-        })
+        }
+        hass.bus.async_fire(f"{DOMAIN}_event", _u_data)
+        hass.bus.async_fire("milight_remote_event", _u_data)
 
     u0 = await mqtt.async_subscribe(hass, f"{topic_prefix}/remotes_registry/+", _on_registry_msg, qos=0)
     u1 = await mqtt.async_subscribe(hass, f"{topic_prefix}/+/zone/+/event", _on_remote_event, qos=0)
@@ -578,7 +594,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             frontend_url_path=DOMAIN,
             sidebar_title="Mi-Light Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=1796079192",
+            module_url=f"/{DOMAIN}_static/panel.js?v=1796081123",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},

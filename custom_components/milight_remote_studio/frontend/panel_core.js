@@ -298,7 +298,7 @@ return false;
               effVal = Math.round(sMin0 + frac0 * (sMax0 - sMin0));
             }
             this._triggerVisualFeedback(cHex, effAct, z, d.source || "rf", effVal);
-            if ((d.source || "rf") === "rf" && window.MiLightRemoteStudio.dispatchTo3dTwin) {
+            if (false && (d.source || "rf") === "rf" && window.MiLightRemoteStudio.dispatchTo3dTwin) {
               const cMod = this._resolveModel(cRem);
               const bMod = (window.MiBoxerCatalog && window.MiBoxerCatalog.resolveBaseModel) ? window.MiBoxerCatalog.resolveBaseModel(cMod) : cMod;
               const fPads = (cRem.facia && cRem.facia.pads) || (cMod && cMod.facia && cMod.facia.pads) || {};
@@ -1000,7 +1000,7 @@ sliderDefs.forEach(({ key, sel }) => {
         const slot = cardEl.querySelector(".pill-slot");
         if (slot) slot.innerHTML = `<span class="src-pill ${isRf ? "rf" : "ui"}">${isRf ? "🟢 RF" : "🟠 UI"}</span>`;
       }
-      if (this._selHex.toUpperCase() === hx) {
+      const _selRemP = this._remotes.find((r) => r.hex.toUpperCase() === this._selHex.toUpperCase()); const _pairP = this._findLinkedPair(_selRemP); if (this._selHex.toUpperCase() === hx || (_pairP && String(_pairP.physical.hex).toUpperCase() === hx)) {
         const fpPill = this.querySelector("#fpSrcPill");
         if (fpPill) {
           fpPill.className = `src-pill ${isRf ? "rf" : "ui"}`;
@@ -1025,12 +1025,12 @@ sliderDefs.forEach(({ key, sel }) => {
       if (String(pairNow.physical.hex).toUpperCase() === hx) {
         this._renderAnalogIndicators(bareBox, hx, z, cleanAct);
         this._pulseHits(bareBox, act, z, cls);
+        this._renderAnalogIndicators(overBox, hx, z, cleanAct);
         if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.resolvePhysicalToCustomAction) {
           const tz = pairNow.custom.touch_zones || (this._resolveModel(pairNow.custom) || {}).touchZones;
           const cal = pairNow.custom.calibration || (this._resolveModel(pairNow.custom) || {}).calibration;
           const conv = window.MiLightRemoteStudio.resolvePhysicalToCustomAction(act, rawVal, z, tz, cal);
           const cAct = (conv && conv.converted) ? conv.action : act;
-          if (!String(cAct).includes("_seg_")) this._renderAnalogIndicators(overBox, hx, z, cleanAct);
           this._pulseHits(overBox, cAct, z, cls);
         }
       }
