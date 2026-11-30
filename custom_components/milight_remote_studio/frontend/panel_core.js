@@ -1417,7 +1417,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
 
         /* Center Frame: Peel-Back Faceplate Stage */
         #faceplateBox { display: flex; justify-content: center; align-items: center; flex: 1; min-height: 390px; padding: 8px; user-select: none; overflow: hidden; }
-        #faceplateBox svg { width: auto !important; height: clamp(380px, calc(100vh - 275px), 650px) !important; max-width: 94% !important; max-height: 100% !important; filter: drop-shadow(0 12px 26px rgba(0,0,0,.24)); }
+        #faceplateBox { min-height: 240px !important; max-height: calc(100vh - 285px) !important; }
+        #faceplateBox svg { width: auto !important; height: auto !important; max-width: 100% !important; max-height: calc(100vh - 305px) !important; object-fit: contain; filter: drop-shadow(0 12px 26px rgba(0,0,0,.24)); }
         .mbx-hit { cursor: pointer; }
         .mbx-selected:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > rect,
         .mbx-selected:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > circle,
