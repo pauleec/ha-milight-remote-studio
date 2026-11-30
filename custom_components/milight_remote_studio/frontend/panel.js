@@ -2826,10 +2826,11 @@
             const rh = vert ? (s.h - gap * (n - 1)) / n : s.h;
             const isSelected = selKey === sKey;
             const hasBarSegGfx = Boolean(!darkPreview && cfg && cfg.sliderGraphic && cfg.sliderGraphic !== 'none');
+            const barTransBg = Boolean(!darkPreview && bgImg && cfg.style !== 'dark_pill' && cfg.style !== 'light_pill');
             if (hasBarSegGfx && pc.st !== 'blank') {
               body += renderSliderGraphicOverlay({ shape: 'rect', uid: `${u}_bsg_${s.key}_${i}`, graphic: cfg.sliderGraphic, x: rx, y: ry, w: rw, h: rh, vert, sMin: cfg.sliderMin ?? 0, sMax: cfg.sliderMax ?? 100 });
             }
-            body += `<rect class="mbx-seg-hit" data-seg-act="${sKey}" data-pad-key="${sKey}" ${pc.st === 'blank' ? 'data-blanked="1"' : ''} x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="3" fill="${hasBarSegGfx ? 'rgba(0,0,0,0.001)' : pc.fill}" pointer-events="all" stroke="${isSelected ? col.accent : (hasBarSegGfx ? '#ffffff' : pc.stroke)}" stroke-width="${isSelected ? 1.9 : 1.0}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''}${pc.lum ? ` filter="url(#glow_${u})"` : ''} style="cursor:pointer"/>`;
+            body += `<rect class="mbx-seg-hit" data-seg-act="${sKey}" data-pad-key="${sKey}" ${pc.st === 'blank' ? 'data-blanked="1"' : ''} x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="4" fill="${(barTransBg || hasBarSegGfx) ? 'rgba(0,0,0,0.001)' : pc.fill}" pointer-events="all" stroke="${isSelected ? col.accent : ((barTransBg || hasBarSegGfx) ? 'rgba(255,255,255,0.65)' : pc.stroke)}" stroke-width="${isSelected ? 1.9 : 1.0}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''}${pc.lum ? ` filter="url(#glow_${u})"` : ''} style="cursor:pointer"/>`;
             const defL = (surfCfg.labels && surfCfg.labels[i]) || `${i + 1}`;
             if (pc.st !== 'blank') {
               const barInk = (cfg && cfg.color) || col.ink;
@@ -2838,7 +2839,7 @@
               // Reserve 3.2mm at the edge opposite the icon for the dashed linear slider track
               const glyphCy = isBarSlider ? (iconOnBottom ? (ry + rh / 2 + 1.4) : (ry + rh / 2 - 1.4)) : (ry + rh / 2);
               const glyphH = isBarSlider ? Math.max(8, rh - 3.2) : rh;
-              body += drawGlyphContent(rx + rw / 2, glyphCy, rw, glyphH, hasBarSegGfx && !cfg.color ? Object.assign({ color: '#ffffff', style: 'minimal' }, cfg) : cfg, defL, '');
+              body += drawGlyphContent(rx + rw / 2, glyphCy, rw, glyphH, hasBarSegGfx && !cfg.color ? Object.assign({ color: '#ffffff', style: 'minimal' }, cfg) : ((barTransBg && bgImg && /^sunflower/.test(String(bgImg.presetId || ''))) ? Object.assign({ color: '#0f172a', style: 'minimal' }, cfg, { color: cfg.color || '#0f172a' }) : cfg), defL, '');
               if (isBarSlider) {
                 const trkCol = darkPreview ? (isSlotLum(cfg) ? LUM_INK : DIM_NIGHT_INK) : mlrsResolveSliderTrackAutoColor({ cfg, facia, pc, col, bgImg, hasGfx: hasBarSegGfx, isRing: false, isSegBar: true, segIdx: i });
                 const sMinB = Number(cfg.sliderMin ?? 0), sMaxB = Number(cfg.sliderMax ?? 100);
@@ -3774,12 +3775,31 @@
     if (window.__mlrsMountedStages) {
       window.__mlrsMountedStages.forEach(stApi => {
         if (!stApi || !stApi.svgEl || !stApi.svgEl.isConnected) return;
-        const matchHex = !stApi.hexId || stApi.hexId === '0X0000' || stApi.hexId === hex || (payload.linkedHex && stApi.hexId === payload.linkedHex);
+        const isModalEditor = stApi.svgEl.closest && Boolean(stApi.svgEl.closest('.mlrs-modal'));
+        const matchHex = !stApi.hexId || stApi.hexId === '0X0000' || stApi.hexId === hex
+          || (payload.linkedHex && stApi.hexId === payload.linkedHex)
+          || (stApi.linkedHexId && stApi.linkedHexId === hex)
+          || (isModalEditor && payload.baseModelId && stApi.modelId === payload.baseModelId);
         if (matchHex && typeof stApi.pulseAction === 'function') {
           let pAct = rawAct, pVal = payload.value;
-          if (stApi.touchZones && typeof root !== 'undefined' && window.MiLightRemoteStudio && window.MiLightRemoteStudio.resolvePhysicalToCustomAction) {
+          if (stApi.touchZones && window.MiLightRemoteStudio && window.MiLightRemoteStudio.resolvePhysicalToCustomAction) {
             const conv = window.MiLightRemoteStudio.resolvePhysicalToCustomAction(rawAct, payload.value, zone, stApi.touchZones, stApi.calibration);
-            if (conv && conv.converted) { pAct = conv.action; pVal = conv.value; }
+            if (conv && conv.converted) {
+              pAct = conv.action;
+              pVal = conv.value;
+              const fPads = (stApi.facia && stApi.facia.pads) || {};
+              const padCfg = fPads[pAct] || {};
+              if (padCfg.segmentMode === 'slider' && pAct.startsWith('hue_seg_') && payload.value !== undefined) {
+                const n = Math.max(2, Number(stApi.touchZones.hue_ring.segments || 6));
+                const span = 360 / n;
+                const deg = ((248 - Number(payload.value)) % 360 + 360) % 360;
+                const segIdx = Math.max(0, Number(pAct.split('_').pop()) - 1);
+                const sDeg = Number(stApi.touchZones.hue_ring.offset_deg || 0) + segIdx * span;
+                const frac = Math.max(0, Math.min(1, (((deg - sDeg) % 360 + 360) % 360) / span));
+                const sMin = Number(padCfg.sliderMin ?? 0), sMax = Number(padCfg.sliderMax ?? 100);
+                pVal = Math.round(sMin + frac * (sMax - sMin));
+              }
+            }
           }
           try { stApi.pulseAction(pAct, zone, payload.source !== 'ui', pVal); } catch (_) {}
         }
@@ -4011,7 +4031,7 @@
         background: #6ee7b7; box-shadow: 0 0 8px #34d399, 0 0 14px #10b981;
       }
       .mlrs-stage-card { background: var(--mlrs-bg); border: 1px solid var(--mlrs-border); border-radius: 12px; padding: 16px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 100%; flex: 1 1 auto; min-height: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-.mlrs-stage-card svg { width: auto; height: auto; max-width: 100%; max-height: min(68vh, 720px); }
+.mlrs-stage-card svg { width: auto; height: auto; max-width: 100%; max-height: min(58vh, 540px); }
       .mlrs-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 20px; background: var(--mlrs-bg); border-top: 1px solid var(--mlrs-border); }
       .mlrs-btn { background: var(--mlrs-bg); color: var(--mlrs-fg); border: 1px solid var(--mlrs-border); border-radius: 6px; padding: 6px 12px; font-size: 12.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
       .mlrs-btn:hover { background: var(--mlrs-hover); }
@@ -4121,7 +4141,7 @@
       ? (opts.squareHeight || 'clamp(350px, 66vh, 500px)')
       : (opts.maxHeight || 'clamp(390px, 68vh, 640px)');
     svgEl.style.height = targetH;
-    svgEl.style.minHeight = (vbRatio > 0.88) ? '330px' : '360px';
+    svgEl.style.minHeight = (vbRatio > 0.88) ? '260px' : '280px';
     svgEl.style.maxHeight = 'none';
     svgEl.style.width = 'auto';
     svgEl.style.maxWidth = '100%';
@@ -4296,16 +4316,41 @@
       }
       const cls = isRf ? 'fire-rf' : 'fire-ui';
 
-      // 1. Segmented Ring / Slider Pads
+      // 1. Segmented Ring / Slider Pads (Show friendly configured label + exact arc/bar slider reticle!)
       const segEls = svgEl.querySelectorAll(`.mbx-seg-hit[data-seg-act="${action}"]`);
       if (segEls.length > 0) {
+        const padCfg = (facia && facia.pads && facia.pads[action]) || {};
+        const niceLbl = (padCfg.label || '').trim() || action.replace(/_seg_/, ' #');
         segEls.forEach(el => {
           el.classList.add(cls);
+          let px = 0, py = 0, badgeTxt = niceLbl;
           if (el.getBBox) {
             const bb = el.getBBox();
-            showFingerPuck(bb.x + bb.width / 2, bb.y + bb.height / 2, action.replace(/_seg_/, ' #'), isRf, isRf ? 'rf' : 'ui');
+            px = bb.x + bb.width / 2;
+            py = bb.y + bb.height / 2;
           }
-          setTimeout(() => el.classList.remove(cls), 750);
+          const sDegAttr = el.getAttribute('data-sdeg'), eDegAttr = el.getAttribute('data-edeg');
+          if (sDegAttr !== null && eDegAttr !== null) {
+            const cxR = Number(el.getAttribute('data-cx') || 95), cyR = Number(el.getAttribute('data-cy') || 85);
+            const rInR = Number(el.getAttribute('data-rin') || 30), rOutR = Number(el.getAttribute('data-rout') || 42);
+            const sD = Number(sDegAttr), eD = Number(eDegAttr);
+            let targetDeg = (sD + eD) / 2;
+            if (padCfg.segmentMode === 'slider' && value !== undefined && value !== null && !Number.isNaN(Number(value))) {
+              const sMin = Number(padCfg.sliderMin ?? 0), sMax = Number(padCfg.sliderMax ?? 100);
+              const vNum = Number(value);
+              const frac = Math.abs(sMax - sMin) > 0.1 ? Math.max(0, Math.min(1, (vNum - sMin) / (sMax - sMin))) : 0.5;
+              targetDeg = sD + frac * (eD - sD);
+              badgeTxt = `${niceLbl} ${Math.round(vNum)}%`;
+            } else if (padCfg.multifunc && padCfg.multifunc.enabled && value !== undefined && Number(value) > 6) {
+              badgeTxt = `${niceLbl} (${Math.round(Number(value))}%)`;
+            }
+            const pt = polarPt(cxR, cyR, (rInR + rOutR) / 2, targetDeg);
+            px = pt.x; py = pt.y;
+          } else if (padCfg.segmentMode === 'slider' && value !== undefined && !Number.isNaN(Number(value))) {
+            badgeTxt = `${niceLbl} ${Math.round(Number(value))}%`;
+          }
+          showFingerPuck(px, py, badgeTxt, isRf, isRf ? 'rf' : 'ui');
+          setTimeout(() => el.classList.remove(cls), 850);
         });
         return;
       }
@@ -4365,6 +4410,8 @@
       svgEl,
       hexId: String(opts.hexId || (model && model.hex) || '').toUpperCase(),
       modelId: String((model && (model.baseModel || model.base || model.id)) || '').toUpperCase(),
+      facia,
+      linkedHexId: String(opts.linkedHexId || '').toUpperCase(),
       touchZones: tz,
       calibration: cal,
       pulseAction,
@@ -4702,6 +4749,8 @@
       svgEl,
       hexId: String(opts.hexId || (model && model.hex) || '').toUpperCase(),
       modelId: String((model && (model.baseModel || model.base || model.id)) || '').toUpperCase(),
+      facia,
+      linkedHexId: String(opts.linkedHexId || '').toUpperCase(),
       touchZones: tz,
       calibration: cal,
       pulseAction,
@@ -6277,7 +6326,7 @@
                 ${mode === 'test' ? `<label style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--mlrs-bg);border:1px solid #0284c7;color:var(--mlrs-fg);font-size:11px;font-weight:700;cursor:pointer" title="Keeps the orange/purple finger-press reticle frozen on screen so you can take screenshots effortlessly!"><input type="checkbox" id="mlrsPinPuckChk" ${pinTouchPuck ? 'checked' : ''}/> &#128204; Pin Touch Reticle (Screenshot Hold)</label>` : ''}
               </div>
               <div class="mlrs-stage-card">
-                <div id="mlrsCanvasStage" style="display:flex;align-items:center;justify-content:center;min-height:415px"></div>
+                <div id="mlrsCanvasStage" style="display:flex;align-items:center;justify-content:center;min-height:300px"></div>
                 ${mode === 'test' ? (() => {
                   const rHex = encodeURIComponent(String(opts.hexId || rawModel.id || '0x125C'));
                   const mobUrl = `${window.location.origin}${window.location.pathname}?remote=${rHex}&fullscreen=1`;
@@ -6568,7 +6617,7 @@
       const stageBox = backdrop.querySelector('#mlrsCanvasStage');
       const refreshStageOnly = () => {
         mountInteractiveStage(stageBox, {
-          model, hexId, uid: 'facia_editor_svg', maxHeight: isFullscreen ? 'min(78vh, 820px)' : 'min(66vh, 590px)',
+          model, hexId, uid: 'facia_editor_svg', maxHeight: mode === 'test' ? (isFullscreen ? 'min(56vh, 520px)' : 'min(48vh, 430px)') : (isFullscreen ? 'min(68vh, 640px)' : 'min(58vh, 510px)'),
           squareHeight: isFullscreen ? 'min(70vh, 720px)' : 'min(56vh, 500px)',
           facia: draft, touchZones: tz, calibration: cal, activeZone,
           editMode: mode === 'edit', selectedPadKey: mode === 'edit' ? selectedPadKey : null,
@@ -9074,7 +9123,21 @@ return false;
             const cal = this._calibrations[cHex] || this._calibrations[hx] || {};
             const conv = window.MiLightRemoteStudio.resolvePhysicalToCustomAction(act, d.value, z, cRem.touch_zones, cal);
             const effAct = conv.converted ? conv.action : act;
-            const effVal = conv.converted ? conv.value : d.value;
+            let effVal = conv.converted ? conv.value : d.value;
+            const cMod0 = this._resolveModel(cRem);
+            const fPads0 = (cRem.facia && cRem.facia.pads) || (cMod0 && cMod0.facia && cMod0.facia.pads) || {};
+            const padCfg0 = fPads0[effAct] || {};
+            if (padCfg0.segmentMode === "slider" && effAct.startsWith("hue_seg_") && d.value !== undefined) {
+              const tz0 = normTouchZones(cRem.touch_zones);
+              const n0 = Math.max(2, Number(tz0.hue_ring.segments || 6));
+              const span0 = 360 / n0;
+              const visDeg0 = this._rfHueToVisualDeg(hx, d.value);
+              const segIdx0 = Math.max(0, Number(effAct.split("_").pop()) - 1);
+              const sDeg0 = Number(tz0.hue_ring.offset_deg || 0) + segIdx0 * span0;
+              const frac0 = Math.max(0, Math.min(1, (((visDeg0 - sDeg0) % 360 + 360) % 360) / span0));
+              const sMin0 = Number(padCfg0.sliderMin ?? 0), sMax0 = Number(padCfg0.sliderMax ?? 100);
+              effVal = Math.round(sMin0 + frac0 * (sMax0 - sMin0));
+            }
             this._triggerVisualFeedback(cHex, effAct, z, d.source || "rf", effVal);
             if ((d.source || "rf") === "rf" && window.MiLightRemoteStudio.dispatchTo3dTwin) {
               const cMod = this._resolveModel(cRem);
@@ -9197,6 +9260,7 @@ return false;
       hubUrl,
       model: mod,
       hexId: target.hex || this._selHex,
+      linkedHexId: target.linked_hex_id || '',
       remoteName: target.name || mod.name || this._selHex,
       facia: target.facia || (mod && mod.facia),
       touchZones: target.touch_zones || (mod && mod.touchZones),
@@ -9726,8 +9790,7 @@ sliderDefs.forEach(({ key, sel }) => {
     if (isRf && this._remotes.some((r) => r.hex.toUpperCase() === hx)) {
       const curRem = this._remotes.find((r) => r.hex.toUpperCase() === prevHex);
       const curPair = this._findLinkedPair(curRem);
-      const isPartnerInSplit = curPair && (this._pairViewMode || "split") === "split" &&
-        (String(curPair.custom.hex).toUpperCase() === hx || String(curPair.physical.hex).toUpperCase() === hx);
+      const isPartnerInSplit = curPair && (String(curPair.custom.hex).toUpperCase() === hx || String(curPair.physical.hex).toUpperCase() === hx);
       if (!isPartnerInSplit && (prevHex !== hx || prevZone !== z)) {
         this._selHex = hx;
         this._selZone = z;
@@ -9827,7 +9890,7 @@ sliderDefs.forEach(({ key, sel }) => {
     });
     if (typeof window.mlrsPulsePhysicalPress === "function") {
       const pairLnk = this._remotes.find((r) => String(r.linked_hex_id || "").toUpperCase() === hx);
-      window.mlrsPulsePhysicalPress({ hex: hx, linkedHex: pairLnk ? String(pairLnk.hex || "").toUpperCase() : "", zone: z, action: act, value: rawVal, source: isRf ? "rf" : "ui", rootEl: this });
+      const remObj = this._remotes.find((r) => String(r.hex || "").toUpperCase() === hx); const bModObj = remObj ? this._resolveModel(remObj) : null; window.mlrsPulsePhysicalPress({ hex: hx, linkedHex: pairLnk ? String(pairLnk.hex || "").toUpperCase() : "", baseModelId: bModObj ? String(bModObj.baseModel || bModObj.base || bModObj.id || "").toUpperCase() : "", zone: z, action: act, value: rawVal, source: isRf ? "rf" : "ui", rootEl: this });
     }
     const toast = this.querySelector("#liveToast");
     if (toast) {
@@ -10511,6 +10574,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         hubUrl: this._getHubUrl(),
         model: mod,
         hexId: this._selHex,
+        linkedHexId: r.linked_hex_id || '',
         remoteName: r.name || this._selHex,
         facia: r.facia || (mod && mod.facia),
         touchZones: r.touch_zones || (mod && mod.touchZones),
@@ -10893,23 +10957,83 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     const strip = this.querySelector("#remStrip");
     if (strip && C) {
       const _rfMode = this._remSidebarFilter || "all";
-      const _visRemotes = this._remotes.filter((r) => _rfMode === "samples" ? Boolean(r.isSampleCatalog || String(r.name || "").includes("[Showcase]")) : (_rfMode === "hub" ? !r.isSampleCatalog : true));
-      strip.innerHTML = _visRemotes.map((r, idx) => {
-        const hx = r.hex.toUpperCase();
+      const _isSampleItem = (r) => Boolean(r.isSampleCatalog || /^0xS/i.test(String(r.hex || "")));
+      const _isCustItem = (r, mod) => Boolean((mod && mod.isCustom) || /^CUST_/i.test(String(r.visual_model || r.model || "")) || (r.facia && r.facia.enabled));
+      const _baseKeyOf = (r, mod) => {
+        const raw = (mod && (mod.baseModel || mod.base_model || mod.base)) || r.base_model || r.model || (mod && mod.id) || "";
+        return String(raw).replace(/-B$/i, "").toUpperCase();
+      };
+      const _filtered = this._remotes.filter((r) => {
+        if (_rfMode === "samples") return _isSampleItem(r) || /\[Showcase\]/i.test(String(r.name || ""));
+        if (_rfMode === "hub") return !_isSampleItem(r);
+        return true;
+      });
+      const _physRows = [];
+      const _custRows = [];
+      _filtered.forEach((r) => {
         const mod = this._resolveModel(r);
-        const sel = hx === this._selHex.toUpperCase() ? "selected" : "";
-        const z = this._activeZones[hx] ?? (hx === this._selHex.toUpperCase() ? this._selZone : 1);
+        if (_isCustItem(r, mod)) _custRows.push({ r, mod });
+        else _physRows.push({ r, mod });
+      });
+      const _orderedRows = [];
+      const _placedCust = new Set();
+      _physRows.forEach(({ r, mod }) => {
+        const pHx = String(r.hex || "").toUpperCase();
+        const pBk = _baseKeyOf(r, mod);
+        const canSt = Boolean(C.isCapacitiveFlatPanel && C.isCapacitiveFlatPanel(mod));
+        _orderedRows.push({ r, mod, isChild: false, parentRem: null, canStencil: canSt });
+        // Place explicitly linked stencils first, then compatible base-model stencils right underneath!
+        _custRows.forEach((ch) => {
+          const cHx = String(ch.r.hex || "").toUpperCase();
+          if (_placedCust.has(cHx)) return;
+          const lHx = String(ch.r.linked_hex_id || "").toUpperCase();
+          if (lHx === pHx || (!lHx && _baseKeyOf(ch.r, ch.mod) === pBk && !_isSampleItem(ch.r))) {
+            _placedCust.add(cHx);
+            _orderedRows.push({ r: ch.r, mod: ch.mod, isChild: true, parentRem: r, canStencil: true });
+          }
+        });
+      });
+      _custRows.forEach((ch) => {
+        const cHx = String(ch.r.hex || "").toUpperCase();
+        if (!_placedCust.has(cHx)) {
+          _orderedRows.push({ r: ch.r, mod: ch.mod, isChild: false, parentRem: null, canStencil: true });
+        }
+      });
+
+      strip.innerHTML = _orderedRows.map(({ r, mod, isChild, parentRem, canStencil }, idx) => {
+        const hx = String(r.hex || "").toUpperCase();
+        const sel = hx === String(this._selHex || "").toUpperCase() ? "selected" : "";
+        const z = this._activeZones[hx] ?? (hx === String(this._selHex || "").toUpperCase() ? this._selZone : 1);
         const tel = this._lastTelemetry[hx];
         const pillHtml = tel ? `<span class="src-pill ${tel.source}">${tel.source === "rf" ? "🟢 RF" : "🟠 UI"}</span>` : "";
+        const lHx = String(r.linked_hex_id || "").toUpperCase();
+        const linkedParent = lHx ? this._remotes.find((p) => String(p.hex || "").toUpperCase() === lHx) : null;
+        const childChildren = this._remotes.filter((c) => String(c.linked_hex_id || "").toUpperCase() === hx);
+
+        const capBadge = linkedParent
+          ? `<span style="font-size:9.5px;padding:1px 6px;border-radius:4px;background:#dcfce7;color:#166534;border:1px solid #86efac;font-weight:800;">↳ Linked Overlay &rarr; ${linkedParent.name || lHx} (${lHx})</span>`
+          : (isChild && parentRem
+            ? `<span style="font-size:9.5px;padding:1px 6px;border-radius:4px;background:#eef2ff;color:#4338ca;font-weight:700;">↳ Stencil for ${parentRem.hex}</span>`
+            : (childChildren.length
+              ? `<span style="font-size:9.5px;padding:1px 6px;border-radius:4px;background:#e0f2fe;color:#0369a1;font-weight:800;">📡 Base Hardware (${childChildren.length} Linked Stencil)</span>`
+              : (canStencil
+                ? `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-weight:700;">Capacitive Panel</span>`
+                : `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#64748b;font-weight:600;">Handheld RF</span>`)));
+
+        const cardStyle = isChild
+          ? "margin-left:14px;border-left:3px solid #16a34a;background:rgba(22,163,74,0.05);"
+          : (canStencil ? "border-color:rgba(2,132,199,0.35);" : "");
+
         const thumbSvg = C.renderModelSvg(mod, { size: "thumb", activeZone: z, uid: `card${idx}`, facia: r.facia, touchZones: r.touch_zones });
-        return `<div class="rem-card ${sel}" data-hex="${r.hex}" data-hex-up="${hx}">
+        return `<div class="rem-card ${sel}" data-hex="${r.hex}" data-hex-up="${hx}" style="${cardStyle}">
           <div class="rem-thumb">${thumbSvg}</div>
           <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-bottom:3px;">${capBadge}</div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
               <h3 style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.name || mod.name}</h3>
               <span class="pill-slot">${pillHtml}</span>
             </div>
-            <div class="meta"><b>${mod.id}</b> &middot; <code>${r.hex}</code> &middot; ${r.zones || mod.zones || 4} Zones ${(() => { const rev = this._remotes.find((c) => String(c.linked_hex_id || "").toUpperCase() === hx); return r.linked_hex_id ? `<span style="color:#16a34a;font-weight:700;">🔗 Live ${r.linked_hex_id}</span>` : (rev ? `<span style="color:#0284c7;font-weight:700;">🔗 Overlay ${rev.hex}</span>` : ""); })()}</div>
+            <div class="meta"><b>${mod.baseModel || mod.id}</b> &middot; <code>${r.hex}</code> &middot; ${r.zones || mod.zones || 4}Z</div>
             <div class="telem-foot">${tel ? tel.text : "Idle — press remote or drag faceplate"}</div>
           </div>
         </div>`;
@@ -11030,7 +11154,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
       if (compBox) { compBox.innerHTML = ""; compBox.dataset.hexUp = ""; }
 
       const isCustRem = String(mod.id || "").startsWith("CUST_") || Boolean(rem.facia && rem.facia.enabled);
-      if ((isCustRem || pair) && modeTabs) {
+      if (isCustRem && modeTabs) {
         const custTarget = pair ? pair.custom : rem;
         const custMod = this._resolveModel(custTarget);
         const baseId = custMod.baseModel || custMod.base || (pair ? this._resolveModel(pair.physical).id : mod.id);
@@ -11093,6 +11217,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           window.MiLightRemoteStudio.mountInteractiveStage(overBox, {
             model: custMod,
             size: 'large',
+            hexId: custTarget.hex,
+            linkedHexId: custTarget.linked_hex_id || (pair ? pair.physical.hex : ''),
             uid: 'ha_main_live_over',
             maxHeight: 'clamp(380px, calc(100vh - 275px), 650px)',
             squareHeight: 'clamp(360px, 52vh, 480px)',
@@ -11330,6 +11456,11 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           sl.onchange = (e) => setHaPeel(e.target.value, false);
         }
         setHaPeel(peelPct, true);
+      } else if (pair && modeTabs) {
+        if (pTag) pTag.innerHTML = `<span style="color:#0284c7">📡 Bare Factory Hardware <code>${rem.hex}</code> &middot; Linked Stencil: <b>${pair.custom.name || pair.custom.hex}</b></span>`;
+        modeTabs.innerHTML = `<div style="display:flex;justify-content:center;gap:8px;margin-bottom:4px;"><button type="button" id="haJumpOverlayBtn" style="padding:4px 12px;font-size:11.5px;background:#16a34a;border-color:#15803d;color:#fff;">🎨 Switch to Linked Stencil (${pair.custom.name || pair.custom.hex}) &rarr;</button></div>`;
+        const jb = modeTabs.querySelector("#haJumpOverlayBtn");
+        if (jb) jb.onclick = () => { this._selHex = pair.custom.hex; this._peelPct = 0; this._refreshStudioView(); };
       } else {
         if (modeTabs) modeTabs.innerHTML = "";
         if (pTag) pTag.textContent = "";
