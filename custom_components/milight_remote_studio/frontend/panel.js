@@ -9847,10 +9847,10 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                 <h3 class="sub-frame-title">1. Remotes &amp; Stencils</h3>
                 <button type="button" id="openSampleLabSideBtn" style="padding:3px 8px;font-size:10.5px;background:#0284c7;border-color:#0284c7;color:#fff;">🧩 All Samples</button>
               </div>
-              <div id="remFilterTabs" style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4px;">
+              <div id="remFilterTabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
                 <button type="button" class="sec pill active" data-rfilt="all" style="padding:3px 5px;font-size:10.5px;">All</button>
                 <button type="button" class="sec pill" data-rfilt="hub" style="padding:3px 5px;font-size:10.5px;">My Hub</button>
-                <button type="button" class="sec pill" data-rfilt="samples" style="padding:3px 5px;font-size:10.5px;">✨ Samples</button>
+                
               </div>
             </div>
             <div id="remStrip" class="rem-strip"></div>
@@ -10510,7 +10510,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             ? `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-weight:700;">Stencil</span>`
             : `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#64748b;font-weight:600;">No Stencil</span>`);
         const cardStyle = isStencilChild
-          ? "margin-left:12px;border-left:2px solid #6366f1;background:rgba(99,102,241,0.04);"
+          ? "margin-left:10px;border-left:2px solid #6366f1;"
+          : (canStencil ? "" : "opacity:0.88;");border-left:2px solid #6366f1;background:rgba(99,102,241,0.04);"
           : (canStencil
             ? "border-color:rgba(16,185,129,0.45);"
             : "border-style:dashed;border-color:rgba(148,163,184,0.65);background:rgba(148,163,184,0.06);");
