@@ -1757,7 +1757,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     this.querySelector("#openTwinBtn").onclick = () => {
       const retUrl = encodeURIComponent(window.location.href);
       const sep = twinUrl.includes("?") ? "&" : "?";
-      const fullTwinUrl = `${twinUrl}${sep}ret=${retUrl}&src=ha`;
+      const fullTwinUrl = `${twinUrl}${sep}ret=${retUrl}&src=ha&hex=${encodeURIComponent(String(this._selHex || "").toUpperCase())}`;
       if (this._twinWin && !this._twinWin.closed) {
         this._twinWin.location.href = fullTwinUrl;
         this._twinWin.focus();
@@ -2594,7 +2594,8 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             hexId: custTarget.hex || '0x8A10',
             hubBase: this._getHubUrl(),
             facia: fClone,
-            touchZones: JSON.parse(JSON.stringify(custTarget.touch_zones || custMod.touchZones || {}))
+            touchZones: JSON.parse(JSON.stringify(custTarget.touch_zones || custMod.touchZones || {})),
+            suggested_bindings: custTarget.suggested_bindings || custMod.suggestedBindings || []
           };
           if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openPublishQrModal) {
             try { localStorage.setItem('mlrs_published_remotes_v1', JSON.stringify([rec, ...(window.MiLightRemoteStudio.loadPublishedRemotes ? window.MiLightRemoteStudio.loadPublishedRemotes().filter(x => x && x.id !== rec.id) : [])].slice(0, 20))); } catch (_) {}
