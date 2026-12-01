@@ -950,8 +950,7 @@ sliderDefs.forEach(({ key, sel }) => {
       const curRem = this._remotes.find((r) => r.hex.toUpperCase() === prevHex);
       const curPair = this._findLinkedPair(curRem);
       const isPartnerInSplit = curPair && (String(curPair.custom.hex).toUpperCase() === hx || String(curPair.physical.hex).toUpperCase() === hx);
-      if (!isPartnerInSplit && (prevHex !== hx || prevZone !== z)) {
-        this._selHex = hx;
+      if (prevHex === hx && prevZone !== z) {
         this._selZone = z;
         needFullRebuild = true;
       } else if (isPartnerInSplit && prevZone !== z) {
