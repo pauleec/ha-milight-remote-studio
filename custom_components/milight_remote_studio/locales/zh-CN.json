@@ -331,7 +331,16 @@
     "Next Tip →": "下一条 →",
     "10 Stateful Smart Home Targets": "10 个实时状态同步的全屋智能设备",
     "↺ Reset House": "↺ 重置全屋状态",
-    "Drag to Orbit • Scroll to Zoom • Click any 3D Device or Remote Button!": "拖动旋转视角 • 滚轮缩放 • 可直接点击 3D 设备或遥控器按键！"
+    "Drag to Orbit • Scroll to Zoom • Click any 3D Device or Remote Button!": "拖动旋转视角 • 滚轮缩放 • 可直接点击 3D 设备或遥控器按键！",
+    "Select 0x3DB8 (3D Estate B8) and peel back the custom vinyl decal to inspect the bare factory B8 glass panel paired underneath.": "选择 0x3DB8（3D 居家 B8）并掀起定制贴膜，查看下方配对的 B8 原厂裸玻璃面板。",
+    "Click any pad or wheel slice on the remote, test 1x / 2x / 3x / Hold gestures with the ▶ Test buttons, and save directly to HA Automations.": "点击遥控器上的任意键位或色环分段，使用 ▶ 测试 按钮测试 1击 / 2击 / 3击 / 长按手势，并直接保存为 HA 自动化。",
+    "Use Calibrate Wheel + Sliders under any physical remote so raw MiBoxer capacitive angles align 1:1 with screen clock degrees.": "在任何实体遥控器下使用“校准色环 + 滑条”，使 MiBoxer 原始电容角度与屏幕时钟角度 1:1 对齐。",
+    "Export true-scale 1:1 vector stencils (extension-safe download) or print sheets with a 10 mm verification box.": "导出 1:1 真实尺寸矢量贴膜（安全扩展名下载），或打印带 10 mm 校验框的校准页。",
+    "长按 (Hold)": "长按 (Hold)",
+    "▶ 测试": "▶ 测试",
+    "测试 2x 双击": "测试 2x 双击",
+    "高亮校准面板": "高亮校准靯板",
+    "Finish ✓": "完成 ✓"
   },
   "patterns": [
     [
