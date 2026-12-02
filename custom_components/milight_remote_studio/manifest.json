@@ -1,11 +1,27 @@
 {
   "domain": "milight_remote_studio",
   "name": "Mi-Light Remote Studio",
-  "version": "0.1.0",
-  "documentation": "https://github.com/pauleec/esp8266_milight_hub",
-  "requirements": ["aiohttp>=3.8.0"],
+  "version": "0.1.1",
+  "documentation": "https://github.com/pauleec/ha-milight-remote-studio",
+  "requirements": [
+    "aiohttp>=3.8.0"
+  ],
   "config_flow": true,
   "iot_class": "local_polling",
-  "dependencies": ["mqtt", "panel_custom"],
-  "codeowners": ["@pauleec"]
+  "dependencies": [
+    "mqtt",
+    "panel_custom"
+  ],
+  "zeroconf": [
+    {
+      "type": "_milight-hub._tcp.local."
+    },
+    {
+      "type": "_http._tcp.local.",
+      "name": "milight-hub*"
+    }
+  ],
+  "codeowners": [
+    "@pauleec"
+  ]
 }
