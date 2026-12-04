@@ -173,7 +173,7 @@ class MilightRemotesApiView(HomeAssistantView):
             if live:
                 source = "hub_http"
                 for rem in live:
-                    hx = str(rem.get("hex") or "").upper()
+                    hx = str(rem.get("hex") or rem.get("hex_id") or "").upper()
                     if hx:
                         remotes_cache[hx] = rem
                         await _publish_remote_discovery(hass, rem, hub_device_id)
@@ -371,16 +371,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     remotes_cache: dict[str, dict[str, Any]] = {}
     http_session = aiohttp.ClientSession(
-        timeout=aiohttp.ClientTimeout(total=1.8),
-        connector=aiohttp.TCPConnector(limit=8, keepalive_timeout=60),
+        timeout=aiohttp.ClientTimeout(total=2.2),
+        connector=aiohttp.TCPConnector(limit=2, force_close=True),
+        headers={"Connection": "close"},
     )
 
     async def refresh_remotes(_call: ServiceCall | None = None) -> None:
         try:
             remotes = await _fetch_hub_remotes(hub_url)
             for rem in remotes:
-                hx = str(rem.get("hex") or "").upper()
+                hx = str(rem.get("hex") or rem.get("hex_id") or "").upper()
                 if hx:
+                    rem["hex"] = rem.get("hex") or hx
                     remotes_cache[hx] = rem
                     await _publish_remote_discovery(hass, rem, hub_device_id)
         except Exception as err:
@@ -402,7 +404,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await _publish_remote_discovery(hass, rem_payload, hub_device_id)
 
     async def _fast_dispatch(hx: str, zone: int, action: str, val: Any) -> None:
-        body: dict[str, Any] = {"hex": hx, "zone": zone, "action": action}
+        rem_cached = remotes_cache.get(hx.upper()) or {}
+        try:
+            dev_id_int = int(str(hx).strip(), 16)
+        except ValueError:
+            dev_id_int = int(rem_cached.get("device_id") or rem_cached.get("id") or 0)
+        rem_type = str(rem_cached.get("remote_type") or rem_cached.get("type") or "fut089")
+        body: dict[str, Any] = {
+            "hex": hx,
+            "zone": zone,
+            "group_id": zone,
+            "remote_type": rem_type,
+            "action": action,
+        }
+        if dev_id_int > 0:
+            body["device_id"] = dev_id_int
         if val is not None:
             body["value"] = val
         try:
@@ -594,7 +610,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             frontend_url_path=DOMAIN,
             sidebar_title="Mi-Light Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=20261202_zhfinal",
+            module_url=f"/{DOMAIN}_static/panel.js?v=20261204_v15",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
