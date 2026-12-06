@@ -364,6 +364,14 @@ return false;
       if (!hr) return;
       if (!hr.ok) return;
       const list = await hr.json();
+      try {
+        const urlParams = new URLSearchParams(window.location.search || "");
+        const deepHex = urlParams.get("remote");
+        if (deepHex && !this._deepLinkApplied) {
+          this._deepLinkApplied = true;
+          this._selHex = deepHex;
+        }
+      } catch (_) {}
       const byHex = new Map();
       (Array.isArray(list) ? list : []).forEach((item) => {
         const hx = String(item.hex_id || "").toUpperCase();
@@ -2004,7 +2012,37 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           hex: this._selHex, zone: this._selZone, action, entity_id, service, label
         });
         this.querySelector("#status").textContent = `Saved & reloaded HA Automation: "${res.alias}"!`;
-        this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._selHex, zone: this._selZone, action, entity_id, service, alias: res.alias }]);
+this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._selHex, zone: this._selZone, action, entity_id, service, alias: res.alias }]);
+        // If bound HA entity is NOT a Mi-Light zone light, automatically stamp remote's facia/studio_meta as `managed_by: "smarthome"` so Hub locks it Read-Only!
+        try {
+          const eidLower = String(entity_id || "").trim().toLowerCase();
+          const eidDom = eidLower.split(".")[0];
+          const stObj = this._hass && this._hass.states ? this._hass.states[entity_id] : null;
+          const isMiLightEntity = eidDom === "light" && (
+            /milight|miboxer/.test(eidLower) ||
+            (stObj && stObj.attributes && /milight|miboxer/i.test(JSON.stringify(stObj.attributes)))
+          );
+          if (!isMiLightEntity) {
+            const curRem = (this._remotes || []).find((x) => String(x.hex || "").toUpperCase() === String(this._selHex || "").toUpperCase());
+            const nextFacia = Object.assign({}, (curRem && curRem.facia) || { enabled: true, pads: {} }, {
+              managed_by: "smarthome",
+              managed_platform: "ha",
+              has_non_milight_bindings: true
+            });
+            if (curRem) curRem.facia = nextFacia;
+            const metaPayload = { hex_id: this._selHex, facia: nextFacia, managed_by: "smarthome" };
+            if (curRem && curRem.device_id) metaPayload.device_id = curRem.device_id;
+            await this._hass.callApi("POST", "milight_remote_studio/studio_meta", metaPayload).catch(() => {});
+            const hubUrl = this._getHubUrl();
+            if (hubUrl) {
+              fetch(`${hubUrl}/api/remotes/studio_meta`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(metaPayload)
+              }).catch(() => {});
+            }
+          }
+        } catch (_) {}
         const sbBox = this.querySelector("#savedBindList");
         if (sbBox) {
           sbBox.innerHTML = this._savedSessionBinds.slice(-4).reverse().map((b) => `<div class="saved-bind-item"><span>✅ <b>${b.hex} Z${b.zone} · ${b.action}</b> &rarr; <code>${b.entity_id}</code> (${b.service.split('.')[1]})</span></div>`).join("");

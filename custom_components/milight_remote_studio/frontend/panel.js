@@ -7992,6 +7992,7 @@
 
       const persistCustomModel = async (forceNewCopy) => {
         const cleanName = (customModelName || '').trim() || `${baseModel.id} Custom`;
+        classifyAndStampFaciaOwnership(draft, tz, rawModel && rawModel.suggested_bindings);
         const targetId = (isEditingExistingCustom && !forceNewCopy) ? rawModel.id : slugifyCustomId(baseModel.id, cleanName);
         const payload = {
           id: targetId,
@@ -8058,6 +8059,63 @@
     document.body.appendChild(backdrop);
     renderModal();
     return backdrop;
+  }
+
+function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
+    if (!facia || typeof facia !== 'object') return facia;
+    const NON_LIGHT_ICONS = new Set([
+      'fan', 'blinds', 'curtains', 'shade', 'roller', 'ac', 'snowflake', 'climate', 'thermometer',
+      'heater', 'radiator', 'speaker', 'sonos', 'music', 'tv', 'garage', 'garage_door', 'gate',
+      'lock', 'shield', 'shield_home', 'sprinkler', 'water', 'lawn', 'pool', 'kettle', 'coffee', 'vacuum'
+    ]);
+    const NON_LIGHT_WORDS = /\b(fan|blind|curtain|shutter|sheer|blockout|ac|aircon|climate|temp|heater|radiator|sonos|speaker|vol|tv|garage|gate|lock|lockdown|sprinkler|lawn|pool|kettle)\b/i;
+
+    const isNonMiLightEntityId = (eid) => {
+      if (!eid) return false;
+      const s = String(eid).trim().toLowerCase();
+      if (!s) return false;
+      const dom = s.split('.')[0];
+      if (dom && dom !== 'light') return true;
+      // Even within `light.*`, only keep unlocked if clearly a Mi-Light entity; otherwise treat explicit HA third-party lights as Smart Home
+      if (dom === 'light' && !/milight|miboxer|fut0|b[0-8]_|k6_/.test(s)) return true;
+      return false;
+    };
+
+    let hasNonMiLight = false;
+    const allBinds = []
+      .concat(Array.isArray(extraBindings) ? extraBindings : [])
+      .concat(Array.isArray(facia.suggested_bindings) ? facia.suggested_bindings : []);
+
+    for (const b of allBinds) {
+      if (!b) continue;
+      if (b.hb_aid || b.hb_iid || b.characteristic) { hasNonMiLight = true; break; }
+      if (b.twin_domain && b.twin_domain !== 'milight' && b.twin_domain !== 'light') { hasNonMiLight = true; break; }
+      if (b.twinId && !/light|lamp|downlight|strip|spot|bulb/i.test(String(b.twinId))) { hasNonMiLight = true; break; }
+      if (isNonMiLightEntityId(b.entity_id || b.ha_entity)) { hasNonMiLight = true; break; }
+    }
+
+    const pads = facia.pads && typeof facia.pads === 'object' ? Object.values(facia.pads) : [];
+    if (!hasNonMiLight) {
+      for (const p of pads) {
+        if (!p || p.style === 'blank') continue;
+        if (p.hb_accessory || p.hb_aid || (p.domain && p.domain !== 'milight' && p.domain !== 'light')) { hasNonMiLight = true; break; }
+        if (isNonMiLightEntityId(p.entity_id || p.ha_entity)) { hasNonMiLight = true; break; }
+        if (p.multifunc && p.multifunc.enabled) { hasNonMiLight = true; break; }
+        if (p.sliderGraphic && p.sliderGraphic !== 'brightness' && p.sliderGraphic !== 'cct') { hasNonMiLight = true; break; }
+        if (p.icon && NON_LIGHT_ICONS.has(String(p.icon).toLowerCase())) { hasNonMiLight = true; break; }
+        if (p.iconEnd && NON_LIGHT_ICONS.has(String(p.iconEnd).toLowerCase())) { hasNonMiLight = true; break; }
+        if (NON_LIGHT_WORDS.test(`${p.label || ''} ${p.sublabel || ''}`)) { hasNonMiLight = true; break; }
+      }
+    }
+
+    const platformHint = (typeof window !== 'undefined' && window.hassConnection) ? 'ha'
+      : (typeof window !== 'undefined' && window.homebridge) ? 'homebridge'
+      : (facia.managed_platform || 'hub');
+
+    facia.has_non_milight_bindings = hasNonMiLight;
+    facia.managed_by = hasNonMiLight ? 'smarthome' : 'milight_only';
+    facia.managed_platform = hasNonMiLight ? platformHint : 'milight_hub';
+    return facia;
   }
 
   function normalizeSliderPct(rawVal, act) {
@@ -9174,6 +9232,7 @@
         btn.onclick = async () => {
           const rc = recs[Number(btn.getAttribute('data-wiz-apply'))];
           if (!rc) return;
+          classifyAndStampFaciaOwnership(rc.facia, rc.tz, rc.bindings);
           const cleanName = `${heading} (${rc.model.id})`;
           const targetId = slugifyCustomId(rc.model.id, cleanName);
           const payload = {
@@ -9693,6 +9752,14 @@ return false;
       if (!hr) return;
       if (!hr.ok) return;
       const list = await hr.json();
+      try {
+        const urlParams = new URLSearchParams(window.location.search || "");
+        const deepHex = urlParams.get("remote");
+        if (deepHex && !this._deepLinkApplied) {
+          this._deepLinkApplied = true;
+          this._selHex = deepHex;
+        }
+      } catch (_) {}
       const byHex = new Map();
       (Array.isArray(list) ? list : []).forEach((item) => {
         const hx = String(item.hex_id || "").toUpperCase();
@@ -11333,7 +11400,37 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           hex: this._selHex, zone: this._selZone, action, entity_id, service, label
         });
         this.querySelector("#status").textContent = `Saved & reloaded HA Automation: "${res.alias}"!`;
-        this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._selHex, zone: this._selZone, action, entity_id, service, alias: res.alias }]);
+this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._selHex, zone: this._selZone, action, entity_id, service, alias: res.alias }]);
+        // If bound HA entity is NOT a Mi-Light zone light, automatically stamp remote's facia/studio_meta as `managed_by: "smarthome"` so Hub locks it Read-Only!
+        try {
+          const eidLower = String(entity_id || "").trim().toLowerCase();
+          const eidDom = eidLower.split(".")[0];
+          const stObj = this._hass && this._hass.states ? this._hass.states[entity_id] : null;
+          const isMiLightEntity = eidDom === "light" && (
+            /milight|miboxer/.test(eidLower) ||
+            (stObj && stObj.attributes && /milight|miboxer/i.test(JSON.stringify(stObj.attributes)))
+          );
+          if (!isMiLightEntity) {
+            const curRem = (this._remotes || []).find((x) => String(x.hex || "").toUpperCase() === String(this._selHex || "").toUpperCase());
+            const nextFacia = Object.assign({}, (curRem && curRem.facia) || { enabled: true, pads: {} }, {
+              managed_by: "smarthome",
+              managed_platform: "ha",
+              has_non_milight_bindings: true
+            });
+            if (curRem) curRem.facia = nextFacia;
+            const metaPayload = { hex_id: this._selHex, facia: nextFacia, managed_by: "smarthome" };
+            if (curRem && curRem.device_id) metaPayload.device_id = curRem.device_id;
+            await this._hass.callApi("POST", "milight_remote_studio/studio_meta", metaPayload).catch(() => {});
+            const hubUrl = this._getHubUrl();
+            if (hubUrl) {
+              fetch(`${hubUrl}/api/remotes/studio_meta`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(metaPayload)
+              }).catch(() => {});
+            }
+          }
+        } catch (_) {}
         const sbBox = this.querySelector("#savedBindList");
         if (sbBox) {
           sbBox.innerHTML = this._savedSessionBinds.slice(-4).reverse().map((b) => `<div class="saved-bind-item"><span>✅ <b>${b.hex} Z${b.zone} · ${b.action}</b> &rarr; <code>${b.entity_id}</code> (${b.service.split('.')[1]})</span></div>`).join("");
