@@ -1,3 +1,8 @@
+/*!
+ * Smart Spaces Suite — Mi-Light / MiBoxer Capacitive Stencil Studio & Catalog
+ * Copyright (C) 2025-2026 Paul Craton (You-Automate)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
     // === MLRS_MAIN_PANEL_LONG_HOLD_HELPER ===
   function __mlrsSyncMainPanelHoldUi(host, act, val, z, lbl, meta) {

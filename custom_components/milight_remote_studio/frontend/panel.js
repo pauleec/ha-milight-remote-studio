@@ -1,3 +1,9 @@
+/*!
+ * Smart Spaces Suite — Mi-Light / MiBoxer Capacitive Stencil Studio & Catalog
+ * Copyright (C) 2025-2026 Paul Craton (You-Automate)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+;(function() { /* MBX_CAT_SAFE_IIFE_GUARD */
 // Hardware-Accurate MiBoxer / Mi-Light SVG Catalog (Shared by ESP32 Hub /remotes-ui & Homebridge v2.0)
 (function(root){
   const MODELS = [
@@ -174,8 +180,30 @@
     </g>`;
   }
 
-  function vSatPill2D(x, y, w, h, u, strokeCol){
+  function vSatPill2D(x, y, w, h, u, strokeCol, isDualMode){
     const cid = `vsat_${u}_${Math.round(x)}_${Math.round(y)}`;
+    const satGradId = `vsat_live_${u}_${Math.round(x)}_${Math.round(y)}`;
+    if (isDualMode) {
+      return `<g class="mbx-hit" data-act="kelvin" data-dual-slider="1" data-dual-orient="v" data-val="50" style="cursor:pointer">
+        <defs>
+          <linearGradient id="${satGradId}" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="48%" data-sat-mid="1" stop-color="#f472b6"/>
+            <stop offset="100%" data-sat-vivid="1" stop-color="#ec4899"/>
+          </linearGradient>
+        </defs>
+        <clipPath id="${cid}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w/2}"/></clipPath>
+        <g clip-path="url(#${cid})">
+          <g data-dual-vis="white">
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#vcct_${u})"/>
+          </g>
+          <g data-dual-vis="color" style="display:none">
+            <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${satGradId})"/>
+          </g>
+        </g>
+        <rect data-dual-border="1" x="${x}" y="${y}" width="${w}" height="${h}" rx="${w/2}" fill="none" stroke="${strokeCol}" stroke-width="0.8"/>
+      </g>`;
+    }
     return `<g class="mbx-hit" data-act="saturation" data-val="50" style="cursor:pointer">
       <clipPath id="${cid}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w/2}"/></clipPath>
       <g clip-path="url(#${cid})">
@@ -227,13 +255,26 @@
   // Dual-layer CCT + RGB/Sat horizontal pill (FUT089, FUT089S, FUT100, FUT088)
   function dualCctSatPillH(x, y, w, h, u){
     const cid = `clip_${u}_${Math.round(x)}_${Math.round(y)}`;
-    return `<g class="mbx-hit" data-act="kelvin" data-val="50" style="cursor:pointer">
+    const satGradId = `hsat_live_${u}_${Math.round(x)}_${Math.round(y)}`;
+    return `<g class="mbx-hit" data-act="kelvin" data-dual-slider="1" data-dual-orient="h" data-val="50" style="cursor:pointer">
+      <defs>
+        <linearGradient id="${satGradId}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="52%" data-sat-mid="1" stop-color="#f472b6"/>
+          <stop offset="100%" data-sat-vivid="1" stop-color="#ec4899"/>
+        </linearGradient>
+      </defs>
       <clipPath id="${cid}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}"/></clipPath>
       <g clip-path="url(#${cid})">
-        <rect x="${x}" y="${y}" width="${w}" height="${h*0.52}" fill="url(#dual_top_${u})"/>
-        <rect x="${x}" y="${y + h*0.48}" width="${w}" height="${h*0.52}" fill="url(#hrgb_${u})"/>
+        <g data-dual-vis="white">
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#cct_${u})"/>
+        </g>
+        <g data-dual-vis="color" style="display:none">
+          <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${satGradId})"/>
+          
+        </g>
       </g>
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="none" stroke="#cbd5e1" stroke-width="0.6"/>
+      <rect data-dual-border="1" x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="none" stroke="#cbd5e1" stroke-width="0.75"/>
     </g>`;
   }
 
@@ -255,13 +296,13 @@
   // Horizontal zone rocker [ |   Z   O ] (FUT089, FUT089S, FUT100, C8, C1)
   function hZoneRocker(x, y, w, h, z, label, hi, p){
     return `<g>
-      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3.2" fill="${p.key}" stroke="${hi?'#0ea5e9':p.keyStr}" stroke-width="${hi?1.6:0.8}"/>
+      <rect data-zone-frame="${z}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3.2" fill="${p.key}" stroke="${p.keyStr}" stroke-width="0.85"/>
       <line x1="${x+7}" y1="${y+h/2-3.2}" x2="${x+7}" y2="${y+h/2+3.2}" stroke="${p.txt}" stroke-width="1.5" stroke-linecap="round"/>
-      <text x="${x+w/2}" y="${y+h/2+3}" text-anchor="middle" fill="${hi?'#0ea5e9':p.txt}" font-size="8" font-weight="700">${label}</text>
+      <text x="${x+w/2}" y="${y+h/2+3}" text-anchor="middle" fill="${p.txt}" font-size="8" font-weight="700">${label}</text>
       <circle cx="${x+w-8}" cy="${y+h/2}" r="2.8" fill="none" stroke="${p.txt}" stroke-width="1.2"/>
-      <rect class="mbx-hit" data-act="zone_on" data-zone="${z}" x="${x}" y="${y}" width="${w*0.45}" height="${h}" fill="transparent" style="cursor:pointer"/>
-      <rect class="mbx-hit" data-act="zone" data-zone="${z}" x="${x+w*0.45}" y="${y}" width="${w*0.15}" height="${h}" fill="transparent" style="cursor:pointer"/>
-      <rect class="mbx-hit" data-act="zone_off" data-zone="${z}" x="${x+w*0.6}" y="${y}" width="${w*0.4}" height="${h}" fill="transparent" style="cursor:pointer"/>
+      <rect class="mbx-hit" data-act="zone_on" data-zone="${z}" x="${x}" y="${y}" width="${(w*0.42).toFixed(1)}" height="${h}" fill="transparent" style="cursor:pointer"/>
+      <rect class="mbx-hit" data-act="zone" data-zone="${z}" x="${(x+w*0.42).toFixed(1)}" y="${y}" width="${(w*0.16).toFixed(1)}" height="${h}" fill="transparent" style="cursor:pointer"/>
+      <rect class="mbx-hit" data-act="zone_off" data-zone="${z}" x="${(x+w*0.58).toFixed(1)}" y="${y}" width="${(w*0.42).toFixed(1)}" height="${h}" fill="transparent" style="cursor:pointer"/>
     </g>`;
   }
 
@@ -317,7 +358,7 @@
         <text x="22" y="25" fill="${p.mut}" font-size="8.5" font-weight="800">MiBOXER®</text>
         <text x="168" y="24" text-anchor="end" fill="${p.txt}" font-size="6.5" font-weight="800">2.4G RF</text>
         <!-- Left V-Bar + Center Wheel (with W) + Right Blue Sun V-Bar -->
-        ${vSatPill2D(25, 42, 10.5, 86, u, p.keyStr)}
+        ${vSatPill2D(25, 42, 10.5, 86, u, p.keyStr, true)}
         ${colorRing(95, 85, 36, 12)}
         <g class="mbx-hit" data-act="set_white" style="cursor:pointer">
           <circle cx="95" cy="85" r="14" fill="${p.glass}" stroke="${p.keyStr}" stroke-width="0.9"/>
@@ -880,7 +921,7 @@
         <rect x="10" y="4" width="104" height="274" rx="12" fill="#22262e" stroke="#3b4252" stroke-width="2"/>
         ${colorRing(62, 54, 28, 13)}
         ${is8 ? `<rect x="22" y="96" width="80" height="12" rx="6" fill="#161920" stroke="#334155" stroke-width="0.8"/>
-                 <rect class="mbx-hit" data-act="kelvin" data-val="50" x="32" y="100" width="60" height="4" rx="2" fill="url(#cct_${u})" style="cursor:pointer"/>` : ''}
+                 <g class="mbx-hit" data-act="kelvin" data-dual-slider="1" data-dual-orient="h" data-val="50" style="cursor:pointer"><rect data-dual-vis="white" x="32" y="100" width="60" height="4" rx="2" fill="url(#cct_${u})"/><defs><linearGradient id="c8sat_${u}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#ffffff"/><stop offset="52%" data-sat-mid="1" stop-color="#f472b6"/><stop offset="100%" data-sat-vivid="1" stop-color="#ec4899"/></linearGradient></defs><g data-dual-vis="color" style="display:none"><rect x="32" y="100" width="60" height="4" rx="2" fill="url(#c8sat_${u})"/></g></g>` : ''}
         <rect x="22" y="${is8?115:104}" width="80" height="12" rx="6" fill="#161920" stroke="#334155" stroke-width="0.8"/>
         <rect class="mbx-hit" data-act="brightness" data-val="80" x="32" y="${is8?119:108}" width="58" height="4" rx="2" fill="#cbd5e1" style="cursor:pointer"/>
         ${keyBox(22, 136, 24, 15, 'ON', 'zone_on', p, {zone:0, fs:7})}
@@ -1329,11 +1370,16 @@
   }
 
   // Build exact 1:1 hardware-aligned SVG background artwork for ANY MiBoxer model & segment count!
-  function buildDynamicFaciaArtwork(modelOrId, touchZones, presetId) {
+  function buildDynamicFaciaArtwork(modelOrId, touchZones, presetId, artOpts) {
     const m = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || MODELS[0]) : (modelOrId || MODELS[0]);
     const bp = getPanelBlueprint(m);
     const gx = bp.glass.x, gy = bp.glass.y, gw = bp.glass.w, gh = bp.glass.h;
     const tz = touchZones || {};
+    const ao = artOpts || {};
+    const motifScale = Math.max(0.35, Math.min(2.6, Number(ao.scale ?? 100) / 100));
+    const motifPanX = (Number(ao.x ?? 0) / 100) * gw;
+    const motifPanY = (Number(ao.y ?? 0) / 100) * gh;
+    const customBg = (ao.bgColor && /^#[0-9a-fA-F]{6}$/.test(ao.bgColor)) ? ao.bgColor : null;
 
     const ringSlot = bp.slots.find(s => s.type === 'ring');
     const barSlots = bp.slots.filter(s => s.type === 'vbar' || s.type === 'hbar');
@@ -1348,91 +1394,141 @@
       return { enabled: false, n: 1, off: 0 };
     };
 
+    // Universal motif pivot for ANY model (K6 shifted hub, Ring center, or Strip upper focal center)
+    const pivBaseX = ringSlot ? ringSlot.cx : (gx + gw / 2);
+    const pivBaseY = (m.layout === 'k_display') ? 95 : (ringSlot ? ringSlot.cy : (barSlots.length ? (barSlots[0].y + barSlots[0].h / 2 + 8) : (gy + gh * 0.42)));
+    const wrapMotifTransform = (innerSvg) =>
+      `<g transform="translate(${(pivBaseX + motifPanX).toFixed(2)},${(pivBaseY + motifPanY).toFixed(2)}) scale(${motifScale.toFixed(3)}) translate(${(-pivBaseX).toFixed(2)},${(-pivBaseY).toFixed(2)})">${innerSvg}</g>`;
+
+    // Helper: Find lowest row/cluster of discrete buttons so stems & leaves cradle ANY layout (B0, B8, U1..U3, B1..B4, M4, K6, S-Puck)
+    const lowerBtns = discreteSlots.filter(ds => {
+      const yMid = ds.cy !== undefined ? ds.cy : (ds.y + ds.h / 2);
+      return ringSlot ? (Math.hypot((ds.cx !== undefined ? ds.cx : (ds.x + ds.w / 2)) - ringSlot.cx, yMid - ringSlot.cy) > ringSlot.rIn + 4) : (yMid > gy + gh * 0.44);
+    });
+
     // -------------------------------------------------------------------------
-    // PRESET 1: DUAL-COROLLA BOTANICAL SUNFLOWER (Shifted Hub + Inner & Outer Petals!)
+    // PRESET A: GOLDEN SUNFLOWER + LIVING GREEN STEM & BUTTON-CRADLING LEAVES (All Models!)
     // -------------------------------------------------------------------------
-    if (presetId === 'sunflower_auto' || presetId === 'sunflower_6' || presetId === 'sunflower_8') {
-      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#071936"/>`;
-      // Subtle botanical radial glow
-      const glowCx = ringSlot ? ringSlot.cx : (gx + gw / 2);
-      const glowCy = (m.layout === 'k_display') ? 103 : (ringSlot ? ringSlot.cy : (gy + gh * 0.42));
+    if (presetId === 'botanical_stem_auto') {
+      const baseBg = customBg || '#071f18';
+      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${baseBg}"/>`;
       out += `<defs>
-        <radialGradient id="sfGlow" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stop-color="#1e3a5f" stop-opacity="0.65"/>
-          <stop offset="100%" stop-color="#071936" stop-opacity="0"/>
+        <radialGradient id="lfGlow" cx="50%" cy="44%" r="58%">
+          <stop offset="0%" stop-color="#facc15" stop-opacity="0.28"/>
+          <stop offset="60%" stop-color="#10b981" stop-opacity="0.14"/>
+          <stop offset="100%" stop-color="${baseBg}" stop-opacity="0"/>
         </radialGradient>
-        <linearGradient id="sfOuterPet" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stop-color="#eab308"/><stop offset="55%" stop-color="#facc15"/><stop offset="100%" stop-color="#fef08a"/>
+        <linearGradient id="lfBlade" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#065f46"/><stop offset="52%" stop-color="#10b981"/><stop offset="100%" stop-color="#6ee7b7"/>
         </linearGradient>
-        <linearGradient id="sfInnerPet" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0%" stop-color="#b45309"/><stop offset="50%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fbbf24"/>
+        <linearGradient id="sfGoldOuter" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#d97706"/><stop offset="50%" stop-color="#facc15"/><stop offset="100%" stop-color="#fef08a"/>
+        </linearGradient>
+        <linearGradient id="sfGoldInner" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="#b45309"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#fde047"/>
         </linearGradient>
       </defs>`;
-      out += `<circle cx="${glowCx}" cy="${glowCy}" r="${Math.max(gw, gh) * 0.52}" fill="url(#sfGlow)"/>`;
+      out += `<circle cx="${pivBaseX.toFixed(1)}" cy="${pivBaseY.toFixed(1)}" r="${(Math.max(gw, gh) * 0.56).toFixed(1)}" fill="url(#lfGlow)"/>`;
 
+      let motif = '';
+      const cxM = ringSlot ? ringSlot.cx : (gx + gw / 2);
+      const stemBotY = gy + gh - 2;
+      const stemTopY = ringSlot
+        ? (ringSlot.cy + ringSlot.rOut - 2)
+        : (barSlots.length ? (barSlots[barSlots.length - 1].y + barSlots[barSlots.length - 1].h + 3) : (gy + gh * 0.44));
+
+      // 1) LIVING GREEN STEM + BRANCHING GREEN LEAVES OVERLAPPING EACH LOWER BUTTON!
+      if (stemBotY - stemTopY > 10) {
+        // Organic S-curve main green stem flowing from bottom edge right up into the flower calyx!
+        motif += `<path d="M ${cxM.toFixed(1)} ${stemBotY.toFixed(1)} C ${(cxM - 8).toFixed(1)} ${(stemBotY - (stemBotY - stemTopY) * 0.35).toFixed(1)}, ${(cxM + 7).toFixed(1)} ${(stemTopY + (stemBotY - stemTopY) * 0.32).toFixed(1)}, ${cxM.toFixed(1)} ${stemTopY.toFixed(1)}" fill="none" stroke="#10b981" stroke-width="3.0" stroke-linecap="round"/>`;
+        motif += `<path d="M ${cxM.toFixed(1)} ${stemBotY.toFixed(1)} C ${(cxM - 8).toFixed(1)} ${(stemBotY - (stemBotY - stemTopY) * 0.35).toFixed(1)}, ${(cxM + 7).toFixed(1)} ${(stemTopY + (stemBotY - stemTopY) * 0.32).toFixed(1)}, ${cxM.toFixed(1)} ${stemTopY.toFixed(1)}" fill="none" stroke="#6ee7b7" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>`;
+
+        // Branch a dedicated green leaf from the stem out through/under EVERY lower button so each button sits nestled on its own leaf!
+        lowerBtns.forEach((ds) => {
+          const bx = ds.cx !== undefined ? ds.cx : (ds.x + ds.w / 2);
+          const by = ds.cy !== undefined ? ds.cy : (ds.y + ds.h / 2);
+          const br = ds.r !== undefined ? ds.r : (Math.max(ds.w, ds.h) * 0.52);
+          const dx = bx - cxM;
+          const sign = dx < -2 ? -1 : (dx > 2 ? 1 : 0);
+          // Node on central stem slightly below the button's row so the leaf sweeps upward & outward across the button!
+          const nodeY = Math.min(stemBotY - 3, Math.max(stemTopY + 3, by + 11));
+          const nodeX = cxM + (sign * 1.5);
+          const vx = bx - nodeX;
+          const vy = by - nodeY;
+          const dist = Math.hypot(vx, vy);
+          const ang = (Math.atan2(vx, -vy) * 180 / Math.PI + 360) % 360;
+          const leafLen = dist + br + 5.5;
+          // Sub-petiole twig from main stem to leaf base + lush green leaf blade overlapping the button!
+          motif += `<path d="M ${cxM.toFixed(1)} ${(Math.min(stemBotY - 2, nodeY + 4)).toFixed(1)} Q ${(cxM + vx * 0.32).toFixed(1)} ${(nodeY + 1).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}" fill="none" stroke="#10b981" stroke-width="1.35" stroke-linecap="round" opacity="0.82"/>`;
+          const dLeaf = radialPetalPath(nodeX, nodeY, 1.5, ang, leafLen, 21, 0.56);
+          const tipPt = polarPt(nodeX, nodeY, leafLen * 0.88, ang);
+          motif += `<path d="${dLeaf}" fill="url(#lfBlade)" stroke="#6ee7b7" stroke-width="0.9" opacity="0.90"/>`;
+          motif += `<line x1="${nodeX.toFixed(1)}" y1="${nodeY.toFixed(1)}" x2="${tipPt.x.toFixed(1)}" y2="${tipPt.y.toFixed(1)}" stroke="#a7f3d0" stroke-width="0.7" opacity="0.72"/>`;
+        });
+
+        // Two small green calyx sepal leaves hugging the base of the yellow sunflower head
+        motif += `<path d="${radialPetalPath(cxM - 2, stemTopY + 3, 0, -52, 18, 17, 0.55)}" fill="url(#lfBlade)" stroke="#6ee7b7" stroke-width="0.85" opacity="0.92"/>`;
+        motif += `<path d="${radialPetalPath(cxM + 2, stemTopY + 3, 0,  52, 18, 17, 0.55)}" fill="url(#lfBlade)" stroke="#6ee7b7" stroke-width="0.85" opacity="0.92"/>`;
+      }
+
+      // 2) GOLDEN YELLOW SUNFLOWER PETALS ON THE RING / CROWN!
       if (ringSlot) {
         const seg = getSegInfo(ringSlot);
-        const nOuter = seg.enabled ? seg.n : (presetId === 'sunflower_8' ? 8 : 6);
+        const nOuter = seg.enabled ? seg.n : 6;
         const offDeg = seg.enabled ? seg.off : (nOuter === 4 ? -45 : -180 / nOuter);
         const span = 360 / nOuter;
-
-        // 1) OUTER COROLLA PETALS: Locked to outer ring center (ringSlot.cx, ringSlot.cy) & exact user segment angles!
         for (let i = 0; i < nOuter; i++) {
           const midA = offDeg + (i + 0.5) * span;
           const hw = Math.min(41, span * 0.46);
-          const rStart = Math.max(10, ringSlot.rIn - 1.2);
-          const rTip = ringSlot.rOut - 0.2;
-          const dPet = radialPetalPath(ringSlot.cx, ringSlot.cy, rStart, midA, rTip, hw, 0.62);
-          const veinP1 = polarPt(ringSlot.cx, ringSlot.cy, ringSlot.rIn + 2, midA);
-          const veinP2 = polarPt(ringSlot.cx, ringSlot.cy, rTip - 3.2, midA);
-          out += `<path d="${dPet}" fill="url(#sfOuterPet)" stroke="#ca8a04" stroke-width="1.15"/>`;
-          out += `<line x1="${veinP1.x.toFixed(1)}" y1="${veinP1.y.toFixed(1)}" x2="${veinP2.x.toFixed(1)}" y2="${veinP2.y.toFixed(1)}" stroke="#ca8a04" stroke-width="1.1" stroke-linecap="round" opacity="0.65"/>`;
+          const dPet = radialPetalPath(ringSlot.cx, ringSlot.cy, Math.max(10, ringSlot.rIn - 1.2), midA, ringSlot.rOut + 1.8, hw, 0.62);
+          const v1 = polarPt(ringSlot.cx, ringSlot.cy, ringSlot.rIn + 2, midA);
+          const v2 = polarPt(ringSlot.cx, ringSlot.cy, ringSlot.rOut - 2.2, midA);
+          motif += `<path d="${dPet}" fill="url(#sfGoldOuter)" stroke="#ca8a04" stroke-width="1.15"/>`;
+          motif += `<line x1="${v1.x.toFixed(1)}" y1="${v1.y.toFixed(1)}" x2="${v2.x.toFixed(1)}" y2="${v2.y.toFixed(1)}" stroke="#a16207" stroke-width="0.9" stroke-linecap="round" opacity="0.58"/>`;
         }
-        // Clean dark botanical ring separator between inner disc and outer ring
-        out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${ringSlot.rIn.toFixed(1)}" fill="#081d3d" stroke="#ca8a04" stroke-width="1.1"/>`;
+        motif += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${ringSlot.rIn.toFixed(1)}" fill="${baseBg}" stroke="#eab308" stroke-width="1.2"/>`;
 
-        // 2) INNER COROLLA & SHIFTED SEED CENTER:
         if (m.layout === 'k_display') {
-          // K6 SPECIAL: Center button `btn_on` is LOWER at (95, 103), LED display is at (75..115, 57..75)!
-          const hubX = 95, hubY = 103, hubR = 16.2;
-          const innerBtns = discreteSlots.filter(s => s.key !== 'btn_on' && s.cx !== undefined);
-          innerBtns.forEach(bs => {
+          const hubX = 95, hubY = 103, hubR = 16.0;
+          discreteSlots.filter(s => s.key !== 'btn_on' && s.cx !== undefined).forEach(bs => {
             const dx = bs.cx - hubX, dy = bs.cy - hubY;
-            const dist = Math.hypot(dx, dy);
             const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
-            // Petal swells out around the exact physical button center (bs.cx, bs.cy) and tapers past it!
-            const dIn = radialPetalPath(hubX, hubY, hubR - 2, ang, dist + bs.r + 3.2, 18.5, 0.66);
-            out += `<path d="${dIn}" fill="url(#sfInnerPet)" stroke="#d97706" stroke-width="1.0"/>`;
-            out += `<circle cx="${bs.cx}" cy="${bs.cy}" r="${(bs.r + 1.4).toFixed(1)}" fill="rgba(15,23,42,0.22)" stroke="#fef08a" stroke-width="0.7" opacity="0.8"/>`;
+            motif += `<path d="${radialPetalPath(hubX, hubY, hubR - 2, ang, Math.hypot(dx, dy) + bs.r + 3.0, 18.5, 0.66)}" fill="url(#sfGoldInner)" stroke="#d97706" stroke-width="1.0"/>`;
           });
-          // Frame the 100% LED cutout window cleanly so no petal looks chopped!
-          if (bp.cutout) {
-            out += `<rect x="${bp.cutout.x - 2}" y="${bp.cutout.y - 2}" width="${bp.cutout.w + 4}" height="${bp.cutout.h + 4}" rx="${bp.cutout.rx + 1.5}" fill="#1e1b18" stroke="#eab308" stroke-width="1.3"/>`;
-          }
-          // Shifted dark brown sunflower seed disc centered right on `btn_on` (95, 103)!
-          out += `<circle cx="${hubX}" cy="${hubY}" r="${hubR}" fill="#3b1d0a" stroke="#eab308" stroke-width="1.8"/>`;
-          out += `<circle cx="${hubX}" cy="${hubY}" r="${(hubR - 3.2).toFixed(1)}" fill="none" stroke="#92400e" stroke-width="1.1" stroke-dasharray="2.2 2.8"/>`;
+          motif += `<circle cx="${hubX}" cy="${hubY}" r="${hubR}" fill="#3b1d0a" stroke="#eab308" stroke-width="1.8"/>`;
+          motif += `<circle cx="${hubX}" cy="${hubY}" r="${(hubR - 3.2).toFixed(1)}" fill="none" stroke="#f59e0b" stroke-width="1.1" stroke-dasharray="2 2" opacity="0.8"/>`;
         } else {
-          // B0, B8, S1/S2, FUT087, FUT089, FUT092: Center seed hub at center button / ring center
           const centerBtn = discreteSlots.find(s => s.cx === ringSlot.cx && s.cy === ringSlot.cy);
           const hubR = centerBtn ? (centerBtn.r + 3.0) : Math.max(12, ringSlot.rIn * 0.72);
-          // For S-puck (4 inner buttons around center), draw 4 inner petals too!
           const innerAround = discreteSlots.filter(s => s !== centerBtn && s.cx !== undefined && Math.hypot(s.cx - ringSlot.cx, s.cy - ringSlot.cy) < ringSlot.rIn);
           innerAround.forEach(bs => {
             const dx = bs.cx - ringSlot.cx, dy = bs.cy - ringSlot.cy;
-            const dist = Math.hypot(dx, dy);
             const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
-            out += `<path d="${radialPetalPath(ringSlot.cx, ringSlot.cy, 6, ang, dist + bs.r + 2.2, 24, 0.65)}" fill="url(#sfInnerPet)" stroke="#d97706" stroke-width="0.9"/>`;
+            motif += `<path d="${radialPetalPath(ringSlot.cx, ringSlot.cy, 6, ang, Math.hypot(dx, dy) + bs.r + 2.2, 24, 0.65)}" fill="url(#sfGoldInner)" stroke="#d97706" stroke-width="1.0"/>`;
           });
           if (!innerAround.length) {
-            out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${hubR.toFixed(1)}" fill="#3b1d0a" stroke="#eab308" stroke-width="1.8"/>`;
-            out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${Math.max(4, hubR - 3.5).toFixed(1)}" fill="none" stroke="#92400e" stroke-width="1.1" stroke-dasharray="2.2 2.8"/>`;
+            motif += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${hubR.toFixed(1)}" fill="#3b1d0a" stroke="#eab308" stroke-width="1.8"/>`;
+            motif += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${Math.max(4, hubR - 3.5).toFixed(1)}" fill="none" stroke="#f59e0b" stroke-width="1.0" stroke-dasharray="2 2.2" opacity="0.8"/>`;
           }
+        }
+      } else if (barSlots.length) {
+        const topBar = barSlots[0];
+        const seg = getSegInfo(topBar);
+        const nCrown = seg.enabled ? seg.n : 5;
+        const crownCx = topBar.x + topBar.w / 2;
+        const crownCy = topBar.y + topBar.h + 12;
+        for (let i = 0; i < nCrown; i++) {
+          const ang = -68 + (i / Math.max(1, nCrown - 1)) * 136;
+          motif += `<path d="${radialPetalPath(crownCx, crownCy, 8, ang, topBar.h + 26, 22, 0.6)}" fill="url(#sfGoldOuter)" stroke="#ca8a04" stroke-width="1.05" opacity="0.94"/>`;
         }
       }
 
-      // 3) LINEAR BARS & DISCRETE BUTTONS (B8, B0, B1..B4, U1..U3, M4, B5, Handhelds):
-      //    Draw golden petal capsules for segmented/unsplit bars & warm leaf/petal frames for lower buttons!
+      out += wrapMotifTransform(motif);
+
+      // 3) 1:1 HARDWARE-LOCKED BARS & SEMI-TRANSLUCENT LEAF-FRAMED LOWER BUTTONS (So green leaves show right through/under each button!)
+      if (bp.cutout) {
+        out += `<rect x="${bp.cutout.x - 2}" y="${bp.cutout.y - 2}" width="${bp.cutout.w + 4}" height="${bp.cutout.h + 4}" rx="${(bp.cutout.rx || 3) + 1}" fill="${baseBg}" stroke="#eab308" stroke-width="1.0"/>`;
+      }
       barSlots.forEach(bs => {
         const seg = getSegInfo(bs);
         const vert = bs.type === 'vbar';
@@ -1444,20 +1540,164 @@
             const ry = vert ? bs.y + idx * ((bs.h + gap) / seg.n) : bs.y;
             const rw = vert ? bs.w : (bs.w - gap * (seg.n - 1)) / seg.n;
             const rh = vert ? (bs.h - gap * (seg.n - 1)) / seg.n : bs.h;
-            out += `<rect x="${(rx - 0.6).toFixed(1)}" y="${(ry - 0.6).toFixed(1)}" width="${(rw + 1.2).toFixed(1)}" height="${(rh + 1.2).toFixed(1)}" rx="${Math.min(7, Math.min(rw, rh) / 2).toFixed(1)}" fill="url(#sfOuterPet)" stroke="#ca8a04" stroke-width="1.0"/>`;
+            out += `<rect x="${(rx - 0.6).toFixed(1)}" y="${(ry - 0.6).toFixed(1)}" width="${(rw + 1.2).toFixed(1)}" height="${(rh + 1.2).toFixed(1)}" rx="${(Math.min(rw, rh, 8) / 2).toFixed(1)}" fill="rgba(6,78,59,0.42)" stroke="#eab308" stroke-width="0.95"/>`;
           }
         } else {
-          out += `<rect x="${(bs.x - 0.8).toFixed(1)}" y="${(bs.y - 0.8).toFixed(1)}" width="${(bs.w + 1.6).toFixed(1)}" height="${(bs.h + 1.6).toFixed(1)}" rx="${Math.min(8, Math.min(bs.w, bs.h) / 2).toFixed(1)}" fill="#102a4c" stroke="#eab308" stroke-width="1.0"/>`;
+          out += `<rect x="${(bs.x - 0.8).toFixed(1)}" y="${(bs.y - 0.8).toFixed(1)}" width="${(bs.w + 1.6).toFixed(1)}" height="${(bs.h + 1.6).toFixed(1)}" rx="${(Math.min(bs.w, bs.h) / 2 + 0.8).toFixed(1)}" fill="rgba(6,78,59,0.42)" stroke="#eab308" stroke-width="0.95"/>`;
+        }
+      });
+      lowerBtns.forEach(ds => {
+        // Translucent dark-emerald tint (`0.28` alpha) so the vivid green leaf overlapping each button shines right through!
+        if (ds.type === 'circle') {
+          out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.2).toFixed(1)}" fill="rgba(4,47,36,0.28)" stroke="#6ee7b7" stroke-width="0.95"/>`;
+        } else {
+          out += `<rect x="${(ds.x - 0.9).toFixed(1)}" y="${(ds.y - 0.9).toFixed(1)}" width="${(ds.w + 1.8).toFixed(1)}" height="${(ds.h + 1.8).toFixed(1)}" rx="${((ds.rx || 4) + 0.9).toFixed(1)}" fill="rgba(4,47,36,0.28)" stroke="#6ee7b7" stroke-width="0.95"/>`;
+        }
+      });
+      return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
+    }
+
+    // -------------------------------------------------------------------------
+    // PRESET 1 / B / C: COROLLA PETAL FAMILY (Sunflower / Rose Lotus & Stem / Sapphire Aurora) — All Models!
+    // -------------------------------------------------------------------------
+    if (presetId === 'sunflower_auto' || presetId === 'sunflower_6' || presetId === 'sunflower_8' || presetId === 'lotus_stem_auto' || presetId === 'aurora_petal_auto') {
+      const isLotus = presetId === 'lotus_stem_auto';
+      const isAurora = presetId === 'aurora_petal_auto';
+      const baseBg = customBg || (isLotus ? '#131c2e' : isAurora ? '#0b192c' : '#071936');
+      const pOuter0 = isLotus ? '#be185d' : isAurora ? '#0369a1' : '#eab308';
+      const pOuter1 = isLotus ? '#f472b6' : isAurora ? '#38bdf8' : '#facc15';
+      const pOuter2 = isLotus ? '#fce7f3' : isAurora ? '#e0f2fe' : '#fef08a';
+      const pInner0 = isLotus ? '#9d174d' : isAurora ? '#1d4ed8' : '#b45309';
+      const pInner1 = isLotus ? '#ec4899' : isAurora ? '#0ea5e9' : '#f59e0b';
+      const pStroke = isLotus ? '#f472b6' : isAurora ? '#38bdf8' : '#ca8a04';
+      const pVein   = isLotus ? '#9d174d' : isAurora ? '#0369a1' : '#a16207';
+      const hubFill = isLotus ? '#3b0a26' : isAurora ? '#0c2d48' : '#3b1d0a';
+      const podFill = isLotus ? 'rgba(80,18,52,0.55)' : isAurora ? 'rgba(12,45,72,0.58)' : '#12312b';
+
+      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${baseBg}"/>`;
+      const glowCx = pivBaseX;
+      const glowCy = (m.layout === 'k_display') ? 103 : pivBaseY;
+      out += `<defs>
+        <radialGradient id="sfGlow" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="${pOuter1}" stop-opacity="0.30"/>
+          <stop offset="100%" stop-color="${baseBg}" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="sfOuterPet" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="${pOuter0}"/><stop offset="55%" stop-color="${pOuter1}"/><stop offset="100%" stop-color="${pOuter2}"/>
+        </linearGradient>
+        <linearGradient id="sfInnerPet" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stop-color="${pInner0}"/><stop offset="52%" stop-color="${pInner1}"/><stop offset="100%" stop-color="${pOuter2}"/>
+        </linearGradient>
+        <linearGradient id="sfStemLeaf" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#065f46"/><stop offset="60%" stop-color="#10b981"/><stop offset="100%" stop-color="#6ee7b7"/>
+        </linearGradient>
+      </defs>`;
+      out += `<circle cx="${glowCx}" cy="${glowCy}" r="${(Math.max(gw, gh) * 0.52).toFixed(1)}" fill="url(#sfGlow)"/>`;
+
+      let motif = '';
+      // Optional emerald stem & paired leaves rising from bottom bezel on Lotus preset (adapts to B0, B8, U-series, B-strips!)
+      if (isLotus) {
+        const cxStem = gx + gw / 2;
+        const sy0 = gy + gh - 3;
+        const sy1 = ringSlot ? (ringSlot.cy + ringSlot.rOut - 2) : (gy + gh * 0.46);
+        if (sy0 - sy1 > 12) {
+          motif += `<path d="M ${cxStem.toFixed(1)} ${sy0.toFixed(1)} Q ${(cxStem - 6).toFixed(1)} ${((sy0 + sy1) / 2).toFixed(1)} ${cxStem.toFixed(1)} ${sy1.toFixed(1)}" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>`;
+          motif += `<path d="${radialPetalPath(cxStem - 2, sy1 + Math.min(14, (sy0 - sy1) * 0.35), 0, -64, Math.min(28, gw * 0.16), 20, 0.56)}" fill="url(#sfStemLeaf)" stroke="#6ee7b7" stroke-width="0.85" opacity="0.88"/>`;
+          motif += `<path d="${radialPetalPath(cxStem + 2, sy1 + Math.min(14, (sy0 - sy1) * 0.35), 0,  64, Math.min(28, gw * 0.16), 20, 0.56)}" fill="url(#sfStemLeaf)" stroke="#6ee7b7" stroke-width="0.85" opacity="0.88"/>`;
+        }
+      }
+
+      if (ringSlot) {
+        const seg = getSegInfo(ringSlot);
+        const nOuter = seg.enabled ? seg.n : (presetId === 'sunflower_8' ? 8 : 6);
+        const offDeg = seg.enabled ? seg.off : (nOuter === 4 ? -45 : -180 / nOuter);
+        const span = 360 / nOuter;
+
+        // 1) OUTER COROLLA PETALS: Locked to outer ring center & exact segment count/rotation on ALL ring models!
+        for (let i = 0; i < nOuter; i++) {
+          const midA = offDeg + (i + 0.5) * span;
+          const hw = Math.min(41, span * 0.46);
+          const rStart = Math.max(10, ringSlot.rIn - 1.2);
+          const rTip = ringSlot.rOut - 0.2;
+          const dPet = radialPetalPath(ringSlot.cx, ringSlot.cy, rStart, midA, rTip, hw, 0.62);
+          const veinP1 = polarPt(ringSlot.cx, ringSlot.cy, ringSlot.rIn + 2, midA);
+          const veinP2 = polarPt(ringSlot.cx, ringSlot.cy, rTip - 3.2, midA);
+          motif += `<path d="${dPet}" fill="url(#sfOuterPet)" stroke="${pStroke}" stroke-width="1.15"/>`;
+          motif += `<line x1="${veinP1.x.toFixed(1)}" y1="${veinP1.y.toFixed(1)}" x2="${veinP2.x.toFixed(1)}" y2="${veinP2.y.toFixed(1)}" stroke="${pVein}" stroke-width="0.9" stroke-linecap="round" opacity="0.55"/>`;
+        }
+        motif += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${ringSlot.rIn.toFixed(1)}" fill="${baseBg}" stroke="${pStroke}" stroke-width="1.15"/>`;
+
+        // 2) INNER COROLLA & SEED CENTER (K6 shifted hub vs S1/S2 4-button inner ring vs B0/B8/FUT center button):
+        if (m.layout === 'k_display') {
+          const hubX = 95, hubY = 103, hubR = 16.2;
+          const innerBtns = discreteSlots.filter(s => s.key !== 'btn_on' && s.cx !== undefined);
+          innerBtns.forEach(bs => {
+            const dx = bs.cx - hubX, dy = bs.cy - hubY;
+            const dist = Math.hypot(dx, dy);
+            const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+            const dIn = radialPetalPath(hubX, hubY, hubR - 2, ang, dist + bs.r + 3.2, 18.5, 0.66);
+            motif += `<path d="${dIn}" fill="url(#sfInnerPet)" stroke="${pStroke}" stroke-width="1.0"/>`;
+            motif += `<circle cx="${bs.cx}" cy="${bs.cy}" r="${(bs.r + 1.4).toFixed(1)}" fill="rgba(15,23,42,0.28)" stroke="${pOuter2}" stroke-width="0.7" opacity="0.75"/>`;
+          });
+          motif += `<circle cx="${hubX}" cy="${hubY}" r="${hubR}" fill="${hubFill}" stroke="${pStroke}" stroke-width="1.8"/>`;
+          motif += `<circle cx="${hubX}" cy="${hubY}" r="${(hubR - 3.2).toFixed(1)}" fill="none" stroke="${pOuter1}" stroke-width="1.1" stroke-dasharray="2 2" opacity="0.75"/>`;
+        } else {
+          const centerBtn = discreteSlots.find(s => s.cx === ringSlot.cx && s.cy === ringSlot.cy);
+          const hubR = centerBtn ? (centerBtn.r + 3.0) : Math.max(12, ringSlot.rIn * 0.72);
+          const innerAround = discreteSlots.filter(s => s !== centerBtn && s.cx !== undefined && Math.hypot(s.cx - ringSlot.cx, s.cy - ringSlot.cy) < ringSlot.rIn);
+          innerAround.forEach(bs => {
+            const dx = bs.cx - ringSlot.cx, dy = bs.cy - ringSlot.cy;
+            const dist = Math.hypot(dx, dy);
+            const ang = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+            motif += `<path d="${radialPetalPath(ringSlot.cx, ringSlot.cy, 6, ang, dist + bs.r + 2.2, 24, 0.65)}" fill="url(#sfInnerPet)" stroke="${pStroke}" stroke-width="1.0"/>`;
+          });
+          if (!innerAround.length) {
+            motif += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${hubR.toFixed(1)}" fill="${hubFill}" stroke="${pStroke}" stroke-width="1.8"/>`;
+            motif += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${Math.max(4, hubR - 3.5).toFixed(1)}" fill="none" stroke="${pOuter1}" stroke-width="1.0" stroke-dasharray="2 2.2" opacity="0.75"/>`;
+          }
+        }
+      } else if (barSlots.length) {
+        // Strip-only capacitive panels (B1..B4, U1..U3, M4, B5): Render radial half-corolla petals behind the top segmented bar!
+        const topBar = barSlots[0];
+        const seg = getSegInfo(topBar);
+        const nCrown = seg.enabled ? seg.n : 5;
+        const crownCx = topBar.x + topBar.w / 2;
+        const crownCy = topBar.y + topBar.h + 12;
+        for (let i = 0; i < nCrown; i++) {
+          const ang = -68 + (i / Math.max(1, nCrown - 1)) * 136;
+          motif += `<path d="${radialPetalPath(crownCx, crownCy, 8, ang, topBar.h + 26, 22, 0.6)}" fill="url(#sfOuterPet)" stroke="${pStroke}" stroke-width="1.0" opacity="0.9"/>`;
+        }
+      }
+
+      out += wrapMotifTransform(motif);
+
+      // 3) 1:1 HARDWARE-LOCKED BARS, CUTOUTS & LOWER BUTTON PODS (Never distorted by Zoom!)
+      if (bp.cutout) {
+        out += `<rect x="${bp.cutout.x - 2}" y="${bp.cutout.y - 2}" width="${bp.cutout.w + 4}" height="${bp.cutout.h + 4}" rx="${(bp.cutout.rx || 3) + 1}" fill="${baseBg}" stroke="${pStroke}" stroke-width="1.0"/>`;
+      }
+      barSlots.forEach(bs => {
+        const seg = getSegInfo(bs);
+        const vert = bs.type === 'vbar';
+        if (seg.enabled) {
+          const gap = 2.0;
+          for (let i = 0; i < seg.n; i++) {
+            const idx = vert ? (seg.n - 1 - i) : i;
+            const rx = vert ? bs.x : bs.x + idx * ((bs.w + gap) / seg.n);
+            const ry = vert ? bs.y + idx * ((bs.h + gap) / seg.n) : bs.y;
+            const rw = vert ? bs.w : (bs.w - gap * (seg.n - 1)) / seg.n;
+            const rh = vert ? (bs.h - gap * (seg.n - 1)) / seg.n : bs.h;
+            out += `<rect x="${(rx - 0.6).toFixed(1)}" y="${(ry - 0.6).toFixed(1)}" width="${(rw + 1.2).toFixed(1)}" height="${(rh + 1.2).toFixed(1)}" rx="${(Math.min(rw, rh, 8) / 2).toFixed(1)}" fill="url(#sfInnerPet)" stroke="${pOuter2}" stroke-width="0.9" opacity="0.88"/>`;
+          }
+        } else {
+          out += `<rect x="${(bs.x - 0.8).toFixed(1)}" y="${(bs.y - 0.8).toFixed(1)}" width="${(bs.w + 1.6).toFixed(1)}" height="${(bs.h + 1.6).toFixed(1)}" rx="${(Math.min(bs.w, bs.h) / 2 + 0.8).toFixed(1)}" fill="${podFill}" stroke="${pStroke}" stroke-width="1.0" opacity="0.88"/>`;
         }
       });
 
-      // Lower / non-ring buttons get subtle golden-rimmed botanical pods so every physical button belongs to the artwork!
-      discreteSlots.forEach(ds => {
-        if (ringSlot && ds.cx !== undefined && Math.hypot(ds.cx - ringSlot.cx, ds.cy - ringSlot.cy) <= ringSlot.rIn + 2) return;
+      lowerBtns.forEach(ds => {
         if (ds.type === 'circle') {
-          out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.5).toFixed(1)}" fill="#12312b" stroke="#eab308" stroke-width="1.0"/>`;
+          out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.5).toFixed(1)}" fill="${podFill}" stroke="${pStroke}" stroke-width="1.0"/>`;
         } else {
-          out += `<rect x="${(ds.x - 1.2).toFixed(1)}" y="${(ds.y - 1.2).toFixed(1)}" width="${(ds.w + 2.4).toFixed(1)}" height="${(ds.h + 2.4).toFixed(1)}" rx="${(ds.rx || 4) + 1}" fill="${ds.type === 'rocker' ? '#12312b' : '#162d4c'}" stroke="#eab308" stroke-width="0.95"/>`;
+          out += `<rect x="${(ds.x - 1.2).toFixed(1)}" y="${(ds.y - 1.2).toFixed(1)}" width="${(ds.w + 2.4).toFixed(1)}" height="${(ds.h + 2.4).toFixed(1)}" rx="${((ds.rx || 4) + 1.2).toFixed(1)}" fill="${podFill}" stroke="${pStroke}" stroke-width="1.0"/>`;
         }
       });
 
@@ -1465,12 +1705,14 @@
     }
 
     // -------------------------------------------------------------------------
-    // PRESET 2: SCENIC ENVIRONMENTAL ZONES (Daylight Sun / Sky Breeze / Starry Night / Lush Garden)
+    // PRESET 2: SCENIC ENVIRONMENTAL ZONES (Motif-Only Zoom + Custom BG Across All Models!)
     // -------------------------------------------------------------------------
     if (presetId === 'env_zones_auto' || presetId === 'quad_accessible' || presetId === 'b8_banded_rows') {
       const zonePalette = ['#f59e0b', '#38bdf8', '#1e293b', '#10b981', '#fb7185', '#8b5cf6', '#eab308', '#14b8a6'];
       const innerPalette = ['#d97706', '#0284c7', '#0f172a', '#059669', '#e11d48', '#6d28d9', '#ca8a04', '#0d9488'];
-      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#0f172a"/>`;
+      const baseBg = customBg || '#0f172a';
+      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${baseBg}"/>`;
+      let motif = '';
 
       if (ringSlot) {
         const seg = getSegInfo(ringSlot);
@@ -1485,29 +1727,16 @@
 
         for (let i = 0; i < nSeg; i++) {
           const sA = offDeg + i * span, eA = offDeg + (i + 1) * span;
-          out += `<path d="${ringWedgePath(cx, cy, 4, rInner, sA, eA)}" fill="${innerPalette[i % innerPalette.length]}" opacity="0.88"/>`;
-        }
-        if (nSeg === 4) {
-          const sunY = (m.layout === 'k_display') ? (cy - rInner + 12) : (cy - rInner * 0.56);
-          out += `<circle cx="${cx}" cy="${sunY.toFixed(1)}" r="15" fill="#fef08a" opacity="0.85"/>`;
-          out += `<circle cx="${cx}" cy="${sunY.toFixed(1)}" r="21" fill="#fde047" opacity="0.32"/>`;
-          out += `<path d="M ${(cx + 18).toFixed(1)} ${(cy - 16).toFixed(1)} Q ${(cx + 34).toFixed(1)} ${(cy - 22).toFixed(1)} ${(cx + 50).toFixed(1)} ${(cy - 13).toFixed(1)}" fill="none" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round" opacity="0.72"/>`;
-          out += `<path d="M ${(cx + 22).toFixed(1)} ${(cy + 16).toFixed(1)} Q ${(cx + 38).toFixed(1)} ${(cy + 10).toFixed(1)} ${(cx + 52).toFixed(1)} ${(cy + 19).toFixed(1)}" fill="none" stroke="#bae6fd" stroke-width="2.0" stroke-linecap="round" opacity="0.68"/>`;
-          const mX = cx + 4, mY = cy + rInner - 14;
-          out += `<path d="M ${(mX - 6).toFixed(1)} ${(mY - 9).toFixed(1)} A 10.5 10.5 0 1 0 ${(mX + 8).toFixed(1)} ${(mY + 5).toFixed(1)} A 8.2 8.2 0 1 1 ${(mX - 6).toFixed(1)} ${(mY - 9).toFixed(1)} Z" fill="#fde047" opacity="0.92"/>`;
-          out += `<circle cx="${(cx - 14).toFixed(1)}" cy="${(mY - 4).toFixed(1)}" r="1.5" fill="#fef9c3" opacity="0.9"/>`;
-          out += `<circle cx="${(cx + 17).toFixed(1)}" cy="${(mY - 7).toFixed(1)}" r="1.2" fill="#fef9c3" opacity="0.8"/>`;
-          const lX = cx - rInner + 15, lY = cy - 18;
-          out += `<path d="M ${lX.toFixed(1)} ${(lY + 12).toFixed(1)} Q ${(lX - 8).toFixed(1)} ${lY.toFixed(1)} ${(lX + 5).toFixed(1)} ${(lY - 5).toFixed(1)} Q ${(lX + 9).toFixed(1)} ${(lY + 6).toFixed(1)} ${lX.toFixed(1)} ${(lY + 12).toFixed(1)} Z" fill="#6ee7b7" opacity="0.65"/>`;
-          out += `<path d="M ${(lX + 4).toFixed(1)} ${(lY + 42).toFixed(1)} Q ${(lX - 6).toFixed(1)} ${(lY + 34).toFixed(1)} ${(lX + 8).toFixed(1)} ${(lY + 28).toFixed(1)} Q ${(lX + 11).toFixed(1)} ${(lY + 38).toFixed(1)} ${(lX + 4).toFixed(1)} ${(lY + 42).toFixed(1)} Z" fill="#a7f3d0" opacity="0.58"/>`;
+          motif += `<path d="${ringWedgePath(cx, cy, 4, rInner, sA, eA)}" fill="${innerPalette[i % innerPalette.length]}" opacity="0.88"/>`;
         }
         for (let i = 0; i < nSeg; i++) {
           const sA = offDeg + i * span, eA = offDeg + (i + 1) * span;
-          out += `<path d="${ringWedgePath(cx, cy, rInner, rOuter, sA, eA)}" fill="${zonePalette[i % zonePalette.length]}" stroke="#ffffff" stroke-width="2.0"/>`;
+          motif += `<path d="${ringWedgePath(cx, cy, rInner, rOuter, sA, eA)}" fill="${zonePalette[i % zonePalette.length]}" stroke="#ffffff" stroke-width="1.6"/>`;
         }
-        out += `<circle cx="${cx}" cy="${cy}" r="${rInner.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="2.2"/>`;
-        out += `<circle cx="${cx}" cy="${hubCy}" r="${hubR.toFixed(1)}" fill="#0f172a" stroke="#f8fafc" stroke-width="1.6"/>`;
+        motif += `<circle cx="${cx}" cy="${cy}" r="${rInner.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="2.2"/>`;
+        motif += `<circle cx="${cx}" cy="${hubCy}" r="${hubR.toFixed(1)}" fill="${baseBg}" stroke="#f8fafc" stroke-width="1.6"/>`;
       }
+      out += wrapMotifTransform(motif);
 
       barSlots.forEach((bs, bIdx) => {
         const seg = getSegInfo(bs);
@@ -1520,10 +1749,10 @@
             const ry = vert ? bs.y + idx * ((bs.h + gap) / seg.n) : bs.y;
             const rw = vert ? bs.w : (bs.w - gap * (seg.n - 1)) / seg.n;
             const rh = vert ? (bs.h - gap * (seg.n - 1)) / seg.n : bs.h;
-            out += `<rect x="${(rx - 1.2).toFixed(1)}" y="${(ry - 1.2).toFixed(1)}" width="${(rw + 2.4).toFixed(1)}" height="${(rh + 2.4).toFixed(1)}" rx="4" fill="${zonePalette[(i + bIdx * 2) % zonePalette.length]}" stroke="#ffffff" stroke-width="1.3"/>`;
+            out += `<rect x="${(rx - 1.2).toFixed(1)}" y="${(ry - 1.2).toFixed(1)}" width="${(rw + 2.4).toFixed(1)}" height="${(rh + 2.4).toFixed(1)}" rx="5" fill="${zonePalette[(i + bIdx) % zonePalette.length]}" stroke="#ffffff" stroke-width="1.0" opacity="0.92"/>`;
           }
         } else {
-          out += `<rect x="${(bs.x - 1.2).toFixed(1)}" y="${(bs.y - 1.2).toFixed(1)}" width="${(bs.w + 2.4).toFixed(1)}" height="${(bs.h + 2.4).toFixed(1)}" rx="5" fill="${bIdx === 0 ? '#0284c7' : '#f59e0b'}" opacity="0.90" stroke="#ffffff" stroke-width="1.2"/>`;
+          out += `<rect x="${(bs.x - 1.2).toFixed(1)}" y="${(bs.y - 1.2).toFixed(1)}" width="${(bs.w + 2.4).toFixed(1)}" height="${(bs.h + 2.4).toFixed(1)}" rx="6" fill="${zonePalette[bIdx % zonePalette.length]}" stroke="#ffffff" stroke-width="1.0" opacity="0.72"/>`;
         }
       });
 
@@ -1532,17 +1761,17 @@
         out += `<rect x="15" y="170.5" width="160" height="29" rx="7" fill="#10b981" opacity="0.90"/>`;
         out += `<rect x="15" y="202" width="160" height="29" rx="7" fill="#38bdf8" opacity="0.90"/>`;
       } else {
-        discreteSlots.forEach((ds, dIdx) => {
+        lowerBtns.forEach((ds, dIdx) => {
+          const hc = zonePalette[dIdx % zonePalette.length];
           if (ds.type === 'circle') {
-            out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.8).toFixed(1)}" fill="rgba(15,23,42,0.55)" stroke="#ffffff" stroke-width="1.25"/>`;
+            out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.8).toFixed(1)}" fill="rgba(15,23,42,0.55)" stroke="${hc}" stroke-width="1.4"/>`;
           } else {
-            const hc = zonePalette[dIdx % zonePalette.length];
-            out += `<rect x="${(ds.x - 1.5).toFixed(1)}" y="${(ds.y - 1.5).toFixed(1)}" width="${(ds.w + 3.0).toFixed(1)}" height="${(ds.h + 3.0).toFixed(1)}" rx="${(ds.rx || 4) + 1.5}" fill="${ds.type === 'rocker' ? hc : '#1e293b'}" fill-opacity="${ds.type === 'rocker' ? '0.86' : '0.92'}" stroke="#ffffff" stroke-width="1.2"/>`;
+            out += `<rect x="${(ds.x - 1.5).toFixed(1)}" y="${(ds.y - 1.5).toFixed(1)}" width="${(ds.w + 3.0).toFixed(1)}" height="${(ds.h + 3.0).toFixed(1)}" rx="${((ds.rx || 4) + 1.5).toFixed(1)}" fill="${hc}" stroke="#ffffff" stroke-width="1.0" opacity="0.88"/>`;
           }
         });
       }
       if (bp.cutout) {
-        out += `<rect x="${bp.cutout.x - 2}" y="${bp.cutout.y - 2}" width="${bp.cutout.w + 4}" height="${bp.cutout.h + 4}" rx="${bp.cutout.rx + 1.5}" fill="#090d16" stroke="#f8fafc" stroke-width="1.3"/>`;
+        out += `<rect x="${bp.cutout.x - 2}" y="${bp.cutout.y - 2}" width="${bp.cutout.w + 4}" height="${bp.cutout.h + 4}" rx="${(bp.cutout.rx || 3) + 1}" fill="${baseBg}" stroke="#f8fafc" stroke-width="1.0"/>`;
       }
       return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
     }
@@ -1551,7 +1780,9 @@
     // PRESET 3: PERKINS LOW-VISION HIGH-CONTRAST YELLOW & BLACK (>80% LRV)
     // -------------------------------------------------------------------------
     if (presetId === 'perkins_auto' || presetId === 'perkins_hc') {
-      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="#09090b"/>`;
+      const baseBg = customBg || '#09090b';
+      let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${baseBg}"/>`;
+      let motif = '';
       if (ringSlot) {
         const seg = getSegInfo(ringSlot);
         const nSeg = seg.enabled ? seg.n : 4;
@@ -1559,10 +1790,11 @@
         const span = 360 / nSeg;
         for (let i = 0; i < nSeg; i++) {
           const isYellow = (i % 2 === 0);
-          out += `<path d="${ringWedgePath(ringSlot.cx, ringSlot.cy, ringSlot.rIn, ringSlot.rOut + 4, offDeg + i * span, offDeg + (i + 1) * span)}" fill="${isYellow ? '#facc15' : '#18181b'}" stroke="#ffffff" stroke-width="2.0"/>`;
+          motif += `<path d="${ringWedgePath(ringSlot.cx, ringSlot.cy, ringSlot.rIn, ringSlot.rOut + 4, offDeg + i * span, offDeg + (i + 1) * span)}" fill="${isYellow ? '#facc15' : baseBg}" stroke="#facc15" stroke-width="2.0"/>`;
         }
-        out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${ringSlot.rIn.toFixed(1)}" fill="#09090b" stroke="#facc15" stroke-width="2.2"/>`;
+        motif += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${ringSlot.rIn.toFixed(1)}" fill="${baseBg}" stroke="#facc15" stroke-width="2.2"/>`;
       }
+      out += wrapMotifTransform(motif);
       barSlots.forEach(bs => {
         const seg = getSegInfo(bs);
         const vert = bs.type === 'vbar';
@@ -1574,17 +1806,17 @@
             const ry = vert ? bs.y + idx * ((bs.h + gap) / seg.n) : bs.y;
             const rw = vert ? bs.w : (bs.w - gap * (seg.n - 1)) / seg.n;
             const rh = vert ? (bs.h - gap * (seg.n - 1)) / seg.n : bs.h;
-            out += `<rect x="${(rx - 1).toFixed(1)}" y="${(ry - 1).toFixed(1)}" width="${(rw + 2).toFixed(1)}" height="${(rh + 2).toFixed(1)}" rx="4" fill="${i % 2 === 0 ? '#facc15' : '#18181b'}" stroke="#ffffff" stroke-width="1.5"/>`;
+            out += `<rect x="${(rx - 1).toFixed(1)}" y="${(ry - 1).toFixed(1)}" width="${(rw + 2).toFixed(1)}" height="${(rh + 2).toFixed(1)}" rx="4" fill="${i % 2 === 0 ? '#facc15' : baseBg}" stroke="#facc15" stroke-width="1.8"/>`;
           }
         } else {
-          out += `<rect x="${(bs.x - 1).toFixed(1)}" y="${(bs.y - 1).toFixed(1)}" width="${(bs.w + 2).toFixed(1)}" height="${(bs.h + 2).toFixed(1)}" rx="4" fill="#facc15" stroke="#ffffff" stroke-width="1.5"/>`;
+          out += `<rect x="${(bs.x - 1).toFixed(1)}" y="${(bs.y - 1).toFixed(1)}" width="${(bs.w + 2).toFixed(1)}" height="${(bs.h + 2).toFixed(1)}" rx="5" fill="${baseBg}" stroke="#facc15" stroke-width="1.8"/>`;
         }
       });
       discreteSlots.forEach(ds => {
         if (ds.type === 'circle') {
-          out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.8).toFixed(1)}" fill="#09090b" stroke="#facc15" stroke-width="1.8"/>`;
+          out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.8).toFixed(1)}" fill="${baseBg}" stroke="#facc15" stroke-width="1.8"/>`;
         } else {
-          out += `<rect x="${(ds.x - 1.4).toFixed(1)}" y="${(ds.y - 1.4).toFixed(1)}" width="${(ds.w + 2.8).toFixed(1)}" height="${(ds.h + 2.8).toFixed(1)}" rx="${(ds.rx || 4) + 1}" fill="#09090b" stroke="#facc15" stroke-width="1.6"/>`;
+          out += `<rect x="${(ds.x - 1.4).toFixed(1)}" y="${(ds.y - 1.4).toFixed(1)}" width="${(ds.w + 2.8).toFixed(1)}" height="${(ds.h + 2.8).toFixed(1)}" rx="${((ds.rx || 4) + 1).toFixed(1)}" fill="${baseBg}" stroke="#facc15" stroke-width="1.8"/>`;
         }
       });
       return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
@@ -1595,23 +1827,28 @@
     // -------------------------------------------------------------------------
     let out = `<defs>
       <linearGradient id="walnutBg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#3b2112"/><stop offset="50%" stop-color="#56321d"/><stop offset="100%" stop-color="#29150a"/>
+        <stop offset="0%" stop-color="${customBg || '#3b2112'}"/><stop offset="50%" stop-color="${customBg || '#56321d'}"/><stop offset="100%" stop-color="#29150a"/>
       </linearGradient>
     </defs>
     <rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="url(#walnutBg)"/>`;
+    let grain = '';
     for (let k = 1; k <= 7; k++) {
       const yLine = gy + (gh * k) / 8;
-      out += `<path d="M ${gx} ${yLine.toFixed(1)} Q ${(gx + gw * 0.35).toFixed(1)} ${(yLine - 5).toFixed(1)} ${(gx + gw * 0.68).toFixed(1)} ${(yLine + 4).toFixed(1)} T ${gx + gw} ${yLine.toFixed(1)}" fill="none" stroke="#221006" stroke-width="1.8" opacity="0.5"/>`;
+      grain += `<path d="M ${gx} ${yLine.toFixed(1)} Q ${(gx + gw * 0.35).toFixed(1)} ${(yLine - 5).toFixed(1)} ${(gx + gw * 0.68).toFixed(1)} ${(yLine + 3).toFixed(1)} T ${gx + gw} ${yLine.toFixed(1)}" fill="none" stroke="rgba(20,10,4,0.34)" stroke-width="1.3"/>`;
     }
+    out += wrapMotifTransform(grain);
     if (ringSlot) {
-      out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${(ringSlot.rOut + 1.4).toFixed(1)}" fill="none" stroke="#d4af37" stroke-width="1.3"/>`;
-      out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${(ringSlot.rIn - 1.2).toFixed(1)}" fill="#231208" stroke="#d4af37" stroke-width="1.2"/>`;
+      out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${(ringSlot.rOut + 1.4).toFixed(1)}" fill="none" stroke="#d4af37" stroke-width="1.6"/>`;
+      out += `<circle cx="${ringSlot.cx}" cy="${ringSlot.cy}" r="${Math.max(4, ringSlot.rIn - 1.2).toFixed(1)}" fill="none" stroke="#d4af37" stroke-width="1.2"/>`;
     }
+    barSlots.forEach(bs => {
+      out += `<rect x="${(bs.x - 1.2).toFixed(1)}" y="${(bs.y - 1.2).toFixed(1)}" width="${(bs.w + 2.4).toFixed(1)}" height="${(bs.h + 2.4).toFixed(1)}" rx="6" fill="rgba(20,12,6,0.45)" stroke="#d4af37" stroke-width="1.2"/>`;
+    });
     discreteSlots.forEach(ds => {
       if (ds.type === 'circle') {
-        out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.4).toFixed(1)}" fill="#1c0f07" stroke="#d4af37" stroke-width="1.0"/>`;
+        out += `<circle cx="${ds.cx}" cy="${ds.cy}" r="${(ds.r + 1.4).toFixed(1)}" fill="rgba(20,12,6,0.48)" stroke="#d4af37" stroke-width="1.15"/>`;
       } else {
-        out += `<rect x="${(ds.x - 1.2).toFixed(1)}" y="${(ds.y - 1.2).toFixed(1)}" width="${(ds.w + 2.4).toFixed(1)}" height="${(ds.h + 2.4).toFixed(1)}" rx="${(ds.rx || 4) + 1}" fill="#1c0f07" stroke="#d4af37" stroke-width="0.95"/>`;
+        out += `<rect x="${(ds.x - 1.2).toFixed(1)}" y="${(ds.y - 1.2).toFixed(1)}" width="${(ds.w + 2.4).toFixed(1)}" height="${(ds.h + 2.4).toFixed(1)}" rx="${((ds.rx || 4) + 1).toFixed(1)}" fill="rgba(20,12,6,0.48)" stroke="#d4af37" stroke-width="1.15"/>`;
       }
     });
     return svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${gx} ${gy} ${gw} ${gh}">${out}</svg>`);
@@ -1620,8 +1857,23 @@
   const FACIA_BG_GALLERY = [
     {
       id: 'sunflower_auto',
-      name: '\uD83C\uDF3B Dual-Petal Sunflower (Auto-Aligned to Inner Buttons & Outer Segments)',
+      name: '\uD83C\uDF3B Golden Sunflower Petals (Petal-Only Zoom + Custom BG)',
       dynamic: true, fit: 'stretch', opacity: 96, padAlpha: 18, prefTheme: 'matte_black', prefInnerStyle: 'dark_pill'
+    },
+    {
+      id: 'botanical_stem_auto',
+      name: '\uD83C\uDF3F Botanical Green Leaves & Living Stem (Cradles Buttons & Ring)',
+      dynamic: true, fit: 'stretch', opacity: 96, padAlpha: 22, prefTheme: 'matte_black', prefInnerStyle: 'dark_pill'
+    },
+    {
+      id: 'lotus_stem_auto',
+      name: '\uD83E\uDEB7 Rose Lotus Blossom & Emerald Stem Leaves (Petal-Only Zoom)',
+      dynamic: true, fit: 'stretch', opacity: 96, padAlpha: 20, prefTheme: 'matte_black', prefInnerStyle: 'dark_pill'
+    },
+    {
+      id: 'aurora_petal_auto',
+      name: '\uD83D\uDCA0 Sapphire Aurora Corolla Petals (Petal-Only Zoom + Custom BG)',
+      dynamic: true, fit: 'stretch', opacity: 96, padAlpha: 20, prefTheme: 'matte_black', prefInnerStyle: 'dark_pill'
     },
     {
       id: 'env_zones_auto',
@@ -2069,7 +2321,7 @@
         brightness:  ['#1e293b', '#475569', '#38bdf8', '#bae6fd', '#fef08a'],
         cct:         ['#f59e0b', '#fbbf24', '#fef9c3', '#bae6fd', '#38bdf8'],
         hue:         ['#ef4444', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#ec4899'],
-        saturation:  ['#f8fafc', '#e2e8f0', '#93c5fd', '#3b82f6', '#1d4ed8'],
+        saturation:  ['#ffffff', '#f8fafc', '#fbcfe8', '#f43f5e', '#a855f7'],
         temperature: ['#0284c7', '#38bdf8', '#10b981', '#f59e0b', '#ef4444'],
         speed:       ['#0f172a', '#0369a1', '#0ea5e9', '#22d3ee', '#67e8f9'],
         height:      ['#334155', '#475569', '#64748b', '#94a3b8', '#e2e8f0'],
@@ -2296,17 +2548,19 @@
     let bgImgMarkup = '';
     if (bgImg) {
       const clipId = `bgclip_${u}`;
-      const zScale = Math.max(0.3, Math.min(3.0, Number(bgImg.scale ?? 100) / 100));
-      const panX = Number(bgImg.x ?? 0), panY = Number(bgImg.y ?? 0);
-      const fitMode = bgImg.fit || 'cover';
+      const isDynMotif = Boolean(bgImg.presetId && /^(sunflower|botanical_stem|lotus_stem|aurora_petal|env_zones|quad_accessible|b8_banded|perkins|brass_inlay|walnut)/.test(bgImg.presetId));
+      const zScale = isDynMotif ? 1.0 : Math.max(0.3, Math.min(3.0, Number(bgImg.scale ?? 100) / 100));
+      const panX = isDynMotif ? 0 : Number(bgImg.x ?? 0);
+      const panY = isDynMotif ? 0 : Number(bgImg.y ?? 0);
+      const fitMode = isDynMotif ? 'stretch' : (bgImg.fit || 'cover');
       const par = fitMode === 'contain' ? 'xMidYMid meet' : (fitMode === 'stretch' ? 'none' : 'xMidYMid slice');
       const iw = bp.glass.w * zScale, ih = bp.glass.h * zScale;
       const ix = bp.glass.x + (bp.glass.w - iw) / 2 + (panX / 100) * bp.glass.w;
       const iy = bp.glass.y + (bp.glass.h - ih) / 2 + (panY / 100) * bp.glass.h;
       const rawOp = Math.max(0.05, Math.min(1, Number(bgImg.opacity ?? 88) / 100));
       const effOp = darkPreview ? (rawOp * 0.18) : rawOp;
-      const liveBgHref = (bgImg.presetId && /^(sunflower|env_zones|quad_accessible|b8_banded|perkins|brass_inlay|walnut)/.test(bgImg.presetId))
-        ? buildDynamicFaciaArtwork(m, tz, bgImg.presetId)
+      const liveBgHref = isDynMotif
+        ? buildDynamicFaciaArtwork(m, tz, bgImg.presetId, { scale: bgImg.scale, x: bgImg.x, y: bgImg.y, bgColor: bgImg.bgColor || facia.bgColor })
         : bgImg.dataUrl;
       bgImgMarkup = `<defs><clipPath id="${clipId}"><rect x="${bp.glass.x}" y="${bp.glass.y}" width="${bp.glass.w}" height="${bp.glass.h}" rx="${bp.glass.rx}"/></clipPath></defs>` +
         `<g clip-path="url(#${clipId})" pointer-events="none" style="pointer-events:none"><image pointer-events="none" style="pointer-events:none" href="${escXml(liveBgHref)}" x="${ix.toFixed(2)}" y="${iy.toFixed(2)}" width="${iw.toFixed(2)}" height="${ih.toFixed(2)}" preserveAspectRatio="${par}" opacity="${effOp.toFixed(2)}"/></g>`;
@@ -2643,10 +2897,12 @@
               const isMf = Boolean(!isSlider && cfg && cfg.multifunc && cfg.multifunc.enabled);
               const sMin = Number(cfg.sliderMin ?? 0);
               const sMax = Number(cfg.sliderMax ?? 100);
-              const subStr = (cfg && cfg.sublabel !== undefined && String(cfg.sublabel).trim() !== '')
-                ? String(cfg.sublabel).trim()
+              const rawSubTrim = (cfg && cfg.sublabel !== undefined) ? String(cfg.sublabel).trim() : '';
+              const subHidden = Boolean((cfg && cfg.hideSublabel) || /^(none|off|-)$/i.test(rawSubTrim));
+              const subStr = subHidden ? ''
+                : (rawSubTrim !== '' ? rawSubTrim
                 : isSlider ? `${sMin}→${sMax}%`
-                : isMf ? `1-${cfg.multifunc.steps || 4} • Hold` : '';
+                : isMf ? `1-${cfg.multifunc.steps || 4} • Hold` : '');
 
               // Helper: emit curved text along reading-order sub-arc [readStartDeg -> readEndDeg]
               const emitSubArcText = (idSuffix, rBand, rStartDeg, rEndDeg, txt, desiredFs, minFs, weight, fillCol, fontStack) => {
@@ -2828,6 +3084,7 @@
             const hasBarSegGfx = Boolean(!darkPreview && cfg && cfg.sliderGraphic && cfg.sliderGraphic !== 'none');
             const barTransBg = Boolean(!darkPreview && bgImg && cfg.style !== 'dark_pill' && cfg.style !== 'light_pill');
             if (hasBarSegGfx && pc.st !== 'blank') {
+              body += `<rect x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="${Math.min(rw, rh, 6) / 2}" fill="${col.padFill}" pointer-events="none"/>`;
               body += renderSliderGraphicOverlay({ shape: 'rect', uid: `${u}_bsg_${s.key}_${i}`, graphic: cfg.sliderGraphic, x: rx, y: ry, w: rw, h: rh, vert, sMin: cfg.sliderMin ?? 0, sMax: cfg.sliderMax ?? 100 });
             }
             body += `<rect class="mbx-seg-hit" data-seg-act="${sKey}" data-pad-key="${sKey}" ${pc.st === 'blank' ? 'data-blanked="1"' : ''} x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="4" fill="${(barTransBg || hasBarSegGfx) ? 'rgba(0,0,0,0.001)' : pc.fill}" pointer-events="all" stroke="${isSelected ? col.accent : ((barTransBg || hasBarSegGfx) ? 'rgba(255,255,255,0.65)' : pc.stroke)}" stroke-width="${isSelected ? 1.9 : 1.0}" ${pc.dash ? `stroke-dasharray="${pc.dash}"` : ''}${pc.lum ? ` filter="url(#glow_${u})"` : ''} style="cursor:pointer"/>`;
@@ -3648,6 +3905,15 @@
     renderModelSvg: renderStudioSvg
   };
 })(typeof window !== 'undefined' ? window : globalThis);
+})();
+
+/*!
+ * Smart Spaces Suite — Mi-Light / MiBoxer Capacitive Stencil Studio & Catalog
+ * Copyright (C) 2025-2026 Paul Craton (You-Automate)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+// [MLRS_OUTER_CLOSURE_GUARD_V1]
+;(function() {
 // [MLRS_NLS_I18N_START]
 ;(function mlrsRuntimeInit(root, DICTS) {
   if (root.MLRS_I18N && root.MLRS_I18N.__v === 2) return;
@@ -3928,6 +4194,22 @@
         touch-action: none !important;
       }
       .mlrs-lifecycle-bar { display:inline-flex; gap:4px; align-items:center; flex-wrap:wrap; }
+
+      /* [MLRS_RESPONSIVE_MOBILE_TABLET_V1] */
+      @media (max-width: 1080px) {
+        .mlrs-modal { width: 98vw !important; height: 96vh !important; max-height: 96vh !important; border-radius: 12px !important; }
+        .mlrs-body { display: flex !important; flex-direction: column !important; overflow-y: auto !important; gap: 10px !important; padding: 10px !important; }
+        .mlrs-body > .mlrs-col { width: 100% !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; border: 1px solid var(--mlrs-border) !important; border-radius: 10px !important; order: 2; }
+        .mlrs-body > div:nth-child(2) { order: 1; min-height: 320px !important; width: 100% !important; }
+        #mlrsCanvasStage svg { max-height: 44vh !important; width: auto !important; margin: 0 auto !important; }
+        .mlrs-hdr, .mlrs-subhdr, .mlrs-ftr { flex-wrap: wrap !important; gap: 6px !important; padding: 8px 10px !important; }
+      }
+      @media (max-width: 640px) {
+        .mlrs-modal { width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; margin: 0 !important; }
+        #mlrsCanvasStage svg { max-height: 38vh !important; }
+        .mlrs-btn { min-height: 32px; }
+      }
+
       .mlrs-relay-box { display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:6px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.35); font-size:11.5px; }
     `;
     document.head.appendChild(st);
@@ -4391,6 +4673,63 @@
   // ============================================================================
   // 1. INTERACTIVE STAGE CONTROLLER (Finger Pucks, Segmented Pads & Step/Hold)
   // ============================================================================
+  // Exact MiBoxer Glass Color Ring <-> Standard HSV Hue (0=Red, 120=Green, 240=Blue) piecewise converter!
+  // Matches colorRing() stops in miboxer_catalog.js (0°=12h Royal Blue, 68°=Cyan, 135°=Green, 182°=Yellow, 232°=Red, 305°=Purple)!
+  const MBX_RING_DEG_TO_HSV = [
+    [0,   240], // 12:00 Royal Blue
+    [35,  202], // 1:10  Cerulean
+    [68,  185], // 2:15  Cyan
+    [105, 152], // 3:30  Emerald
+    [135, 125], // 4:30  Green
+    [162,  84], // 5:25  Lime
+    [182,  54], // 6:00  Pure Yellow
+    [206,  25], // 6:50  Orange
+    [232,   0], // 7:45  Vivid Red
+    [265, 332], // 8:50  Magenta / Rose
+    [305, 280], // 10:10 Purple
+    [335, 255], // 11:10 Indigo
+    [360, 240]  // 12:00 Royal Blue wrap
+  ];
+  function mbxRingClockDegToHsv(clockDeg) {
+    const d = ((Number(clockDeg) % 360) + 360) % 360;
+    for (let i = 0; i < MBX_RING_DEG_TO_HSV.length - 1; i++) {
+      const [d0, h0] = MBX_RING_DEG_TO_HSV[i];
+      const [d1, h1] = MBX_RING_DEG_TO_HSV[i + 1];
+      if (d >= d0 && d <= d1) {
+        const t = (d - d0) / Math.max(0.001, d1 - d0);
+        const effH0 = (d0 === 232 && h1 > 180) ? 360 : h0;
+        const effH1 = (d1 === 232 && h0 < 180) ? 0   : h1;
+        return Math.round(((effH0 + (effH1 - effH0) * t) % 360 + 360) % 360) % 360;
+      }
+    }
+    return 240;
+  }
+  function mbxHsvToRingClockDeg(hsvDeg) {
+    const h = ((Number(hsvDeg) % 360) + 360) % 360;
+    const segs = [
+      [240, 202,   0,  35],
+      [202, 185,  35,  68],
+      [185, 152,  68, 105],
+      [152, 125, 105, 135],
+      [125,  84, 135, 162],
+      [ 84,  54, 162, 182],
+      [ 54,  25, 182, 206],
+      [ 25,   0, 206, 232],
+      [360, 332, 232, 265],
+      [332, 280, 265, 305],
+      [280, 255, 305, 335],
+      [255, 240, 335, 360]
+    ];
+    for (let i = 0; i < segs.length; i++) {
+      const [hStart, hEnd, dStart, dEnd] = segs[i];
+      if (h <= hStart && h >= hEnd) {
+        const t = (hStart - h) / Math.max(0.001, hStart - hEnd);
+        return ((dStart + (dEnd - dStart) * t) % 360 + 360) % 360;
+      }
+    }
+    return 232;
+  }
+
   function mountInteractiveStage(stageEl, opts) {
     injectStudioStyles(stageEl);
     const Cat = root.MiBoxerCatalog;
@@ -4433,20 +4772,94 @@
     svgEl.style.display = 'block';
     svgEl.style.userSelect = 'none';
 
-    const updateZoneHighlight = () => {
-      svgEl.querySelectorAll('.mbx-hit[data-act="zone"], .mbx-hit[data-act="zone_on"]').forEach(el => {
-        const pKey = el.getAttribute('data-pad-key');
-        const target = (pKey && svgEl.querySelector(`g[data-pad-key="${pKey}"] > rect`)) || el;
-        target.classList.toggle('zone-active', Number(el.getAttribute('data-zone')) === activeZone);
+    function updateZoneHighlight() {
+      svgEl.querySelectorAll('.zone-active').forEach(el => el.classList.remove('zone-active'));
+      const frames = svgEl.querySelectorAll(`[data-zone-frame="${activeZone}"]`);
+      if (frames.length > 0) {
+        frames.forEach(f => f.classList.add('zone-active'));
+        return;
+      }
+      svgEl.querySelectorAll(`.mbx-hit[data-zone="${activeZone}"]`).forEach(el => {
+        const a = el.getAttribute('data-act') || '';
+        if (a !== 'zone_off' && a !== 'off') el.classList.add('zone-active');
       });
-    };
+    }
     updateZoneHighlight();
+
+    // Dual-Mode Shared Slider State (FUT089, FUT089S, B8, B8-B, C8, FUT100, FUT088):
+    // Physical remotes switch this bar between CCT/Kelvin (White Mode, via W) and Color Saturation (Color Mode, via Color Ring)!
+    let workingMode = opts.workingMode === 'color' ? 'color' : 'white';
+    let lastRingHue = 330;
+    const rememberedSliderByZone = {}; // { [z]: { cct: 50, sat: 100 } }
+    const hasDualSliderEl = Boolean(svgEl.querySelector('[data-dual-slider="1"]'));
+    function updateDualSliderHueTint(hueDeg) {
+      if (typeof hueDeg === 'number' && !Number.isNaN(hueDeg)) lastRingHue = ((hueDeg % 360) + 360) % 360;
+      const vivid = `hsl(${Math.round(lastRingHue)}, 92%, 52%)`;
+      const mid   = `hsl(${Math.round(lastRingHue)}, 88%, 74%)`;
+      svgEl.querySelectorAll('[data-sat-vivid="1"]').forEach(st => st.setAttribute('stop-color', vivid));
+      svgEl.querySelectorAll('[data-sat-mid="1"]').forEach(st => st.setAttribute('stop-color', mid));
+    }
+    function applyDualSliderWorkingMode(nextMode, silent) {
+      if (nextMode !== 'white' && nextMode !== 'color') return;
+      const changed = (workingMode !== nextMode);
+      workingMode = nextMode;
+      svgEl.querySelectorAll('[data-dual-slider="1"]').forEach(dsEl => {
+        const targetAct = workingMode === 'color' ? 'saturation' : 'kelvin';
+        dsEl.setAttribute('data-act', targetAct);
+        dsEl.querySelectorAll('[data-dual-vis="white"]').forEach(wEl => {
+          wEl.style.display = workingMode === 'white' ? '' : 'none';
+        });
+        dsEl.querySelectorAll('[data-dual-vis="color"]').forEach(cEl => {
+          cEl.style.display = workingMode === 'color' ? '' : 'none';
+        });
+        dsEl.querySelectorAll('[data-dual-border="1"]').forEach(bEl => {
+          bEl.setAttribute('stroke', workingMode === 'color' ? '#ec4899' : '#f59e0b');
+        });
+      });
+      if (changed) {
+        const zMem = rememberedSliderByZone[activeZone];
+        const memVal = zMem ? (workingMode === 'color' ? zMem.sat : zMem.cct) : undefined;
+        if (typeof memVal === 'number' && typeof lookupHitPoint === 'function') {
+          const pt = lookupHitPoint(workingMode === 'color' ? 'saturation' : 'kelvin', memVal, activeZone);
+          if (pt && typeof showFingerPuck === 'function') {
+            showFingerPuck(pt.x, pt.y, `${Math.round(memVal)}%`, false, 'ui_analog');
+          }
+        }
+      }
+      if (!silent && changed && typeof opts.onWorkingModeChange === 'function') {
+        opts.onWorkingModeChange(workingMode);
+      }
+    }
+    function notifyActionWithModeSync(actName, valNum, zNum, lblStr, metaObj) {
+      if (hasDualSliderEl) {
+        const _a = String(actName || '');
+        const _ringSeg = Boolean(opts.touchZones && opts.touchZones.hue_ring && opts.touchZones.hue_ring.enabled);
+        if (_a === 'hue' && !_ringSeg) {
+          updateDualSliderHueTint(Number(valNum));
+          applyDualSliderWorkingMode('color', false);
+        } else if (_a === 'set_white' || _a === 'white') {
+          applyDualSliderWorkingMode('white', false);
+        } else if (_a === 'kelvin' || _a === 'color_temp') {
+          if (!rememberedSliderByZone[zNum]) rememberedSliderByZone[zNum] = {};
+          rememberedSliderByZone[zNum].cct = Number(valNum);
+        } else if (_a === 'saturation') {
+          if (!rememberedSliderByZone[zNum]) rememberedSliderByZone[zNum] = {};
+          rememberedSliderByZone[zNum].sat = Number(valNum);
+        }
+      }
+      if (typeof opts.onAction === 'function') {
+        opts.onAction(actName, valNum, zNum, lblStr, metaObj);
+      }
+    }
+    updateDualSliderHueTint(lastRingHue);
+    applyDualSliderWorkingMode(workingMode, true);
 
     // Coordinated Finger-Press Reticle Layer
     const puckLayer = document.createElementNS(SVG_NS, 'g');
     puckLayer.setAttribute('pointer-events', 'none');
     svgEl.appendChild(puckLayer);
     const puckTimers = {};
+    let lastLocalScrubMs = 0;
 
     function showFingerPuck(svgX, svgY, labelText, isRf, keyName, customOpts) {
       const cOpts = customOpts || {};
@@ -4567,16 +4980,29 @@
         const cx = isCirc0 ? parseFloat(c0.getAttribute('cx')) : (bb.x + bb.width / 2);
         const cy = isCirc0 ? parseFloat(c0.getAttribute('cy')) : (bb.y + bb.height / 2);
         const r = isCirc0 ? parseFloat(c0.getAttribute('r')) : (Math.max(bb.width, bb.height) * 0.42);
-        const deg = isRf ? physicalHueToWheelDeg(numVal, cal) : (((numVal % 360) + 360) % 360);
+        let adjHsv = ((numVal % 360) + 360) % 360;
+        if (cal && cal.hue_invert) adjHsv = (360 - adjHsv) % 360;
+        adjHsv = (adjHsv - Number((cal && cal.hue_offset) || 0) + 360) % 360;
+        const deg = mbxHsvToRingClockDeg(adjHsv);
         const pt = polarPt(cx, cy, r, deg);
-        return { x: pt.x, y: pt.y, text: `${Math.round(numVal)}°` };
+        return { x: pt.x, y: pt.y, text: `${Math.round(deg) % 360}°` };
       }
 
       const vert = bb.height > bb.width * 1.2;
+      // VERTICAL_KELVIN_COOL_TOP: vcct gradient has Cool Blue (100%) at TOP and Warm Yellow (0%) at BOTTOM!
+      if (normAct === 'kelvin' && vert) {
+        const coolPct = numVal > 100 ? Math.max(0, Math.min(100, ((370 - numVal) / (370 - 153)) * 100)) : Math.max(0, Math.min(100, numVal));
+        const fracFromTop = 1 - (coolPct / 100);
+        return {
+          x: bb.x + bb.width / 2,
+          y: bb.y + 4 + fracFromTop * Math.max(4, bb.height - 8),
+          text: `${Math.round(coolPct)}%`
+        };
+      }
       if (normAct === 'saturation' && vert) {
-        // Physical vertical saturation slider has 0% at TOP and 100% at BOTTOM!
+        // Vertical saturation slider: 0% (White) at BOTTOM, 100% (Vivid Color) at TOP!
         const rawPct = Math.max(0, Math.min(100, numVal > 100 ? (numVal / 255) * 100 : numVal));
-        const fracFromTop = rawPct / 100;
+        const fracFromTop = 1 - (rawPct / 100);
         return {
           x: bb.x + bb.width / 2,
           y: bb.y + 4 + fracFromTop * Math.max(4, bb.height - 8),
@@ -4594,6 +5020,13 @@
     }
 
     function pulseAction(action, zone, isRf, value) {
+      if (!isRf && (Date.now() - lastLocalScrubMs < 400)) {
+        if (zone !== undefined && zone !== null && !isNaN(Number(zone))) {
+          activeZone = Number(zone);
+          updateZoneHighlight();
+        }
+        return;
+      }
       if (zone !== undefined && zone !== null && !isNaN(Number(zone))) {
         activeZone = Number(zone);
         updateZoneHighlight();
@@ -4692,6 +5125,7 @@
       });
           const stageApi = {
       svgEl,
+      stageUid: String(opts.uid || ''),
       hexId: String(opts.hexId || (model && model.hex) || '').toUpperCase(),
       modelId: String((model && (model.baseModel || model.base || model.id)) || '').toUpperCase(),
       facia,
@@ -4999,10 +5433,11 @@
         let dragging = false, lastTxMs = 0;
         const scrub = (ev, forceTx) => {
           if (el.getAttribute('data-blanked') === '1') return;
+          const liveAct = el.getAttribute('data-dual-slider') === '1' ? (workingMode === 'color' ? 'saturation' : 'kelvin') : (el.getAttribute('data-act') || act);
           const bb = el.getBBox();
           const sp = clientToSvgPoint(ev.clientX, ev.clientY);
           let outVal = 0, px = sp.x, py = sp.y, lbl = '';
-          if (act === 'hue' && (tag === 'circle' || bb.height > bb.width * 0.75)) {
+          if (liveAct === 'hue' && (tag === 'circle' || bb.height > bb.width * 0.75)) {
             const hasCirc = tag === 'circle' && el.hasAttribute('r');
             const cx = hasCirc ? parseFloat(el.getAttribute('cx')) : (bb.x + bb.width / 2);
             const cy = hasCirc ? parseFloat(el.getAttribute('cy')) : (bb.y + bb.height / 2);
@@ -5015,24 +5450,26 @@
             const clampedR = Math.max(rIn + 1.5, Math.min(rOut - 1.5, rawDist || rMid));
             const snap = polarPt(cx, cy, clampedR, deg);
             px = snap.x; py = snap.y;
-            let calDeg = (deg - Number(cal.hue_offset || 0) + 360) % 360;
+            const baseHsv = mbxRingClockDegToHsv(deg);
+            let calDeg = (baseHsv + Number(cal.hue_offset || 0) + 360) % 360;
             if (cal.hue_invert) calDeg = (360 - calDeg) % 360;
-            outVal = Math.round(calDeg) % 360; lbl = `${outVal}°`;
+            outVal = Math.round(calDeg) % 360; const clockDisp = Math.round(deg) % 360; lbl = `${clockDisp}°`;
           } else {
             const vert = bb.height > bb.width * 1.3;
             let frac = Math.max(0, Math.min(1, vert ? (1 - (sp.y - bb.y) / bb.height) : ((sp.x - bb.x) / bb.width)));
             px = vert ? (bb.x + bb.width / 2) : (bb.x + frac * bb.width);
             py = vert ? (bb.y + (1 - frac) * bb.height) : (bb.y + bb.height / 2);
-            const inv = act === 'brightness' ? cal.bri_invert : act === 'kelvin' ? cal.cct_invert : cal.sat_invert;
+            const inv = liveAct === 'brightness' ? cal.bri_invert : liveAct === 'kelvin' ? cal.cct_invert : cal.sat_invert;
             if (inv) frac = 1 - frac;
             outVal = Math.round(frac * 100); lbl = `${outVal}%`;
           }
-          showFingerPuck(px, py, lbl, false, 'ui_analog');
-          if (typeof opts.onScrubPreview === 'function') opts.onScrubPreview(act, outVal);
+          lastLocalScrubMs = Date.now();
+          showFingerPuck(px, py, lbl, false, 'ui');
+          if (typeof opts.onScrubPreview === 'function') opts.onScrubPreview(liveAct, outVal);
           const now = Date.now();
           if (forceTx || now - lastTxMs >= 135) {
             lastTxMs = now;
-            if (typeof opts.onAction === 'function') opts.onAction(act, outVal, fixedZ !== null ? fixedZ : activeZone);
+            if (typeof opts.onAction === 'function') opts.onAction(liveAct, outVal, fixedZ !== null ? fixedZ : activeZone);
           }
         };
         const onContMove = (ev) => { if (dragging) scrub(ev, false); };
@@ -5061,6 +5498,7 @@
 
         const stageApi = {
       svgEl,
+      stageUid: String(opts.uid || ''),
       hexId: String(opts.hexId || (model && model.hex) || '').toUpperCase(),
       modelId: String((model && (model.baseModel || model.base || model.id)) || '').toUpperCase(),
       facia,
@@ -6836,15 +7274,51 @@
               <div class="mlrs-sec-title" style="margin-bottom:6px">3. Selected Slot: <code style="padding:2px 6px;border-radius:4px;background:var(--mlrs-muted);border:1px solid var(--mlrs-border)">${selectedPadKey}</code></div>
               ${(() => {
                 const surfMap = { hue_ring: 'hue_ring', hue: 'hue_ring', sat_bar: 'sat_bar', saturation: 'sat_bar', bri_bar: 'bri_bar', brightness: 'bri_bar', cct_bar: 'cct_bar', kelvin: 'cct_bar' };
-                const targetSurf = surfMap[selectedPadKey];
-                if (targetSurf && tz[targetSurf] && !tz[targetSurf].enabled) {
-                  return `<div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid var(--mlrs-primary)">
-                    <div style="font-size:11.5px;font-weight:700;margin-bottom:4px">Continuous Touch Surface Selected</div>
-                    <div style="font-size:11px;color:var(--mlrs-muted-fg);margin-bottom:7px">Split this surface into 2–8 discrete buttons or custom <b>X% → Y% variable sliders</b>:</div>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap">
-                      <button type="button" class="mlrs-btn primary" id="mlrsQuickSplitSlider" data-surf="${targetSurf}">⚡ Split as Variable Sliders</button>
-                      <button type="button" class="mlrs-btn" id="mlrsQuickSplitBtn" data-surf="${targetSurf}">Split as Tap/Hold Buttons</button>
+                let targetSurf = surfMap[selectedPadKey];
+                if (!targetSurf) {
+                  const mSeg = String(selectedPadKey || '').match(/^(hue|cct|sat|bri)_seg_(\d+)$/);
+                  if (mSeg) targetSurf = mSeg[1] === 'hue' ? 'hue_ring' : `${mSeg[1]}_bar`;
+                }
+                if (targetSurf && tz[targetSurf]) {
+                  const sc = tz[targetSurf];
+                  const surfSlot = panelSurfaces.find(ps => ps.surf === targetSurf);
+                  const isRing = Boolean(surfSlot && surfSlot.type === 'ring');
+                  const maxSeg = isRing ? 8 : 6;
+                  const segPref = targetSurf === 'hue_ring' ? 'hue_seg_' : targetSurf === 'cct_bar' ? 'cct_seg_' : targetSurf === 'sat_bar' ? 'sat_seg_' : 'bri_seg_';
+                  const surfNice = isRing ? '360° Touch Ring' : targetSurf === 'sat_bar' ? 'Left Touch Bar' : targetSurf === 'bri_bar' ? 'Dimmer Bar' : 'Touch Strip';
+                  const rawSlotKey = (surfSlot && surfSlot.key) || targetSurf;
+                  if (!sc.enabled) {
+                    return `<div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid var(--mlrs-primary);background:rgba(2,132,199,0.05)">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
+                        <span style="font-size:11.5px;font-weight:800">🎛️ ${surfNice} — Single Continuous Slider</span>
+                      </div>
+                      <div style="font-size:10.5px;color:var(--mlrs-muted-fg);margin-bottom:7px">Keep as 1 full-length slider below, or split into independent sliders / buttons:</div>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap">
+                        <button type="button" class="mlrs-btn primary" id="mlrsQuickSplitSlider" data-surf="${targetSurf}">⚡ Split into ${isRing ? 3 : 2} Sliders</button>
+                        <button type="button" class="mlrs-btn" id="mlrsQuickSplitBtn" data-surf="${targetSurf}">🔘 Split into ${isRing ? 4 : 2} Buttons</button>
+                      </div>
+                    </div>`;
+                  }
+                  const curN = Math.max(2, Math.min(maxSeg, Number(sc.segments || 2)));
+                  let segTabs = '';
+                  for (let si = 1; si <= curN; si++) {
+                    const pk = `${segPref}${si}`;
+                    const pLbl = (draft.pads && draft.pads[pk] && draft.pads[pk].label) ? draft.pads[pk].label : `#${si}`;
+                    const isSel = selectedPadKey === pk;
+                    segTabs += `<button type="button" class="mlrs-btn ${isSel ? 'active-tab' : ''}" data-jump-pad="${pk}" style="padding:3px 8px;font-size:11px;font-weight:700">${si}: ${pLbl}</button>`;
+                  }
+                  return `<div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid #0284c7;background:rgba(2,132,199,0.05)">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+                      <span style="font-size:11.5px;font-weight:800">🎛️ ${surfNice} — Split Surface</span>
+                      <div style="display:flex;align-items:center;gap:5px">
+                        <select class="mlrs-select" id="mlrsUnifiedSegCount" data-surf="${targetSurf}" style="width:auto;padding:2px 6px;font-size:11px;font-weight:700">
+                          ${Array.from({ length: maxSeg - 1 }, (_, k) => k + 2).map(n => `<option value="${n}" ${curN === n ? 'selected' : ''}>${n} Zones / Slices</option>`).join('')}
+                        </select>
+                        <button type="button" class="mlrs-btn" id="mlrsUnsplitSurfBtn" data-surf="${targetSurf}" data-rawslot="${rawSlotKey}" style="padding:2px 7px;font-size:10.5px" title="Merge back into 1 continuous bar/ring">↺ Unsplit</button>
+                      </div>
                     </div>
+                    <div style="font-size:10.5px;color:var(--mlrs-muted-fg);margin-bottom:5px">Select which split section you are configuring below:</div>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap">${segTabs}</div>
                   </div>`;
                 }
                 return '';
@@ -6862,18 +7336,21 @@
                 if (!supportsSlider && curPad.segmentMode === 'slider') { curPad.segmentMode = 'button'; }
                 const effMode = isUnsplitBar
                   ? (curPad.segmentMode || 'slider')
-                  : ((isSegSlot && curPad.segmentMode === 'slider') ? 'slider' : (curMf.enabled ? 'multistep' : 'button'));
+                  : ((isSegSlot && curPad.segmentMode === 'slider') ? 'slider' : (curMf.enabled ? 'multistep' : (curPad.segmentMode === 'toggle' ? 'toggle' : 'button')));
                 return `
                 <div class="mlrs-box-sub" id="mlrsTourStepBehaviour" style="margin-bottom:10px">
                   <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:6px">Slot Function &amp; Touch Behaviour</label>
                   <div style="display:grid;grid-template-columns:${supportsSlider ? '1fr 1fr 1fr' : '1fr 1fr'};gap:5px;margin-bottom:7px">
-                    <button type="button" class="mlrs-btn ${effMode === 'button' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="button">🔘 Tap</button>
-                    <button type="button" class="mlrs-btn ${effMode === 'toggle' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="toggle">🔀 Toggle</button>
+                    <button type="button" class="mlrs-btn ${effMode === 'button' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="button" title="Clean icon + label (no switch graphic)">🔘 Clean Pad</button>
+                    <button type="button" class="mlrs-btn ${effMode === 'toggle' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="toggle" title="Draws an ON/OFF switch pill badge below the label">🔀 Switch Icon</button>
                     <button type="button" class="mlrs-btn ${effMode === 'multistep' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="multistep">🔢 Step Cycle</button>
                     ${supportsSlider ? `<button type="button" class="mlrs-btn ${effMode === 'slider' ? 'active-tab' : ''}" style="justify-content:center;padding:5px 6px;font-size:11.5px" data-slot-mode="slider">🎚️ ${isUnsplitBar ? 'Slider &amp; Arrows' : 'X–Y% Slider'}</button>` : ''}
                   </div>
                   ${effMode === 'button' ? `
-                    <div style="font-size:11px;color:var(--mlrs-muted-fg);line-height:1.38">Standard button pad (<b>1× Tap</b>, <b>2× Double</b>, <b>Hold</b>). Save stencil below to bind any HA/Homebridge entity in the Visual Mapper.</div>
+                    <div style="font-size:11px;color:var(--mlrs-muted-fg);line-height:1.38">Clean button pad (icon + text only, no switch graphic). Works with Tap, Toggle, or Hub Zone Plumbing.</div>
+                  ` : ''}
+                  ${effMode === 'toggle' ? `
+                    <div style="font-size:11px;color:var(--mlrs-muted-fg);line-height:1.38">Draws an <b>ON/OFF switch pill icon</b> underneath the button label. Click <b>🔘 Clean Pad</b> above to hide the switch graphic!</div>
                   ` : ''}
                   ${effMode === 'multistep' ? `
                     <div style="font-size:11px;color:var(--mlrs-muted-fg);margin-bottom:6px">Short tap steps <b>1 → N</b> (e.g. Fan Speed / Blind Pos); <b>Long Hold</b> toggles OFF.</div>
@@ -6936,7 +7413,14 @@
                   <div style="grid-column:1 / -1;margin-top:2px;padding-top:6px;border-top:1px dashed var(--mlrs-border)">
                     <label style="display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:#0284c7">Slider Visual Graphic Overlay (Wordless Scale)</label>
                     <select class="mlrs-select" id="mlrsSegGraphic" style="font-weight:600">
-                      ${Object.entries(Cat.SLIDER_GRAPHICS || { none: { name: 'None (Clean Track & Arrows Only)' } }).map(([gk, gv]) => `<option value="${gk}" ${(curPad.sliderGraphic || 'none') === gk ? 'selected' : ''}>${gv.name}</option>`).join('')}
+                      ${(() => {
+                        const LIGHTING_KEYS = new Set(['none', 'brightness', 'saturation', 'cct', 'hue']);
+                        const isHubLighting = Boolean(opts && opts.lightingOnly);
+                        return Object.entries(Cat.SLIDER_GRAPHICS || { none: { name: 'None (Clean Track & Arrows Only)' } })
+                          .filter(([gk]) => !isHubLighting || LIGHTING_KEYS.has(gk) || curPad.sliderGraphic === gk)
+                          .map(([gk, gv]) => `<option value="${gk}" ${(curPad.sliderGraphic || 'none') === gk ? 'selected' : ''}>${gv.name}</option>`)
+                          .join('');
+                      })()}
                     </select>
                   </div>
                     </div>
@@ -6945,6 +7429,57 @@
                 </div>`;
               })()}
 
+
+                ${(() => {
+                  const aliases = Array.isArray(backdrop._hubAliases) ? backdrop._hubAliases : [];
+                  const hp = curPad.hubPlumb || { fn: 'default', targets: [] };
+                  const curFn = hp.fn || 'default';
+                  const selSet = new Set((hp.targets || []).map(t => `${t.device_id}:${t.group_id}`));
+                  const isB0Family = /^B0/i.test(String(baseModel.id || ''));
+                  return `
+                  <div class="mlrs-box-sub" id="mlrsHubPlumbBox" style="margin-bottom:10px;border-left:3px solid #ec4899;background:rgba(236,72,153,0.04)">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+                      <label style="font-size:11.5px;font-weight:800;margin:0;color:#db2777">⚡ Hub Local Zone Plumber (Zero-Broker RF)</label>
+                      ${isB0Family ? `<button type="button" class="mlrs-btn" id="mlrsLoadB0ConsolePreset" style="padding:2px 7px;font-size:10px;font-weight:700;border-color:#ec4899;color:#db2777" title="One-click load: 8 Zone Toggles + Down/Up Bri + 3-Way Hue + Down/Up Sat">✨ Load 8-Zone Console Preset</button>` : ''}
+                    </div>
+                    <div style="margin-bottom:6px">
+                      <label style="font-size:10.5px;font-weight:600;display:block;margin-bottom:3px">When <code>${selectedPadKey}</code> is touched, Hub sends:</label>
+                      <select class="mlrs-select" id="mlrsHubPlumbFn" style="font-weight:700">
+                        <option value="default" ${curFn === 'default' ? 'selected' : ''}>— Default Remote Behaviour (No Override) —</option>
+                        <option value="toggle" ${curFn === 'toggle' ? 'selected' : ''}>🔀 Stateful Toggle ON ⇄ OFF (Selected Zones)</option>
+                        <option value="on" ${curFn === 'on' ? 'selected' : ''}>💡 Turn ON</option>
+                        <option value="off" ${curFn === 'off' ? 'selected' : ''}>🌙 Turn OFF</option>
+                        <option value="white" ${curFn === 'white' ? 'selected' : ''}>☀️ Pure White Mode</option>
+                        <option value="night" ${curFn === 'night' ? 'selected' : ''}>🌌 Nightlight Mode (1%)</option>
+                        <option value="step_bri" ${curFn === 'step_bri' ? 'selected' : ''}>🔢 Step-Cycle Brightness (Off → 100%)</option>
+                        <option value="brightness" ${curFn === 'brightness' ? 'selected' : ''}>🔆 Condensed Brightness Sub-Slider (X→Y%)</option>
+                        <option value="hue" ${curFn === 'hue' ? 'selected' : ''}>🎨 Condensed Color Hue Sub-Arc (0→360°)</option>
+                        <option value="saturation" ${curFn === 'saturation' ? 'selected' : ''}>💧 Condensed Color Saturation (0% = White)</option>
+                        <option value="cct" ${curFn === 'cct' ? 'selected' : ''}>🌡️ Condensed White CCT (Warm → Cool)</option>
+                      </select>
+                    </div>
+                    ${curFn !== 'default' ? `
+                      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
+                        <button type="button" class="mlrs-btn" data-plumb-quick="down" style="padding:1px 6px;font-size:10px">Downstairs</button>
+                        <button type="button" class="mlrs-btn" data-plumb-quick="up" style="padding:1px 6px;font-size:10px">Upstairs</button>
+                        <button type="button" class="mlrs-btn" data-plumb-quick="out" style="padding:1px 6px;font-size:10px">Outside</button>
+                        <button type="button" class="mlrs-btn" data-plumb-quick="all" style="padding:1px 6px;font-size:10px">All</button>
+                        <button type="button" class="mlrs-btn" data-plumb-quick="none" style="padding:1px 6px;font-size:10px">Clear</button>
+                      </div>
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:132px;overflow-y:auto;padding:4px;border-radius:6px;border:1px solid var(--mlrs-border);background:var(--mlrs-bg)">
+                        ${aliases.length > 0 ? aliases.map(a => {
+                          const k = `${a.device_id}:${a.group_id}`;
+                          const chk = selSet.has(k) ? 'checked' : '';
+                          return `<label style="display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${a.alias} (Z${a.group_id})">
+                            <input type="checkbox" data-plumb-target="${k}" data-dev="${a.device_id}" data-type="${a.device_type}" data-grp="${a.group_id}" data-lbl="${a.alias.replace(/"/g, '&quot;')}" ${chk}/>
+                            <span style="overflow:hidden;text-overflow:ellipsis">${a.alias}</span>
+                          </label>`;
+                        }).join('') : `<div style="grid-column:1/-1;font-size:10.5px;color:var(--mlrs-muted-fg)">Loading Hub zones from /aliases…</div>`}
+                      </div>
+                    ` : `<div style="font-size:10.5px;color:var(--mlrs-muted-fg);line-height:1.35">Remap this button, split bar half, or wheel slice onto any Hub zone(s) or group!</div>`}
+                  </div>`;
+                })()}
+
               <div id="mlrsTourStepTypography">
               <div class="mlrs-field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                 <div>
@@ -6952,8 +7487,14 @@
                   <input type="text" class="mlrs-input" id="mlrsPadLabel" placeholder="e.g. Blinds, Living" value="${curPad.label !== undefined ? curPad.label : ''}"/>
                 </div>
                 <div>
-                  <label>Sub-Label (Line 2)</label>
-                  <input type="text" class="mlrs-input" id="mlrsPadSub" placeholder="Auto (X→Y% / Hold) or custom" value="${curPad.sublabel !== undefined ? curPad.sublabel : ''}"/>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:3px">
+                    <label style="margin:0">Sub-Label (Line 2)</label>
+                    ${(() => {
+                      const isNone = Boolean(curPad.hideSublabel || /^(none|off|-)$/i.test(String(curPad.sublabel || '').trim()));
+                      return `<button type="button" class="mlrs-btn ${isNone ? 'active-tab' : ''}" id="mlrsToggleHideSubBtn" style="padding:1px 6px;font-size:9.5px;font-weight:700" title="Hide or restore Line 2 sub-label (such as 0→100%)">${isNone ? '🚫 Hidden (Click for Auto)' : '🚫 None'}</button>`;
+                    })()}
+                  </div>
+                  <input type="text" class="mlrs-input" id="mlrsPadSub" placeholder="${curPad.hideSublabel ? 'Hidden (type to override)' : 'Auto (0→100%) or custom'}" value="${(curPad.hideSublabel || curPad.sublabel === 'none') ? '' : (curPad.sublabel !== undefined ? curPad.sublabel : '')}"/>
                 </div>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;padding-top:5px;border-top:1px dashed var(--mlrs-border)">
@@ -7113,7 +7654,8 @@
           onAction: (act, val, z, customMsg, meta) => {
             const isSliderEv = (meta && meta.gesture === 'slider') || /^(brightness|level|kelvin|color_temp|temperature|saturation|hue)$/i.test(String(act || ''));
             const padIdEv = (meta && meta.padKey) || selectedPadKey;
-            const linked = isSlotLinkedToDevice(opts, padIdEv, act, z);
+            const hasLocalPlumb = Boolean(draft.pads && draft.pads[padIdEv] && draft.pads[padIdEv].hubPlumb && (draft.pads[padIdEv].hubPlumb.targets || []).length > 0);
+            const linked = hasLocalPlumb || isSlotLinkedToDevice(opts, padIdEv, act, z);
             if (mode === 'test' && isSliderEv && !linked) {
               const warnMsg = `⚠️ Slider "${padIdEv}" (${act}=${val}) is not linked to a device yet — map it in the Visual / Real-World Mapper to drive hardware.`;
               lastTestReadout = warnMsg;
@@ -7135,6 +7677,55 @@
                 b.style.color = '';
               }
             }
+            const pKeyTest = (meta && meta.padKey) || act;
+            const livePad = (draft && draft.pads && draft.pads[pKeyTest]) || null;
+            const liveHp = livePad && livePad.hubPlumb;
+            if (liveHp && liveHp.fn && liveHp.fn !== 'default' && Array.isArray(liveHp.targets) && liveHp.targets.length > 0) {
+              const fn = liveHp.fn;
+              let bodyObj = null;
+              if (fn === 'toggle') {
+                liveToggleMem[pKeyTest] = !liveToggleMem[pKeyTest];
+                bodyObj = { status: liveToggleMem[pKeyTest] ? 'ON' : 'OFF' };
+              } else if (fn === 'on') {
+                liveToggleMem[pKeyTest] = true;
+                bodyObj = { status: 'ON' };
+              } else if (fn === 'off') {
+                liveToggleMem[pKeyTest] = false;
+                bodyObj = { status: 'OFF' };
+              } else if (fn === 'white') {
+                bodyObj = { status: 'ON', command: 'set_white' };
+              } else if (fn === 'night') {
+                bodyObj = { command: 'night_mode' };
+              } else if (fn === 'brightness') {
+                bodyObj = { status: 'ON', level: Math.max(0, Math.min(100, Math.round(Number(val ?? 100)))) };
+              } else if (fn === 'hue') {
+                const hDeg = Number(val ?? 0) > 100 ? Math.round(Number(val)) % 360 : Math.round((Math.max(0, Math.min(100, Number(val ?? 0))) * 359) / 100);
+                bodyObj = { status: 'ON', hue: hDeg };
+              } else if (fn === 'saturation') {
+                const sPct = Math.max(0, Math.min(100, Math.round(Number(val ?? 100))));
+                bodyObj = sPct <= 3 ? { status: 'ON', command: 'set_white' } : { status: 'ON', saturation: sPct };
+              } else if (fn === 'cct') {
+                const cPct = Math.max(0, Math.min(100, Math.round(Number(val ?? 50))));
+                bodyObj = { status: 'ON', temperature: cPct };
+              }
+              if (bodyObj) {
+                liveHp.targets.forEach(t => {
+                  const devId = Number(t.device_id);
+                  const rType = t.remote_type || 'fut089';
+                  const grpId = Number(t.group_id ?? 1);
+                  if (devId > 0) {
+                    fetch(`${hubBase || ''}/gateways/${devId}/${rType}/${grpId}`, {
+                      method: 'PUT',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(bodyObj)
+                    }).catch(() => {});
+                  }
+                });
+                const bEl = backdrop.querySelector('#mlrsTestBanner');
+                if (bEl) bEl.textContent = `⚡ Live Plumbed TX [${pKeyTest} -> ${liveHp.targets.length} zone(s)]: ${JSON.stringify(bodyObj)}`;
+                return;
+              }
+            }
             if (typeof opts.onTestAction === 'function') opts.onTestAction(act, val, z, meta);
           }
         });
@@ -7150,6 +7741,25 @@
       backdrop.querySelector('#mlrsModeEdit').onclick = () => { mode = 'edit'; renderModal(); };
       backdrop.querySelector('#mlrsModeTest').onclick = () => { mode = 'test'; lastTestReadout = 'Tap any multi-function device button to cycle steps (1→6), or Hold 0.6s to toggle ON/OFF!'; renderModal(); };
       backdrop.querySelector('#mlrsCloseBtn').onclick = () => backdrop.remove();
+      if (!Array.isArray(backdrop._hubAliases) && !backdrop._hubAliasesLoading) {
+        backdrop._hubAliasesLoading = true;
+        fetch(`${hubBase || ''}/aliases`)
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            const rawList = Array.isArray(data) ? data : (Array.isArray(data && data.aliases) ? data.aliases : []);
+            backdrop._hubAliases = rawList
+              .filter(a => a && a.alias && a.device_id)
+              .map(a => ({
+                id: a.id,
+                alias: String(a.alias),
+                device_id: Number(a.device_id),
+                device_type: String(a.device_type || 'fut089'),
+                group_id: Number(a.group_id ?? 1)
+              }));
+            renderModal();
+          })
+          .catch(() => {});
+      }
       const cleanClose = () => {
         document.removeEventListener('fullscreenchange', onFsChange);
         if (document.fullscreenElement === backdrop && document.exitFullscreen) {
@@ -7328,6 +7938,144 @@
       }
       backdrop.querySelector('#mlrsCancelBtn').onclick = () => backdrop.remove();
 
+      const plumbFnEl = backdrop.querySelector('#mlrsHubPlumbFn');
+      if (plumbFnEl) {
+        plumbFnEl.onchange = (e) => {
+          const p = ensurePad();
+          const nextFn = e.target.value;
+          if (nextFn === 'default') {
+            delete p.hubPlumb;
+          } else {
+            p.hubPlumb = Object.assign({ fn: nextFn, targets: [] }, p.hubPlumb || {}, { fn: nextFn });
+            if (['brightness', 'hue', 'saturation', 'cct'].includes(nextFn) && supportsSliderGlobal(selectedPadKey)) {
+              p.segmentMode = 'slider';
+              p.sliderGraphic = nextFn;
+              p.customTrack = true;
+              if (p.sliderMin === undefined) p.sliderMin = nextFn === 'brightness' ? 5 : 0;
+              if (p.sliderMax === undefined) p.sliderMax = 100;
+            }
+          }
+          renderModal();
+        };
+      }
+      function supportsSliderGlobal(pk) {
+        const sd = bp.slots.find(s => s.key === pk);
+        return Boolean(/^(hue|bri|cct|sat)_seg_\d+$/.test(String(pk || '')) || (sd && (sd.type === 'vbar' || sd.type === 'hbar' || sd.type === 'ring')));
+      }
+      const syncPlumbCheckboxes = () => {
+        const p = ensurePad();
+        p.hubPlumb = p.hubPlumb || { fn: 'toggle', targets: [] };
+        const chosen = [];
+        backdrop.querySelectorAll('[data-plumb-target]').forEach(cb => {
+          if (cb.checked) {
+            chosen.push({
+              device_id: Number(cb.getAttribute('data-dev')),
+              device_type: cb.getAttribute('data-type') || 'fut089',
+              group_id: Number(cb.getAttribute('data-grp')),
+              label: cb.getAttribute('data-lbl') || ''
+            });
+          }
+        });
+        p.hubPlumb.targets = chosen;
+      };
+      backdrop.querySelectorAll('[data-plumb-target]').forEach(cb => {
+        cb.onchange = () => { syncPlumbCheckboxes(); };
+      });
+      backdrop.querySelectorAll('[data-plumb-quick]').forEach(qb => {
+        qb.onclick = () => {
+          const kind = qb.getAttribute('data-plumb-quick');
+          const aliases = Array.isArray(backdrop._hubAliases) ? backdrop._hubAliases : [];
+          const p = ensurePad();
+          p.hubPlumb = p.hubPlumb || { fn: 'toggle', targets: [] };
+          let matchFn = () => false;
+          if (kind === 'all') matchFn = () => true;
+          else if (kind === 'up') matchFn = (a) => /upstairs|bed|master/i.test(a.alias) || [2, 3].includes(a.group_id);
+          else if (kind === 'out') matchFn = (a) => /entrance|fence|spot|patio|garden|out/i.test(a.alias) || [6, 7, 8].includes(a.group_id);
+          else if (kind === 'down') matchFn = (a) => /main|kitchen|budha|living|dining|down/i.test(a.alias) || [1, 4, 5].includes(a.group_id);
+          p.hubPlumb.targets = kind === 'none' ? [] : aliases.filter(matchFn).map(a => ({
+            device_id: a.device_id, device_type: a.device_type, group_id: a.group_id, label: a.alias
+          }));
+          renderModal();
+        };
+      });
+
+      const b0ConsoleBtn = backdrop.querySelector('#mlrsLoadB0ConsolePreset');
+      if (b0ConsoleBtn) {
+        b0ConsoleBtn.onclick = () => {
+          const aliases = Array.isArray(backdrop._hubAliases) ? backdrop._hubAliases : [];
+          const pickByGroup = (grpList) => {
+            const matched = aliases.filter(a => grpList.includes(Number(a.group_id)));
+            if (matched.length > 0) {
+              return matched.map(a => ({ device_id: a.device_id, device_type: a.device_type, group_id: a.group_id, label: a.alias }));
+            }
+            return grpList.map(g => ({ device_id: 0x125C, device_type: 'fut089', group_id: g, label: `Zone ${g}` }));
+          };
+          const zName = (g, fallback) => {
+            const hit = aliases.find(a => Number(a.group_id) === g);
+            if (!hit) return fallback;
+            return hit.alias.replace(/\s+(Downlights|Lights|Lamps|Light|Lamp)$/i, '').trim() || hit.alias.slice(0, 10);
+          };
+          const downstairs = pickByGroup([1, 4, 5]);
+          const upstairs   = pickByGroup([2, 3]);
+          const outside    = pickByGroup([6, 7, 8]);
+
+          tz = normalizeTouchZones({
+            sat_bar:  { enabled: true, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['Up Bri', 'Dn Bri'] },
+            hue_ring: { enabled: true, segments: 3, offset_deg: -60, zone_mask: 65535, labels: ['Dn Hue', 'Up Hue', 'Out Hue'] },
+            bri_bar:  { enabled: true, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['Up Sat', 'Dn Sat'] },
+            cct_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['', ''] }
+          });
+
+          const padOrder = [
+            ['btn_on',  1, 'bulb',     'Main'],
+            ['btn_r',   2, 'bulb',     'Upstairs'],
+            ['btn_g',   3, 'lamp',     'Bedside'],
+            ['btn_b',   4, 'sparkles', 'Budha'],
+            ['btn_off', 5, 'sun',      'Kitchen'],
+            ['btn_m',   6, 'home_all', 'Entrance'],
+            ['btn_sdn', 7, 'garden',   'Fence'],
+            ['btn_sup', 8, 'sun',      'Spot']
+          ];
+          const nextPads = {
+            center_w: { style: 'keycap', icon: 'sun', label: 'All W', luminous: true, hubPlumb: { fn: 'white', targets: pickByGroup([1,2,3,4,5,6,7,8]) } },
+            sat_seg_1: { segmentMode: 'slider', sliderGraphic: 'brightness', customTrack: true, sliderMin: 5, sliderMax: 100, icon: 'sun', label: 'Up Bri', sublabel: '5→100%', luminous: true, hubPlumb: { fn: 'brightness', targets: upstairs } },
+            sat_seg_2: { segmentMode: 'slider', sliderGraphic: 'brightness', customTrack: true, sliderMin: 5, sliderMax: 100, icon: 'bulb', label: 'Dn Bri', sublabel: '5→100%', luminous: true, hubPlumb: { fn: 'brightness', targets: downstairs } },
+            hue_seg_1: { segmentMode: 'slider', sliderGraphic: 'hue', customTrack: true, sliderMin: 0, sliderMax: 100, style: 'outline', icon: 'sparkles', label: 'Dn Hue', luminous: true, hubPlumb: { fn: 'hue', targets: downstairs } },
+            hue_seg_2: { segmentMode: 'slider', sliderGraphic: 'hue', customTrack: true, sliderMin: 0, sliderMax: 100, style: 'outline', icon: 'sparkles', label: 'Up Hue', luminous: true, hubPlumb: { fn: 'hue', targets: upstairs } },
+            hue_seg_3: { segmentMode: 'slider', sliderGraphic: 'hue', customTrack: true, sliderMin: 0, sliderMax: 100, style: 'outline', icon: 'garden',   label: 'Out Hue', luminous: true, hubPlumb: { fn: 'hue', targets: outside } },
+            bri_seg_1: { segmentMode: 'slider', sliderGraphic: 'saturation', customTrack: true, sliderMin: 0, sliderMax: 100, icon: 'sparkles', label: 'Up Sat', sublabel: 'W→Col', luminous: true, hubPlumb: { fn: 'saturation', targets: upstairs } },
+            bri_seg_2: { segmentMode: 'slider', sliderGraphic: 'saturation', customTrack: true, sliderMin: 0, sliderMax: 100, icon: 'sparkles', label: 'Dn Sat', sublabel: 'W→Col', luminous: true, hubPlumb: { fn: 'saturation', targets: downstairs } }
+          };
+          padOrder.forEach(([pk, zNum, ico, fb]) => {
+            nextPads[pk] = {
+              style: 'dark_pill',
+              segmentMode: 'button',
+              icon: ico,
+              label: zName(zNum, fb),
+              sublabel: `Z${zNum}`,
+              luminous: true,
+              hubPlumb: { fn: 'toggle', targets: pickByGroup([zNum]) }
+            };
+          });
+
+          Object.assign(draft, {
+            v: 2,
+            enabled: true,
+            theme: 'matte_black',
+            defaultPadStyle: 'dark_pill',
+            panelTitle: 'WHOLE-HOME CONSOLE',
+            showLedPinhole: true,
+            hideLogo: true,
+            luminous: { enabled: true, border: true, header: true, slots: true },
+            pads: nextPads
+          });
+          selectedPadKey = 'btn_on';
+          step1Confirmed = true;
+          lastTestReadout = '✨ Loaded B0 Whole-Home Console (8 Zone Toggles + Split Bri/Hue/Sat)! Click any slot to customize or click Save below.';
+          renderModal();
+        };
+      }
+
       // Preset Showcase Loader buttons
       backdrop.querySelectorAll('[data-preset-idx]').forEach(btn => {
         btn.onclick = () => {
@@ -7344,7 +8092,7 @@
             panelTitle: '', material: 'matte_vinyl_peelable', colors: {}, pads: {}
           }, nextF, { enabled: true });
           if (draft.bgImage && draft.bgImage.presetId && Cat.buildDynamicFaciaArtwork) {
-            draft.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(model, tz, draft.bgImage.presetId);
+            applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
           }
           selectedPadKey = Object.keys(draft.pads || {})[0] || selectedPadKey;
           step1Confirmed = true;
@@ -7353,17 +8101,108 @@
         };
       });
 
+      const applyLifecycleStage = (nextStage) => {
+        studioStage = nextStage === 'production' ? 'production' : 'wip';
+        mlrsActiveLifecycleTab = studioStage;
+        if (opts.hexId) mlrsSetRemoteLifecycle(opts.hexId, studioStage);
+        if (typeof opts.onLifecycleChange === 'function') opts.onLifecycleChange(studioStage);
+        renderModal();
+      };
+      backdrop.querySelectorAll('[data-mlrs-stage]').forEach(btn => {
+        btn.onclick = () => applyLifecycleStage(btn.getAttribute('data-mlrs-stage'));
+      });
+      const pullWipBtn = backdrop.querySelector('#mlrsPullToWipBtn');
+      if (pullWipBtn) pullWipBtn.onclick = () => applyLifecycleStage('wip');
+
+      const uniSegCnt = backdrop.querySelector('#mlrsUnifiedSegCount');
+      if (uniSegCnt) {
+        uniSegCnt.onchange = () => {
+          const sk = uniSegCnt.getAttribute('data-surf');
+          const nextN = Number(uniSegCnt.value || 2);
+          const oldN = Number(tz[sk].segments || 2);
+          tz[sk].enabled = true;
+          tz[sk].segments = nextN;
+          if (sk === 'hue_ring') tz[sk].offset_deg = nextN === 4 ? -45 : (-180 / nextN);
+          while (tz[sk].labels.length < nextN) tz[sk].labels.push('');
+          const pref = sk === 'hue_ring' ? 'hue_seg_' : sk === 'cct_bar' ? 'cct_seg_' : sk === 'sat_bar' ? 'sat_seg_' : 'bri_seg_';
+          const curPadSample = (draft.pads && draft.pads[`${pref}1`]) || {};
+          for (let si = oldN + 1; si <= nextN; si++) {
+            if (!draft.pads[`${pref}${si}`]) {
+              draft.pads[`${pref}${si}`] = curPadSample.segmentMode === 'slider'
+                ? { segmentMode: 'slider', sliderMin: 0, sliderMax: 100, sliderGraphic: curPadSample.sliderGraphic || 'brightness', customTrack: true }
+                : { segmentMode: 'button' };
+            }
+          }
+          if (draft.bgImage && draft.bgImage.presetId) applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
+          renderModal();
+        };
+      }
+      const unsplitBtn = backdrop.querySelector('#mlrsUnsplitSurfBtn');
+      if (unsplitBtn) {
+        unsplitBtn.onclick = () => {
+          const sk = unsplitBtn.getAttribute('data-surf');
+          tz[sk].enabled = false;
+          selectedPadKey = unsplitBtn.getAttribute('data-rawslot') || sk;
+          if (draft.bgImage && draft.bgImage.presetId) applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
+          renderModal();
+        };
+      }
+      backdrop.querySelectorAll('[data-jump-pad]').forEach(jb => {
+        jb.onclick = () => {
+          selectedPadKey = jb.getAttribute('data-jump-pad');
+          renderModal();
+        };
+      });
+
+      const hideSubBtn = backdrop.querySelector('#mlrsToggleHideSubBtn');
+      if (hideSubBtn) {
+        hideSubBtn.onclick = () => {
+          const p = ensurePad();
+          if (p.hideSublabel || /^(none|off|-)$/i.test(String(p.sublabel || '').trim())) {
+            delete p.hideSublabel;
+            delete p.sublabel;
+          } else {
+            p.hideSublabel = true;
+            p.sublabel = 'none';
+          }
+          renderModal();
+        };
+      }
+
+      const bgMotifCol = backdrop.querySelector('#mlrsBgMotifCol');
+      if (bgMotifCol) {
+        bgMotifCol.oninput = (e) => {
+          if (!draft.bgImage) return;
+          draft.bgImage.bgColor = e.target.value;
+          if (draft.bgImage.presetId) applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
+          refreshStageOnly();
+        };
+      }
+      const bgMotifReset = backdrop.querySelector('#mlrsBgMotifColReset');
+      if (bgMotifReset) {
+        bgMotifReset.onclick = () => {
+          if (!draft.bgImage) return;
+          delete draft.bgImage.bgColor;
+          if (draft.bgImage.presetId) applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
+          renderModal();
+        };
+      }
+
       const qsSlider = backdrop.querySelector('#mlrsQuickSplitSlider');
       if (qsSlider) qsSlider.onclick = () => {
         const sk = qsSlider.getAttribute('data-surf');
+        const surfSlot = panelSurfaces.find(ps => ps.surf === sk);
+        const isRing = Boolean(surfSlot && surfSlot.type === 'ring');
         tz[sk].enabled = true;
-        tz[sk].segments = sk === 'hue_ring' ? 4 : 2;
-        const pref = sk === 'hue_ring' ? 'hue_seg_1' : sk === 'cct_bar' ? 'cct_seg_1' : sk === 'sat_bar' ? 'sat_seg_1' : 'bri_seg_1';
-        selectedPadKey = pref;
-        const p = ensurePad();
-        p.segmentMode = 'slider';
-        if (p.sliderMin === undefined) p.sliderMin = 0;
-        if (p.sliderMax === undefined) p.sliderMax = 100;
+        tz[sk].segments = isRing ? 3 : 2;
+        if (isRing) tz[sk].offset_deg = -60;
+        const pref = sk === 'hue_ring' ? 'hue_seg_' : sk === 'cct_bar' ? 'cct_seg_' : sk === 'sat_bar' ? 'sat_seg_' : 'bri_seg_';
+        const defGfx = sk === 'hue_ring' ? 'hue' : sk === 'sat_bar' ? 'brightness' : 'saturation';
+        for (let i = 1; i <= tz[sk].segments; i++) {
+          draft.pads[`${pref}${i}`] = Object.assign({ segmentMode: 'slider', sliderMin: 0, sliderMax: 100, sliderGraphic: defGfx, customTrack: true }, draft.pads[`${pref}${i}`] || {}, { segmentMode: 'slider' });
+        }
+        selectedPadKey = `${pref}1`;
+        if (draft.bgImage && draft.bgImage.presetId) applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
         renderModal();
       };
       const qsBtn = backdrop.querySelector('#mlrsQuickSplitBtn');
@@ -7393,7 +8232,7 @@
           if (sk === 'hue_ring') tz[sk].offset_deg = tz[sk].segments === 4 ? -45 : (-180 / tz[sk].segments);
           while (tz[sk].labels.length < tz[sk].segments) tz[sk].labels.push('');
           if (draft.bgImage && draft.bgImage.presetId && Cat.buildDynamicFaciaArtwork) {
-            draft.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(model, tz, draft.bgImage.presetId);
+            applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
             // Refresh contrast ink for new slices if sunflower / perkins / env_zones
             for (let si = 1; si <= tz[sk].segments; si++) {
               const pKey = `hue_seg_${si}`;
@@ -7811,7 +8650,7 @@
       }
       const syncDynamicBgDataUrl = () => {
         if (draft.bgImage && draft.bgImage.presetId && Cat.buildDynamicFaciaArtwork) {
-          draft.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(model, tz, draft.bgImage.presetId);
+          applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
         }
       };
       const bgGalSel = backdrop.querySelector('#mlrsBgGallerySel');
@@ -7823,7 +8662,7 @@
           const hasRingSlot = panelSurfaces.some(ps => ps.surf === 'hue_ring' && ps.type === 'ring');
           if (hasRingSlot && !tz.hue_ring.enabled) {
             tz.hue_ring.enabled = true;
-            tz.hue_ring.segments = gItem.id === 'sunflower_auto' ? 6 : 4;
+            tz.hue_ring.segments = /^(sunflower|botanical_stem|lotus_stem|aurora_petal)/.test(gItem.id) ? 6 : 4;
             tz.hue_ring.offset_deg = tz.hue_ring.segments === 4 ? -45 : (-180 / tz.hue_ring.segments);
             while (tz.hue_ring.labels.length < tz.hue_ring.segments) tz.hue_ring.labels.push('');
           } else if (hasRingSlot && tz.hue_ring.enabled) {
@@ -7859,7 +8698,7 @@
           for (let si = 1; si <= segN; si++) {
             const sk = `hue_seg_${si}`;
             if (!draft.pads[sk]) draft.pads[sk] = {};
-            if (gItem.id === 'sunflower_auto') {
+            if (/^(sunflower|botanical_stem|lotus_stem|aurora_petal)/.test(gItem.id)) {
               // Dark navy ink directly inside each bright golden outer petal!
               draft.pads[sk].style = 'minimal';
               draft.pads[sk].color = '#0f172a';
@@ -7911,6 +8750,7 @@
           draft.bgImage[prop] = Number(e.target.value);
           const lbl = el.previousElementSibling;
           if (lbl) lbl.textContent = `${lblTxt} (${draft.bgImage[prop]}%)`;
+          if (draft.bgImage.presetId) applyDynamicPresetContrastAndSync(draft.bgImage.presetId);
           refreshStageOnly();
         };
       });
@@ -9366,11 +10206,54 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     render();
     return { expand: () => { collapsed = false; localStorage.setItem(storeKey, '0'); render(); } };
   }
-
-  root.MiLightRemoteStudio = {
-    version: '2.5.0',
-    normalizeTouchZones, defaultCalibration, resolvePhysicalToCustomAction, resolveCustomToPhysicalAction, mountInteractiveStage, mountPeelableStage, downloadTextFile, mountShowcaseTour, mountWorkflowLauncher,
-    buildPodOrderPayload, buildOneToOnePrintSvg, openPrintSheetWindow, openFaciaDesigner, openSampleRemotesBrowser, openDeviceRecommenderWizard, loadWipDrafts, loadPublishedRemotes, openWipDraftsManager, openPublishQrModal, mountPublishedWebRemoteView, dispatchTo3dTwin: (typeof mlrsDispatchTo3dTwin === 'function' ? mlrsDispatchTo3dTwin : null)
+  function syncWorkingModeEverywhere(devIds, hexIds, mode, hueDeg) {
+    const idSet = new Set((devIds || []).map(x => String(x)));
+    const hxSet = new Set((hexIds || []).map(x => String(x || '').toUpperCase()).filter(Boolean));
+    if (window.__mlrsMountedStages) {
+      window.__mlrsMountedStages.forEach(s => {
+        if (!s || !s.svgEl || !s.svgEl.isConnected) {
+          window.__mlrsMountedStages.delete(s);
+          return;
+        }
+        const u = String(s.stageUid || '');
+        let match = (s.hexId && hxSet.has(String(s.hexId).toUpperCase()));
+        if (!match) {
+          idSet.forEach(id => {
+            if (u === `dash_${id}` || u === `dash_bare_${id}` || u === `spot_${id}` || u === `spot_peel_${id}` || u === `hub_${id}` || u.startsWith(`kiosk_${id}_`)) {
+              match = true;
+            }
+          });
+        }
+        if (match) {
+          if (typeof hueDeg === 'number' && !Number.isNaN(hueDeg) && typeof s.setActiveHue === 'function') {
+            s.setActiveHue(hueDeg);
+          }
+          if ((mode === 'white' || mode === 'color') && typeof s.setWorkingMode === 'function') {
+            s.setWorkingMode(mode);
+          }
+        }
+      });
+    }
+    // Direct DOM guarantee across every mounted mini-tile & popup SVG on the page:
+    idSet.forEach(id => {
+      document.querySelectorAll('svg [data-dual-slider="1"]').forEach(dsEl => {
+        const svgRoot = dsEl.ownerSVGElement;
+        const svgHtml = (svgRoot && svgRoot.innerHTML) || dsEl.innerHTML || '';
+        if (svgHtml.includes(`dash_${id}_`) || svgHtml.includes(`dash_${id}"`) || svgHtml.includes(`dash_bare_${id}`) || svgHtml.includes(`spot_${id}`) || svgHtml.includes(`hub_${id}`) || svgHtml.includes(`kiosk_${id}_`)) {
+          if (typeof hueDeg === 'number' && !Number.isNaN(hueDeg)) {
+            const h = ((Math.round(hueDeg) % 360) + 360) % 360;
+            dsEl.querySelectorAll('[data-sat-vivid="1"]').forEach(st => st.setAttribute('stop-color', `hsl(${h}, 92%, 52%)`));
+            dsEl.querySelectorAll('[data-sat-mid="1"]').forEach(st => st.setAttribute('stop-color', `hsl(${h}, 88%, 74%)`));
+          }
+          if (mode === 'white' || mode === 'color') {
+            dsEl.setAttribute('data-act', mode === 'color' ? 'saturation' : 'kelvin');
+            dsEl.querySelectorAll('[data-dual-vis="white"]').forEach(wEl => { wEl.style.display = mode === 'white' ? '' : 'none'; });
+            dsEl.querySelectorAll('[data-dual-vis="color"]').forEach(cEl => { cEl.style.display = mode === 'color' ? '' : 'none'; });
+            dsEl.querySelectorAll('[data-dual-border="1"]').forEach(bEl => { bEl.setAttribute('stroke', mode === 'color' ? '#ec4899' : '#f59e0b'); });
+          }
+        }
+      });
+    });
   };
 
   if (typeof window !== 'undefined' && window.location && window.location.search) {
@@ -9384,8 +10267,48 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       }
     } catch (_) {}
   }
+  if (typeof root !== 'undefined') {
+    root.MiLightRemoteStudio = Object.assign(root.MiLightRemoteStudio || {}, {
+      mountInteractiveStage,
+      mountPeelableStage,
+      openFaciaDesigner,
+      openPrintSheetWindow,
+      buildOneToOnePrintSvg,
+      buildPodOrderPayload,
+      openSampleRemotesBrowser,
+      openWipDraftsManager,
+      openPublishQrModal,
+      mountPublishedWebRemoteView,
+      openDeviceRecommenderWizard,
+      syncWorkingModeEverywhere
+    });
+    if (typeof window !== 'undefined') {
+      window.MiLightRemoteStudio = root.MiLightRemoteStudio;
+      window.MiBoxerStudio = root.MiLightRemoteStudio;
+    }
+  }
+  if (typeof window !== 'undefined' && window.MiLightRemoteStudio) {
+    window.MiLightRemoteStudio.hsvToRingClockDeg = mbxHsvToRingClockDeg;
+    window.MiLightRemoteStudio.ringClockDegToHsv = mbxRingClockDegToHsv;
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
 
+
+;(function(g) {
+  var api = g.MiLightRemoteStudio || g.MiBoxerStudio || g.RemoteStudio;
+  if (api && typeof api.openFaciaDesigner === 'function') {
+    g.MiLightRemoteStudio = api;
+    g.MiBoxerStudio = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+})();
+
+/*!
+ * Smart Spaces Suite — Mi-Light / MiBoxer Capacitive Stencil Studio & Catalog
+ * Copyright (C) 2025-2026 Paul Craton (You-Automate)
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
     // === MLRS_MAIN_PANEL_LONG_HOLD_HELPER ===
   function __mlrsSyncMainPanelHoldUi(host, act, val, z, lbl, meta) {
