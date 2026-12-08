@@ -12608,6 +12608,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const gws = Array.isArray(dash.gateways) ? dash.gateways : [];
     const about = dash.about || {};
     const meta = dash.studio_meta || {};
+      const metaUpper = {};
+      Object.keys(meta).forEach((k) => { metaUpper[String(k).toUpperCase()] = meta[k]; });
     const house = meta._house_org || {};
     const areas = Array.isArray(house.areas) ? house.areas : [];
     const customGroups = Array.isArray(house.custom_groups) ? house.custom_groups : [];
