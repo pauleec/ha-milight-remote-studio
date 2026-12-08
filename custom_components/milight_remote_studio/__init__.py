@@ -845,7 +845,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightDownloadFetchView())
         fe_dir = Path(__file__).parent / "frontend"
         await hass.http.async_register_static_paths([
-            StaticPathConfig(f"/{DOMAIN}_static/panel.js", str(fe_dir / "panel.js"), cache_headers=False),
+            StaticPathConfig(f"/{DOMAIN}_static/panel.js?v=0.2.0-r4", str(fe_dir / "panel.js?v=0.2.0-r4"), cache_headers=False),
         ])
         ver = 1795268156
         await panel_custom.async_register_panel(
@@ -854,7 +854,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             frontend_url_path=DOMAIN,
             sidebar_title="Mi-Light Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.0-final",
+            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.0-r4",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
