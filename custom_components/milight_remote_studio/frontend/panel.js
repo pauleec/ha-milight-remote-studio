@@ -12397,9 +12397,21 @@ class MilightRemoteStudioPanel extends HTMLElement {
     } catch (_) {}
   }
 
+  _lockZoneOptimistic(deviceId, groupId, statePatch, ms = 4000) {
+    this._optZoneLocks = this._optZoneLocks || {};
+    this._optZoneLocks[`${Number(deviceId)}:${Number(groupId)}`] = {
+      until: Date.now() + ms,
+      statePatch: { ...statePatch }
+    };
+  }
+
   async _sendGroupLightCmd(memberKeys, cmdObj, optHsv) {
     if (!this._hass || !Array.isArray(memberKeys) || !memberKeys.length) return;
     const gws = (this._hubDash && this._hubDash.gateways) || [];
+    const payload = { ...cmdObj };
+    if (payload.status && !payload.state) payload.state = payload.status;
+    if (payload.state && !payload.status) payload.status = payload.state;
+
     const targets = memberKeys.map((mk) => {
       const p = String(mk).split(":");
       return p.length === 3 ? { device_type: p[0], device_id: Number(p[1]), group_id: Number(p[2]) } : null;
@@ -12410,33 +12422,68 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const hit = gws.find((g) => g.device && Number(g.device.device_id) === t.device_id && Number(g.device.group_id) === t.group_id);
       if (hit) {
         hit.state = hit.state || {};
-        if (cmdObj.status) hit.state.state = cmdObj.status;
-        if (cmdObj.level !== undefined) { hit.state.level = cmdObj.level; hit.state.state = cmdObj.level > 0 ? "ON" : "OFF"; }
-        if (cmdObj.color) {
-          hit.state.color = cmdObj.color;
+        if (payload.status) hit.state.state = payload.status;
+        if (payload.level !== undefined) { hit.state.level = payload.level; hit.state.state = payload.level > 0 ? "ON" : "OFF"; }
+        if (payload.color) {
+          hit.state.color = payload.color;
           hit.state.color_mode = "rgb";
           hit.state.bulb_mode = "color";
           hit.state.state = "ON";
           if (optHsv) hit.state._optHsv = optHsv;
         }
-        if (cmdObj.command === "set_white" || cmdObj.color_temp !== undefined) {
+        if (payload.command === "set_white" || payload.color_temp !== undefined) {
           hit.state.color_mode = "color_temp";
           hit.state.bulb_mode = "white";
           hit.state.state = "ON";
           delete hit.state._optHsv;
-          if (cmdObj.color_temp !== undefined) hit.state.color_temp = cmdObj.color_temp;
+          if (payload.color_temp !== undefined) hit.state.color_temp = payload.color_temp;
         }
+        if (payload.command === "night_mode") { hit.state.state = "ON"; hit.state.level = 1; }
+        this._lockZoneOptimistic(t.device_id, t.group_id, hit.state, 4200);
       }
     });
     this._renderHubOverviewCards();
 
-    try {
-      await this._hass.callApi("POST", "milight_remote_studio/hub_dashboard", {
-        op: "group_cmd",
-        targets,
-        command: cmdObj
-      });
-    } catch (_) {}
+    // Group targets by (device_id, device_type) for instant Group-0 master broadcast + paced sequential per-zone sync!
+    const byRem = new Map();
+    targets.forEach((t) => {
+      const rk = `${t.device_id}:${t.device_type}`;
+      if (!byRem.has(rk)) byRem.set(rk, []);
+      byRem.get(rk).push(t);
+    });
+
+    for (const [rk, remTargets] of byRem.entries()) {
+      const [devIdStr, devType] = rk.split(":");
+      const devIdNum = Number(devIdStr);
+      const totalForRem = gws.filter((g) => g.device && Number(g.device.device_id) === devIdNum && String(g.device.device_type) === devType).length;
+
+      if (totalForRem >= 4 && remTargets.length === totalForRem) {
+        try {
+          await this._hass.callApi("POST", "milight_remote_studio/hub_command", {
+            device_id: devIdNum,
+            remote_type: devType,
+            group_id: 0,
+            command: payload
+          });
+          await new Promise((r) => setTimeout(r, 65));
+        } catch (_) {}
+      }
+
+      for (let i = 0; i < remTargets.length; i++) {
+        const t = remTargets[i];
+        try {
+          await this._hass.callApi("POST", "milight_remote_studio/hub_command", {
+            device_id: t.device_id,
+            remote_type: t.device_type,
+            group_id: t.group_id,
+            command: payload
+          });
+        } catch (_) {}
+        if (i < remTargets.length - 1) {
+          await new Promise((r) => setTimeout(r, 55));
+        }
+      }
+    }
   }
 
   async _sendBulkOverviewLightCmd(cmdObj) {
