@@ -589,7 +589,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const res = await this._hass.callApi("GET", "milight_remote_studio/hub_dashboard");
       /* [MLRS_FETCH_REM_PARALLEL] */
       try {
-        const rr = await this._hass.callApi("GET", "milight_remote_studio/remotes");
+        let rr = await this._hass.callApi("GET", "milight_remote_studio/remotes");
+        if (!rr || !Array.isArray(rr.remotes) || rr.remotes.length <= 1) {
+          const sr = await this._hass.callApi("POST", "milight_remote_studio/sync_remotes", {}).catch(() => null);
+          if (sr && Array.isArray(sr.remotes) && sr.remotes.length) rr = sr;
+        }
         if (rr && Array.isArray(rr.remotes) && rr.remotes.length) {
           this._remotes = rr.remotes.map((x, idx) => (typeof _normalizeRemoteRecord === "function" ? _normalizeRemoteRecord(x, idx) : x));
         }
@@ -1068,7 +1072,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
             ? (modName.includes("B0") ? "B0" : modName.includes("B4") ? "B4" : "B8")
             : modName);
           const catModels = (window.MiBoxerCatalog && window.MiBoxerCatalog.MODELS) || [];
-          const C = window.MiBoxerCatalog; const gBase = String(modName).includes("B0") ? "B0" : String(modName).includes("B4") ? "B4" : (String(modName).includes("B8") || String(r.remote_type).toLowerCase() === "fut089") ? "B8" : modName; const baseMod = (C && Array.isArray(C.MODELS) && C.MODELS.find((x) => x.id === gBase && !x.isCustom)) || overMod;
+          const C = window.MiBoxerCatalog; const gBase = String(modName).includes("B0") ? "B0" : String(modName).includes("B4") ? "B4" : String(modName).toUpperCase().includes("B8") ? "B8" : modName; const baseMod = (C && Array.isArray(C.MODELS) && C.MODELS.find((x) => x.id === gBase && !x.isCustom)) || overMod;
           const overMod = this._resolveModel ? this._resolveModel(r) : baseMod;
           const bareThumbUrl = `/api/milight_remote_studio/thumb/${encodeURIComponent(baseId)}.svg`;
 
