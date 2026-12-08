@@ -12775,9 +12775,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
       } else {
         const bridges = (dash.settings && Array.isArray(dash.settings.zone_bridges)) ? dash.settings.zone_bridges : [];
         const remAreaMap = house.remote_area_list || {};
-        realRemotes.forEach((r) => {
+        realRemotes.forEach((r, idx) => {
+          try {
           const hx = String(r.hex || r.hex_id || "").toUpperCase().replace(/^0X/, "0x");
-          const m = meta[hx] || meta[hx.toUpperCase()] || {};
+          const m = metaUpper[hx.toUpperCase()] || meta[hx] || {};
           const modName = r.visual_model || r.model || "FUT089";
           const effFacia = (r.facia && r.facia.enabled !== false) ? r.facia : ((m.facia && m.facia.enabled !== false) ? m.facia : null);
           const isStencil = String(modName).toUpperCase().startsWith("CUST_") || Boolean(effFacia || m.linked_hex_id);
@@ -12815,9 +12816,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
           const baseId = m.base_model || (String(modName).startsWith("CUST_")
             ? (modName.includes("B0") ? "B0" : modName.includes("B4") ? "B4" : "B8")
             : modName);
-          const catModels = (window.MiBoxerCatalog && window.MiBoxerCatalog.MODELS) || [];
-          const C = window.MiBoxerCatalog; const gBase = String(modName).includes("B0") ? "B0" : String(modName).includes("B4") ? "B4" : String(modName).toUpperCase().includes("B8") ? "B8" : modName; const baseMod = (C && Array.isArray(C.MODELS) && C.MODELS.find((x) => x.id === gBase && !x.isCustom)) || overMod;
-          const overMod = this._resolveModel ? this._resolveModel(r) : baseMod;
+          const C = window.MiBoxerCatalog;
+          const catModels = (C && Array.isArray(C.MODELS)) ? C.MODELS : [];
+          const gBase = m.base_model || (String(modName).toUpperCase().includes("B0") ? "B0" : String(modName).toUpperCase().includes("B4") ? "B4" : String(modName).toUpperCase().includes("B8") ? "B8" : modName);
+          const overMod = (typeof this._resolveModel === "function" ? this._resolveModel(r) : null) || catModels.find((x) => x.id === modName) || catModels[0];
+          const baseMod = catModels.find((x) => x.id === gBase && !x.isCustom) || (C && typeof C.resolveBaseModel === "function" ? C.resolveBaseModel(overMod) : null) || overMod || catModels[0];
           const bareThumbUrl = `/api/milight_remote_studio/thumb/${encodeURIComponent(baseId)}.svg`;
 
           const peelVal = this._remPeelMap[hx] ?? 0;
@@ -12872,37 +12875,65 @@ class MilightRemoteStudioPanel extends HTMLElement {
             </div>
           `;
 
-          // Populate live SVG artwork layers (bare underneath + custom stencil overlay on top!)
+          // Populate live SVG artwork layers (bare hardware underneath + custom stencil overlay on top!)
           const bareLayer = rCard.querySelector(".js-bare-layer");
-          const bareSvg = this._renderSvgPreviewForRemote(baseMod, null);
+          const bareSvg = this._renderSvgPreviewForRemote(baseMod, { facia: null }, `bare_${idx}`);
           if (bareSvg && bareLayer) {
             bareLayer.innerHTML = "";
             bareLayer.appendChild(bareSvg);
           }
           if (isStencil) {
             const stenLayer = rCard.querySelector(".js-stencil-layer");
-            const stenSvg = this._renderSvgPreviewForRemote(baseMod || overMod, { facia: effFacia, touch_zones: r.touch_zones || m.touch_zones }, `sten_${idx}`);
+            const stenSvg = this._renderSvgPreviewForRemote(baseMod || overMod, {
+              facia: effFacia,
+              touch_zones: r.touch_zones || m.touch_zones
+            }, `sten_${idx}`);
             if (stenSvg && stenLayer) {
+              stenLayer.innerHTML = "";
               stenLayer.appendChild(stenSvg);
             }
-            const peelSlider = rCard.querySelector(".js-peel-slider");
-            if (peelSlider && stenLayer) {
-              peelSlider.oninput = (ev) => {
-                const pv = Number(ev.target.value);
+            const peelInput = rCard.querySelector(".js-peel-slider");
+            if (peelInput && stenLayer) {
+              peelInput.addEventListener("input", (ev) => {
+                ev.stopPropagation();
+                const pv = Math.max(0, Math.min(100, Number(ev.target.value) || 0));
                 this._remPeelMap[hx] = pv;
                 const cp = `inset(0 0 ${pv}% 0)`;
                 stenLayer.style.webkitClipPath = cp;
                 stenLayer.style.clipPath = cp;
-              };
+              });
             }
           }
 
-          rCard.querySelector("[data-open-studio]").onclick = () => this._switchHaWorkspace("studio", hx);
-          rCard.querySelector("[data-open-doc]").onclick = () => {
-            const fn = (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openRemoteDoctorWizard) || window.openRemoteDoctorWizard;
-            if (typeof fn === "function") fn({ hass: this._hass, preloadedDash: this._hubDash, preloadedRemotes: this._remotes, hubUrl: (this._hubDash && this._hubDash.hub_url) || "", initialHex: hx, onClose: () => this._loadHubOverviewData() });
-          };
+          const docBtn = rCard.querySelector("[data-open-doc]");
+          if (docBtn) {
+            docBtn.onclick = (ev) => {
+              ev.stopPropagation();
+              const fn = window.openRemoteDoctorWizard || (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openRemoteDoctorWizard);
+              if (typeof fn === "function") {
+                fn({
+                  hass: this._hass,
+                  preloadedDash: this._hubDash,
+                  preloadedRemotes: realRemotes,
+                  hubUrl: (this._hubDash && this._hubDash.hub_url) || "",
+                  initialHex: hx,
+                  onChanged: () => this._fetchHubOverviewData()
+                });
+              }
+            };
+          }
+          const stuBtn = rCard.querySelector("[data-open-studio]");
+          if (stuBtn) {
+            stuBtn.onclick = (ev) => {
+              ev.stopPropagation();
+              this._selectRemoteInStudio(hx);
+            };
+          }
+
           dockEl.appendChild(rCard);
+          } catch (cardErr) {
+            console.error("[MLRS] Overview remote card render error:", r, cardErr);
+          }
         });
       }
     }

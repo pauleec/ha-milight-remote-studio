@@ -368,13 +368,14 @@ class MilightHubDashboardView(HomeAssistantView):
         hass: HomeAssistant = request.app["hass"]
         hub_url = self._resolve_hub_url(hass)
         timeout = aiohttp.ClientTimeout(total=4.0)
-        out: dict[str, Any] = {"hub_url": hub_url, "gateways": [], "about": {}, "studio_meta": {}, "settings": {}}
+        out: dict[str, Any] = {"hub_url": hub_url, "gateways": [], "about": {}, "studio_meta": {}, "settings": {}, "hub_remotes": []}
         async with aiohttp.ClientSession(timeout=timeout) as session:
             for key, path in (
                 ("gateways", "/gateways"),
                 ("about", "/about"),
                 ("studio_meta", "/api/remotes/studio_meta"),
                 ("settings", "/settings"),
+                ("hub_remotes", "/api/remotes"),
             ):
                 try:
                     async with session.get(f"{hub_url}{path}") as resp:
@@ -853,7 +854,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             frontend_url_path=DOMAIN,
             sidebar_title="Mi-Light Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.0-r2",
+            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.0-final",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
