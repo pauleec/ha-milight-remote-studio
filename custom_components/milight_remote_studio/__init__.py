@@ -124,6 +124,92 @@ async def _publish_remote_discovery(hass: HomeAssistant, remote: dict[str, Any],
         await mqtt.async_publish(hass, disc_topic, json.dumps(payload), retain=True)
 
 
+def _norm_rem_dual(r: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(r, dict):
+        return {}
+    out = dict(r)
+    dev_id = int(out.get("device_id") or out.get("id") or 0)
+    hx = str(out.get("hex") or out.get("hex_id") or (f"0x{dev_id:04X}" if dev_id else "")).strip()
+    if hx.lower().startswith("0x") and len(hx) >= 3:
+        hx = "0x" + hx[2:].upper().zfill(4)
+        if not dev_id:
+            try:
+                dev_id = int(hx[2:], 16)
+            except ValueError:
+                pass
+    rtype = str(out.get("remote_type") or out.get("type") or "fut089")
+    vmod = str(out.get("visual_model") or out.get("model") or "FUT089")
+    nz = int(out.get("num_zones") or out.get("zones") or 8)
+    pfx = str(out.get("topic_prefix") or out.get("prefix") or f"milight/actions/rem_{hx[2:].lower()}")
+    out.update({
+        "id": dev_id,
+        "device_id": dev_id,
+        "hex": hx,
+        "hex_id": hx,
+        "type": rtype,
+        "remote_type": rtype,
+        "model": vmod,
+        "visual_model": vmod,
+        "zones": nz,
+        "num_zones": nz,
+        "prefix": pfx,
+        "topic_prefix": pfx,
+    })
+    return out
+
+
+def _ha_shadow_file(hass: HomeAssistant) -> Path:
+    return Path(hass.config.path(".storage", "milight_remotes_shadow.json"))
+
+
+def _read_ha_shadow(hass: HomeAssistant) -> list[dict[str, Any]]:
+    p = _ha_shadow_file(hass)
+    if not p.exists():
+        return []
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        return raw.get("remotes", []) if isinstance(raw, dict) else (raw if isinstance(raw, list) else [])
+    except Exception:
+        return []
+
+
+def _write_ha_shadow(hass: HomeAssistant, remotes_list: list[dict[str, Any]]) -> None:
+    if not remotes_list:
+        return
+    try:
+        p = _ha_shadow_file(hass)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps({"updated_at": int(time.time()), "remotes": remotes_list}, indent=2), encoding="utf-8")
+        tmp.replace(p)
+    except Exception:
+        pass
+
+
+async def _fetch_or_heal_hub_remotes(hass: HomeAssistant, hub_url: str) -> list[dict[str, Any]]:
+    shadow = [_norm_rem_dual(r) for r in await hass.async_add_executor_job(_read_ha_shadow, hass)]
+    live: list[dict[str, Any]] = []
+    try:
+        live = [_norm_rem_dual(r) for r in await _fetch_hub_remotes(hub_url)]
+    except Exception:
+        pass
+    hub_wiped = (len(live) == 0 and len(shadow) > 0) or (
+        len(live) == 1 and len(shadow) >= 2 and int(live[0].get("device_id") or live[0].get("id") or 0) == 0x125C
+    )
+    if hub_wiped:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as sess:
+            for r in shadow:
+                try:
+                    await sess.post(f"{hub_url.rstrip('/')}/api/remotes", json=r)
+                except Exception:
+                    pass
+        return shadow
+    if live:
+        await hass.async_add_executor_job(_write_ha_shadow, hass, live)
+        return live
+    return shadow
+
+
 async def _fetch_hub_remotes(hub_url: str) -> list[dict[str, Any]]:
     url = f"{hub_url.rstrip('/')}/api/remotes"
     timeout = aiohttp.ClientTimeout(total=3)
@@ -132,9 +218,9 @@ async def _fetch_hub_remotes(hub_url: str) -> list[dict[str, Any]]:
             resp.raise_for_status()
             data = await resp.json(content_type=None)
             if isinstance(data, list):
-                return data
+                return [_norm_rem_dual(x) for x in data if isinstance(x, dict)]
             if isinstance(data, dict) and isinstance(data.get("remotes"), list):
-                return data["remotes"]
+                return [_norm_rem_dual(x) for x in data["remotes"] if isinstance(x, dict)]
             return []
 
 
@@ -171,7 +257,7 @@ class MilightRemotesApiView(HomeAssistantView):
         source = "mqtt_registry"
 
         try:
-            live = await _fetch_hub_remotes(hub_url)
+            live = await _fetch_or_heal_hub_remotes(hass, hub_url)
             if live:
                 source = "hub_http"
                 for rem in live:
@@ -186,6 +272,159 @@ class MilightRemotesApiView(HomeAssistantView):
         return self.json({"remotes": ordered, "source": source, "hub_url": hub_url})
 
 
+
+
+class MilightPlumbingDoctorView(HomeAssistantView):
+    """Unified Remote Plumbing Doctor proxy for Home Assistant Studio."""
+    url = f"/api/{DOMAIN}/plumbing_doctor"
+    name = f"api:{DOMAIN}:plumbing_doctor"
+    requires_auth = True
+
+    async def post(self, request):
+        hass: HomeAssistant = request.app["hass"]
+        body = await request.json()
+        op = str(body.get("op") or "snapshot")
+        domain_store = hass.data.get(DOMAIN, {})
+        active = next((v for k, v in domain_store.items() if isinstance(v, dict) and "config" in v), None)
+        cfg = (active or {}).get("config", {})
+        hub_url = str(cfg.get(CONF_HUB_URL, DEFAULT_HUB_URL)).rstrip("/")
+
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4.5)) as session:
+            async def hget(path):
+                try:
+                    async with session.get(f"{hub_url}{path}") as r:
+                        return await r.json(content_type=None)
+                except Exception:
+                    return {}
+
+            async def hsend(path, method, payload):
+                async with session.request(method, f"{hub_url}{path}", json=payload) as r:
+                    txt = await r.text()
+                    try:
+                        return json.loads(txt)
+                    except Exception:
+                        return {"ok": r.status < 400}
+
+            if op == "snapshot":
+                remotes = await _fetch_or_heal_hub_remotes(hass, hub_url)
+                studio_meta = await hget("/api/remotes/studio_meta")
+                settings = await hget("/settings")
+                about = await hget("/about")
+                last_seen = await hget("/api/remotes/last_seen")
+                return self.json({
+                    "surface": "homeassistant",
+                    "smartHomeAvailable": True,
+                    "hub_url": hub_url,
+                    "remotes": remotes if isinstance(remotes, list) else [],
+                    "studio_meta": studio_meta if isinstance(studio_meta, dict) else {},
+                    "settings": settings if isinstance(settings, dict) else {},
+                    "about": about if isinstance(about, dict) else {},
+                    "last_seen": last_seen if isinstance(last_seen, dict) else {},
+                    "routing": None,
+                })
+            if op == "sniff":
+                return self.json({"about": await hget("/about"), "last_seen": await hget("/api/remotes/last_seen")})
+            if op == "save_remote":
+                res = await hsend("/api/remotes", "POST", body.get("remote") or {})
+                return self.json(res)
+            if op == "save_meta":
+                res = await hsend("/api/remotes/studio_meta", "POST", body.get("meta") or {})
+                return self.json(res)
+            if op == "save_settings":
+                res = await hsend("/settings", "PUT", body.get("settings") or {})
+                return self.json(res)
+            if op == "virtual_send":
+                res = await hsend("/api/remotes/virtual_send", "POST", body.get("cmd") or {})
+                return self.json(res)
+            return self.json({"error": f"Unknown op {op}"}, status_code=400)
+
+
+
+def _ensure_rem_hex(rem: dict[str, Any], fallback_idx: int = 0) -> dict[str, Any]:
+    hx = str(rem.get("hex") or rem.get("hex_id") or "").strip()
+    if not hx and rem.get("device_id") is not None:
+        try:
+            hx = f"0x{int(rem['device_id']):04X}"
+        except Exception:
+            hx = ""
+    if not hx:
+        hx = f"0x{0xF000 + fallback_idx:04X}"
+    hx = ("0x" + hx[2:].upper()) if hx.lower().startswith("0x") else ("0x" + hx.upper())
+    rem["hex"] = hx
+    rem["hex_id"] = rem.get("hex_id") or hx
+    return rem
+
+class MilightHubDashboardView(HomeAssistantView):
+    url = f"/api/{DOMAIN}/hub_dashboard"
+    name = f"api:{DOMAIN}:hub_dashboard"
+    requires_auth = True
+
+    def _resolve_hub_url(self, hass: HomeAssistant) -> str:
+        domain_store = hass.data.get(DOMAIN, {})
+        active = next((v for k, v in domain_store.items() if not k.startswith("_") and isinstance(v, dict) and "config" in v), None)
+        return str((active or {}).get("config", {}).get(CONF_HUB_URL) or DEFAULT_HUB_URL).rstrip("/")
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        hub_url = self._resolve_hub_url(hass)
+        timeout = aiohttp.ClientTimeout(total=4.0)
+        out: dict[str, Any] = {"hub_url": hub_url, "gateways": [], "about": {}, "studio_meta": {}, "settings": {}}
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            for key, path in (
+                ("gateways", "/gateways"),
+                ("about", "/about"),
+                ("studio_meta", "/api/remotes/studio_meta"),
+                ("settings", "/settings"),
+            ):
+                try:
+                    async with session.get(f"{hub_url}{path}") as resp:
+                        if resp.status < 400:
+                            out[key] = await resp.json(content_type=None)
+                except Exception as err:
+                    out[f"{key}_error"] = str(err)
+        return self.json(out)
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        hub_url = self._resolve_hub_url(hass)
+        body = await request.json()
+        op = str(body.get("op") or "light_cmd")
+        timeout = aiohttp.ClientTimeout(total=4.0)
+
+        async with aiohttp.ClientSession(timeout=timeout) as session:
+            if op == "light_cmd":
+                dev_id = body.get("device_id")
+                rtype = str(body.get("device_type") or body.get("remote_type") or "fut089")
+                grp_id = int(body.get("group_id", 1))
+                cmd = body.get("command") or {}
+                url = f"{hub_url}/gateways/{dev_id}/{rtype}/{grp_id}"
+                try:
+                    async with session.put(url, json=cmd) as resp:
+                        txt = await resp.text()
+                        try:
+                            res = json.loads(txt)
+                        except Exception:
+                            res = {"ok": resp.status < 400, "raw": txt}
+                        return self.json({"ok": resp.status < 400, "result": res})
+                except Exception as err:
+                    return self.json({"ok": False, "error": str(err)}, status_code=502)
+
+            if op == "group_cmd":
+                targets = body.get("targets") or []
+                cmd = body.get("command") or {}
+                results = []
+                for t in targets:
+                    dev_id = t.get("device_id")
+                    rtype = str(t.get("device_type") or "fut089")
+                    grp_id = int(t.get("group_id", 1))
+                    try:
+                        async with session.put(f"{hub_url}/gateways/{dev_id}/{rtype}/{grp_id}", json=cmd) as resp:
+                            results.append({"key": f"{rtype}:{dev_id}:{grp_id}", "ok": resp.status < 400})
+                    except Exception as err:
+                        results.append({"key": f"{rtype}:{dev_id}:{grp_id}", "ok": False, "error": str(err)})
+                return self.json({"ok": True, "results": results})
+
+        return self.json({"ok": False, "error": f"Unsupported op: {op}"}, status_code=400)
 
 
 class MilightStudioMetaView(HomeAssistantView):
@@ -219,7 +458,7 @@ class MilightStudioMetaView(HomeAssistantView):
                 async with session.post(f"{hub_url}/api/remotes/studio_meta", json=body) as resp:
                     res = await resp.json(content_type=None)
                 if active and "remotes" in active:
-                    live = await _fetch_hub_remotes(hub_url)
+                    live = await _fetch_or_heal_hub_remotes(hass, hub_url)
                     for rem in live:
                         hx = str(rem.get("hex_id") or rem.get("hex") or "").upper()
                         if hx:
@@ -599,6 +838,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightCreateAutomationView())
         hass.http.register_view(MilightCalibrationView())
         hass.http.register_view(MilightStudioMetaView())
+        hass.http.register_view(MilightHubDashboardView())
+        hass.http.register_view(MilightPlumbingDoctorView())
         hass.http.register_view(MilightDownloadStageView())
         hass.http.register_view(MilightDownloadFetchView())
         fe_dir = Path(__file__).parent / "frontend"
@@ -612,7 +853,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             frontend_url_path=DOMAIN,
             sidebar_title="Mi-Light Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=20261204_v15",
+            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.0",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
