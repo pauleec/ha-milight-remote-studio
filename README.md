@@ -3,6 +3,26 @@
 # Mi-Light Visual Remote & Panel Studio for Home Assistant
 
 <!-- VISUAL_SHOWCASE_START -->
+
+<!-- MLRS_SCREENSHOTS_START -->
+## ✨ v0.2.0 Unified Hub & Lighting Workspace
+
+### 1. Home Assistant Hub & Lighting Overview + Live Peel-Back Stencils
+2D Polar Hue/Saturation coins + dual Brightness/CCT sliders across individual zones and custom multi-zone groups, paired with live **Peel-Back** stencil cards (drag `PEEL` to reveal the bare capacitive touch plate underneath custom overlays) and 1-click `EN / 简体中文` switching:
+
+![Home Assistant Hub & Lighting Overview with Live Peel-Back Stencils](docs/screenshots/ha-overview-peel-v0.2.0.png)
+
+### 2. Interactive Remote Doctor & RF Relay Cockpit
+Miniature SVG remote carousel on the left, live ESP32 hardware RF relay inspection (`Wall B8 → Main FUT089`), RGB pure-white synthesis filter recognition, and live paired zone status tiles:
+
+![Interactive Remote Doctor Cockpit](docs/screenshots/remote-doctor-relay-v0.2.0.png)
+
+### 3. Standalone ESP32 Hub Web2 Lighting Studio Parity
+Matching 2D Polar Hue/Saturation coins, ambient color-matched card auras, and automatic RGB-only vs. RGB+CCT slider adaptation directly on the ESP32 Hub:
+
+![ESP32 Hub Lighting Studio](docs/screenshots/esp32-hub-lighting-studio-v0.2.0.png)
+<!-- MLRS_SCREENSHOTS_END -->
+
 ## Visual Walkthrough & Feature Guide
 
 ### 1. Single-Frame Visual Button Mapper & Interactive Peel-Back Stencil X-Ray
