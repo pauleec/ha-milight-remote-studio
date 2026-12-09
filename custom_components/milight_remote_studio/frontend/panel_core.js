@@ -585,7 +585,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           p.style.borderColor = on ? "#ea580c" : "#475569";
         });
         const fr = this.querySelector("#ha3dRoomsFrame");
-        if (fr) fr.src = buildSrc(this._ha3dPort === "8588");
+        if (fr) fr.src = buildSrc(true);
       };
     });
     const modeBtn = this.querySelector("#ha3dLabelsModeBtn");
@@ -594,7 +594,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
         this._ha3dAllLabels = !this._ha3dAllLabels;
         modeBtn.textContent = this._ha3dAllLabels ? "🏷️ Labels: All Leader Lines" : "🏷️ Labels: Smart Hover Dots";
         const fr = this.querySelector("#ha3dRoomsFrame");
-        if (fr) fr.src = buildSrc(this._ha3dPort === "8588");
+        if (fr) fr.src = buildSrc(true);
       };
     }
     const popBtn = this.querySelector("#ha3dPopExtBtn");
