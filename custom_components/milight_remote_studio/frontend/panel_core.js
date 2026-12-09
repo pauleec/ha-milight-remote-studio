@@ -2686,8 +2686,25 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           <button id="openHubStencilStudioBtn" type="button" style="background:#0f172a;color:#fff;">🎨 Stencil Studio</button>
             <button id="refreshBtn" type="button">🔄 Sync Remotes</button>
             <a href="${hubUrl}/#/remotes" target="_blank" rel="noreferrer" style="text-decoration:none;"><button class="sec" type="button">Hub #/remotes ↗</button></a>
+            <button id="toggleInline3dBtn" class="sec" type="button" title="Toggle Embedded 3D Virtual Room Stage">🏡 Inline 3D Room ▾</button>
             <button id="openTwinBtn" class="sec" type="button">🏠 3D Twin ↗</button>
           </div>
+        </div>
+        <div id="haInline3dDock" style="display:none;margin:10px 0 12px;border:1px solid rgba(128,128,128,0.28);border-radius:12px;overflow:hidden;background:#0f172a;box-shadow:0 10px 26px rgba(15,23,42,0.18);">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 12px;background:#1e293b;color:#f8fafc;font-size:12px;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong>🏠 3D Virtual Smart Home Stage</strong>
+              <span style="font-size:10.5px;color:#94a3b8;">(6px Anchor Dots &bull; Non-Overlapping SVG Leader Callouts)</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="ha3d-room-btn" data-port="8588" style="padding:3px 9px;border-radius:6px;border:1px solid #ea580c;background:#ea580c;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">🟠 MiBoxer Estate (:8588)</button>
+              <button type="button" class="ha3d-room-btn" data-port="8589" style="padding:3px 9px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;">🔵 Alexa 21-Type (:8589)</button>
+              <button type="button" class="ha3d-room-btn" data-port="8590" style="padding:3px 9px;border-radius:6px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11px;font-weight:700;cursor:pointer;">🟢 Google 25-Type (:8590)</button>
+              <button type="button" id="ha3dLabelsToggle" style="padding:3px 9px;border-radius:6px;border:1px solid #38bdf8;background:#0c4a6e;color:#e0f2fe;font-size:11px;font-weight:700;cursor:pointer;">🏷️ All Leader Labels</button>
+              <button type="button" id="ha3dCloseDock" style="padding:3px 8px;border-radius:6px;border:1px solid #475569;background:transparent;color:#cbd5e1;font-size:11px;cursor:pointer;">✕</button>
+            </div>
+          </div>
+          <iframe id="haInline3dFrame" style="width:100%;height:540px;border:0;display:block;background:#0f172a;" allow="autoplay; fullscreen"></iframe>
         </div>
 
         <!-- Dedicated Framed Guided Showcase Card -->
@@ -3374,6 +3391,60 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
       });
     };
     this.querySelector("#openTwinBtn").onclick = () => {
+      (() => {
+        const domRoot = (this && (this._shadow || this.shadowRoot)) || (typeof root !== "undefined" ? root : document);
+        if (!domRoot || !domRoot.querySelector || domRoot.__ha3dDockWired) return;
+        const inlineBtn = domRoot.querySelector("#toggleInline3dBtn");
+        const inlineDock = domRoot.querySelector("#haInline3dDock");
+        const inlineFrame = domRoot.querySelector("#haInline3dFrame");
+        if (!inlineBtn || !inlineDock || !inlineFrame) return;
+        domRoot.__ha3dDockWired = true;
+        let cur3dPort = "8588";
+        let cur3dAllLabels = true;
+        const build3dSrc = () => {
+          const u = new URL(twinUrl);
+          u.port = cur3dPort;
+          return `${u.origin}/?embed=1&src=ha${cur3dAllLabels ? "&labels=all" : ""}&hex=${encodeURIComponent(String((this && this._selHex) || "").toUpperCase())}`;
+        };
+        const syncRoomBtns = () => {
+          domRoot.querySelectorAll(".ha3d-room-btn").forEach((b) => {
+            const on = b.getAttribute("data-port") === cur3dPort;
+            b.style.background = on ? "#ea580c" : "#0f172a";
+            b.style.borderColor = on ? "#ea580c" : "#475569";
+            b.style.color = "#ffffff";
+          });
+        };
+        inlineBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const open = inlineDock.style.display === "none";
+          inlineDock.style.display = open ? "block" : "none";
+          inlineBtn.textContent = open ? "🏡 Hide 3D Room ▴" : "🏡 Inline 3D Room ▾";
+          if (open && !inlineFrame.getAttribute("src")) inlineFrame.src = build3dSrc();
+        });
+        domRoot.querySelectorAll(".ha3d-room-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            cur3dPort = b.getAttribute("data-port") || "8588";
+            syncRoomBtns();
+            inlineFrame.src = build3dSrc();
+          });
+        });
+        const lblToggle = domRoot.querySelector("#ha3dLabelsToggle");
+        if (lblToggle) {
+          lblToggle.addEventListener("click", () => {
+            cur3dAllLabels = !cur3dAllLabels;
+            lblToggle.textContent = cur3dAllLabels ? "🏷️ All Leader Labels" : "🏷️ Smart Hover Dots";
+            inlineFrame.src = build3dSrc();
+          });
+        }
+        const closeBtn = domRoot.querySelector("#ha3dCloseDock");
+        if (closeBtn) {
+          closeBtn.addEventListener("click", () => {
+            inlineDock.style.display = "none";
+            inlineBtn.textContent = "🏡 Inline 3D Room ▾";
+          });
+        }
+      })();
+
       const retUrl = encodeURIComponent(window.location.href);
       const sep = twinUrl.includes("?") ? "&" : "?";
       const fullTwinUrl = `${twinUrl}${sep}ret=${retUrl}&src=ha&hex=${encodeURIComponent(String(this._selHex || "").toUpperCase())}`;
