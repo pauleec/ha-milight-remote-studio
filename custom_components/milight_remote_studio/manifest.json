@@ -1,7 +1,7 @@
 {
   "domain": "milight_remote_studio",
   "name": "Mi-Light Remote Studio",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "documentation": "https://github.com/pauleec/ha-milight-remote-studio",
   "requirements": [
     "aiohttp>=3.8.0"

@@ -557,6 +557,63 @@ class MilightCalibrationView(HomeAssistantView):
         return self.json({"ok": True, "calibration": updated})
 
 
+
+def _zone_binds_file(hass: HomeAssistant) -> Path:
+    return Path(hass.config.path(".storage", "milight_zone_light_bindings.json"))
+
+
+def _load_zone_light_bindings(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
+    p = _zone_binds_file(hass)
+    if not p.exists():
+        return {}
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_zone_light_bindings(hass: HomeAssistant, data: dict[str, dict[str, Any]]) -> None:
+    p = _zone_binds_file(hass)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+class MilightZoneLightBindingsView(HomeAssistantView):
+    url = f"/api/{DOMAIN}/zone_light_bindings"
+    name = f"api:{DOMAIN}:zone_light_bindings"
+    requires_auth = True
+
+    async def get(self, request):
+        hass: HomeAssistant = request.app["hass"]
+        binds = hass.data.get(DOMAIN, {}).get("_zone_light_bindings")
+        if binds is None:
+            binds = await hass.async_add_executor_job(_load_zone_light_bindings, hass)
+            hass.data.setdefault(DOMAIN, {})["_zone_light_bindings"] = binds
+        return self.json({"bindings": binds})
+
+    async def post(self, request):
+        hass: HomeAssistant = request.app["hass"]
+        body = await request.json()
+        hx = str(body.get("hex") or "").upper()
+        zone = int(body.get("zone", 1))
+        bkey = f"{hx}:{zone}"
+        binds = dict(hass.data.get(DOMAIN, {}).get("_zone_light_bindings") or await hass.async_add_executor_job(_load_zone_light_bindings, hass))
+        if body.get("remove") or not body.get("entity_id"):
+            binds.pop(bkey, None)
+        else:
+            binds[bkey] = {
+                "hex": hx,
+                "zone": zone,
+                "entity_id": str(body["entity_id"]),
+                "label": str(body.get("label") or f"{hx} Z{zone} -> {body['entity_id']}"),
+                "updated_at": int(time.time()),
+            }
+        await hass.async_add_executor_job(_save_zone_light_bindings, hass, binds)
+        hass.data.setdefault(DOMAIN, {})["_zone_light_bindings"] = binds
+        return self.json({"ok": True, "bindings": binds})
+
+
 class MilightCreateAutomationView(HomeAssistantView):
     url = f"/api/{DOMAIN}/create_automation"
     name = f"api:{DOMAIN}:create_automation"
@@ -575,13 +632,30 @@ class MilightCreateAutomationView(HomeAssistantView):
         if not entity_id:
             return self.json({"error": "entity_id required"}, status_code=400)
 
+        if action == "whole_zone_light" or body.get("whole_zone"):
+            binds = _load_zone_light_bindings(hass)
+            bkey = f"{hex_id.upper()}:{zone}"
+            binds[bkey] = {
+                "hex": hex_id.upper(),
+                "zone": zone,
+                "entity_id": entity_id,
+                "label": label,
+                "updated_at": int(time.time()),
+            }
+            await hass.async_add_executor_job(_save_zone_light_bindings, hass, binds)
+            hass.data.setdefault(DOMAIN, {})["_zone_light_bindings"] = binds
+            return self.json({"ok": True, "id": f"zone_bind_{bkey}", "alias": f"{hex_id.upper()} Zone {zone} <=> {entity_id} (80ms Coalesced Direct Sync)"})
+
         auto_id = f"milight_{hex_id}_{zone}_{action}_{int(time.time())}"
         rule = {
             "id": auto_id,
             "alias": label,
             "description": f"Created visually in Mi-Light Studio ({hex_id.upper()} Zone {zone} [{action}])",
             "triggers": [{"trigger": "state", "entity_id": f"event.milight_{hex_id}_zone_{zone}"}],
-            "conditions": [{"condition": "template", "value_template": f"{{{{ trigger.to_state.state == '{action}' }}}}"}],
+            "conditions": [{
+                "condition": "template",
+                "value_template": f"{{{{ state_attr(trigger.entity_id, 'event_type') == '{action}' or (trigger.to_state is not none and trigger.to_state.attributes.get('event_type') == '{action}') }}}}",
+            }],
             "actions": [{"action": service, "target": {"entity_id": entity_id}}],
             "mode": "queued",
         }
@@ -707,6 +781,119 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             remotes_cache[hx] = rem
             await _publish_remote_discovery(hass, rem, hub_device_id)
 
+
+    # 85ms Trailing-Edge Coalescer for Direct Whole-Zone -> HA / Matter Light Control (Zero Lag, Zero Bounce!)
+    hass.data.setdefault(DOMAIN, {})["_zone_light_bindings"] = await hass.async_add_executor_job(_load_zone_light_bindings, hass)
+    _coalesce_pending: dict[str, dict[str, Any]] = {}
+    _coalesce_handles: dict[str, Any] = {}
+    _last_hue_sat: dict[str, list[float]] = {}
+
+    def _recalibrate_rf_bri_pct(raw_pct: float, src: str) -> int:
+        # Physical MiBoxer FUT089/B8 touch sliders send ~24..100%; remap cleanly to 1..100%!
+        if src == "ui":
+            return max(0, min(100, int(round(raw_pct))))
+        if raw_pct <= 26.0:
+            return 1
+        if raw_pct >= 97.0:
+            return 100
+        return max(1, min(100, int(round(((raw_pct - 26.0) / 71.0) * 99.0 + 1.0))))
+
+    async def _flush_zone_light(bkey: str, entity_id: str) -> None:
+        patch = _coalesce_pending.pop(bkey, None)
+        _coalesce_handles.pop(bkey, None)
+        if not patch:
+            return
+        if patch.get("turn_off") and not any(k in patch for k in ("brightness_pct", "hs_color", "color_temp_kelvin")):
+            await hass.services.async_call("light", "turn_off", {"entity_id": entity_id}, blocking=False)
+            return
+        svc_data: dict[str, Any] = {"entity_id": entity_id}
+        if "brightness_pct" in patch:
+            svc_data["brightness_pct"] = patch["brightness_pct"]
+        if "color_temp_kelvin" in patch:
+            svc_data["color_temp_kelvin"] = patch["color_temp_kelvin"]
+        elif "hs_color" in patch:
+            svc_data["hs_color"] = patch["hs_color"]
+        await hass.services.async_call("light", "turn_on", svc_data, blocking=False)
+
+    def _schedule_zone_light_event(ev: dict[str, Any]) -> None:
+        hx = str(ev.get("hex") or "").upper()
+        z = int(ev.get("zone") or 0)
+        binds = hass.data.get(DOMAIN, {}).get("_zone_light_bindings") or {}
+        targets: list[tuple[str, str]] = []
+        if z == 0:
+            # Master Zone 0 drives all bound zones on this remote!
+            for bk, binfo in binds.items():
+                if bk.startswith(f"{hx}:") and binfo.get("entity_id"):
+                    targets.append((bk, binfo["entity_id"]))
+        else:
+            binfo = binds.get(f"{hx}:{z}")
+            if binfo and binfo.get("entity_id"):
+                targets.append((f"{hx}:{z}", binfo["entity_id"]))
+        if not targets:
+            return
+
+        act = str(ev.get("base_action") or ev.get("action") or "").lower()
+        val = ev.get("value")
+        src = str(ev.get("source") or "rf")
+
+        for bk, eid in targets:
+            p = _coalesce_pending.setdefault(bk, {})
+            hs = _last_hue_sat.setdefault(bk, [0.0, 100.0])
+            is_instant = False
+            if act == "off":
+                p.clear()
+                p["turn_off"] = True
+                is_instant = True
+            elif act == "on":
+                p.pop("turn_off", None)
+                is_instant = True
+            elif act == "night_mode":
+                p.pop("turn_off", None)
+                p["brightness_pct"] = 5
+                p["color_temp_kelvin"] = 2700
+                is_instant = True
+            elif act == "set_white":
+                p.pop("turn_off", None)
+                p.pop("hs_color", None)
+                p["color_temp_kelvin"] = 4000
+                is_instant = True
+            elif act == "brightness" and val is not None:
+                p.pop("turn_off", None)
+                p["brightness_pct"] = _recalibrate_rf_bri_pct(float(val), src)
+            elif act == "hue" and val is not None:
+                p.pop("turn_off", None)
+                p.pop("color_temp_kelvin", None)
+                hs[0] = float(val) % 360.0
+                p["hs_color"] = [round(hs[0], 1), round(hs[1], 1)]
+            elif act == "saturation" and val is not None:
+                p.pop("turn_off", None)
+                p.pop("color_temp_kelvin", None)
+                hs[1] = max(0.0, min(100.0, float(val)))
+                p["hs_color"] = [round(hs[0], 1), round(hs[1], 1)]
+            elif act in ("kelvin", "color_temp") and val is not None:
+                p.pop("turn_off", None)
+                p.pop("hs_color", None)
+                fv = float(val)
+                # Mi-Light Hub sends mireds (153..370) or 0..100% kelvin slider
+                if 140.0 <= fv <= 500.0:
+                    kelvin = int(round(1000000.0 / fv))
+                elif fv <= 100.0:
+                    kelvin = int(round(2700.0 + (fv / 100.0) * (6500.0 - 2700.0)))
+                else:
+                    kelvin = int(round(fv))
+                p["color_temp_kelvin"] = max(2000, min(6535, kelvin))
+            else:
+                continue
+
+            old_h = _coalesce_handles.pop(bk, None)
+            if old_h is not None:
+                old_h.cancel()
+            delay_s = 0.01 if is_instant else 0.085
+            _coalesce_handles[bk] = hass.loop.call_later(
+                delay_s,
+                lambda b=bk, e=eid: hass.async_create_task(_flush_zone_light(b, e)),
+            )
+
     _last_actions_topic_ts: dict[str, float] = {}
     _discrete_lift_lock: dict[str, float] = {}
 
@@ -765,6 +952,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         }
         hass.bus.async_fire(f"{DOMAIN}_event", _ev_data)
         hass.bus.async_fire("milight_remote_event", _ev_data)
+        _schedule_zone_light_event(_ev_data)
 
     _recent_rf_sig: dict[str, float] = {}
 
@@ -825,7 +1013,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "topic": msg.topic,
         }
         hass.bus.async_fire(f"{DOMAIN}_event", _u_data)
+        if hx.upper() not in remotes_cache:
+            rtype_guess = str(parts[-2] if len(parts) >= 2 else "fut089").lower()
+            vmod_guess = "FUT089" if rtype_guess == "fut089" else ("FUT092" if rtype_guess == "rgb_cct" else rtype_guess.upper())
+            remotes_cache[hx.upper()] = _norm_rem_dual({
+                "hex": hx,
+                "name": f"Sniffed {vmod_guess} ({hx})",
+                "remote_type": rtype_guess,
+                "visual_model": vmod_guess,
+                "num_zones": 8 if rtype_guess == "fut089" else 4,
+            })
         hass.bus.async_fire("milight_remote_event", _u_data)
+        _schedule_zone_light_event(_u_data)
+        if act not in ("hue", "brightness", "kelvin", "color_temp", "saturation"):
+            pfx_u = str((remotes_cache.get(hx.upper()) or {}).get("prefix") or f"milight/actions/rem_{hx[2:].lower()}").strip("/")
+            await mqtt.async_publish(hass, f"{pfx_u}/zone/{zone}/ha_event", json.dumps({"event_type": act}), retain=False)
 
     u0 = await mqtt.async_subscribe(hass, f"{topic_prefix}/remotes_registry/+", _on_registry_msg, qos=0)
     u1 = await mqtt.async_subscribe(hass, f"{topic_prefix}/+/zone/+/event", _on_remote_event, qos=0)
@@ -837,6 +1039,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightThumbSvgView())
         hass.http.register_view(MilightRemotesApiView())
         hass.http.register_view(MilightCreateAutomationView())
+        hass.http.register_view(MilightZoneLightBindingsView())
         hass.http.register_view(MilightCalibrationView())
         hass.http.register_view(MilightStudioMetaView())
         hass.http.register_view(MilightHubDashboardView())
@@ -854,7 +1057,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             frontend_url_path=DOMAIN,
             sidebar_title="Mi-Light Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.1",
+            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.2",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},

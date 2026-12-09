@@ -3620,6 +3620,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
       const label = this.querySelector("#autoAlias").value.trim() || undefined;
       if (!this._hass || !entity_id) return;
       try {
+        const isWholeZone = (action === "whole_zone_light");
         const res = await this._hass.callApi("POST", "milight_remote_studio/create_automation", {
           hex: this._selHex, zone: this._selZone, action, entity_id, service, label
         });
@@ -4553,7 +4554,7 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
       `    entity_id: event.milight_${hex}_zone_${zone}`,
       `conditions:`,
       `  - condition: template`,
-      `    value_template: "{{ trigger.to_state.state == '${action}' }}"`,
+      `    value_template: "{{ state_attr(trigger.entity_id, 'event_type') == '${action}' }}"`,
       `actions:`,
       `  - action: ${svc}`,
       `    target:`,
@@ -4571,6 +4572,9 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
       } catch (_) {}
       const data = await this._hass.callApi("GET", "milight_remote_studio/remotes");
       this._remotes = Array.isArray(data) ? data : (data.remotes || []);
+      if (!this._remotes.length) {
+        this._remotes = [{ hex: '0x125C', hex_id: '0x125C', name: 'FUT089 8-Zone Remote (Press any physical button to auto-detect ID)', model: 'FUT089', visual_model: 'FUT089', remote_type: 'fut089', zones: 8, num_zones: 8 }];
+      }
       this._remotes = this._remotes.map((r) => Object.assign({}, r, { hex: String(r.hex || r.hex_id || ''), model: r.model || r.visual_model || 'FUT089', zones: r.zones || r.num_zones || 8 })).filter((r) => Boolean(r.hex));
       if (this._remotes.length && !this._remotes.some((r) => String(r.hex || '').toUpperCase() === String(this._selHex || '').toUpperCase())) {
         this._selHex = this._remotes[0].hex;

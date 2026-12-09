@@ -61,7 +61,7 @@ trigger:
 condition:
   - condition: template
     value_template: >
-      {% set evt = trigger.to_state.state %}
+      {% set evt = trigger.to_state.attributes.event_type | default('', true) %}
       {% set allowed = event_types | default([], true) %}
       {{ evt not in ['unknown', 'unavailable', ''] and (allowed | length == 0 or evt in allowed) }}
 
