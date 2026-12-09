@@ -11880,6 +11880,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
         tab1: "💡 1. Hub & Lighting",
         tab2: "🎛️ 2. Remote & Stencil Studio",
         tab3: "🩺 3. Remote Doctor",
+        tab4: "🏠 4. 3D Virtual Rooms",
         toolsBtn: "🧰 Tools ▾",
         topDoc: "🩺 Remote Doctor",
         stencilBtn: "🎨 Stencil Studio",
@@ -11927,6 +11928,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
         tab1: "💡 1. 网关与灯光总览",
         tab2: "🎛️ 2. 遥控与贴膜工坊",
         tab3: "🩺 3. 遥控器诊断",
+        tab4: "🏠 4. 3D 虚拟空间",
         toolsBtn: "🧰 工具箱 ▾",
         topDoc: "🩺 遥控器诊断",
         stencilBtn: "🎨 贴膜设计器",
@@ -12165,6 +12167,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     setTxt("#haTabOverviewBtn", "tab1");
     setTxt("#haTabStudioBtn", "tab2");
     setTxt("#haTabDoctorBtn", "tab3");
+    setTxt("#haTab3dRoomsBtn", "tab4");
     setTxt("#haToolsMenuBtn", "toolsBtn");
     setTxt("#openRemoteDoctorBtn", "topDoc");
     setTxt("#haDockOpenDoctorBtn", "topDoc");
@@ -12208,6 +12211,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (tabOv) tabOv.onclick = () => this._switchHaWorkspace("overview");
     if (tabSt) tabSt.onclick = () => this._switchHaWorkspace("studio");
     if (tabDoc) tabDoc.onclick = () => launchDoctor();
+    const tab3d = this.querySelector("#haTab3dRoomsBtn");
+    if (tab3d) tab3d.onclick = () => this._switchHaWorkspace("rooms3d");
+    this._wireHa3dWorkspaceControls();
     if (dockDoc) dockDoc.onclick = () => launchDoctor();
     if (topDoc) topDoc.onclick = () => launchDoctor();
     if (quickSten) quickSten.onclick = () => {
@@ -12292,7 +12298,52 @@ class MilightRemoteStudioPanel extends HTMLElement {
     }
   }
 
-  _switchHaWorkspace(mode, targetHex) {
+  _wireHa3dWorkspaceControls() {
+    const ws = this.querySelector("#ha3dRoomsWorkspace");
+    if (!ws || ws.__wired3d) return;
+    ws.__wired3d = true;
+    this._ha3dPort = this._ha3dPort || "8588";
+    this._ha3dAllLabels = (this._ha3dAllLabels !== false);
+    const buildSrc = (embed) => {
+      let host = (window.location && window.location.hostname) || "192.168.6.196";
+      try {
+        const cfgTwin = this.panel && this.panel.config && this.panel.config.twin_url;
+        if (cfgTwin) {
+          const u = new URL(cfgTwin);
+          if (u.hostname && !/^(localhost|127\.0\.0\.1)$/i.test(u.hostname)) host = u.hostname;
+        }
+      } catch (_) {}
+      const proto = (window.location && window.location.protocol) || "http:";
+      const hx = encodeURIComponent(String(this._selHex || "").toUpperCase());
+      return `${proto}//${host}:${this._ha3dPort}/?${embed ? "embed=1&" : ""}src=ha${this._ha3dAllLabels ? "&labels=all" : ""}&hex=${hx}`;
+    };
+    this._getHa3dUrl = buildSrc;
+    ws.querySelectorAll(".ha3d-room-pill").forEach((b) => {
+      b.onclick = () => {
+        this._ha3dPort = b.getAttribute("data-port") || "8588";
+        ws.querySelectorAll(".ha3d-room-pill").forEach((p) => {
+          const on = p.getAttribute("data-port") === this._ha3dPort;
+          p.style.background = on ? "#ea580c" : "#0f172a";
+          p.style.borderColor = on ? "#ea580c" : "#475569";
+        });
+        const fr = this.querySelector("#ha3dRoomsFrame");
+        if (fr) fr.src = buildSrc(this._ha3dPort === "8588");
+      };
+    });
+    const modeBtn = this.querySelector("#ha3dLabelsModeBtn");
+    if (modeBtn) {
+      modeBtn.onclick = () => {
+        this._ha3dAllLabels = !this._ha3dAllLabels;
+        modeBtn.textContent = this._ha3dAllLabels ? "🏷️ Labels: All Leader Lines" : "🏷️ Labels: Smart Hover Dots";
+        const fr = this.querySelector("#ha3dRoomsFrame");
+        if (fr) fr.src = buildSrc(this._ha3dPort === "8588");
+      };
+    }
+    const popBtn = this.querySelector("#ha3dPopExtBtn");
+    if (popBtn) popBtn.onclick = () => window.open(buildSrc(false), "_blank");
+  }
+
+  _origSwitchHaWorkspace(mode, targetHex) {
     this._haWorkspaceTab = mode === "studio" ? "studio" : "overview";
     if (targetHex) {
       this._selHex = targetHex;
@@ -12307,6 +12358,32 @@ class MilightRemoteStudioPanel extends HTMLElement {
       this._applyOverviewStaticLabels();
       this._renderHubOverviewCards();
     }
+  }
+
+  _switchHaWorkspace(tab) {
+    const r3dPane = this.querySelector("#ha3dRoomsWorkspace");
+    const b4 = this.querySelector("#haTab3dRoomsBtn");
+    if (tab === "rooms3d") {
+      this._origSwitchHaWorkspace("overview");
+      this._haWorkspaceTab = "rooms3d";
+      const ovPane = this.querySelector("#haOverviewWorkspace");
+      if (ovPane) ovPane.style.display = "none";
+      if (r3dPane) r3dPane.style.display = "block";
+      const b1 = this.querySelector("#haTabOverviewBtn");
+      const b2 = this.querySelector("#haTabStudioBtn");
+      if (b1) b1.classList.remove("active");
+      if (b2) b2.classList.remove("active");
+      if (b4) b4.classList.add("active");
+      this._wireHa3dWorkspaceControls();
+      const fr = this.querySelector("#ha3dRoomsFrame");
+      if (fr && (!fr.getAttribute("src") || fr.getAttribute("src") === "about:blank") && this._getHa3dUrl) {
+        fr.src = this._getHa3dUrl((this._ha3dPort || "8588") === "8588");
+      }
+      return;
+    }
+    if (r3dPane) r3dPane.style.display = "none";
+    if (b4) b4.classList.remove("active");
+    return this._origSwitchHaWorkspace(tab);
   }
 
   _applyWorkspaceVisibility() {
@@ -12773,7 +12850,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
             const p = String(mk).split(":");
             return gws.find((g) => g.device && Number(g.device.device_id) === Number(p[1]) && Number(g.device.group_id) === Number(p[2]));
           }).filter(Boolean);
-          const anyOn = members.some((m) => m.state && String(m.state.state).toUpperCase() === "ON");
+          const anyOn = (members.length > 0 && members.every((m) => m.state && String(m.state.state).toUpperCase() === "ON"));
           const avgBri = members.length
             ? Math.round(members.reduce((acc, m) => acc + Number((m.state && m.state.level) ?? 75), 0) / members.length)
             : 75;
@@ -14814,6 +14891,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                 <button type="button" class="ha-ws-tab active" id="haTabOverviewBtn">💡 1. Hub &amp; Lighting</button>
                 <button type="button" class="ha-ws-tab" id="haTabStudioBtn">🎛️ 2. Remote &amp; Stencil Studio</button>
                 <button type="button" class="ha-ws-tab doctor-cta" id="haTabDoctorBtn">🩺 3. Remote Doctor</button>
+                <button type="button" class="ha-ws-tab" id="haTab3dRoomsBtn">🏠 4. 3D Virtual Rooms</button>
               </div>
             </div>
             <div class="ha-ws-right">
@@ -14835,6 +14913,24 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             </div>
           </div>
 <!-- === MLRS_HA_WORKSPACE_NAV_END === -->
+<!-- === MLRS_HA_3D_WORKSPACE_PANE_START === -->
+          <div id="ha3dRoomsWorkspace" data-mlrs-no-frag="1" style="display:none;margin-top:8px;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#0f172a;box-shadow:0 10px 28px rgba(15,23,42,0.14);">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#1e293b;color:#f8fafc;font-size:12px;flex-wrap:wrap;gap:8px;border-bottom:1px solid #334155;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="font-size:13px;">🏠 3D Smart Home Virtual Rooms</strong>
+                <span style="font-size:11px;color:#94a3b8;">6px Jewel Anchor Dots &bull; Non-Overlapping SVG Leader-Line Callouts</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="ha3d-room-pill" data-port="8588" style="padding:4px 10px;border-radius:7px;border:1px solid #ea580c;background:#ea580c;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">🟠 MiBoxer Estate (:8588)</button>
+                <button type="button" class="ha3d-room-pill" data-port="8589" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">🔵 Alexa 21-Type (:8589)</button>
+                <button type="button" class="ha3d-room-pill" data-port="8590" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">🟢 Google 25-Type (:8590)</button>
+                <button type="button" id="ha3dLabelsModeBtn" style="padding:4px 10px;border-radius:7px;border:1px solid #38bdf8;background:#0c4a6e;color:#e0f2fe;font-size:11.5px;font-weight:700;cursor:pointer;">🏷️ Labels: All Leader Lines</button>
+                <button type="button" id="ha3dPopExtBtn" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#334155;color:#f8fafc;font-size:11.5px;font-weight:700;cursor:pointer;">↗ Fullscreen</button>
+              </div>
+            </div>
+            <iframe id="ha3dRoomsFrame" style="width:100%;height:calc(100vh - 140px);min-height:640px;border:0;display:block;background:#0f172a;" allow="autoplay; fullscreen"></iframe>
+          </div>
+<!-- === MLRS_HA_3D_WORKSPACE_PANE_END === -->
 <!-- === MLRS_HA_OVERVIEW_PANE_START === -->
           <div class="ha-ov-grid" id="haOverviewWorkspace" data-mlrs-no-frag="1">
             <div class="ha-ov-col">
@@ -16417,239 +16513,3 @@ if (!customElements.get("milight-remote-studio-panel")) customElements.define("m
   }
   setInterval(attachRecBtn, 1200);
 })();
-
-/* [HA_UNIFIED_TOP_TAB_3D_ROOMS_V1] */
-(function () {
-  function resolve3dHost(panelEl) {
-    try {
-      const cfgUrl = panelEl && panelEl.panel && panelEl.panel.config && panelEl.panel.config.twin_url;
-      if (cfgUrl) {
-        const u = new URL(cfgUrl);
-        if (u.hostname && !/^(localhost|127\.0\.0\.1)$/i.test(u.hostname)) return u.hostname;
-      }
-    } catch (_) {}
-    return (window.location && window.location.hostname) || "192.168.6.196";
-  }
-
-  function mountTopTab3d(panelEl) {
-    const domRoot = (panelEl && (panelEl.shadowRoot || panelEl._shadow)) || panelEl;
-    if (!domRoot || !domRoot.querySelectorAll) return;
-
-    const btns = Array.from(domRoot.querySelectorAll("button"));
-    const docBtn = btns.find((b) =>
-      b.id !== "haTopTab3dRooms" &&
-      (/3\.\s*Remote\s*Doctor/i.test(b.textContent || "") || /3\.\s*遥控/.test(b.textContent || ""))
-    );
-    if (!docBtn || !docBtn.parentElement) return;
-    if (domRoot.querySelector("#haTopTab3dRooms")) return;
-
-    // Locate exact white unified top-bar container (smallest ancestor of docBtn that also holds right-hand 'Tools' / '简体中文')
-    let topBarRow = docBtn.parentElement;
-    while (topBarRow && topBarRow.parentElement && topBarRow.parentElement !== domRoot) {
-      const txt = topBarRow.textContent || "";
-      if (txt.includes("简体中文") || txt.includes("Tools") || txt.includes("MQTT")) break;
-      topBarRow = topBarRow.parentElement;
-    }
-    const shellParent = (topBarRow && topBarRow.parentElement) || domRoot;
-
-    // Sample inactive & active sibling tab styling so Tab 4 matches 100% natively
-    const siblingTabs = Array.from(docBtn.parentElement.querySelectorAll("button")).filter((b) =>
-      /^[123]\.|[123]\.\s/.test((b.textContent || "").replace(/^[^\w\d]+/, "").trim())
-    );
-    const sampleInactive = siblingTabs.find((b) => {
-      const bg = getComputedStyle(b).backgroundColor;
-      return !bg || bg === "rgba(0, 0, 0, 0)" || bg.includes("255, 255, 255") || bg.includes("241, 245, 249") || bg.includes("248, 250, 252");
-    }) || docBtn;
-
-    const isZh = () => {
-      const enBtn = Array.from(topBarRow.querySelectorAll("button")).find((b) => (b.textContent || "").trim() === "EN");
-      if (!enBtn) return false;
-      const bg = getComputedStyle(enBtn).backgroundColor;
-      return !bg || bg === "rgba(0, 0, 0, 0)" || bg.includes("255, 255, 255");
-    };
-
-    const tab4Btn = document.createElement("button");
-    tab4Btn.id = "haTopTab3dRooms";
-    tab4Btn.type = "button";
-    tab4Btn.className = sampleInactive.className || docBtn.className;
-    tab4Btn.style.cssText = sampleInactive.style.cssText;
-    tab4Btn.textContent = isZh() ? "🏠 4. 3D 虚拟空间" : "🏠 4. 3D Virtual Rooms";
-    docBtn.insertAdjacentElement("afterend", tab4Btn);
-
-    let workspace = domRoot.querySelector("#haFull3dWorkspace");
-    if (!workspace) {
-      workspace = document.createElement("div");
-      workspace.id = "haFull3dWorkspace";
-      workspace.style.cssText = "display:none;margin-top:10px;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#0f172a;box-shadow:0 10px 28px rgba(15,23,42,0.14);";
-      workspace.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#1e293b;color:#f8fafc;font-size:12px;flex-wrap:wrap;gap:8px;border-bottom:1px solid #334155;">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:13px;">🏠 3D Smart Home Virtual Rooms</strong>
-            <span style="font-size:11px;color:#94a3b8;">6px Jewel Anchor Dots &bull; Non-Overlapping SVG Leader-Line Callouts</span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <button type="button" class="ha3d-room-pill" data-port="8588" style="padding:4px 10px;border-radius:7px;border:1px solid #ea580c;background:#ea580c;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">🟠 MiBoxer Estate (:8588)</button>
-            <button type="button" class="ha3d-room-pill" data-port="8589" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">🔵 Alexa 21-Type (:8589)</button>
-            <button type="button" class="ha3d-room-pill" data-port="8590" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">🟢 Google 25-Type (:8590)</button>
-            <button type="button" id="ha3dModeBtn" style="padding:4px 10px;border-radius:7px;border:1px solid #38bdf8;background:#0c4a6e;color:#e0f2fe;font-size:11.5px;font-weight:700;cursor:pointer;">🏷️ Labels: All Leader Lines</button>
-            <button type="button" id="ha3dPopBtn" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#334155;color:#f8fafc;font-size:11.5px;font-weight:700;cursor:pointer;">↗ Fullscreen</button>
-          </div>
-        </div>
-        <iframe id="haFull3dFrame" style="width:100%;height:calc(100vh - 132px);min-height:650px;border:0;display:block;background:#0f172a;" allow="autoplay; fullscreen"></iframe>
-      `;
-      topBarRow.insertAdjacentElement("afterend", workspace);
-    }
-
-    let curPort = "8588";
-    let allLabels = true;
-    let tab4Open = false;
-    let savedActiveTab = null;
-
-    const buildUrl = (embedFlag) => {
-      const host = resolve3dHost(panelEl);
-      const proto = (window.location && window.location.protocol) || "http:";
-      const hex = encodeURIComponent(String((panelEl && panelEl._selHex) || "").toUpperCase());
-      return `${proto}//${host}:${curPort}/?${embedFlag ? "embed=1&" : ""}src=ha${allLabels ? "&labels=all" : ""}&hex=${hex}`;
-    };
-
-    const syncPills = () => {
-      workspace.querySelectorAll(".ha3d-room-pill").forEach((b) => {
-        const on = b.getAttribute("data-port") === curPort;
-        b.style.background = on ? "#ea580c" : "#0f172a";
-        b.style.borderColor = on ? "#ea580c" : "#475569";
-      });
-    };
-
-    const closeTab4RestoreSiblings = () => {
-      if (!tab4Open) return;
-      tab4Open = false;
-      workspace.style.display = "none";
-      Array.from(shellParent.children).forEach((ch) => {
-        if (ch.hasAttribute("data-ha3d-hidden")) {
-          ch.style.display = ch.getAttribute("data-ha3d-prev-display") || "";
-          ch.removeAttribute("data-ha3d-hidden");
-          ch.removeAttribute("data-ha3d-prev-display");
-        }
-      });
-      if (savedActiveTab) {
-        savedActiveTab.className = savedActiveTab.getAttribute("data-ha3d-orig-cls") || savedActiveTab.className;
-        savedActiveTab.style.cssText = savedActiveTab.getAttribute("data-ha3d-orig-css") || savedActiveTab.style.cssText;
-        savedActiveTab = null;
-      }
-      tab4Btn.className = sampleInactive.className || docBtn.className;
-      tab4Btn.style.cssText = sampleInactive.style.cssText;
-      tab4Btn.style.background = "";
-      tab4Btn.style.color = "";
-      tab4Btn.style.borderColor = "";
-    };
-
-    tab4Btn.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      if (tab4Open) return;
-      tab4Open = true;
-
-      // Visually deactivate whichever of Tabs 1..3 was active & highlight Tab 4 in matching cyan/blue pill
-      const curSibs = Array.from(docBtn.parentElement.querySelectorAll("button")).filter((b) => b !== tab4Btn);
-      const actSib = curSibs.find((b) => {
-        const bg = getComputedStyle(b).backgroundColor;
-        return bg && bg !== "rgba(0, 0, 0, 0)" && !bg.includes("255, 255, 255") && !bg.includes("241, 245, 249");
-      });
-      if (actSib) {
-        savedActiveTab = actSib;
-        actSib.setAttribute("data-ha3d-orig-cls", actSib.className);
-        actSib.setAttribute("data-ha3d-orig-css", actSib.style.cssText);
-        actSib.className = sampleInactive.className;
-        actSib.style.cssText = sampleInactive.style.cssText;
-      }
-      tab4Btn.style.background = "#0284c7";
-      tab4Btn.style.borderColor = "#0284c7";
-      tab4Btn.style.color = "#ffffff";
-
-      // Hide sibling content views below the unified top bar & reveal 3D workspace
-      Array.from(shellParent.children).forEach((ch) => {
-        if (ch === topBarRow || ch === workspace || ch.tagName === "STYLE") return;
-        if (getComputedStyle(ch).position === "fixed") return;
-        ch.setAttribute("data-ha3d-prev-display", ch.style.display || "");
-        ch.setAttribute("data-ha3d-hidden", "1");
-        ch.style.display = "none";
-      });
-      workspace.style.display = "block";
-      const frame = workspace.querySelector("#haFull3dFrame");
-      if (frame && !frame.getAttribute("src")) {
-        frame.src = buildUrl(curPort === "8588");
-      }
-    });
-
-    // Capture-phase listener on top bar: clicking Tab 1, 2, or 3 cleanly closes Tab 4 before native tab switch runs
-    if (!topBarRow.__ha3dCaptureWired) {
-      topBarRow.__ha3dCaptureWired = true;
-      topBarRow.addEventListener("click", (ev) => {
-        const btn = ev.target && ev.target.closest && ev.target.closest("button");
-        if (!btn || btn === tab4Btn) return;
-        if (docBtn.parentElement.contains(btn)) {
-          closeTab4RestoreSiblings();
-        }
-      }, true);
-    }
-
-    workspace.querySelectorAll(".ha3d-room-pill").forEach((b) => {
-      b.addEventListener("click", () => {
-        curPort = b.getAttribute("data-port") || "8588";
-        syncPills();
-        const frame = workspace.querySelector("#haFull3dFrame");
-        if (frame) frame.src = buildUrl(curPort === "8588");
-      });
-    });
-
-    const modeBtn = workspace.querySelector("#ha3dModeBtn");
-    if (modeBtn) {
-      modeBtn.addEventListener("click", () => {
-        allLabels = !allLabels;
-        modeBtn.textContent = allLabels ? "🏷️ Labels: All Leader Lines" : "🏷️ Labels: Smart Hover Dots";
-        const frame = workspace.querySelector("#haFull3dFrame");
-        if (frame) frame.src = buildUrl(curPort === "8588");
-      });
-    }
-
-    const popBtn = workspace.querySelector("#ha3dPopBtn");
-    if (popBtn) {
-      popBtn.addEventListener("click", () => {
-        window.open(buildUrl(false), "_blank");
-      });
-    }
-  }
-
-  function attachObserverToPanel(el) {
-    if (!el || el.__ha3dTopTabObs) return;
-    el.__ha3dTopTabObs = true;
-    const tryMount = () => mountTopTab3d(el);
-    tryMount();
-    setTimeout(tryMount, 150);
-    setTimeout(tryMount, 600);
-    const target = el.shadowRoot || el._shadow || el;
-    const obs = new MutationObserver(() => tryMount());
-    obs.observe(target, { childList: true, subtree: true });
-  }
-
-  if (typeof customElements !== "undefined") {
-    customElements.whenDefined("milight-remote-studio-panel").then(() => {
-      const Cls = customElements.get("milight-remote-studio-panel");
-      if (Cls && Cls.prototype && !Cls.prototype.__ha3dPatched) {
-        Cls.prototype.__ha3dPatched = true;
-        const origConn = Cls.prototype.connectedCallback;
-        Cls.prototype.connectedCallback = function (...args) {
-          if (origConn) origConn.apply(this, args);
-          attachObserverToPanel(this);
-        };
-      }
-      // Also attach to any instance already mounted in HA's Shadow DOM tree
-      const walk = (root) => {
-        if (!root || !root.querySelectorAll) return;
-        root.querySelectorAll("milight-remote-studio-panel").forEach(attachObserverToPanel);
-        root.querySelectorAll("*").forEach((n) => { if (n.shadowRoot) walk(n.shadowRoot); });
-      };
-      walk(document);
-    });
-  }
-})();
-/* [/HA_UNIFIED_TOP_TAB_3D_ROOMS_V1] */
