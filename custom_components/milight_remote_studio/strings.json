@@ -1,0 +1,72 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MiBoxer Remote Studio & Dual Cloud Gap-Fill Bridge",
+        "description": "![Alexa](/api/milight_remote_studio/brand_icon/alexa.svg) **Amazon Alexa Account:** {alexa_status}\n\n![Google Home](/api/milight_remote_studio/brand_icon/google.svg) **Google Smart Home Account:** {google_status}\n\n**Native HA Integrations (Auto-Skipped in Smart Gap-Fill):** `{installed_native}`",
+        "data": {
+          "alexa_sync_mode": "Amazon Alexa Smart Home (ASH) Bulk Import Mode",
+          "google_sync_mode": "Google Smart Home (GSH) Bulk Import Mode",
+          "include_virtual_sandboxes": "Include 3D Virtual ASH (:8589) & GSH (:8590) Sandbox Groups",
+          "hub_url": "MiBoxer ESP32 Hub URL",
+          "twin_url": "3D Smart Twin URL (Optional)",
+          "mqtt_host": "MQTT Broker Host",
+          "mqtt_port": "MQTT Broker Port",
+          "topic_prefix": "MQTT Topic Prefix",
+          "hub_device_id": "Hub Device ID"
+        }
+      },
+      "brands": {
+        "title": "Select Amazon Alexa & Google Smart Home Brands to Import",
+        "description": "Brands already covered by a native Home Assistant integration are unchecked by default so zero duplicates are created.",
+        "data": {
+          "alexa_allowed_brands": "Amazon Alexa Brands to Import",
+          "google_allowed_brands": "Google Smart Home Brands / Groups to Import"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure Amazon Alexa & Google Smart Home Bulk Import",
+        "description": "![Alexa](/api/milight_remote_studio/brand_icon/alexa.svg) **Amazon Alexa Account:** {alexa_status}\n\n![Google Home](/api/milight_remote_studio/brand_icon/google.svg) **Google Smart Home Account:** {google_status}\n\n**Native HA Integrations (Auto-Skipped in Smart Gap-Fill):** `{installed_native}`",
+        "data": {
+          "alexa_sync_mode": "Amazon Alexa Smart Home (ASH) Bulk Import Mode",
+          "google_sync_mode": "Google Smart Home (GSH) Bulk Import Mode",
+          "google_seed_json": "Optional Works-with-Google / Assistant SDK Seed Devices JSON",
+          "include_virtual_sandboxes": "Include 3D Virtual ASH (:8589) & GSH (:8590) Sandbox Groups",
+          "hub_url": "MiBoxer ESP32 Hub URL",
+          "mqtt_host": "MQTT Broker Host",
+          "mqtt_port": "MQTT Broker Port"
+        }
+      },
+      "brands": {
+        "title": "Select Amazon Alexa & Google Smart Home Brands to Import",
+        "description": "Brands already covered by a native Home Assistant integration are unchecked by default so zero duplicates are created.",
+        "data": {
+          "alexa_allowed_brands": "Amazon Alexa Brands to Import",
+          "google_allowed_brands": "Google Smart Home Brands / Groups to Import"
+        }
+      }
+    }
+  },
+  "selector": {
+    "alexa_sync_mode": {
+      "options": {
+        "smart_auto": "Smart Gap-Fill: Auto-skip brands already installed natively in HA (Recommended)",
+        "custom_brands": "Custom Brand Checklist: Choose exact Alexa brands to pull into HA",
+        "import_all": "Import All 3rd-Party Alexa Devices (even if native HA integration exists)",
+        "disabled": "Disabled: Do not bulk-import devices from Amazon Alexa"
+      }
+    },
+    "google_sync_mode": {
+      "options": {
+        "smart_auto": "Smart Gap-Fill: Auto-skip brands already installed natively in HA (Recommended)",
+        "custom_brands": "Custom Brand Checklist: Choose exact Google Home brands/groups to pull into HA",
+        "import_all": "Import All Works-with-Google / GSH Devices (even if native HA integration exists)",
+        "disabled": "Disabled: Do not bulk-import devices from Google Smart Home"
+      }
+    }
+  }
+}

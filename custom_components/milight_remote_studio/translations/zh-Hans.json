@@ -1,0 +1,72 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "MiBoxer 遥控工作室与双云智能补齐桥接",
+        "description": "![Alexa](/api/milight_remote_studio/brand_icon/alexa.svg) **Amazon Alexa 账号：** {alexa_status}\n\n![Google Home](/api/milight_remote_studio/brand_icon/google.svg) **Google Smart Home 账号：** {google_status}\n\n**已安装的 HA 原生集成（智能补齐模式下自动跳过防重复）：** `{installed_native}`",
+        "data": {
+          "alexa_sync_mode": "Amazon Alexa 智能家居 (ASH) 批量导入模式",
+          "google_sync_mode": "Google Smart Home (GSH) 批量导入模式",
+          "include_virtual_sandboxes": "包含 3D 虚拟 ASH (:8589) 与 GSH (:8590) 沙盒设备组",
+          "hub_url": "MiBoxer ESP32 网关地址 (Hub URL)",
+          "twin_url": "3D 数字孪生地址（可选）",
+          "mqtt_host": "MQTT 服务器地址",
+          "mqtt_port": "MQTT 端口",
+          "topic_prefix": "MQTT 主题前缀",
+          "hub_device_id": "网关设备 ID"
+        }
+      },
+      "brands": {
+        "title": "选择要导入的 Amazon Alexa 与 Google 智能家居品牌",
+        "description": "Home Assistant 原生集成已覆盖的品牌默认不勾选，避免产生重复设备实体。",
+        "data": {
+          "alexa_allowed_brands": "要导入的 Amazon Alexa 品牌",
+          "google_allowed_brands": "要导入的 Google Smart Home 品牌 / 分组"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "配置 Amazon Alexa 与 Google Smart Home 批量导入",
+        "description": "![Alexa](/api/milight_remote_studio/brand_icon/alexa.svg) **Amazon Alexa 账号：** {alexa_status}\n\n![Google Home](/api/milight_remote_studio/brand_icon/google.svg) **Google Smart Home 账号：** {google_status}\n\n**已安装的 HA 原生集成（智能补齐模式下自动跳过防重复）：** `{installed_native}`",
+        "data": {
+          "alexa_sync_mode": "Amazon Alexa 智能家居 (ASH) 批量导入模式",
+          "google_sync_mode": "Google Smart Home (GSH) 批量导入模式",
+          "google_seed_json": "可选 Works-with-Google / Assistant SDK 种子设备 JSON",
+          "include_virtual_sandboxes": "包含 3D 虚拟 ASH (:8589) 与 GSH (:8590) 沙盒设备组",
+          "hub_url": "MiBoxer ESP32 网关地址 (Hub URL)",
+          "mqtt_host": "MQTT 服务器地址",
+          "mqtt_port": "MQTT 端口"
+        }
+      },
+      "brands": {
+        "title": "选择要导入的 Amazon Alexa 与 Google 智能家居品牌",
+        "description": "Home Assistant 原生集成已覆盖的品牌默认不勾选，避免产生重复设备实体。",
+        "data": {
+          "alexa_allowed_brands": "要导入的 Amazon Alexa 品牌",
+          "google_allowed_brands": "要导入的 Google Smart Home 品牌 / 分组"
+        }
+      }
+    }
+  },
+  "selector": {
+    "alexa_sync_mode": {
+      "options": {
+        "smart_auto": "智能查漏补缺：自动跳过 HA 已安装原生集成的品牌（推荐）",
+        "custom_brands": "自定义品牌清单：手动勾选要从 Alexa 导入的品牌",
+        "import_all": "全部导入：导入所有第三方 Alexa 设备（即使已有原生集成）",
+        "disabled": "停用：不从 Amazon Alexa 批量导入设备"
+      }
+    },
+    "google_sync_mode": {
+      "options": {
+        "smart_auto": "智能查漏补缺：自动跳过 HA 已安装原生集成的品牌（推荐）",
+        "custom_brands": "自定义品牌清单：手动勾选要从 Google Home 导入的品牌/分组",
+        "import_all": "全部导入：导入所有 Works-with-Google / GSH 设备",
+        "disabled": "停用：不从 Google Smart Home 批量导入设备"
+      }
+    }
+  }
+}

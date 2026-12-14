@@ -1,3 +1,4 @@
+from .smart_home_bridge import MilightStudioBrandIconView
 # Copyright (C) 2025-2026 Paul Craton (You-Automate)
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
@@ -13,9 +14,21 @@ import aiohttp
 from aiohttp import web
 import voluptuous as vol
 import yaml
-from homeassistant.components import mqtt, panel_custom
+from homeassistant.components import frontend, mqtt, panel_custom
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
+from .smart_home_bridge import (
+    FOLDED_PLATFORMS,
+    async_setup_smart_home_bridge_runtime,
+    MilightEcosystemAccountsView,
+    MilightFoldExternalDevicesView,
+    MilightSmartRulesView,
+    MilightSmartTargetsView,
+    execute_ha_smart_rule,
+    load_folded_devices,
+    load_smart_rules,
+    mount_folded_entity_state,
+)
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers.network import get_url
 
@@ -36,6 +49,50 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+_LAST_HA_SH_ANNOUNCE: dict[str, float] = {}
+
+
+async def _announce_ha_sh_studio_to_hub(hass: HomeAssistant, hub_url: str) -> None:
+    clean_hub = str(hub_url or "").rstrip("/")
+    if not clean_hub:
+        return
+    now_m = time.monotonic()
+    if now_m - _LAST_HA_SH_ANNOUNCE.get(clean_hub, 0.0) < 240.0:
+        return
+    try:
+        base_url = get_url(hass, allow_internal=True, allow_ip=True).rstrip("/")
+    except Exception:
+        try:
+            base_url = get_url(hass, prefer_external=False).rstrip("/")
+        except Exception:
+            return
+    if not base_url:
+        return
+    studio_url = f"{base_url}/{DOMAIN}"
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3.5)) as sess:
+            cur_meta: dict[str, Any] = {}
+            async with sess.get(f"{clean_hub}/api/remotes/studio_meta") as r_get:
+                if r_get.status == 200:
+                    raw = await r_get.json(content_type=None)
+                    if isinstance(raw, dict):
+                        cur_meta = raw
+            cur_org = dict(cur_meta.get("_house_org") or {})
+            cur_studios = dict(cur_org.get("_sh_studios") or {})
+            cur_studios["ha"] = {
+                "active": True,
+                "platform": "home_assistant",
+                "url": studio_url,
+                "updatedAt": int(time.time() * 1000),
+            }
+            cur_org["_sh_studios"] = cur_studios
+            await sess.post(f"{clean_hub}/api/remotes/studio_meta", json={"_house_org": cur_org})
+            _LAST_HA_SH_ANNOUNCE[clean_hub] = now_m
+    except Exception as err:
+        _LOGGER.debug("Skipped Hub SH studio auto-registration (%s)", err)
+
 
 BASE_ACTIONS = [
     "on", "off", "set_white", "mode",
@@ -256,6 +313,7 @@ class MilightRemotesApiView(HomeAssistantView):
         remotes_cache: dict[str, dict[str, Any]] = active["remotes"]
         source = "mqtt_registry"
 
+        hass.async_create_task(_announce_ha_sh_studio_to_hub(hass, hub_url))
         try:
             live = await _fetch_or_heal_hub_remotes(hass, hub_url)
             if live:
@@ -627,7 +685,7 @@ class MilightCreateAutomationView(HomeAssistantView):
         action = str(body.get("action") or "on")
         entity_id = str(body.get("entity_id") or "")
         service = str(body.get("service") or "homeassistant.toggle")
-        label = str(body.get("label") or f"Mi-Light {hex_id.upper()} Z{zone} {action} -> {entity_id}")
+        label = str(body.get("label") or f"MiBoxer {hex_id.upper()} Z{zone} {action} -> {entity_id}")
 
         if not entity_id:
             return self.json({"error": "entity_id required"}, status_code=400)
@@ -650,7 +708,7 @@ class MilightCreateAutomationView(HomeAssistantView):
         rule = {
             "id": auto_id,
             "alias": label,
-            "description": f"Created visually in Mi-Light Studio ({hex_id.upper()} Zone {zone} [{action}])",
+            "description": f"Created visually in MiBoxer Studio ({hex_id.upper()} Zone {zone} [{action}])",
             "triggers": [{"trigger": "state", "entity_id": f"event.milight_{hex_id}_zone_{zone}"}],
             "conditions": [{
                 "condition": "template",
@@ -783,7 +841,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
     # 85ms Trailing-Edge Coalescer for Direct Whole-Zone -> HA / Matter Light Control (Zero Lag, Zero Bounce!)
-    hass.data.setdefault(DOMAIN, {})["_zone_light_bindings"] = await hass.async_add_executor_job(_load_zone_light_bindings, hass)
+    store_dom = hass.data.setdefault(DOMAIN, {})
+    store_dom["_http_session"] = http_session
+    store_dom["_zone_light_bindings"] = await hass.async_add_executor_job(_load_zone_light_bindings, hass)
+    store_dom["_smart_rules"] = await hass.async_add_executor_job(load_smart_rules, hass)
+    store_dom["_smart_runtime_mem"] = {}
+    store_dom["_folded_devices"] = await hass.async_add_executor_job(load_folded_devices, hass)
+    for _fd in store_dom["_folded_devices"]:
+        mount_folded_entity_state(hass, _fd)
     _coalesce_pending: dict[str, dict[str, Any]] = {}
     _coalesce_handles: dict[str, Any] = {}
     _last_hue_sat: dict[str, list[float]] = {}
@@ -874,7 +939,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 p.pop("turn_off", None)
                 p.pop("hs_color", None)
                 fv = float(val)
-                # Mi-Light Hub sends mireds (153..370) or 0..100% kelvin slider
+                # MiBoxer Hub sends mireds (153..370) or 0..100% kelvin slider
                 if 140.0 <= fv <= 500.0:
                     kelvin = int(round(1000000.0 / fv))
                 elif fv <= 100.0:
@@ -953,6 +1018,37 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.bus.async_fire(f"{DOMAIN}_event", _ev_data)
         hass.bus.async_fire("milight_remote_event", _ev_data)
         _schedule_zone_light_event(_ev_data)
+        # Real-time Smart Home Studio rule dispatch (Physical RF = single/analog only; Web Virtual = single/double/triple/long!)
+        _srules = hass.data.get(DOMAIN, {}).get("_smart_rules") or []
+        if _srules:
+            _rmem = hass.data.setdefault(DOMAIN, {}).setdefault("_smart_runtime_mem", {})
+            _ev_hx = str(_ev_data.get("hex") or "").upper()
+            _ev_z = int(_ev_data.get("zone") or 0)
+            _ev_act = str(_ev_data.get("action") or "").lower()
+            _ev_base = str(_ev_data.get("base_action") or _ev_act).lower()
+            _ev_gest = "long" if (_ev_act.endswith("_hold") or data.get("gesture") in ("long", "long_hold", "hold")) else ("double" if _ev_act.endswith("_double") else ("triple" if _ev_act.endswith("_triple") else "single"))
+            if not is_ui and _ev_gest != "single":
+                pass  # Physical 2.4 GHz hardware executes single-tap & analog tracks only!
+            else:
+                _ev_val = _ev_data.get("value")
+                _ev_pct = float(_ev_val) if isinstance(_ev_val, (int, float)) else None
+                for _sr in _srules:
+                    if _sr.get("enabled") is False:
+                        continue
+                    if not is_ui and _sr.get("virtualOnly"):
+                        continue
+                    _rhx = str(_sr.get("remoteHex") or "*").upper()
+                    if _rhx != "*" and _rhx != _ev_hx:
+                        continue
+                    _rz = _sr.get("zone", "*")
+                    if _rz != "*" and int(_rz) != _ev_z:
+                        continue
+                    _rg = str(_sr.get("gesture") or "single")
+                    if _rg != _ev_gest:
+                        continue
+                    _rc = str(_sr.get("control") or "*").lower()
+                    if _rc in ("*", _ev_act, _ev_base):
+                        hass.async_create_task(execute_ha_smart_rule(hass, http_session, _sr, _rmem, _ev_pct))
 
     _recent_rf_sig: dict[str, float] = {}
 
@@ -1036,9 +1132,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     domain_store = hass.data.setdefault(DOMAIN, {})
     if not domain_store.get("_views_registered"):
-        hass.http.register_view(MilightThumbSvgView())
+        hass.http.register_view(MilightStudioBrandIconView())
+    hass.http.register_view(MilightThumbSvgView())
         hass.http.register_view(MilightRemotesApiView())
         hass.http.register_view(MilightCreateAutomationView())
+        hass.http.register_view(MilightSmartTargetsView())
+        hass.http.register_view(MilightSmartRulesView())
+        hass.http.register_view(MilightFoldExternalDevicesView())
+        hass.http.register_view(MilightEcosystemAccountsView())
         hass.http.register_view(MilightZoneLightBindingsView())
         hass.http.register_view(MilightCalibrationView())
         hass.http.register_view(MilightStudioMetaView())
@@ -1049,27 +1150,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         fe_dir = Path(__file__).parent / "frontend"
         await hass.http.async_register_static_paths([
             StaticPathConfig(f"/{DOMAIN}_static/panel.js", str(fe_dir / "panel.js"), cache_headers=False),
+            StaticPathConfig(f"/{DOMAIN}_static/icon.png", str(fe_dir / "icon.png"), cache_headers=False),
+            StaticPathConfig(f"/{DOMAIN}_static/miboxer_logo.svg", str(fe_dir / "miboxer_logo.svg"), cache_headers=False),
+            StaticPathConfig(f"/{DOMAIN}_static/brand_icon.js", str(fe_dir / "brand_icon.js"), cache_headers=False),
         ])
         ver = 1795268156
         await panel_custom.async_register_panel(
             hass=hass,
             webcomponent_name="milight-remote-studio-panel",
             frontend_url_path=DOMAIN,
-            sidebar_title="Mi-Light Studio",
+            sidebar_title="MiBoxer Studio",
             sidebar_icon="mdi:remote",
             module_url=f"/{DOMAIN}_static/panel.js?v=0.2.7.{int(time.time())}",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
         )
+        frontend.add_extra_js_url(hass, f"/{DOMAIN}_static/brand_icon.js?v=2")
         domain_store["_views_registered"] = True
 
-    domain_store[entry.entry_id] = {"remotes": remotes_cache, "config": cfg, "unsubs": [u0, u1, u2, u3], "session": http_session}
+    u_shb = await async_setup_smart_home_bridge_runtime(hass, http_session)
+    await hass.config_entries.async_forward_entry_setups(entry, FOLDED_PLATFORMS)
+    domain_store[entry.entry_id] = {"remotes": remotes_cache, "config": cfg, "unsubs": [u0, u1, u2, u3, u_shb], "session": http_session}
     await refresh_remotes()
+    hass.async_create_task(_announce_ha_sh_studio_to_hub(hass, hub_url))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    await hass.config_entries.async_unload_platforms(entry, FOLDED_PLATFORMS)
     entry_data = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     if entry_data:
         sess = entry_data.get('session')

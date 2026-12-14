@@ -1,6 +1,6 @@
 {
   "domain": "milight_remote_studio",
-  "name": "Mi-Light Remote Studio",
+  "name": "MiBoxer Remote Studio",
   "version": "0.2.2",
   "documentation": "https://github.com/pauleec/ha-milight-remote-studio",
   "requirements": [
