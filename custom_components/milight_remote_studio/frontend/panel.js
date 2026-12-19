@@ -17354,9 +17354,11 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     (document.head || document.documentElement).appendChild(st);
   }
   function upgradeLangBtns() {
+    const isMob = typeof window !== "undefined" && window.innerWidth <= 480;
     document.querySelectorAll("button").forEach((b) => {
+      if (b.hasAttribute("data-mob-lang-flip") || b.closest(".ha-lang-seg") || b.closest("#mlrs-hb-lang-pill")) return;
       const t = (b.textContent || "").trim();
-      if (t === "🌐 EN" || t === "EN" || t === "简体中文") {
+      if (!isMob && (t === "🌐 EN" || t === "EN" || t === "简体中文")) {
         b.style.setProperty("min-height", "32px", "important");
         b.style.setProperty("min-width", "42px", "important");
         b.style.setProperty("padding", "5px 10px", "important");
@@ -17478,9 +17480,11 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
   function normalizeDynamicLangPills(rootNode) {
     if (!rootNode || !rootNode.querySelectorAll) return;
+    const isMob = typeof window !== "undefined" && window.innerWidth <= 480;
     rootNode.querySelectorAll("button").forEach((b) => {
+      if (b.hasAttribute("data-mob-lang-flip") || b.closest(".ha-lang-seg") || b.closest("#mlrs-hb-lang-pill")) return;
       const t = (b.textContent || "").trim();
-      if (t === "🌐 EN" || t === "EN" || t === "简体中文") {
+      if (!isMob && (t === "🌐 EN" || t === "EN" || t === "简体中文")) {
         b.style.setProperty("min-height", "32px", "important");
         b.style.setProperty("min-width", "44px", "important");
         b.style.setProperty("padding", "5px 10px", "important");
@@ -21438,17 +21442,238 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .theme-evening .mc-chip.mc-empty {
           color: #cbd5e1 !important;
         }
-        .theme-evening .mc-chip .mc-lbl,
-        .theme-evening .mc-chip .mc-sig {
-          color: #f1f5f9 !important;
+        /* === WAVE 10: PC Light Tile Distillation, Crystal Remote Pills, Mobile Fit === */
+        .app-shell #haQuickPairLightBtn { white-space: nowrap !important; flex-shrink: 0 !important; min-height: 36px !important; max-height: 40px !important; padding: 0 12px !important; line-height: 1 !important; }
+        @media (min-width: 641px) {
+          .app-shell .ha-lt-card [data-color-trigger="1"],
+          .app-shell .ha-lt-card .mlrs-tune-btn.lg-spec-btn { display: none !important; }
+          .app-shell .ha-lt-card .js-telem-mob { display: none !important; }
+          .app-shell .ha-lt-card .ha-coin-body { display: block !important; margin-top: 6px !important; }
+          .app-shell .ha-lt-card .ha-sliders-col { width: 100% !important; display: flex !important; flex-direction: column !important; gap: 6px !important; }
+          .app-shell .ha-lt-card .ha-sliders-col .ha-sl-row,
+          .app-shell .ha-lt-card:not(.is-tune-open) .ha-sliders-col .ha-sl-row:nth-of-type(2) { display: flex !important; align-items: center !important; gap: 8px !important; }
+          .app-shell .ha-lt-card .ha-sl-lbl { width: auto !important; min-width: 56px !important; flex-shrink: 0 !important; font-size: 11px !important; font-weight: 700 !important; }
+          .app-shell .ha-lt-card .ha-sl-val { width: auto !important; min-width: 38px !important; text-align: right !important; flex-shrink: 0 !important; }
+          .app-shell .ha-lt-card .lg-crystal-mode-pill { display: inline-flex !important; }
         }
-        .theme-evening .mc-chip {
-          background: rgba(15, 30, 56, 0.86) !important;
-          border-color: rgba(56, 189, 248, 0.34) !important;
+        @media (max-width: 640px) {
+          .app-shell .ha-lt-card .lg-crystal-mode-pill { display: none !important; }
+          .app-shell .ha-lt-card .ha-coin-body { display: none !important; }
+          .app-shell .ha-lt-card [data-color-trigger="1"] { display: inline-flex !important; }
+          .app-shell .ha-ws-bar { padding: 6px 8px !important; gap: 4px !important; }
+          .app-shell .ha-ws-right { gap: 4px !important; flex-wrap: nowrap !important; }
+          .app-shell #haThemeToggleBtn { min-width: 34px !important; height: 34px !important; padding: 0 7px !important; flex-shrink: 0 !important; }
+          .app-shell .ha-lang-btn { padding: 0 7px !important; font-size: 11px !important; }
         }
+        @media (max-width: 420px) {
+          .app-shell, .app-shell .wrap, .app-shell .shell { padding-left: 4px !important; padding-right: 4px !important; }
+          .app-shell #ha3dRoomsWorkspace { margin-left: -12px !important; margin-right: -12px !important; width: calc(100% + 24px) !important; border-radius: 10px !important; }
+        }
+        .app-shell button.lg-crystal-mode-pill {
+          appearance: none; align-items: center; gap: 6px;
+          min-height: 34px !important; padding: 4px 11px !important; border-radius: 999px !important;
+          font-size: 11.5px !important; font-weight: 800 !important; letter-spacing: -0.01em;
+          color: #0f172a !important; cursor: pointer; white-space: nowrap;
+          background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(var(--cp-rgb, 2,132,199), 0.14) 100%) !important;
+          border: 1px solid rgba(var(--cp-rgb, 2,132,199), 0.42) !important;
+          backdrop-filter: blur(14px) saturate(190%); -webkit-backdrop-filter: blur(14px) saturate(190%);
+          box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.92), 0 4px 10px -4px rgba(var(--cp-rgb, 2,132,199), 0.34) !important;
+        }
+        .app-shell button.lg-crystal-mode-pill .cp-dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; border: 1px solid rgba(15,23,42,0.18); box-shadow: 0 0 8px rgba(var(--cp-rgb, 2,132,199), 0.7); }
+        .theme-evening .app-shell button.lg-crystal-mode-pill, .app-shell.theme-evening button.lg-crystal-mode-pill {
+          color: #f8fafc !important;
+          background: linear-gradient(180deg, rgba(30,41,59,0.82) 0%, rgba(var(--cp-rgb, 56,189,248), 0.24) 100%) !important;
+          border-color: rgba(var(--cp-rgb, 56,189,248), 0.52) !important;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 12px -4px rgba(0,0,0,0.45) !important;
+        }
+        /* Crystal 2-Column Remote & Stencil Detail Pills (Zero Opaque Teal Bars!) */
+        .app-shell .mc-strip {
+          display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 5px !important; margin-top: 6px !important; width: 100% !important;
+        }
+        .app-shell .mc-chip, .app-shell button.mc-chip {
+          display: inline-flex !important; align-items: center !important; gap: 5px !important;
+          height: auto !important; min-height: 28px !important; padding: 4px 8px !important;
+          border-radius: 10px !important; font-size: 11px !important; font-weight: 700 !important;
+          line-height: 1.2 !important; width: 100% !important; max-width: none !important; box-sizing: border-box !important;
+          background: rgba(255, 255, 255, 0.76) !important;
+          background-color: rgba(255, 255, 255, 0.76) !important;
+          border: 1px solid rgba(255, 255, 255, 0.92) !important;
+          box-shadow: inset 0 1px 1px rgba(255,255,255,0.95), 0 2px 6px rgba(15,23,42,0.08), 0 0 0 1px rgba(var(--mc-rgb, 2,132,199), 0.22) !important;
+          backdrop-filter: blur(12px) saturate(180%) !important;
+          color: #0f172a !important; text-align: left !important; min-width: 0 !important;
+        }
+        .app-shell .mc-chip .mc-dot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; box-shadow: 0 0 6px rgba(var(--mc-rgb, 2,132,199), 0.55); }
+        .app-shell .mc-chip .mc-lbl { flex: 1 1 auto !important; min-width: 0 !important; color: #0f172a !important; font-size: 11px !important; font-weight: 700 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+        .app-shell .mc-chip .mc-st { flex-shrink: 0 !important; font-size: 10.5px !important; font-weight: 800 !important; padding: 1px 5px !important; border-radius: 6px !important; background: rgba(var(--mc-rgb, 2,132,199), 0.14) !important; color: #075985 !important; }
+        .app-shell .mc-chip.is-off { opacity: 0.74 !important; }
+        .app-shell .mc-chip.is-off .mc-st { background: rgba(148,163,184,0.22) !important; color: #334155 !important; }
+        .app-shell button.mc-chip.mc-more-btn {
+          grid-column: 1 / -1 !important; justify-content: center !important;
+          background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(224,242,254,0.75) 100%) !important;
+          color: #075985 !important; font-weight: 800 !important; border: 1px solid rgba(2,132,199,0.34) !important; cursor: pointer !important;
+        }
+        .app-shell .mc-chip.mc-empty { grid-column: 1 / -1 !important; }
+        .theme-evening .app-shell .mc-chip:not(.mc-empty), .app-shell.theme-evening .mc-chip:not(.mc-empty) {
+          background: rgba(30, 41, 59, 0.76) !important;
+          background-color: rgba(30, 41, 59, 0.76) !important;
+          border: 1px solid rgba(56, 189, 248, 0.34) !important;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 3px 8px rgba(0,0,0,0.32) !important;
+          color: #f8fafc !important;
+        }
+        .theme-evening .app-shell .mc-chip .mc-lbl, .app-shell.theme-evening .mc-chip .mc-lbl { color: #f8fafc !important; }
+        .theme-evening .app-shell .mc-chip .mc-st, .app-shell.theme-evening .mc-chip .mc-st { background: rgba(56,189,248,0.22) !important; color: #e0f2fe !important; }
+        .theme-evening .app-shell button.mc-chip.mc-more-btn, .app-shell.theme-evening button.mc-chip.mc-more-btn {
+          background: linear-gradient(180deg, rgba(12,74,110,0.72) 0%, rgba(15,23,42,0.84) 100%) !important;
+          color: #e0f2fe !important; border-color: rgba(56,189,248,0.48) !important;
+        }
+        .ha-az-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        [data-all-zones-sheet="1"] { width: min(680px, 96vw) !important; max-width: 680px !important; }
+        @media (max-width: 420px) { .ha-az-grid { grid-template-columns: 1fr; } }
+        .ha-az-row {
+          display: flex; align-items: center; justify-content: space-between; gap: 8px;
+          padding: 9px 11px; border-radius: 14px;
+          background: rgba(255,255,255,0.82); border: 1px solid rgba(2,132,199,0.26); color: #0f172a;
+        }
+        .theme-evening .ha-az-row { background: rgba(16,34,58,0.86); border-color: rgba(56,189,248,0.34); color: #f8fafc; }
         .theme-evening .ha-lt-card:not(.is-on) .ha-pwr-pill {
           background: rgba(51, 65, 85, 0.9) !important;
           color: #e2e8f0 !important;
+        }
+        .theme-evening .ha-lt-card.is-on .ha-pwr-pill {
+          background: #0284c7 !important;
+        }
+        /* === WAVE 10.2: Zero-Clipping iPhone 312px Mobile Top Bar + 3D Crystal Lang Switcher + PC Inline 2D Col/Sat Wheel === */
+        .app-shell .ha-lang-seg {
+          display: inline-flex !important; align-items: center !important; gap: 2px !important; padding: 2px !important;
+          border-radius: 999px !important;
+          background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(224,242,254,0.72) 100%) !important;
+          border: 1px solid rgba(255,255,255,0.92) !important;
+          box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.95), 0 4px 12px -4px rgba(2,132,199,0.22), 0 0 0 1px rgba(2,132,199,0.18) !important;
+          backdrop-filter: blur(14px) saturate(185%) !important; -webkit-backdrop-filter: blur(14px) saturate(185%) !important;
+          flex-shrink: 0 !important; overflow: hidden !important;
+        }
+        .theme-evening .app-shell .ha-lang-seg, .app-shell.theme-evening .ha-lang-seg {
+          background: linear-gradient(180deg, rgba(30,41,59,0.84) 0%, rgba(15,23,42,0.82) 100%) !important;
+          border-color: rgba(56,189,248,0.36) !important;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 12px -4px rgba(0,0,0,0.45) !important;
+        }
+        .app-shell .ha-lang-btn {
+          appearance: none !important; border: none !important; cursor: pointer !important;
+          min-height: 30px !important; height: 30px !important; padding: 0 10px !important;
+          border-radius: 999px !important; font-size: 11.5px !important; font-weight: 800 !important;
+          background: transparent !important; color: #334155 !important; white-space: nowrap !important;
+        }
+        .theme-evening .app-shell .ha-lang-btn, .app-shell.theme-evening .ha-lang-btn { color: #cbd5e1 !important; }
+        .app-shell .ha-lang-btn.active {
+          background: linear-gradient(180deg, rgba(14,165,233,0.92) 0%, rgba(2,132,199,0.96) 100%) !important;
+          color: #ffffff !important;
+          box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.45), 0 3px 8px -2px rgba(2,132,199,0.45) !important;
+        }
+        .app-shell .ha-lang-mob-flip {
+          display: none !important; appearance: none !important; border: none !important; cursor: pointer !important;
+          height: 30px !important; min-height: 30px !important; min-width: 40px !important; padding: 0 9px !important;
+          border-radius: 999px !important; font-size: 12px !important; font-weight: 800 !important;
+          background: transparent !important; color: #075985 !important; white-space: nowrap !important;
+          align-items: center !important; justify-content: center !important;
+        }
+        .theme-evening .app-shell .ha-lang-mob-flip, .app-shell.theme-evening .ha-lang-mob-flip { color: #e0f2fe !important; }
+
+        @media (max-width: 480px) {
+          .app-shell .ha-ws-bar {
+            display: flex !important; flex-wrap: nowrap !important; align-items: center !important;
+            justify-content: space-between !important; gap: 6px !important; padding: 6px 8px !important;
+            min-height: 46px !important; max-width: 100% !important; box-sizing: border-box !important;
+          }
+          .app-shell .ha-ws-left { flex: 0 0 auto !important; min-width: 0 !important; gap: 0 !important; }
+          .app-shell .ha-brand-badge { gap: 0 !important; }
+          .app-shell #haBrandTitle,
+          .app-shell #haTopGuideBtn,
+          .app-shell #haHubTelemStrip { display: none !important; }
+          .app-shell .mbx-logo-capsule {
+            height: 34px !important; min-height: 34px !important; padding: 0 9px !important;
+            border-radius: 999px !important; display: inline-flex !important; align-items: center !important;
+            flex-shrink: 0 !important;
+          }
+          .app-shell .mbx-logo-capsule svg { height: 14.5px !important; width: auto !important; }
+          .app-shell .ha-ws-right {
+            display: inline-flex !important; align-items: center !important; justify-content: flex-end !important;
+            gap: 5px !important; flex: 0 0 auto !important; flex-wrap: nowrap !important; margin-left: auto !important;
+          }
+          .app-shell #haToolsMenuBtn {
+            height: 34px !important; min-height: 34px !important; padding: 0 9px !important;
+            border-radius: 999px !important; font-size: 12px !important; gap: 4px !important;
+            display: inline-flex !important; align-items: center !important; white-space: nowrap !important; flex-shrink: 0 !important;
+            background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(224,242,254,0.72) 100%) !important;
+            border: 1px solid rgba(255,255,255,0.92) !important; color: #075985 !important;
+            box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.95), 0 4px 10px -4px rgba(2,132,199,0.22), 0 0 0 1px rgba(2,132,199,0.18) !important;
+          }
+          .theme-evening .app-shell #haToolsMenuBtn, .app-shell.theme-evening #haToolsMenuBtn {
+            background: linear-gradient(180deg, rgba(30,41,59,0.84) 0%, rgba(15,23,42,0.82) 100%) !important;
+            border-color: rgba(56,189,248,0.36) !important; color: #e0f2fe !important;
+          }
+          .app-shell #haThemeToggleBtn {
+            width: 34px !important; min-width: 34px !important; height: 34px !important; min-height: 34px !important;
+            padding: 0 !important; border-radius: 999px !important; flex-shrink: 0 !important;
+            display: inline-flex !important; align-items: center !important; justify-content: center !important;
+            background: linear-gradient(180deg, rgba(255,255,255,0.88) 0%, rgba(224,242,254,0.72) 100%) !important;
+            border: 1px solid rgba(255,255,255,0.92) !important;
+            box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.95), 0 4px 10px -4px rgba(2,132,199,0.22), 0 0 0 1px rgba(2,132,199,0.18) !important;
+          }
+          .theme-evening .app-shell #haThemeToggleBtn, .app-shell.theme-evening #haThemeToggleBtn {
+            background: linear-gradient(180deg, rgba(30,41,59,0.84) 0%, rgba(15,23,42,0.82) 100%) !important;
+            border-color: rgba(56,189,248,0.36) !important;
+          }
+          .app-shell .ha-lang-btn { display: none !important; }
+          .app-shell .ha-lang-mob-flip { display: inline-flex !important; }
+          .app-shell .ha-lang-seg { padding: 1px !important; height: 34px !important; min-height: 34px !important; }
+        }
+        @media (max-width: 370px) {
+          .app-shell #haToolsBtnLbl { display: none !important; }
+        }
+
+        /* PC & Tablet (> 640px): Inline 2D Polar Hue + Saturation Wheel + Sleek Slim Crystal Bri & CCT Sliders */
+        @media (min-width: 641px) {
+          .app-shell .ha-lt-card .ha-coin-body {
+            display: flex !important; align-items: center !important; gap: 11px !important; margin-top: 6px !important;
+          }
+          .app-shell .ha-lt-card .lg-inline-wheel {
+            display: block !important; width: 58px !important; height: 58px !important; border-radius: 50% !important;
+            flex: 0 0 58px !important; position: relative !important; cursor: crosshair !important; touch-action: none !important;
+            background: radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.22) 48%, rgba(255,255,255,0) 72%),
+                        conic-gradient(from 0deg, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg) !important;
+            border: 2px solid rgba(255,255,255,0.92) !important;
+            box-shadow: inset 0 1.5px 3px rgba(255,255,255,0.75), 0 4px 12px -3px rgba(15,23,42,0.22), 0 0 0 1px rgba(15,23,42,0.12) !important;
+          }
+          .theme-evening .app-shell .ha-lt-card .lg-inline-wheel, .app-shell.theme-evening .ha-lt-card .lg-inline-wheel {
+            border-color: rgba(255,255,255,0.52) !important;
+            box-shadow: inset 0 1px 3px rgba(255,255,255,0.45), 0 6px 14px -3px rgba(0,0,0,0.55) !important;
+          }
+          .app-shell .ha-lt-card .lg-wheel-thumb {
+            position: absolute !important; width: 12px !important; height: 12px !important; border-radius: 50% !important;
+            border: 2.5px solid #ffffff !important; box-shadow: 0 1px 4px rgba(15,23,42,0.55), 0 0 0 1px rgba(15,23,42,0.3) !important;
+            transform: translate(-50%, -50%) !important; pointer-events: none !important;
+          }
+          .app-shell .ha-lt-card .ha-sliders-col { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 7px !important; }
+          .app-shell .ha-lt-card .ha-sl-row { display: flex !important; align-items: center !important; gap: 7px !important; }
+          .app-shell .ha-lt-card .ha-sl-lbl { width: 28px !important; min-width: 28px !important; flex-shrink: 0 !important; font-size: 11px !important; font-weight: 800 !important; color: #334155 !important; letter-spacing: 0.01em !important; }
+          .theme-evening .app-shell .ha-lt-card .ha-sl-lbl, .app-shell.theme-evening .ha-lt-card .ha-sl-lbl { color: #cbd5e1 !important; }
+          .app-shell .ha-lt-card .ha-sl-val { width: 38px !important; min-width: 38px !important; text-align: right !important; flex-shrink: 0 !important; font-size: 11px !important; font-weight: 800 !important; }
+          .app-shell .ha-lt-card .ha-track {
+            height: 18px !important; border-radius: 999px !important;
+            border: 1px solid rgba(255,255,255,0.82) !important;
+            box-shadow: inset 0 1.5px 3px rgba(15,23,42,0.14), 0 1px 2px rgba(255,255,255,0.7) !important;
+          }
+          .app-shell .ha-lt-card .ha-track.cct-track {
+            background: linear-gradient(90deg, #f59e0b 0%, #fff7e6 50%, #bae6fd 100%) !important;
+          }
+          .app-shell .ha-lt-card .ha-track::-webkit-slider-thumb {
+            width: 16px !important; height: 16px !important; border: 2px solid #ffffff !important;
+            box-shadow: 0 2px 6px rgba(15,23,42,0.38) !important;
+          }
+        }
+        @media (max-width: 640px) {
+          .app-shell .ha-lt-card .lg-inline-wheel { display: none !important; }
         }
         .theme-evening .ha-lt-card.is-on .ha-pwr-pill {
           background: #0284c7 !important;
@@ -21723,6 +21948,159 @@ class MilightRemoteStudioPanel extends HTMLElement {
             width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
           }
         }
+        /* Wave 10.2 Final Mobile Top-Bar Specificity Override (wins over legacy #haLangEnBtn / @media max-width:860px) */
+        .app-shell .ha-lang-seg button#haLangEnBtn,
+        .app-shell .ha-lang-seg button#haLangZhBtn {
+          height: 30px !important; min-height: 30px !important; min-width: 0 !important;
+          padding: 0 10px !important; font-size: 11.5px !important; border-radius: 999px !important;
+        }
+        @media (max-width: 480px) {
+          .app-shell .ha-ws-bar {
+            display: flex !important; flex-wrap: nowrap !important; align-items: center !important;
+            justify-content: space-between !important; gap: 5px !important; padding: 6px 8px !important;
+            min-height: 46px !important; max-width: 100% !important; box-sizing: border-box !important;
+          }
+          .app-shell .ha-ws-bar .ha-lang-seg button#haLangEnBtn,
+          .app-shell .ha-ws-bar .ha-lang-seg button#haLangZhBtn { display: none !important; }
+          .app-shell .ha-ws-bar .ha-lang-seg button#haLangMobBtn {
+            display: inline-flex !important; height: 30px !important; min-height: 30px !important;
+            min-width: 40px !important; padding: 0 9px !important;
+          }
+          .app-shell .ha-ws-bar button#haThemeToggleBtn {
+            width: 34px !important; min-width: 34px !important; height: 34px !important; min-height: 34px !important;
+            padding: 0 !important; border-radius: 999px !important; flex-shrink: 0 !important;
+          }
+          .app-shell .ha-ws-bar button#haToolsMenuBtn {
+            height: 34px !important; min-height: 34px !important; min-width: 0 !important;
+            padding: 0 9px !important; border-radius: 999px !important; flex-shrink: 0 !important;
+          }
+          .app-shell .ha-ws-bar .ha-lang-seg { height: 34px !important; min-height: 34px !important; padding: 1px !important; }
+          .app-shell .ha-ws-bar .mbx-logo-capsule { height: 34px !important; min-height: 34px !important; padding: 0 9px !important; }
+          .app-shell .ha-ws-bar .mbx-logo-capsule svg { height: 14.5px !important; }
+        }
+        @media (max-width: 370px) {
+          .app-shell .ha-ws-bar #haToolsBtnLbl { display: none !important; }
+        }
+        /* === WAVE 10.3: Clean 3D Crystal Camera Bar + Cohesive Bento Room Deck + Rail Active Parity === */
+        .ha-mob-rail-btn.active,
+        .ha-mob-rail-btn.is-active {
+          background: rgba(2, 132, 199, 0.16) !important;
+          border-color: rgba(2, 132, 199, 0.42) !important;
+          color: #0c4a6e !important;
+        }
+        .theme-evening .ha-mob-rail-btn.active,
+        .theme-evening .ha-mob-rail-btn.is-active {
+          background: rgba(56, 189, 248, 0.24) !important;
+          border-color: rgba(56, 189, 248, 0.52) !important;
+          color: #e0f2fe !important;
+        }
+        .app-shell #ha3dRoomsWorkspace {
+          background: transparent !important; border: none !important; box-shadow: none !important;
+          overflow: visible !important; display: none; flex-direction: column; gap: 10px;
+        }
+        .app-shell .ha3d-crystal-bar {
+          display: flex; align-items: center; padding: 8px 10px; border-radius: 18px;
+          background: linear-gradient(180deg, rgba(255,255,255,0.84) 0%, rgba(224,242,254,0.66) 100%);
+          border: 1px solid rgba(255,255,255,0.92);
+          box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.95), 0 6px 18px -6px rgba(2,132,199,0.18), 0 0 0 1px rgba(2,132,199,0.14);
+          backdrop-filter: blur(18px) saturate(190%);
+        }
+        .theme-evening .app-shell .ha3d-crystal-bar, .app-shell.theme-evening .ha3d-crystal-bar {
+          background: linear-gradient(180deg, rgba(16,38,66,0.86) 0%, rgba(10,24,44,0.86) 100%);
+          border-color: rgba(56,189,248,0.36);
+        }
+        .app-shell .ha3d-cam-pills {
+          display: flex; align-items: center; gap: 6px; width: 100%;
+          overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 1px 0;
+        }
+        .app-shell .ha3d-cam-pills::-webkit-scrollbar { display: none; }
+        .app-shell #ha3dCameraBar button.ha3d-cam-pill {
+          appearance: none !important; flex: 0 0 auto !important; display: inline-flex !important; align-items: center !important; gap: 5px !important;
+          min-height: 36px !important; height: 36px !important; padding: 0 12px !important; border-radius: 999px !important; font-size: 12px !important; font-weight: 800 !important;
+          color: #075985 !important; cursor: pointer !important; white-space: nowrap !important;
+          background: rgba(255,255,255,0.90) !important; background-image: none !important; border: 1px solid rgba(2,132,199,0.28) !important;
+          box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.95), 0 3px 8px -3px rgba(2,132,199,0.18) !important;
+        }
+        .app-shell #ha3dCameraBar button.ha3d-cam-pill.active {
+          background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; color: #ffffff !important;
+          border-color: rgba(186,230,253,0.78) !important;
+          box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.45), 0 6px 14px -4px rgba(2,132,199,0.52) !important;
+        }
+        .theme-evening .app-shell #ha3dCameraBar button.ha3d-cam-pill, .app-shell.theme-evening #ha3dCameraBar button.ha3d-cam-pill {
+          background: rgba(20,40,68,0.88) !important; border-color: rgba(56,189,248,0.38) !important; color: #e0f2fe !important;
+        }
+        .theme-evening .app-shell #ha3dCameraBar button.ha3d-cam-pill.active, .app-shell.theme-evening #ha3dCameraBar button.ha3d-cam-pill.active {
+          background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; color: #ffffff !important;
+        }
+        .app-shell .ha3d-stage-shell {
+          position: relative; width: 100%; height: clamp(270px, 44vh, 490px); min-height: 260px;
+          border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.72);
+          box-shadow: 0 12px 28px -10px rgba(15,23,42,0.28);
+          background: radial-gradient(circle at 50% 25%, #0e3a5c 0%, #071322 100%);
+        }
+        .app-shell .ha3d-stage-hint {
+          position: absolute; bottom: 10px; left: 10px; max-width: calc(100% - 20px);
+          padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+          background: rgba(7,19,34,0.76); backdrop-filter: blur(10px);
+          border: 1px solid rgba(56,189,248,0.38); color: #e0f2fe; pointer-events: none;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .app-shell .ha3d-room-deck {
+          border-radius: 20px; padding: 12px;
+          background: rgba(255,255,255,0.70); border: 1px solid rgba(255,255,255,0.90);
+          box-shadow: inset 0 2px 1.5px rgba(255,255,255,0.92), 0 8px 22px -8px rgba(15,23,42,0.14);
+          backdrop-filter: blur(22px) saturate(190%);
+        }
+        .theme-evening .app-shell .ha3d-room-deck, .app-shell.theme-evening .ha3d-room-deck {
+          background: rgba(14,32,56,0.78); border-color: rgba(56,189,248,0.32); color: #f8fafc;
+        }
+        .app-shell .ha3d-deck-hdr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .app-shell .ha3d-deck-title { font-size: 13.5px; font-weight: 800; color: #0f172a; }
+        .app-shell .ha3d-deck-sub { font-size: 11.5px; font-weight: 600; color: #475569; }
+        .theme-evening .app-shell .ha3d-deck-title, .app-shell.theme-evening .ha3d-deck-title { color: #f8fafc; }
+        .theme-evening .app-shell .ha3d-deck-sub, .app-shell.theme-evening .ha3d-deck-sub { color: #94a3b8; }
+        .app-shell .ha3d-deck-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+        @media (max-width: 1023px) { .app-shell .ha3d-deck-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .app-shell .ha3d-deck-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+        .app-shell .ha3d-bento-tile {
+          display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+          padding: 10px; border-radius: 16px; min-height: 86px; text-align: left;
+          background: rgba(255,255,255,0.80); border: 1px solid rgba(255,255,255,0.92);
+          box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.95), 0 4px 12px -4px rgba(15,23,42,0.12);
+        }
+        .app-shell .ha3d-bento-tile.is-on {
+          border-color: rgba(var(--bt-rgb, 2,132,199), 0.62);
+          background-image: radial-gradient(125% 115% at 0% 0%, rgba(var(--bt-rgb, 2,132,199), 0.18) 0%, transparent 66%);
+        }
+        .theme-evening .app-shell .ha3d-bento-tile, .app-shell.theme-evening .ha3d-bento-tile {
+          background: rgba(20,38,66,0.82); border-color: rgba(56,189,248,0.30); color: #f8fafc;
+        }
+        .app-shell .ha3d-bento-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .app-shell .ha3d-bento-name { font-size: 12px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .app-shell .ha3d-bento-st { font-size: 11px; font-weight: 700; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .theme-evening .app-shell .ha3d-bento-name, .app-shell.theme-evening .ha3d-bento-name { color: #f8fafc; }
+        .theme-evening .app-shell .ha3d-bento-st, .app-shell.theme-evening .ha3d-bento-st { color: #cbd5e1; }
+        .app-shell #ha3dRoomDeck button.ha3d-bento-orb {
+          width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important;
+          padding: 0 !important; border-radius: 999px !important; border: 1.5px solid rgba(255,255,255,0.92) !important;
+          display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; font-size: 16px !important;
+          background: radial-gradient(circle at 34% 26%, rgba(255,255,255,0.94), rgba(148,163,184,0.38)) !important;
+          box-shadow: inset 0 1.5px 2px rgba(255,255,255,0.88), 0 3px 8px rgba(15,23,42,0.16) !important;
+        }
+        .app-shell #ha3dRoomDeck .ha3d-bento-tile.is-on button.ha3d-bento-orb {
+          background: radial-gradient(circle at 34% 26%, rgba(255,255,255,0.94), rgba(var(--bt-rgb, 2,132,199), 0.92)) !important;
+          box-shadow: 0 0 16px rgba(var(--bt-rgb, 2,132,199), 0.58), inset 0 1.5px 2px rgba(255,255,255,0.92) !important;
+        }
+        .app-shell #ha3dRoomDeck button.ha3d-bento-insp {
+          min-height: 32px !important; height: 32px !important; padding: 0 10px !important; border-radius: 999px !important;
+          border: 1px solid rgba(2,132,199,0.34) !important;
+          background: rgba(224,242,254,0.86) !important; background-image: none !important; color: #075985 !important;
+          font-size: 11px !important; font-weight: 800 !important; cursor: pointer !important;
+          display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        }
+        .theme-evening .app-shell #ha3dRoomDeck button.ha3d-bento-insp, .app-shell.theme-evening #ha3dRoomDeck button.ha3d-bento-insp {
+          background: rgba(12,74,110,0.72) !important; border-color: rgba(56,189,248,0.48) !important; color: #e0f2fe !important;
+        }
 
         /* Focused .lg-sheet Dimmer Bottom Sheet (Apple Home / Philips Hue Parity) */
         .ha-lg-sheet-backdrop {
@@ -21863,16 +22241,17 @@ class MilightRemoteStudioPanel extends HTMLElement {
       rail.className = "ha-mob-thumb-rail";
       rail.setAttribute("aria-label", "Mobile navigation");
       rail.innerHTML = `
-        <button type="button" class="ha-mob-rail-btn active" data-proxy-tab="#haTabOverviewBtn"><span>💡</span><span class="js-rlbl" data-k="ov">Lights</span></button>
-        <button type="button" class="ha-mob-rail-btn" data-proxy-tab="#haTabStudioBtn"><span>🎛️</span><span class="js-rlbl" data-k="rem">Remotes</span></button>
-        <button type="button" class="ha-mob-rail-btn" data-proxy-tab="#haTopStencilBtn"><span>🎨</span><span class="js-rlbl" data-k="st">Stencils</span></button>
-        <button type="button" class="ha-mob-rail-btn" data-proxy-tab="#haTab3dRoomsBtn"><span>🏠</span><span class="js-rlbl" data-k="t3d">3D Home</span></button>
+        <button type="button" class="ha-mob-rail-btn active is-active" aria-current="page" data-ha-rail-tab="overview" data-proxy-tab="#haTabOverviewBtn"><span>💡</span><span class="js-rlbl" data-k="ov">Lights</span></button>
+        <button type="button" class="ha-mob-rail-btn" data-ha-rail-tab="studio" data-proxy-tab="#haTabStudioBtn"><span>🎛️</span><span class="js-rlbl" data-k="rem">Remotes</span></button>
+        <button type="button" class="ha-mob-rail-btn" data-ha-rail-tab="stencils" data-proxy-tab="#haTopStencilBtn"><span>🎨</span><span class="js-rlbl" data-k="st">Stencils</span></button>
+        <button type="button" class="ha-mob-rail-btn" data-ha-rail-tab="rooms3d" data-proxy-tab="#haTab3dRoomsBtn"><span>🏠</span><span class="js-rlbl" data-k="t3d">3D Home</span></button>
       `;
       rail.querySelectorAll("button[data-proxy-tab]").forEach((btn) => {
         btn.onclick = () => {
           const target = this.querySelector(btn.getAttribute("data-proxy-tab"));
           if (target) target.click();
-          rail.querySelectorAll(".ha-mob-rail-btn").forEach((x) => x.classList.toggle("active", x === btn));
+          const key = btn.getAttribute("data-ha-rail-tab") || "overview";
+          this._syncHaMobRail(key);
         };
       });
       appShellEl.appendChild(rail);
@@ -21888,7 +22267,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
     setTxt("#haTabStudioBtn", "tab2");
     setTxt("#haTabDoctorBtn", "tab3");
     setTxt("#haTab3dRoomsBtn", "tab4");
-    setTxt("#haToolsMenuBtn", "toolsBtn");
+    const toolsLblEl = this.querySelector("#haToolsBtnLbl");
+    if (toolsLblEl) toolsLblEl.textContent = zh ? "工具" : "Tools";
+    else setTxt("#haToolsMenuBtn", "toolsBtn");
     setTxt("#haTopStencilBtn", "stencilBtn");
     setTxt("#openRemoteDoctorBtn", "topDoc");
     setTxt("#haDockOpenDoctorBtn", "topDoc");
@@ -21941,8 +22322,29 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (typeof this._renderHaColorGuide === "function") this._renderHaColorGuide();
     const enBtn = this.querySelector("#haLangEnBtn");
     const zhBtn = this.querySelector("#haLangZhBtn");
+    const mobLangBtn = this.querySelector("#haLangMobBtn");
     if (enBtn) enBtn.classList.toggle("active", !zh);
     if (zhBtn) zhBtn.classList.toggle("active", zh);
+    if (mobLangBtn) {
+      mobLangBtn.textContent = zh ? "EN" : "中文";
+      mobLangBtn.setAttribute("aria-label", zh ? "Switch to English" : "切换为简体中文");
+      mobLangBtn.setAttribute("title", zh ? "Switch to English" : "切换为简体中文");
+    }
+    const syncHaRespLang = () => {
+      const isMob = typeof window !== "undefined" && (window.innerWidth <= 480 || (window.matchMedia && window.matchMedia("(max-width: 480px)").matches));
+      if (enBtn) enBtn.style.setProperty("display", isMob ? "none" : "inline-flex", "important");
+      if (zhBtn) zhBtn.style.setProperty("display", isMob ? "none" : "inline-flex", "important");
+      if (mobLangBtn) mobLangBtn.style.setProperty("display", isMob ? "inline-flex" : "none", "important");
+    };
+    syncHaRespLang();
+    if (!this._haRespLangBound && typeof window !== "undefined") {
+      this._haRespLangBound = true;
+      window.addEventListener("resize", syncHaRespLang, { passive: true });
+      if (window.matchMedia) {
+        const mq = window.matchMedia("(max-width: 480px)");
+        if (mq.addEventListener) mq.addEventListener("change", syncHaRespLang);
+      }
+    }
   }
 
   _renderHaColorGuide() {
@@ -22500,8 +22902,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
     // Language buttons in unified bar
     const enBtn = this.querySelector("#haLangEnBtn");
     const zhBtn = this.querySelector("#haLangZhBtn");
+    const mobLangBtn = this.querySelector("#haLangMobBtn");
     if (enBtn) enBtn.onclick = () => this._setUiLang("en");
     if (zhBtn) zhBtn.onclick = () => this._setUiLang("zh-CN");
+    if (mobLangBtn) mobLangBtn.onclick = () => this._setUiLang(this._isZhLang() ? "en" : "zh-CN");
 
     // Compact Tools dropdown menu
     const toolsBtn = this.querySelector("#haToolsMenuBtn");
@@ -22594,11 +22998,401 @@ class MilightRemoteStudioPanel extends HTMLElement {
     }
   }
 
+  _openHaAllZonesSheet(popId) {
+    const map = window.__haAllZonesPopoverMap || {};
+    const pack = map[popId];
+    if (!pack || !Array.isArray(pack.items)) return;
+    const zh = this._isZhLang();
+    document.querySelectorAll(".ha-lg-sheet-backdrop").forEach((el) => el.remove());
+    const bd = document.createElement("div");
+    bd.className = "ha-lg-sheet-backdrop" + (this.classList.contains("theme-evening") ? " theme-evening" : "");
+    const rows = pack.items.map((it, idx) => {
+      const safeNm = String(it.name || "").replace(/^Z\d+\s+/i, "").replace(/</g, "&lt;");
+      const safeSt = String(it.status || (it.active ? "ON" : "OFF")).replace(/</g, "&lt;");
+      const rgb = it.rgb || "2, 132, 199";
+      return `
+        <div class="ha-az-row" data-az-item="${idx}">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+            <span style="width:10px;height:10px;border-radius:999px;background:rgb(${rgb});box-shadow:0 0 8px rgba(${rgb},0.75);flex-shrink:0;"></span>
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${safeNm}</div>
+              <div style="font-size:10.5px;opacity:0.75;font-family:var(--font-mono,monospace);">Z${it.zone || (idx + 1)} · ${safeSt}</div>
+            </div>
+          </div>
+          <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+            <button type="button" class="ha-sheet-scene js-az-tog" data-az-i="${idx}" style="min-height:34px;padding:0 10px;font-size:11px;">${it.active ? (zh ? "开" : "ON") : (zh ? "关" : "OFF")}</button>
+            <button type="button" class="ha-sheet-scene js-az-insp" data-az-i="${idx}" style="min-height:34px;padding:0 10px;font-size:11px;">${zh ? "调光" : "Tune"}</button>
+          </div>
+        </div>`;
+    }).join("");
+    bd.innerHTML = `
+      <div class="ha-lg-sheet lg-sheet" role="dialog" aria-modal="true" data-all-zones-sheet="1" style="max-width:680px;">
+        <div class="ha-sheet-grab"><span></span></div>
+        <div class="ha-sheet-hdr">
+          <div>
+            <div class="ha-sheet-title">${String(pack.title || "").replace(/</g, "&lt;")}</div>
+            <div class="ha-sheet-sub">${zh ? ("全部 " + pack.items.length + " 个关联分区 / 设备") : ("All " + pack.items.length + " Linked Zones & Devices")}</div>
+          </div>
+          <button type="button" class="ha-sheet-close" aria-label="Close">✕</button>
+        </div>
+        <div class="ha-az-grid">${rows}</div>
+      </div>`;
+    const close = () => bd.remove();
+    bd.onclick = (e) => { if (e.target === bd) close(); };
+    bd.querySelector(".ha-sheet-close").onclick = close;
+    bd.querySelectorAll(".js-az-tog").forEach((btn) => {
+      btn.onclick = () => {
+        const it = pack.items[Number(btn.getAttribute("data-az-i"))];
+        if (!it) return;
+        it.active = !it.active;
+        btn.textContent = it.active ? (zh ? "开" : "ON") : (zh ? "关" : "OFF");
+        if (it.gw && it.gw.device && this._sendZoneCmd) this._sendZoneCmd(it.gw, { status: it.active ? "ON" : "OFF" });
+      };
+    });
+    bd.querySelectorAll(".js-az-insp").forEach((btn) => {
+      btn.onclick = () => {
+        const it = pack.items[Number(btn.getAttribute("data-az-i"))];
+        close();
+        if (!it) return;
+        if (it.kind === "light") this._openHaFirstLightSheet();
+        else this._openHaDeviceByKind(it.kind || "fan");
+      };
+    });
+    document.body.appendChild(bd);
+  }
+
+  _syncHaMobRail(tabKey) {
+    const rail = this.querySelector("#haMobileThumbRail");
+    if (!rail) return;
+    rail.querySelectorAll(".ha-mob-rail-btn").forEach((x) => {
+      const match = x.getAttribute("data-ha-rail-tab") === tabKey;
+      x.classList.toggle("active", match);
+      x.classList.toggle("is-active", match);
+      if (match) x.setAttribute("aria-current", "page");
+      else x.removeAttribute("aria-current");
+    });
+  }
+
+  _ensureHaSpatial3d() {
+    const cvs = this.querySelector("#haSpatial3dCanvas");
+    if (!cvs) return;
+    if (!this._haSpState) {
+      this._haSpState = {
+        yaw: -0.62, targetYaw: -0.62, zoom: 1.0, targetZoom: 1.0, panX: 0, panZ: 0, targetPanX: 0, targetPanZ: 0,
+        topPlan: false, preset: "whole", focusedRoom: null, atm: 0, raf: 0, dragging: false, lastX: 0, downX: 0, downY: 0,
+        hitBoxes: [], ro: null, overrides: {}
+      };
+    }
+    const sp = this._haSpState;
+    const CAM_PRESETS = {
+      whole:   { yaw: -0.62, zoom: 1.0,  panX: 0,    panZ: 0,    topPlan: false, focus: null,     en: "Whole Home Controls", zh: "全屋 3D 控制面板" },
+      lounge:  { yaw: -0.45, zoom: 1.38, panX: -1.8, panZ: -1.1, topPlan: false, focus: "living", en: "Lounge Controls",     zh: "客厅控制面板" },
+      suite:   { yaw: -0.82, zoom: 1.38, panX: -1.8, panZ: 1.2,  topPlan: false, focus: "bedroom",en: "Master Suite Controls", zh: "主卧套房控制面板" },
+      kitchen: { yaw: -0.35, zoom: 1.38, panX: 1.4,  panZ: -1.1, topPlan: false, focus: "kitchen",en: "Kitchen & Study",     zh: "厨房与书房控制" },
+      top:     { yaw: 0.0,   zoom: 1.04, panX: 0,    panZ: 0.1,  topPlan: true,  focus: null,     en: "Top Plan Overview",   zh: "全屋平面俯视图" }
+    };
+    const ATMS = [
+      { id: "sunset", lbl: "🌅 Sunset", skyTop: "#0e2b47", skyBot: "#244c74", floor: "#1e293b", wallA: "#334155", wallB: "#25364d", grass: "#143d38", pillBg: "rgba(7,19,34,0.86)", pillInk: "#f8fafc" },
+      { id: "day",    lbl: "☀️ Day",    skyTop: "#bae6fd", skyBot: "#e0f2fe", floor: "#cbd5e1", wallA: "#e2e8f0", wallB: "#cbd5e1", grass: "#489e6e", pillBg: "rgba(255,255,255,0.88)", pillInk: "#0f172a" },
+      { id: "night",  lbl: "🌙 Night",  skyTop: "#050e1c", skyBot: "#0d1f36", floor: "#0f172a", wallA: "#1e293b", wallB: "#16243a", grass: "#0b2421", pillBg: "rgba(7,19,34,0.88)", pillInk: "#f8fafc" }
+    ];
+    const collectRooms = () => {
+      const gws = (this._hubDash && this._hubDash.gateways) || (window.__LIVE_PAYLOAD && window.__LIVE_PAYLOAD.gateways) || [];
+      const devs = this._haSmartDevsState || [];
+      const rooms = [
+        { id: "living",  name: "Lounge",        x: -2.2, z: -1.4, w: 3.4, d: 2.8, match: /main|spot|living|lounge/i, devKind: "fan" },
+        { id: "kitchen", name: "Kitchen",       x:  1.4, z: -1.4, w: 2.6, d: 2.8, match: /kitchen|dining/i, devKind: "switch" },
+        { id: "bedroom", name: "Master Suite",  x: -2.2, z:  1.6, w: 3.4, d: 2.4, match: /bedside|upstairs|bed/i, devKind: "climate" },
+        { id: "entry",   name: "Entry & Patio", x:  1.4, z:  1.6, w: 2.6, d: 2.4, match: /entrance|budha|buddha|fence|patio/i, devKind: "cover" }
+      ];
+      return rooms.map((rm, idx) => {
+        const gw = gws.find((g) => g && g.device && rm.match.test(String(g.device.alias || ""))) || gws[idx];
+        const st = (gw && gw.state) || {};
+        const ov = sp.overrides[rm.id];
+        const baseOn = String(st.status || st.state || (idx % 2 === 0 ? "ON" : "OFF")).toUpperCase() === "ON";
+        const isOn = ov && ov.isOn !== undefined ? ov.isOn : baseOn;
+        const lv = ov && ov.level !== undefined ? ov.level : Number(st.level !== undefined ? st.level : (isOn ? 85 : 0));
+        let col = { r: 255, g: 214, b: 154 };
+        if (ov && ov.rgb) col = ov.rgb;
+        else if (st.color && st.color.r !== undefined) col = st.color;
+        else if (st.color_temp && Number(st.color_temp) < 220) col = { r: 196, g: 232, b: 255 };
+        const dev = devs.find((d) => d.kind === rm.devKind);
+        return Object.assign({}, rm, { zoneName: (gw && gw.device && gw.device.alias) || rm.name, isOn, level: lv, rgb: col, dev, gw });
+      });
+    };
+
+    const toggleRoomLight = (roomId) => {
+      const rm = collectRooms().find((r) => r.id === roomId);
+      if (!rm) return;
+      const nextOn = !rm.isOn;
+      const nextLv = nextOn ? (rm.level > 0 ? rm.level : 85) : 0;
+      sp.overrides[roomId] = { isOn: nextOn, level: nextLv, rgb: rm.rgb };
+      if (rm.gw && rm.gw.state) {
+        rm.gw.state.status = nextOn ? "ON" : "OFF";
+        rm.gw.state.state = nextOn ? "ON" : "OFF";
+        if (nextOn) rm.gw.state.level = nextLv;
+      }
+      cvs.setAttribute("data-3d-last-sync", roomId + ":" + (nextOn ? "ON" : "OFF") + ":" + Date.now());
+      const fr = this.querySelector("#ha3dRoomsFrame");
+      if (fr && fr.contentWindow) {
+        try { fr.contentWindow.postMessage({ type: "TWIN_SYNC_DEVICE", device: { id: roomId, name: rm.zoneName, room: rm.name, on: nextOn, bri: nextLv, rgb: rm.rgb } }, "*"); } catch (_) {}
+      }
+      renderRoomDeck();
+      drawFrame();
+    };
+
+    const renderRoomDeck = () => {
+      const grid = this.querySelector("#ha3dDeckGrid");
+      if (!grid) return;
+      const zh = this._isZhLang();
+      const pr = CAM_PRESETS[sp.preset] || CAM_PRESETS.whole;
+      const tEl = this.querySelector("#ha3dDeckTitle");
+      const sEl = this.querySelector("#ha3dDeckSub");
+      if (tEl) tEl.textContent = "🏠 " + (zh ? pr.zh : pr.en);
+      if (sEl) sEl.textContent = zh ? "与 3D 空间视图双向实时联动" : "Synced 2-way with 3D spatial view";
+
+      const rooms = collectRooms();
+      const filtered = sp.focusedRoom ? rooms.filter((r) => r.id === sp.focusedRoom) : rooms;
+      const tiles = [];
+      filtered.forEach((rm) => {
+        const rgbStr = `${rm.rgb.r},${rm.rgb.g},${rm.rgb.b}`;
+        tiles.push(`
+          <div class="ha3d-bento-tile ${rm.isOn ? "is-on" : ""}" data-3d-deck-tile="light:${rm.id}" style="--bt-rgb:${rgbStr};">
+            <div class="ha3d-bento-top">
+              <button type="button" class="ha3d-bento-orb js-3d-tog-light" data-room-id="${rm.id}" aria-label="Toggle ${rm.zoneName}">💡</button>
+              <button type="button" class="ha3d-bento-insp js-3d-insp-light" data-room-id="${rm.id}">${zh ? "调光" : "Tune"}</button>
+            </div>
+            <div>
+              <div class="ha3d-bento-name">${String(rm.zoneName).replace(/</g, "&lt;")}</div>
+              <div class="ha3d-bento-st">${rm.name} · ${rm.isOn ? (rm.level + "%") : (zh ? "已关" : "OFF")}</div>
+            </div>
+          </div>`);
+      });
+      const smartList = [
+        { id: "fan",     room: "living",  icon: "🌀", name: zh ? "客厅吊扇" : "Lounge Fan",   st: "65%",  rgb: "14,165,233", on: true },
+        { id: "cover",   room: "entry",   icon: "🪟", name: zh ? "露台卷帘" : "Patio Blind",  st: "75%",  rgb: "2,132,199",  on: true },
+        { id: "climate", room: "bedroom", icon: "❄️", name: zh ? "主卧空调" : "Split AC",     st: "22°C", rgb: "56,189,248", on: true },
+        { id: "switch",  room: "kitchen", icon: "⚡", name: zh ? "咖啡插座" : "Smart Outlet", st: "42W",  rgb: "16,185,129", on: true }
+      ].filter((sd) => !sp.focusedRoom || sd.room === sp.focusedRoom);
+      smartList.forEach((sd) => {
+        const ov = sp.overrides["sd_" + sd.id];
+        const isOn = ov !== undefined ? ov.isOn : sd.on;
+        tiles.push(`
+          <div class="ha3d-bento-tile ${isOn ? "is-on" : ""}" data-3d-deck-tile="dev:${sd.id}" style="--bt-rgb:${sd.rgb};">
+            <div class="ha3d-bento-top">
+              <button type="button" class="ha3d-bento-orb js-3d-tog-dev" data-dev-kind="${sd.id}" aria-label="Toggle ${sd.name}">${sd.icon}</button>
+              <button type="button" class="ha3d-bento-insp js-3d-insp-dev" data-dev-kind="${sd.id}">${zh ? "控制" : "Open"}</button>
+            </div>
+            <div>
+              <div class="ha3d-bento-name">${sd.name}</div>
+              <div class="ha3d-bento-st">${isOn ? sd.st : (zh ? "已关" : "OFF")}</div>
+            </div>
+          </div>`);
+      });
+      grid.innerHTML = tiles.join("");
+      grid.querySelectorAll(".js-3d-tog-light").forEach((b) => { b.onclick = () => toggleRoomLight(b.getAttribute("data-room-id")); });
+      grid.querySelectorAll(".js-3d-insp-light").forEach((b) => { b.onclick = () => this._openHaFirstLightSheet(); });
+      grid.querySelectorAll(".js-3d-tog-dev").forEach((b) => {
+        b.onclick = () => {
+          const k = b.getAttribute("data-dev-kind");
+          const cur = sp.overrides["sd_" + k];
+          sp.overrides["sd_" + k] = { isOn: cur ? !cur.isOn : false };
+          cvs.setAttribute("data-3d-last-sync", "dev:" + k + ":" + Date.now());
+          renderRoomDeck();
+          drawFrame();
+        };
+      });
+      grid.querySelectorAll(".js-3d-insp-dev").forEach((b) => { b.onclick = () => this._openHaDeviceByKind && this._openHaDeviceByKind(b.getAttribute("data-dev-kind")); });
+    };
+
+    const drawFrame = () => {
+      const rect = cvs.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cvs.width !== Math.round(rect.width * dpr) || cvs.height !== Math.round(rect.height * dpr)) {
+        cvs.width = Math.round(rect.width * dpr);
+        cvs.height = Math.round(rect.height * dpr);
+      }
+      const ctx = cvs.getContext("2d");
+      if (!ctx) return;
+
+      sp.yaw += (sp.targetYaw - sp.yaw) * 0.16;
+      sp.zoom += (sp.targetZoom - sp.zoom) * 0.16;
+      sp.panX += (sp.targetPanX - sp.panX) * 0.16;
+      sp.panZ += (sp.targetPanZ - sp.panZ) * 0.16;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      const atm = ATMS[sp.atm];
+      const t = performance.now() * 0.001;
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, atm.skyTop); sky.addColorStop(1, atm.skyBot);
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      const scale = Math.min(W, H) * 0.092 * sp.zoom;
+      const cx = W * 0.5, cy = H * (sp.topPlan ? 0.51 : 0.55);
+      const cosY = Math.cos(sp.yaw), sinY = Math.sin(sp.yaw);
+      const tilt = sp.topPlan ? 0.92 : 0.56;
+      const elev = sp.topPlan ? 0.18 : 0.86;
+      const proj = (x, y, z) => {
+        const dx = x - sp.panX, dz = z - sp.panZ;
+        const rx = dx * cosY - dz * sinY, rz = dx * sinY + dz * cosY;
+        return { x: cx + rx * scale, y: cy + (rz * tilt - y * elev) * scale };
+      };
+      const poly = (pts, fill, stroke, lw) => {
+        ctx.beginPath();
+        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.2; ctx.stroke(); }
+      };
+      const box = (x, z, bw, bd, bh, topCol, sideCol) => {
+        const x0 = x - bw/2, x1 = x + bw/2, z0 = z - bd/2, z1 = z + bd/2;
+        poly([proj(x0, 0.02, z1), proj(x1, 0.02, z1), proj(x1, bh, z1), proj(x0, bh, z1)], sideCol, "rgba(255,255,255,0.16)", 0.9);
+        poly([proj(x0, bh, z0), proj(x1, bh, z0), proj(x1, bh, z1), proj(x0, bh, z1)], topCol, "rgba(255,255,255,0.24)", 0.9);
+      };
+      poly([proj(-5.4, -0.25, -4.4), proj(5.4, -0.25, -4.4), proj(5.4, -0.25, 4.4), proj(-5.4, -0.25, 4.4)], atm.grass, "rgba(148,163,184,0.28)");
+      poly([proj(-4.1, 0, -3.1), proj(4.1, 0, -3.1), proj(4.1, 0, 3.1), proj(-4.1, 0, 3.1)], atm.floor, "rgba(148,163,184,0.45)");
+      const wallH = sp.topPlan ? 0.42 : 1.85;
+      poly([proj(-4.1, 0, -3.1), proj(4.1, 0, -3.1), proj(4.1, wallH, -3.1), proj(-4.1, wallH, -3.1)], atm.wallA, "rgba(255,255,255,0.22)");
+      poly([proj(-4.1, 0, -3.1), proj(-4.1, 0, 3.1), proj(-4.1, wallH, 3.1), proj(-4.1, wallH, -3.1)], atm.wallB, "rgba(255,255,255,0.20)");
+      poly([proj(-0.2, 0, -3.1), proj(-0.2, 0, 3.1), proj(-0.2, wallH * 0.78, 3.1), proj(-0.2, wallH * 0.78, -3.1)], "rgba(56,189,248,0.18)", "rgba(56,189,248,0.45)");
+      box(-2.5, -2.0, 1.7, 0.65, 0.44, "rgba(56,189,248,0.42)", "rgba(2,132,199,0.48)");
+      box(1.5, -1.5, 1.4, 0.75, 0.50, "rgba(241,245,249,0.52)", "rgba(100,116,139,0.45)");
+      box(-2.3, 1.6, 1.6, 1.4, 0.40, "rgba(186,230,253,0.48)", "rgba(14,165,233,0.36)");
+
+      const rooms = collectRooms();
+      let activeCnt = 0;
+      sp.hitBoxes = [];
+      const labelMode = W <= 640 ? "rooms" : (W < 1024 ? "focused" : "all");
+      rooms.forEach((rm) => {
+        if (rm.isOn) activeCnt++;
+        const rgbStr = `${rm.rgb.r},${rm.rgb.g},${rm.rgb.b}`;
+        const isFoc = sp.focusedRoom === rm.id;
+        poly([
+          proj(rm.x - rm.w/2 + 0.15, 0.02, rm.z - rm.d/2 + 0.15),
+          proj(rm.x + rm.w/2 - 0.15, 0.02, rm.z - rm.d/2 + 0.15),
+          proj(rm.x + rm.w/2 - 0.15, 0.02, rm.z + rm.d/2 - 0.15),
+          proj(rm.x - rm.w/2 + 0.15, 0.02, rm.z + rm.d/2 - 0.15)
+        ], rm.isOn ? `rgba(${rgbStr},${(0.18 + (rm.level/100)*0.34).toFixed(2)})` : "rgba(15,23,42,0.26)", isFoc ? "#38bdf8" : (rm.isOn ? `rgba(${rgbStr},0.72)` : "rgba(148,163,184,0.32)"), isFoc ? 2.2 : 1.2);
+        const ctr = proj(rm.x, 0.55, rm.z);
+        if (rm.isOn) {
+          const rad = scale * (1.2 + (rm.level / 100) * 0.7);
+          const glow = ctx.createRadialGradient(ctr.x, ctr.y, 4, ctr.x, ctr.y, rad);
+          glow.addColorStop(0, `rgba(${rgbStr},0.62)`); glow.addColorStop(1, `rgba(${rgbStr},0)`);
+          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad, 0, Math.PI * 2); ctx.fill();
+        }
+        const sdFanOv = sp.overrides["sd_fan"];
+        const sdCliOv = sp.overrides["sd_climate"];
+        if (rm.devKind === "fan") {
+          const fanOn = sdFanOv !== undefined ? sdFanOv.isOn : (rm.dev ? rm.dev.isOn : true);
+          const fp = proj(rm.x + 0.7, 1.15, rm.z);
+          ctx.save(); ctx.translate(fp.x, fp.y); ctx.rotate(fanOn ? t * 4.2 : 0);
+          ctx.strokeStyle = fanOn ? "#38bdf8" : "#64748b"; ctx.lineWidth = 3;
+          for (let b = 0; b < 4; b++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, 0); ctx.stroke(); }
+          ctx.restore();
+        } else if (rm.devKind === "climate") {
+          const cliOn = sdCliOv !== undefined ? sdCliOv.isOn : (rm.dev ? rm.dev.isOn : true);
+          if (cliOn) {
+            const cp = proj(rm.x - 0.8, 1.1, rm.z);
+            ctx.fillStyle = "rgba(56,189,248,0.85)";
+            ctx.beginPath(); ctx.arc(cp.x, cp.y, 5.5 + Math.sin(t * 3) * 2, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        const orbP = proj(rm.x, 1.35, rm.z);
+        ctx.beginPath(); ctx.arc(orbP.x, orbP.y, 12.5, 0, Math.PI * 2);
+        ctx.fillStyle = rm.isOn ? `rgb(${rgbStr})` : "#475569"; ctx.fill();
+        ctx.lineWidth = 2.2; ctx.strokeStyle = isFoc ? "#38bdf8" : "#ffffff"; ctx.stroke();
+        sp.hitBoxes.push({ x: orbP.x, y: orbP.y, r: 22, room: rm });
+
+        const showLbl = labelMode === "all" || labelMode === "rooms" || (labelMode === "focused" && (!sp.focusedRoom || isFoc));
+        if (showLbl) {
+          const shortTxt = (labelMode === "rooms" && !isFoc) ? rm.name : rm.zoneName;
+          const lbl = `${shortTxt} · ${rm.isOn ? (rm.level + "%") : "OFF"}`;
+          ctx.font = W <= 460 ? "700 10px system-ui, -apple-system, sans-serif" : "700 11px system-ui, -apple-system, sans-serif";
+          const tw = Math.min(W * 0.44, ctx.measureText(lbl).width + 14);
+          const lx = Math.max(6, Math.min(W - tw - 6, orbP.x - tw / 2));
+          const ly = Math.max(8, orbP.y - 30);
+          ctx.fillStyle = atm.pillBg;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly, tw, 20, 10) : ctx.rect(lx, ly, tw, 20); ctx.fill();
+          ctx.strokeStyle = rm.isOn ? `rgba(${rgbStr},0.85)` : "rgba(148,163,184,0.45)";
+          ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = atm.pillInk; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(lbl, lx + tw / 2, ly + 10.5, tw - 6);
+        }
+      });
+      cvs.setAttribute("data-3d-active-count", String(activeCnt));
+      [-2.4, -0.8, 0.8, 2.4].forEach((bx) => {
+        const bp = proj(bx, 0.25, 3.65);
+        const bg = ctx.createRadialGradient(bp.x, bp.y, 1, bp.x, bp.y, 15);
+        bg.addColorStop(0, "rgba(251,191,36,0.9)"); bg.addColorStop(1, "rgba(251,191,36,0)");
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bp.x, bp.y, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(bp.x, bp.y, 3.5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    };
+    this._haSet3dPreset = (preset) => {
+      const pr = CAM_PRESETS[preset] || CAM_PRESETS.whole;
+      sp.preset = preset || "whole";
+      sp.targetYaw = pr.yaw; sp.targetZoom = pr.zoom; sp.targetPanX = pr.panX; sp.targetPanZ = pr.panZ;
+      sp.topPlan = Boolean(pr.topPlan); sp.focusedRoom = pr.focus;
+      this.querySelectorAll("#ha3dCameraBar .ha3d-cam-pill[data-cam-preset]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-cam-preset") === sp.preset);
+      });
+      const fr = this.querySelector("#ha3dRoomsFrame");
+      if (fr && fr.contentWindow) { try { fr.contentWindow.postMessage({ type: "TWIN_SET_CAM", preset: sp.preset }, "*"); } catch (_) {} }
+      renderRoomDeck();
+      drawFrame();
+    };
+    if (!cvs.__spWired) {
+      cvs.__spWired = true;
+      cvs.addEventListener("pointerdown", (e) => {
+        sp.dragging = true; sp.downX = e.clientX; sp.downY = e.clientY; sp.lastX = e.clientX; cvs.style.cursor = "grabbing";
+      });
+      window.addEventListener("pointermove", (e) => {
+        if (!sp.dragging) return;
+        sp.targetYaw += (e.clientX - sp.lastX) * 0.008; sp.lastX = e.clientX;
+      });
+      window.addEventListener("pointerup", (e) => {
+        if (!sp.dragging) return;
+        sp.dragging = false; cvs.style.cursor = "grab";
+        if (Math.hypot(e.clientX - sp.downX, e.clientY - sp.downY) < 9) {
+          const r = cvs.getBoundingClientRect();
+          const x = e.clientX - r.left, y = e.clientY - r.top;
+          const hit = sp.hitBoxes.find((h) => Math.hypot(x - h.x, y - h.y) <= h.r);
+          if (hit) toggleRoomLight(hit.room.id);
+        }
+      });
+      const atmBtn = this.querySelector("#haSpatialAtmBtn");
+      if (atmBtn) atmBtn.onclick = () => {
+        sp.atm = (sp.atm + 1) % ATMS.length;
+        atmBtn.textContent = ATMS[sp.atm].lbl;
+        const fr = this.querySelector("#ha3dRoomsFrame");
+        if (fr && fr.contentWindow) { try { fr.contentWindow.postMessage({ type: "TWIN_SET_AMBIENCE", scene: ATMS[sp.atm].id }, "*"); } catch (_) {} }
+        drawFrame();
+      };
+      if (typeof ResizeObserver !== "undefined" && !sp.ro) {
+        sp.ro = new ResizeObserver(() => drawFrame());
+        sp.ro.observe(cvs.parentElement || cvs);
+      }
+    }
+    if (!sp.raf) {
+      const tick = () => {
+        const ws = this.querySelector("#ha3dRoomsWorkspace");
+        if (ws && ws.style.display !== "none" && (this._ha3dPort || "builtin") === "builtin") drawFrame();
+        sp.raf = requestAnimationFrame(tick);
+      };
+      sp.raf = requestAnimationFrame(tick);
+    }
+    renderRoomDeck();
+    drawFrame();
+  }
+
   _wireHa3dWorkspaceControls() {
     const ws = this.querySelector("#ha3dRoomsWorkspace");
     if (!ws || ws.__wired3d) return;
     ws.__wired3d = true;
-    this._ha3dPort = this._ha3dPort || "8588";
+    this._ha3dPort = this._ha3dPort || "builtin";
     this._ha3dAllLabels = (this._ha3dAllLabels !== false);
     const buildSrc = (embed) => {
       let host = (window.location && window.location.hostname) || "192.168.6.196";
@@ -22611,36 +23405,28 @@ class MilightRemoteStudioPanel extends HTMLElement {
       } catch (_) {}
       const proto = (window.location && window.location.protocol) || "http:";
       const hx = encodeURIComponent(String(this._selHex || "").toUpperCase());
-      return `${proto}//${host}:${this._ha3dPort}/?${embed ? "embed=1&" : ""}platform=ha&src=ha${this._ha3dAllLabels ? "&labels=all" : "&labels=smart"}&hex=${hx}`;
+      const portNum = this._ha3dPort === "builtin" ? "8588" : this._ha3dPort;
+      return `${proto}//${host}:${portNum}/?${embed ? "embed=1&" : ""}platform=ha&src=ha${this._ha3dAllLabels ? "&labels=all" : "&labels=smart"}&hex=${hx}`;
     };
     this._getHa3dUrl = buildSrc;
-    ws.querySelectorAll(".ha3d-room-pill").forEach((b) => {
+    ws.querySelectorAll("#ha3dCameraBar .ha3d-cam-pill[data-cam-preset]").forEach((b) => {
       b.onclick = () => {
-        this._ha3dPort = b.getAttribute("data-port") || "8588";
-        ws.querySelectorAll(".ha3d-room-pill").forEach((p) => {
-          const on = p.getAttribute("data-port") === this._ha3dPort;
-          p.style.background = on ? "#ea580c" : "#0f172a";
-          p.style.borderColor = on ? "#ea580c" : "#475569";
-        });
-        const fr = this.querySelector("#ha3dRoomsFrame");
-        if (fr) fr.src = buildSrc(true);
+        const pr = b.getAttribute("data-cam-preset") || "whole";
+        if (typeof this._haSet3dPreset === "function") this._haSet3dPreset(pr);
       };
     });
-    const modeBtn = this.querySelector("#ha3dLabelsModeBtn");
-    if (modeBtn) {
-      modeBtn.onclick = () => {
-        this._ha3dAllLabels = !this._ha3dAllLabels;
-        modeBtn.textContent = this._ha3dAllLabels ? "🏷️ Labels: All Leader Lines" : "🏷️ Labels: Smart Hover Dots";
-        const fr = this.querySelector("#ha3dRoomsFrame");
-        if (fr) fr.src = buildSrc(true);
-      };
-    }
     const popBtn = this.querySelector("#ha3dPopExtBtn");
     if (popBtn) popBtn.onclick = () => window.open(buildSrc(false), "_blank");
-    ws.querySelectorAll(".ha3d-dev-chip").forEach((btn) => {
+    this.querySelectorAll("[data-ha-dev3d-port]").forEach((btn) => {
       btn.onclick = () => {
-        const k = btn.getAttribute("data-surface-d-dev") || "fan";
-        if (typeof this._openHaDeviceByKind === "function") this._openHaDeviceByKind(k);
+        const menu = this.querySelector("#haToolsDropdown");
+        if (menu) menu.classList.remove("open");
+        this._ha3dPort = btn.getAttribute("data-ha-dev3d-port") || "8588";
+        this._switchHaWorkspace("rooms3d");
+        const spWrap = this.querySelector("#haSpatial3dWrap");
+        const fr = this.querySelector("#ha3dRoomsFrame");
+        if (spWrap) spWrap.style.display = "none";
+        if (fr) { fr.style.display = "block"; fr.src = buildSrc(true); }
       };
     });
   }
@@ -22670,21 +23456,30 @@ class MilightRemoteStudioPanel extends HTMLElement {
       this._haWorkspaceTab = "rooms3d";
       const ovPane = this.querySelector("#haOverviewWorkspace");
       if (ovPane) ovPane.style.display = "none";
-      if (r3dPane) r3dPane.style.display = "block";
+      if (r3dPane) r3dPane.style.display = "flex";
       const b1 = this.querySelector("#haTabOverviewBtn");
       const b2 = this.querySelector("#haTabStudioBtn");
       if (b1) b1.classList.remove("active");
       if (b2) b2.classList.remove("active");
       if (b4) b4.classList.add("active");
+      this._syncHaMobRail("rooms3d");
       this._wireHa3dWorkspaceControls();
+      const spWrap = this.querySelector("#haSpatial3dWrap");
       const fr = this.querySelector("#ha3dRoomsFrame");
-      if (fr && (!fr.getAttribute("src") || fr.getAttribute("src") === "about:blank") && this._getHa3dUrl) {
-        fr.src = this._getHa3dUrl((this._ha3dPort || "8588") === "8588");
+      if ((this._ha3dPort || "builtin") === "builtin") {
+        if (fr) fr.style.display = "none";
+        if (spWrap) spWrap.style.display = "block";
+        this._ensureHaSpatial3d();
+      } else if (fr && (!fr.getAttribute("src") || fr.getAttribute("src") === "about:blank") && this._getHa3dUrl) {
+        if (spWrap) spWrap.style.display = "none";
+        fr.style.display = "block";
+        fr.src = this._getHa3dUrl(this._ha3dPort === "8588");
       }
       return;
     }
     if (r3dPane) r3dPane.style.display = "none";
     if (b4) b4.classList.remove("active");
+    this._syncHaMobRail(tab === "studio" ? "studio" : "overview");
     return this._origSwitchHaWorkspace(tab);
   }
 
@@ -23448,17 +24243,19 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
     const buildModeText = (isOnFlag, lv, isRgbFlag, hsvObj, cctObj, nightFlag) => {
       if (!isOnFlag) return isZhTile ? "已关" : "OFF";
-      if (nightFlag) return isZhTile ? "🌙 夜灯 5%" : "🌙 Night 5%";
+      if (nightFlag) return isZhTile ? "☾ 夜灯 5%" : "☾ Night 5%";
       if (isRgbFlag && caps.color) {
-        const hName = this._describeHueName(hsvObj.h || 0, hsvObj.s || 80);
-        return `${hName} ${Math.round(hsvObj.h || 0)}°`;
+        return this._describeHueName(hsvObj.h || 0, hsvObj.s || 80);
       }
-      if (caps.colorTemp) return `${Math.round((cctObj && cctObj.k) || 4000)}K`;
+      if (caps.colorTemp) {
+        const kv = Math.round((cctObj && cctObj.k) || 4000);
+        const wLbl = kv <= 3100 ? (isZhTile ? "暖白" : "Warm") : kv <= 4600 ? (isZhTile ? "自然白" : "Neutral") : (isZhTile ? "日光" : "Daylight");
+        return `${wLbl} ${kv}K`;
+      }
       return isZhTile ? "调光" : "Dimmer";
     };
     const modeDetail = buildModeText(aura.isOn, aura.level, aura.isRgb, aura.hsv, aura.cct, isNightSt);
     const mobTelemTxt = !aura.isOn ? (isZhTile ? "已关" : "OFF") : (isNightSt ? modeDetail : `${Math.round(aura.level || 0)}% · ${modeDetail}`);
-    const deskTelemTxt = !aura.isOn ? (isZhTile ? "已关" : "OFF") : modeDetail;
 
     const specAria = caps.color
       ? (isZhTile ? "打开彩光色盘、色温与夜灯控制" : "Color wheel, Kelvin & Nightlight")
@@ -23473,16 +24270,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
       <div class="ha-lt-hdr">
         <div class="ha-lt-title-wrap">
           <div class="ha-lt-meta-row">
-            <span class="ha-swatch-pill">
-              <span class="ha-swatch-sq" style="background:${aura.isOn ? solidRgb : "#64748b"};"></span>
-              <span class="js-sw-name">${aura.swatchName}</span>
-            </span>
-            <span class="ha-telem-txt js-telem js-telem-desk">${deskTelemTxt}</span>
             <span class="ha-telem-txt js-telem-mob">${mobTelemTxt}</span>
-            <button type="button" class="ha-mode-tag ${aura.isRgb ? "rgb" : "cct"}">${this._ovText(aura.isRgb ? "modeRgb" : "modeCct")}</button>
           </div>
         </div>
-        <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0">
+        <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">
+          <button type="button" class="lg-crystal-mode-pill js-crystal-pill" data-crystal-color-pill="1" aria-label="${specAria}" title="${specAria}" style="--cp-rgb:${aura.rgb.r},${aura.rgb.g},${aura.rgb.b};">
+            <span class="cp-dot js-cp-dot" style="background:${aura.isOn ? solidRgb : "#94a3b8"};"></span>
+            <span class="cp-lbl js-cp-lbl">${modeDetail}</span>
+          </button>
           <button type="button" class="mlrs-tune-btn lg-pill lg-spec-btn ${specClass} js-tune-toggle" data-color-trigger="1" aria-label="${specAria}" title="${specAria}">
             <span class="lg-spec-ring" aria-hidden="true"><span class="lg-spec-dot js-spec-dot" style="background:${aura.isOn ? solidRgb : "#94a3b8"};"></span></span>
           </button>
@@ -23491,39 +24286,27 @@ class MilightRemoteStudioPanel extends HTMLElement {
       </div>
 
       <div class="ha-coin-body">
-        <div class="ha-hue-coin" title="2D Hue (angle) + Saturation (center=0% white, rim=100% vivid RGB)">
-          <span class="ha-coin-dot"></span>
-        </div>
+        ${caps.color ? `
+        <div class="lg-inline-wheel js-inline-wheel" data-inline-wheel="1" role="slider" aria-label="${isZhTile ? "彩光色相与饱和度" : "Color & Saturation"}" title="${isZhTile ? "拖动调节彩光色相与饱和度" : "Drag for Color & Saturation"}">
+          <span class="lg-wheel-thumb js-wheel-thumb" data-wheel-thumb="1"></span>
+        </div>` : ""}
         <div class="ha-sliders-col">
           <div class="ha-sl-row">
-            <span class="ha-sl-lbl">${this._ovText("bri")}</span>
+            <span class="ha-sl-lbl">${isZhTile ? "亮度" : "Bri"}</span>
             <input type="range" class="ha-track bri-track" min="0" max="100" value="${aura.isOn ? aura.level : 0}" style="background:${briGrad};" />
             <span class="ha-sl-val js-bri-val">${aura.isOn ? aura.level : 0}%</span>
           </div>
+          ${caps.colorTemp ? `
           <div class="ha-sl-row">
-            <span class="ha-sl-lbl">${this._ovText("cct")}</span>
-            <input type="range" class="ha-track cct-track" min="153" max="370" value="${aura.cct.mireds}" />
+            <span class="ha-sl-lbl">${isZhTile ? "色温" : "CCT"}</span>
+            <input type="range" class="ha-track cct-track" min="2700" max="6500" step="50" value="${Math.max(2700, Math.min(6500, Math.round(aura.cct.k || 4000)))}" />
             <span class="ha-sl-val js-cct-val">${aura.cct.k}K</span>
-          </div>
+          </div>` : ""}
         </div>
       </div>
 
       <div class="lg-mob-scrub-bar" aria-hidden="true">
         <div class="lg-mob-scrub-fill js-mob-scrub-fill" style="width:${initPct}%;background:${aura.isOn ? `linear-gradient(90deg, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.45), ${solidRgb})` : "transparent"};"></div>
-      </div>
-
-      <div class="ha-lt-foot">
-        <div class="ha-micro-swatches">
-          <button type="button" class="ha-sw-dot" data-mired="365" style="background:#ffb86c;" title="2700K Warm"></button>
-          <button type="button" class="ha-sw-dot" data-mired="250" style="background:#fff4dc;" title="4200K Neutral"></button>
-          <button type="button" class="ha-sw-dot" data-mired="155" style="background:#cceeff;" title="6500K Daylight"></button>
-          <button type="button" class="ha-sw-dot" data-hs="28,92" style="background:#ff7b1c;" title="Sunset Amber"></button>
-          <button type="button" class="ha-sw-dot" data-hs="195,85" style="background:#0ea5e9;" title="Ocean Cyan"></button>
-          <button type="button" class="ha-sw-dot" data-hs="276,84" style="background:#1e40af;" title="Cobalt"></button>
-          <button type="button" class="ha-sw-dot" data-hs="142,82" style="background:#22c55e;" title="Emerald"></button>
-          ${onNight ? `<button type="button" class="ha-night-chip">${this._ovText("night")}</button>` : ""}
-        </div>
-        <span class="ha-addr-tag" data-hex-badge="1" title="${addrText}">${addrText}</span>
       </div>
     `;
 
@@ -23531,14 +24314,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const briValEl = card.querySelector(".js-bri-val");
     const cctInput = card.querySelector(".cct-track");
     const cctValEl = card.querySelector(".js-cct-val");
-    const coinEl = card.querySelector(".ha-hue-coin");
-    const dotEl = card.querySelector(".ha-coin-dot");
-    const telemDesk = card.querySelector(".js-telem-desk");
+    const wheelEl = card.querySelector(".js-inline-wheel");
+    const wheelThumb = card.querySelector(".js-wheel-thumb");
     const telemMob = card.querySelector(".js-telem-mob");
-    const swNameEl = card.querySelector(".js-sw-name");
+    const cpPill = card.querySelector(".js-crystal-pill");
+    const cpDot = card.querySelector(".js-cp-dot");
+    const cpLbl = card.querySelector(".js-cp-lbl");
     const mobFill = card.querySelector(".js-mob-scrub-fill");
     const specDot = card.querySelector(".js-spec-dot");
-    const swSq = card.querySelector(".ha-swatch-sq");
     const pwrOrb = card.querySelector(".ha-pwr-pill");
 
     const liveState = {
@@ -23553,7 +24336,22 @@ class MilightRemoteStudioPanel extends HTMLElement {
       isNight: isNightSt
     };
 
+    const syncWheelThumb = () => {
+      if (!wheelThumb) return;
+      const rad = ((liveState.h - 90) * Math.PI) / 180;
+      const dist = (liveState.isRgb ? Math.max(0, Math.min(100, liveState.s)) / 100 : 0) * 42;
+      wheelThumb.style.left = `${(50 + Math.cos(rad) * dist).toFixed(1)}%`;
+      wheelThumb.style.top = `${(50 + Math.sin(rad) * dist).toFixed(1)}%`;
+      wheelThumb.style.background = liveState.isRgb && liveState.s > 8
+        ? `hsl(${liveState.h}, ${Math.max(40, liveState.s)}%, 52%)`
+        : "#ffffff";
+      card.setAttribute("data-live-hue", String(Math.round(liveState.h)));
+      card.setAttribute("data-live-sat", String(Math.round(liveState.s)));
+    };
+    syncWheelThumb();
+
     const syncTileVisuals = () => {
+      syncWheelThumb();
       const colCss = `rgb(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b})`;
       card.classList.toggle("is-on", liveState.isOn);
       if (pwrOrb) {
@@ -23568,7 +24366,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
           : `inset 0 2px 2px rgba(255,255,255,0.65), 0 3px 8px rgba(15,23,42,0.16)`);
       }
       if (specDot) specDot.style.background = liveState.isOn ? colCss : "#94a3b8";
-      if (swSq) swSq.style.background = liveState.isOn ? colCss : "#64748b";
+      if (cpDot) cpDot.style.background = liveState.isOn ? colCss : "#94a3b8";
+      if (cpPill) cpPill.style.setProperty("--cp-rgb", `${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b}`);
       const pctVal = liveState.isOn ? Math.max(0, Math.min(100, Math.round(liveState.level))) : 0;
       if (briInput) {
         briInput.value = String(pctVal);
@@ -23584,7 +24383,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           : "transparent";
       }
       const md = buildModeText(liveState.isOn, pctVal, liveState.isRgb, { h: liveState.h, s: liveState.s }, { k: liveState.k }, liveState.isNight);
-      if (telemDesk) telemDesk.textContent = !liveState.isOn ? (isZhTile ? "已关" : "OFF") : md;
+      if (cpLbl) cpLbl.textContent = md;
       if (telemMob) telemMob.textContent = !liveState.isOn ? (isZhTile ? "已关" : "OFF") : (liveState.isNight ? md : `${pctVal}% · ${md}`);
       if (liveState.isOn) {
         const sA = (0.10 + (pctVal / 100) * 0.16).toFixed(2);
@@ -23605,53 +24404,80 @@ class MilightRemoteStudioPanel extends HTMLElement {
       syncTileVisuals();
       if (onToggle) onToggle();
     };
-    card.querySelector(".ha-mode-tag").onclick = onModeFlip;
-
-    briInput.oninput = (e) => { liveState.level = Number(e.target.value); liveState.isOn = liveState.level > 0; liveState.isNight = false; syncTileVisuals(); };
-    briInput.onchange = (e) => onBri(Number(e.target.value));
-
-    cctInput.oninput = (e) => {
-      const m = Number(e.target.value);
-      const pct = (m - 153) / (370 - 153);
-      liveState.mireds = m; liveState.k = Math.round(6500 - pct * (6500 - 2700));
-      liveState.isOn = true; liveState.isRgb = false; liveState.isNight = false;
-      cctValEl.textContent = `${liveState.k}K`;
-      syncTileVisuals();
-    };
-    cctInput.onchange = (e) => onCctMireds(Number(e.target.value));
-
-    this._bindHueCoin(
-      coinEl,
-      dotEl,
-      aura.hsv.h,
-      aura.isRgb ? aura.hsv.s : 0,
-      (h, s) => {
-        liveState.h = h; liveState.s = s; liveState.isRgb = s >= 14; liveState.isOn = true; liveState.isNight = false;
-        liveState.rgb = this._hsvToRgb(h, s, 100);
-        if (swNameEl) swNameEl.textContent = this._describeHueName(h, s);
-        syncTileVisuals();
-      },
-      (h, s) => onHueSat(h, s)
-    );
-
-    card.querySelectorAll("[data-mired]").forEach((b) => { b.onclick = () => onCctMireds(Number(b.getAttribute("data-mired"))); });
-    card.querySelectorAll("[data-hs]").forEach((b) => { b.onclick = () => { const [h, s] = b.getAttribute("data-hs").split(",").map(Number); onHueSat(h, s); }; });
-    if (onNight) {
-      const nb = card.querySelector(".ha-night-chip");
-      if (nb) nb.onclick = () => { liveState.isOn = true; liveState.level = 5; liveState.isNight = true; syncTileVisuals(); onNight(); };
+    if (briInput) {
+      briInput.oninput = (e) => { liveState.level = Number(e.target.value); liveState.isOn = liveState.level > 0; liveState.isNight = false; syncTileVisuals(); };
+      briInput.onchange = (e) => onBri(Number(e.target.value));
     }
-
-    const tuneBtn = card.querySelector(".js-tune-toggle");
-    if (tuneBtn) {
-      tuneBtn.onclick = (ev) => {
-        ev.stopPropagation();
-        this._openHaDimmerSheet(Object.assign({}, opts, { caps, fxSvg, liveState, syncCard: card._syncTileState }));
+    if (cctInput) {
+      cctInput.oninput = (e) => {
+        const k = Math.max(2700, Math.min(6500, Number(e.target.value) || 4000));
+        const m = Math.max(153, Math.min(370, Math.round(1000000 / k)));
+        liveState.mireds = m; liveState.k = Math.round(k);
+        liveState.isOn = true; liveState.isRgb = false; liveState.isNight = false;
+        liveState.rgb = k < 3500 ? { r: 255, g: 184, b: 108 } : (k > 5200 ? { r: 186, g: 230, b: 253 } : { r: 253, g: 230, b: 188 });
+        if (cctValEl) cctValEl.textContent = `${liveState.k}K`;
+        syncTileVisuals();
+      };
+      cctInput.onchange = (e) => {
+        const k = Math.max(2700, Math.min(6500, Number(e.target.value) || 4000));
+        const m = Math.max(153, Math.min(370, Math.round(1000000 / k)));
+        onCctMireds(m);
       };
     }
+    if (wheelEl && wheelThumb) {
+      const pickWheel = (ev, commit) => {
+        const rect = wheelEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+        const dx = ev.clientX - cx, dy = ev.clientY - cy;
+        const maxR = Math.max(1, rect.width / 2 - 2);
+        const r = Math.min(1, Math.hypot(dx, dy) / maxR);
+        let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+        if (deg < 0) deg += 360;
+        const h = Math.round(deg) % 360;
+        const s = Math.max(12, Math.round(r * 100));
+        liveState.h = h;
+        liveState.s = s;
+        liveState.isRgb = true;
+        liveState.isOn = true;
+        liveState.isNight = false;
+        if (liveState.level <= 0) liveState.level = 85;
+        liveState.rgb = this._hsvToRgb(h, Math.max(18, s), 100);
+        syncTileVisuals();
+        if (commit && onHueSat) onHueSat(h, s);
+      };
+      let wDrag = false;
+      wheelEl.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        wDrag = true;
+        try { wheelEl.setPointerCapture(e.pointerId); } catch (_) {}
+        pickWheel(e, false);
+      });
+      wheelEl.addEventListener("pointermove", (e) => {
+        if (!wDrag) return;
+        e.stopPropagation();
+        pickWheel(e, false);
+      });
+      const finishWheel = (e) => {
+        if (!wDrag) return;
+        e.stopPropagation();
+        wDrag = false;
+        pickWheel(e, true);
+      };
+      wheelEl.addEventListener("pointerup", finishWheel);
+      wheelEl.addEventListener("pointercancel", finishWheel);
+    }
+
+    const openHaSheetNow = (ev) => {
+      if (ev) ev.stopPropagation();
+      this._openHaDimmerSheet(Object.assign({}, opts, { caps, fxSvg, liveState, syncCard: card._syncTileState }));
+    };
+    const tuneBtn = card.querySelector(".js-tune-toggle");
+    if (tuneBtn) tuneBtn.onclick = openHaSheetNow;
+    if (cpPill) cpPill.onclick = openHaSheetNow;
 
     let scStart = null, scAxis = "none", scVal = liveState.level;
     card.addEventListener("pointerdown", (ev) => {
-      if (ev.target.closest("button, input, select, .ha-hue-coin")) return;
+      if (ev.target.closest("button, input, select, .ha-hue-coin, .lg-inline-wheel")) return;
       scStart = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
       scAxis = "none";
     });
@@ -24234,20 +25060,29 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (!items.length) {
       return `<div class="mc-strip"><span class="mc-chip mc-empty">${emptyText}</span></div>`;
     }
-    const maxShow = 5;
+    const maxShow = 4;
     const shown = items.slice(0, maxShow);
     const rest = items.slice(maxShow);
+    window.__haAllZonesPopoverMap = window.__haAllZonesPopoverMap || {};
+    const popId = "ha_smart_" + hx + "_" + Math.random().toString(36).slice(2, 6);
+    window.__haAllZonesPopoverMap[popId] = {
+      title: String((rem && (rem.name || rem.alias)) || hx),
+      items: items.map((it, idx) => {
+        const safeTitle = String(it.detail || it.name);
+        const dKind = /fan/i.test(safeTitle) ? "fan" : /blind|curtain|cover|shade/i.test(safeTitle) ? "cover" : /ac|climate|heat|cool|thermo/i.test(safeTitle) ? "climate" : /sonos|media|speaker|tv/i.test(safeTitle) ? "media" : /lock|garage|door/i.test(safeTitle) ? "lock" : "switch";
+        return { zone: idx + 1, name: String(it.name || ""), status: String(it.status || (it.active ? "ON" : "OFF")), active: it.active !== false, rgb: it.rgb || "2, 132, 199", kind: dKind };
+      })
+    };
     const chipsHtml = shown.map((it) => {
       const safeTitle = String(it.detail || it.name).replace(/"/g, "&quot;");
-      const safeLbl = String(it.name).replace(/</g, "&lt;");
+      const safeLbl = String(it.name).replace(/^Z\d+\s+/i, "").replace(/</g, "&lt;");
       const stHtml = it.status ? `<span class="mc-st">${String(it.status).replace(/</g, "&lt;")}</span>` : "";
       const offCls = it.active ? "" : " is-off";
       const dKind = /fan/i.test(safeTitle) ? "fan" : /blind|curtain|cover|shade/i.test(safeTitle) ? "cover" : /ac|climate|heat|cool|thermo/i.test(safeTitle) ? "climate" : /sonos|media|speaker|tv/i.test(safeTitle) ? "media" : /lock|garage|door/i.test(safeTitle) ? "lock" : "switch";
-      const sig = dKind === "fan" ? "⇄" : dKind === "cover" ? "▲▼" : dKind === "climate" ? "°C" : dKind === "media" ? "♪" : dKind === "lock" ? "🛡️" : "⚡";
-      return `<button type="button" class="mc-chip${offCls}" data-mc-interactive="1" data-mc-kind="${dKind}" data-mc-name="${safeTitle}" style="--mc-rgb:${it.rgb};cursor:pointer;" title="${safeTitle}" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._haSmartDevsState){const h=p._haSmartDevsState.find(d=>d.kind==='${dKind}')||p._haSmartDevsState[0];if(h&&p._openHaSmartDeviceSheet)p._openHaSmartDeviceSheet(h);}"><span class="mc-ico">${it.svg}</span><span class="mc-lbl">${safeLbl}</span>${stHtml}<span class="mc-sig" style="margin-left:3px;opacity:0.85;font-weight:900;">${sig}</span></button>`;
+      return `<button type="button" class="mc-chip${offCls}" data-mc-interactive="1" data-mc-kind="${dKind}" data-mc-name="${safeTitle}" style="--mc-rgb:${it.rgb};cursor:pointer;" title="${safeTitle}" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._openHaDeviceByKind)p._openHaDeviceByKind('${dKind}');"><span class="mc-dot" style="background:rgb(${it.rgb});"></span><span class="mc-lbl">${safeLbl}</span>${stHtml}</button>`;
     }).join("");
-    const moreHtml = rest.length
-      ? `<span class="mc-chip mc-more" title="${rest.map((x) => String(x.detail || x.name).replace(/"/g, "&quot;")).join(" • ")}">+${rest.length}</span>`
+    const moreHtml = (rest.length || items.length > 3)
+      ? `<button type="button" class="mc-chip mc-more-btn" data-all-zones-trigger="1" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._openHaAllZonesSheet)p._openHaAllZonesSheet('${popId}');">••• ${items.length}</button>`
       : "";
     return `<div class="mc-strip">${chipsHtml}${moreHtml}</div>`;
   }
@@ -24429,22 +25264,40 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const buildLightingZoneStrip = (zList) => {
         if (!Array.isArray(zList) || !zList.length) return "";
         const sorted = zList.slice().sort((a, b) => Number((a.device && a.device.group_id) || 0) - Number((b.device && a.device && a.device.group_id ? b.device.group_id : (b.device && b.device.group_id) || 0)));
-        const shown = sorted.slice(0, 5);
-        const rest = sorted.slice(5);
-        const bulbSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>';
+        const shown = sorted.slice(0, 4);
+        const rest = sorted.slice(4);
+        window.__haAllZonesPopoverMap = window.__haAllZonesPopoverMap || {};
+        const popId = "ha_zones_" + hx + "_" + Math.random().toString(36).slice(2, 6);
+        window.__haAllZonesPopoverMap[popId] = {
+          title: String(dispName || hx),
+          isLightZones: true,
+          items: sorted.map((g) => {
+            const gd = g.device || {};
+            const st = g.state || {};
+            const zid = Number(gd.group_id || 0);
+            const nm = String(gd.alias || ("Zone " + zid));
+            const isOn = String(st.status || st.state || "OFF").toUpperCase() === "ON";
+            const bri = st.level !== undefined ? Number(st.level) : (st.brightness !== undefined ? Math.round((Number(st.brightness) / 255) * 100) : null);
+            const stTxt = isOn ? (bri !== null ? `${bri}%` : (zhUi ? "开" : "ON")) : (zhUi ? "已关" : "OFF");
+            const au = this._computeAura(st);
+            const rgb = isOn ? `${au.rgb.r}, ${au.rgb.g}, ${au.rgb.b}` : "100, 116, 139";
+            return { zone: zid, name: nm, status: stTxt, active: isOn, rgb, kind: "light", gw: g };
+          })
+        };
         const chips = shown.map((g) => {
           const gd = g.device || {};
           const st = g.state || {};
           const zid = Number(gd.group_id || 0);
-          const nm = String(gd.alias || ("Zone " + zid)).replace(/</g, "&lt;");
+          const nm = String(gd.alias || ("Zone " + zid)).replace(/^Z\d+\s+/i, "").replace(/</g, "&lt;");
           const isOn = String(st.status || st.state || "OFF").toUpperCase() === "ON";
           const bri = st.level !== undefined ? Number(st.level) : (st.brightness !== undefined ? Math.round((Number(st.brightness) / 255) * 100) : null);
           const stTxt = isOn ? (bri !== null ? `${bri}%` : (zhUi ? "开" : "ON")) : (zhUi ? "关" : "OFF");
-          const rgb = isOn ? "245, 158, 11" : "100, 116, 139";
-          return `<button type="button" class="mc-chip${isOn ? "" : " is-off"}" data-mc-interactive="1" data-mc-kind="light" style="--mc-rgb:${rgb};cursor:pointer;" title="Z${zid} ${nm} (${stTxt})" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._openHaFirstLightSheet)p._openHaFirstLightSheet();"><span class="mc-ico">${bulbSvg}</span><span class="mc-lbl">Z${zid} ${nm}</span><span class="mc-st">${stTxt}</span></button>`;
+          const au = this._computeAura(st);
+          const rgb = isOn ? `${au.rgb.r}, ${au.rgb.g}, ${au.rgb.b}` : "100, 116, 139";
+          return `<button type="button" class="mc-chip${isOn ? "" : " is-off"}" data-mc-interactive="1" data-mc-kind="light" style="--mc-rgb:${rgb};cursor:pointer;" title="${nm} (${stTxt})" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._openHaFirstLightSheet)p._openHaFirstLightSheet();"><span class="mc-dot" style="background:rgb(${rgb});"></span><span class="mc-lbl">${nm}</span><span class="mc-st">${stTxt}</span></button>`;
         }).join("");
         const more = rest.length
-          ? `<span class="mc-chip mc-more" title="${rest.map((g) => "Z" + ((g.device && g.device.group_id) || "") + " " + String((g.device && g.device.alias) || "").replace(/"/g, "&quot;")).join(" • ")}">+${rest.length}</span>`
+          ? `<button type="button" class="mc-chip mc-more-btn" data-all-zones-trigger="1" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._openHaAllZonesSheet)p._openHaAllZonesSheet('${popId}');">••• ${zhUi ? ("全部 " + sorted.length) : ("All " + sorted.length)}</button>`
           : "";
         return `<div class="mc-strip">${chips}${more}</div>`;
       };
@@ -26996,7 +27849,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
               <button type="button" class="mlrs-cg-btn" id="haTopGuideBtn" onclick="const d=this.getRootNode().querySelector('#haColorGuideDrawer');if(d)d.classList.toggle('open');" style="height:30px;padding:0 11px;border-radius:999px;font-size:11.5px;font-weight:700;cursor:pointer;"><span class="mlrs-cg-dots"><i style="background:#06b6d4"></i><i style="background:#2563eb"></i><i style="background:#0284c7"></i><i style="background:#f59e0b"></i></span> <span id="haTopGuideLbl">Guide</span></button>
               <button type="button" class="ha-act-chip" id="haThemeToggleBtn" aria-label="Toggle Evening Slate Glass" style="font-weight:800;padding:0 10px;">🌙</button>
               <div class="ha-tools-wrap" style="position:relative;z-index:6000;">
-                <button type="button" class="ha-act-chip" id="haToolsMenuBtn" style="font-weight:800;">🧰 Tools ▾</button>
+                <button type="button" class="ha-act-chip" id="haToolsMenuBtn" style="font-weight:800;"><span>🧰</span><span id="haToolsBtnLbl">Tools</span><span style="font-size:11px;opacity:0.75">▾</span></button>
                 <div class="ha-tools-menu" id="haToolsDropdown" style="z-index:9999;min-width:250px;">
                   <div style="padding:4px 10px 2px;font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">Hub Lighting &amp; Zones</div>
                   <button type="button" class="ha-tools-item" id="haToolsAddHubZoneBtn">➕ Add &amp; Pair 2.4 GHz Bulb Zone</button>
@@ -27013,40 +27866,46 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                   <button type="button" class="ha-tools-item" data-proxy-btn="syncBtn">🔄 Sync Remotes &amp; Zones from Hub</button>
                   <button type="button" class="ha-tools-item" id="haToolsAboutStatusBtn" onclick="const r=this.getRootNode().host; if(window.openStudioAboutStatusModal)window.openStudioAboutStatusModal({platformName:'Home Assistant — Smart Home Studio',hubIp:(r&&r._hubIp)||'192.168.7.121'}); this.closest('.ha-tools-menu').classList.remove('open');">ℹ️ About &amp; Hub Connection Status</button>
                   <button type="button" class="ha-tools-item" id="haOpenHubExtBtn">⚙️ Open Standalone Hub Console ↗</button>
+                  <div style="margin:4px 0;border-top:1px solid #e2e8f0;"></div>
+                  <div style="padding:4px 10px 2px;font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">Developer 3D Demos</div>
+                  <button type="button" class="ha-tools-item" data-ha-dev3d-port="8588">🏡 MiBoxer Full Estate (:8588)</button>
+                  <button type="button" class="ha-tools-item" data-ha-dev3d-port="8589">🔵 Alexa 21-Type Sandbox (:8589)</button>
+                  <button type="button" class="ha-tools-item" data-ha-dev3d-port="8590">🟢 Google 25-Type Sandbox (:8590)</button>
                 </div>
               </div>
               <div class="ha-lang-seg">
                 <button type="button" class="ha-lang-btn" id="haLangEnBtn">EN</button>
                 <button type="button" class="ha-lang-btn" id="haLangZhBtn">简体中文</button>
+                <button type="button" class="ha-lang-mob-flip" id="haLangMobBtn" data-mob-lang-flip="1">中文</button>
               </div>
             </div>
           </div>
 <!-- === MLRS_HA_WORKSPACE_NAV_END === -->
 <!-- === MLRS_HA_3D_WORKSPACE_PANE_START === -->
-          <div id="ha3dRoomsWorkspace" data-mlrs-no-frag="1" style="display:none;margin-top:8px;border:1px solid #cbd5e1;border-radius:14px;overflow:hidden;background:#0f172a;box-shadow:0 10px 28px rgba(15,23,42,0.14);">
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#1e293b;color:#f8fafc;font-size:12px;flex-wrap:wrap;gap:8px;border-bottom:1px solid #334155;">
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong style="font-size:13px;">🏠 3D Smart Home Virtual Rooms</strong>
-                <span style="font-size:11px;color:#94a3b8;">6px Jewel Anchor Dots &bull; Non-Overlapping SVG Leader-Line Callouts</span>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="ha3d-room-pill" data-port="8588" style="padding:4px 10px;border-radius:7px;border:1px solid #ea580c;background:#ea580c;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">🟠 MiBoxer Estate (:8588)</button>
-                <button type="button" class="ha3d-room-pill" data-port="8589" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">🔵 Alexa 21-Type (:8589)</button>
-                <button type="button" class="ha3d-room-pill" data-port="8590" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-size:11.5px;font-weight:700;cursor:pointer;">🟢 Google 25-Type (:8590)</button>
-                <button type="button" id="ha3dLabelsModeBtn" style="padding:4px 10px;border-radius:7px;border:1px solid #38bdf8;background:#0c4a6e;color:#e0f2fe;font-size:11.5px;font-weight:700;cursor:pointer;">🏷️ Labels: All Leader Lines</button>
-                <button type="button" id="ha3dPopExtBtn" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#334155;color:#f8fafc;font-size:11.5px;font-weight:700;cursor:pointer;">↗ Fullscreen</button>
+          <div id="ha3dRoomsWorkspace" data-mlrs-no-frag="1" style="display:none;margin-top:6px;">
+            <div class="ha3d-crystal-bar" id="ha3dCameraBar" data-3d-cam-bar="1">
+              <div class="ha3d-cam-pills">
+                <button type="button" class="ha3d-cam-pill active" data-cam-preset="whole">🏠 Whole Home</button>
+                <button type="button" class="ha3d-cam-pill" data-cam-preset="lounge">🛋️ Lounge</button>
+                <button type="button" class="ha3d-cam-pill" data-cam-preset="suite">🛏️ Suite</button>
+                <button type="button" class="ha3d-cam-pill" data-cam-preset="kitchen">🍳 Kitchen</button>
+                <button type="button" class="ha3d-cam-pill" data-cam-preset="top">🗺️ Top Plan</button>
+                <button type="button" class="ha3d-cam-pill" id="haSpatialAtmBtn">🌅 Sunset</button>
+                <button type="button" class="ha3d-cam-pill" id="ha3dPopExtBtn" title="Open Fullscreen 3D">⛶ Fullscreen</button>
               </div>
             </div>
-            <div id="ha3dDeviceDock" data-surface-d-dock="1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;background:rgba(15,23,42,0.88);border-bottom:1px solid rgba(56,189,248,0.22);">
-              <span style="font-size:11px;font-weight:800;color:#7dd3fc;text-transform:uppercase;letter-spacing:.04em;">3D Room Devices:</span>
-              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="fan" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🌀 Fan</button>
-              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="cover" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🪟 Patio Blind</button>
-              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="climate" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">❄️ Split AC</button>
-              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="media" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🔊 Sonos</button>
-              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="lock" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🛡️ Front Lock</button>
-              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="switch" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">⚡ Outlet</button>
+            <div id="haSpatial3dWrap" class="ha3d-stage-shell">
+              <canvas id="haSpatial3dCanvas" data-spatial-3d="1" data-twin-renderer="canvas2d-iso" style="display:block;width:100%;height:100%;cursor:grab;touch-action:none;"></canvas>
+              <div class="ha3d-stage-hint">Drag to orbit · Tap any room orb to toggle</div>
             </div>
-            <iframe id="ha3dRoomsFrame" style="width:100%;height:calc(100vh - 140px);min-height:640px;border:0;display:block;background:#0f172a;" allow="autoplay; fullscreen"></iframe>
+            <iframe id="ha3dRoomsFrame" style="width:100%;height:clamp(340px,56vh,560px);border:1px solid rgba(56,189,248,0.28);border-radius:18px;display:none;background:#071322;" allow="autoplay; fullscreen"></iframe>
+            <section id="ha3dRoomDeck" class="ha3d-room-deck" data-3d-room-deck="1" aria-label="3D Room Control Deck">
+              <div class="ha3d-deck-hdr">
+                <div class="ha3d-deck-title" id="ha3dDeckTitle">🏠 Whole Home Controls</div>
+                <div class="ha3d-deck-sub" id="ha3dDeckSub">Synced 2-way with 3D spatial view</div>
+              </div>
+              <div class="ha3d-deck-grid" id="ha3dDeckGrid"></div>
+            </section>
           </div>
 <!-- === MLRS_HA_3D_WORKSPACE_PANE_END === -->
 <!-- === MLRS_HA_OVERVIEW_PANE_START === -->
@@ -27065,7 +27924,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
               <div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                   <div class="ha-sec-label" id="haZonesSectionHdr" style="margin:0;">💡 Paired 2.4 GHz Bulb Zones</div>
-                  <button type="button" class="w7-btn" id="haQuickPairLightBtn" style="min-height:36px;padding:4px 11px;font-size:11.5px;">＋ <span>Pair Light</span></button>
+                  <button type="button" class="w7-btn" id="haQuickPairLightBtn" style="min-height:36px;max-height:40px;padding:4px 12px;font-size:11.5px;white-space:nowrap;flex-shrink:0;">＋ <span>Pair Light</span></button>
                 </div>
                 <div class="ha-light-grid" id="haLightZonesGrid"></div>
               </div>
