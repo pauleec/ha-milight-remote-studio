@@ -14409,7 +14409,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         tabBodyHtml =
           (cls.isLockedMaster ? '<div class="shwb-step-kicker" style="color:#0f766e">' + esc(tr("2.4 GHZ LIGHTING REMOTE CONFIGURATION & ZONE ASSIGNMENT")) + '</div>' : '<div class="shwb-step-kicker">' + esc(tr("STEP 1 \u00B7 HARDWARE IDENTITY & SHELL PAIRING")) + '</div>') +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
-            '<div><div style="font-size:17px;font-weight:900;color:#0f172a">' + esc(curRem.name || st.selHex) + ' <span style="font-size:12.5px;font-weight:700;color:#64748b">(' + esc(st.selHex) + ")</span></div>" +
+            '<div><div style="font-size:17px;font-weight:900;color:#0f172a">' + esc(curRem.name || st.selHex) + ' <span class="shwb-hex-sub" style="font-size:12.5px;font-weight:700;color:#334155">(' + esc(st.selHex) + ")</span></div>" +
             '<div style="font-size:11.5px;color:#475569;margin-top:2px">' + esc(mod.name || mod.id) + " \u00B7 " + (mod.zones || 8) + "Z</div></div>" +
             '<span class="shwb-kbadge role-' + cls.role + '" style="font-size:11.5px;padding:4px 10px"><i style="background:' + thm.dot + '"></i>' + esc(cls.badgeText) + "</span>" +
           "</div>" +
@@ -14435,7 +14435,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               const zState = zo ? (zo.isOn ? ("ON" + (zo.level ? " · " + zo.level + "%" : "")) : "OFF") : "—";
               zRows += '<div data-wb-zone="' + zi + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;cursor:pointer;background:' + (zo ? (isAct ? "#ecfeff" : "#ffffff") : "rgba(241,245,249,0.7)") + ';border:1.5px solid ' + (isAct ? "#0891b2" : (zo ? "#cbd5e1" : "#e2e8f0")) + '">' +
                 '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
-                  '<span style="min-width:26px;height:22px;padding:0 6px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;background:' + (zo ? (zo.isOn ? "#f59e0b" : "#0f172a") : "#94a3b8") + ';color:#fff">Z' + zi + '</span>' +
+                  '<span style="min-width:26px;height:22px;padding:0 6px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;background:' + (zo ? (zo.isOn ? "#b45309" : "#0f172a") : "#475569") + ';color:#fff">Z' + zi + '</span>' +
                   '<span style="font-size:12px;font-weight:' + (zo ? "800" : "600") + ';color:' + (zo ? "#0f172a" : "#64748b") + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(zName) + '</span>' +
                 '</div>' +
                 '<div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0">' +
@@ -20363,77 +20363,118 @@ class MilightRemoteStudioPanel extends HTMLElement {
   }
 
   _openHaDimmerSheet(opts) {
-    const { title, aura, onToggle, onBri, onCctMireds, onHueSat, onNight } = opts;
+    const { title, aura, onToggle, onBri, onCctMireds, onHueSat, onNight, onModeStep, onSpeedDelta, onFade, syncCard } = opts;
+    const caps = opts.caps || { color: true, colorTemp: true, mode: true, night: true, kind: "rgb_cct" };
     const zh = this._isZhLang();
     document.querySelectorAll(".ha-lg-sheet-backdrop").forEach((el) => el.remove());
 
     const backdrop = document.createElement("div");
     backdrop.className = "ha-lg-sheet-backdrop" + (this.classList.contains("theme-evening") ? " theme-evening" : "");
-    let isOn = Boolean(aura.isOn);
-    let level = isOn ? Math.max(1, Number(aura.level || 80)) : 0;
-    let mireds = Number((aura.cct && aura.cct.mireds) || 250);
+    const st0 = opts.liveState || {};
+    let isOn = st0.isOn !== undefined ? Boolean(st0.isOn) : Boolean(aura.isOn);
+    let level = isOn ? Math.max(1, Number(st0.level || aura.level || 80)) : 0;
+    let isRgb = st0.isRgb !== undefined ? Boolean(st0.isRgb && caps.color) : Boolean(aura.isRgb && caps.color);
+    let hue = Number(st0.h !== undefined ? st0.h : ((aura.hsv && aura.hsv.h) || 195));
+    let sat = Number(st0.s !== undefined ? st0.s : (isRgb ? ((aura.hsv && aura.hsv.s) || 85) : 0));
+    let mireds = Number(st0.mireds || (aura.cct && aura.cct.mireds) || 250);
+    let isNight = Boolean(st0.isNight);
+    let fadeSec = 0;
+
     const miredToK = (m) => Math.round(6500 - ((m - 153) / (370 - 153)) * (6500 - 2700));
+    const kToMired = (k) => Math.round(153 + ((6500 - Math.max(2700, Math.min(6500, k))) / (6500 - 2700)) * (370 - 153));
+    const kelvinRgb = (k) => {
+      const t = (Math.max(2700, Math.min(6500, k)) - 2700) / (6500 - 2700);
+      return { r: Math.round(255 - t * 50), g: Math.round(176 + t * 54), b: Math.round(88 + t * 165) };
+    };
+    const curRgb = () => isNight ? { r: 255, g: 184, b: 108 } : (isRgb && caps.color ? this._hsvToRgb(hue, sat, 100) : kelvinRgb(miredToK(mireds)));
+
+    const groupBlockHtml = (opts.isGroup && Array.isArray(opts.members) && opts.members.length)
+      ? `<details class="ha-sheet-ctrl" data-grp-members-panel="1" style="padding:8px 10px;border-radius:12px;border:1px solid rgba(2,132,199,0.28);background:rgba(2,132,199,0.06);">
+           <summary style="font-size:12px;font-weight:800;cursor:pointer;">🔀 ${opts.onCount || 0}/${opts.memberCount || opts.members.length} ON · ${opts.vendorSummary || "Hybrid Group"} (${zh ? "展开成员" : "Members"})</summary>
+           <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">
+             ${opts.members.map((m, mi) => `<button type="button" data-grp-member-idx="${mi}" onclick="this.classList.toggle('active');this.textContent=(this.classList.contains('active')?'● ':'○ ')+this.getAttribute('data-mn');" data-mn="${String(m.name || "").replace(/"/g, "&quot;")} (${String(m.vendor || "2.4G")})" class="ha-sheet-scene ${m.isOn ? "active" : ""}" style="min-height:32px;padding:2px 9px;font-size:11px;border-radius:999px;">${m.isOn ? "● " : "○ "}${String(m.name || "").replace(/</g, "&lt;")} (${String(m.vendor || "2.4G")})</button>`).join("")}
+           </div>
+         </details>` : "";
 
     backdrop.innerHTML = `
-      <div class="ha-lg-sheet lg-sheet" role="dialog" aria-modal="true" aria-label="${String(title || "Light").replace(/"/g, "&quot;")}">
+      <div class="ha-lg-sheet lg-sheet" role="dialog" aria-modal="true" data-cap-kind="${caps.kind}" aria-label="${String(title || "Light").replace(/"/g, "&quot;")}">
         <div class="ha-sheet-grab" aria-hidden="true"><span></span></div>
         <div class="ha-sheet-hdr">
           <div>
             <div class="ha-sheet-title">${title}</div>
-            <div class="ha-sheet-sub js-sh-sub">${isOn ? `${level}% · ${miredToK(mireds)}K` : (zh ? "已关闭" : "Off")}</div>
+            <div class="ha-sheet-sub js-sh-sub"></div>
           </div>
           <button type="button" class="ha-sheet-close" aria-label="${zh ? "关闭" : "Close"}">✕</button>
         </div>
-        <div class="ha-sheet-orb-wrap">
-          <button type="button" class="ha-sheet-orb bulb-orb ${isOn ? "is-on" : ""}" aria-label="${zh ? "开关电源" : "Toggle power"}">
-            <span class="ha-sheet-orb-ic">⏻</span>
-            <span class="ha-sheet-orb-lbl">${isOn ? (zh ? "已开启" : "ON") : (zh ? "已关闭" : "OFF")}</span>
+        ${groupBlockHtml}
+        <div class="ha-sheet-top-row">
+          <button type="button" class="ha-sheet-orb bulb-orb ${isOn ? "is-on" : ""}" data-sheet-power="1" aria-label="${zh ? "开关电源" : "Toggle power"}">
+            <span class="orb-fx-svg">${opts.fxSvg || "⏻"}</span>
+            <span class="ha-sheet-orb-lbl">${isOn ? (zh ? "已开" : "ON") : (zh ? "已关" : "OFF")}</span>
           </button>
+          ${caps.color ? `
+          <div class="ha-sheet-wheel-wrap">
+            <div class="ha-sheet-wheel js-sh-wheel" data-sheet-wheel="1" title="${zh ? "拖动或点击 2D 色盘调整色相与饱和度" : "Drag or tap 2D Hue & Saturation Wheel"}">
+              <span class="ha-sheet-wheel-puck js-sh-puck"></span>
+            </div>
+            <div style="font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;" class="js-sh-hs-lbl">H ${Math.round(hue)}° · S ${Math.round(sat)}%</div>
+            <div class="ha-sheet-swatches">
+              <button type="button" class="ha-sheet-sw" data-sw-hs="10,85" style="background:#ff5436;" title="Coral 10°"></button>
+              <button type="button" class="ha-sheet-sw" data-sw-hs="32,92" style="background:#ff8c1a;" title="Sunset 32°"></button>
+              <button type="button" class="ha-sheet-sw" data-sw-hs="142,82" style="background:#22c55e;" title="Emerald 142°"></button>
+              <button type="button" class="ha-sheet-sw" data-sw-hs="195,85" style="background:#0ea5e9;" title="Ocean 195° S85%"></button>
+              <button type="button" class="ha-sheet-sw" data-sw-hs="214,88" style="background:#0284c7;" title="Cyan Sky 214°"></button>
+              <button type="button" class="ha-sheet-sw" data-sw-hs="312,84" style="background:#d946ef;" title="Magenta 312°"></button>
+            </div>
+          </div>` : ""}
         </div>
+
         <div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${zh ? "亮度" : "Brightness"}</span><strong class="js-sh-bri">${level}%</strong></div>
-          <input type="range" class="ha-sheet-range js-sh-bri-in" min="0" max="100" value="${level}" />
+          <input type="range" class="ha-sheet-range js-sh-bri-in" data-sheet-bri="1" min="0" max="100" value="${level}" />
         </div>
-        <div class="ha-sheet-ctrl">
-          <div class="ha-sheet-row-lbl"><span>${zh ? "色温 (CCT)" : "Color Temp (CCT)"}</span><strong class="js-sh-cct">${miredToK(mireds)}K</strong></div>
-          <input type="range" class="ha-sheet-range ha-sheet-cct-range js-sh-cct-in" min="153" max="370" value="${mireds}" />
+
+        ${caps.colorTemp ? `
+        <div class="ha-sheet-ctrl" data-sheet-cct-wrap="1">
+          <div class="ha-sheet-row-lbl"><span>${zh ? "色温 (Kelvin)" : "Kelvin Warmth (2700K–6500K)"}</span><strong class="js-sh-cct">${miredToK(mireds)}K</strong></div>
+          <input type="range" class="ha-sheet-range ha-sheet-cct-range js-sh-cct-in" data-sheet-cct="1" min="2700" max="6500" step="50" value="${miredToK(mireds)}" />
+          <div class="ha-sheet-scenes">
+            <button type="button" class="ha-sheet-scene" data-k-preset="2700">🕯️ 2700K</button>
+            <button type="button" class="ha-sheet-scene" data-k-preset="2900">🌅 2900K</button>
+            <button type="button" class="ha-sheet-scene" data-k-preset="4000">💡 4000K</button>
+            <button type="button" class="ha-sheet-scene" data-k-preset="6500">☀️ 6500K</button>
+          </div>
+        </div>` : ""}
+
+        <div class="ha-sheet-scenes" style="grid-template-columns:repeat(2,1fr);">
+          <button type="button" class="ha-sheet-scene" data-sheet-night="1">🌙 ${zh ? "夜灯 · 5% 暖光" : "Night · 5% Warm"}</button>
+          <button type="button" class="ha-sheet-scene" data-sheet-white="1">☀ ${zh ? "还原白光 (W)" : "White (W)"}</button>
         </div>
-        <div class="ha-sheet-scenes">
-          <button type="button" class="ha-sheet-scene" data-sc="warm">🕯️ ${zh ? "暖光 2700K" : "Warm"}</button>
-          <button type="button" class="ha-sheet-scene" data-sc="day">☀️ ${zh ? "日光 6500K" : "Daylight"}</button>
-          <button type="button" class="ha-sheet-scene" data-sc="sky">🌊 ${zh ? "海蓝" : "Ocean Sky"}</button>
-          <button type="button" class="ha-sheet-scene" data-sc="night">🌙 ${zh ? "夜灯" : "Night"}</button>
-        </div>
+
+        ${caps.mode ? `
+        <div class="ha-sheet-mode-row">
+          <button type="button" class="ha-sheet-scene" style="flex:1;" data-sheet-mode="next">✨ ${zh ? "动态模式 (M)" : "Mode (M)"}</button>
+          <button type="button" class="ha-sheet-scene" data-sheet-spd="-1">S−</button>
+          <button type="button" class="ha-sheet-scene" data-sheet-spd="1">S+</button>
+          <button type="button" class="ha-sheet-scene" data-sheet-fade="3">⏱ ${zh ? "3秒渐变" : "3s Fade"}</button>
+        </div>` : ""}
       </div>
     `;
 
     const sheet = backdrop.querySelector(".ha-lg-sheet");
-    const close = () => {
-      window.removeEventListener("keydown", onKey);
-      backdrop.remove();
-    };
+    const close = () => { window.removeEventListener("keydown", onKey); backdrop.remove(); };
     const onKey = (ev) => { if (ev.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) close(); });
     backdrop.querySelector(".ha-sheet-close").onclick = close;
 
-    // Swipe-down to dismiss sheet on touch
     let swipeY0 = null;
-    sheet.addEventListener("pointerdown", (ev) => {
-      if (ev.target.closest("input, button")) return;
-      swipeY0 = ev.clientY;
-    });
-    sheet.addEventListener("pointermove", (ev) => {
-      if (swipeY0 === null) return;
-      const dy = Math.max(0, ev.clientY - swipeY0);
-      sheet.style.transform = `translateY(${dy}px)`;
-    });
+    sheet.addEventListener("pointerdown", (ev) => { if (!ev.target.closest("input, button, .ha-sheet-wheel, summary")) swipeY0 = ev.clientY; });
+    sheet.addEventListener("pointermove", (ev) => { if (swipeY0 !== null) sheet.style.transform = `translateY(${Math.max(0, ev.clientY - swipeY0)}px)`; });
     sheet.addEventListener("pointerup", (ev) => {
       if (swipeY0 === null) return;
-      const dy = ev.clientY - swipeY0;
-      swipeY0 = null;
-      if (dy > 72) close();
-      else sheet.style.transform = "";
+      const dy = ev.clientY - swipeY0; swipeY0 = null;
+      if (dy > 72) close(); else sheet.style.transform = "";
     });
 
     const orb = backdrop.querySelector(".ha-sheet-orb");
@@ -20442,38 +20483,436 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const briIn = backdrop.querySelector(".js-sh-bri-in");
     const cctVal = backdrop.querySelector(".js-sh-cct");
     const cctIn = backdrop.querySelector(".js-sh-cct-in");
+    const wheelEl = backdrop.querySelector(".js-sh-wheel");
+    const puckEl = backdrop.querySelector(".js-sh-puck");
+    const hsLbl = backdrop.querySelector(".js-sh-hs-lbl");
+    const nightBtn = backdrop.querySelector("[data-sheet-night]");
+
     const syncReadout = () => {
+      const rgb = curRgb();
+      const kNow = miredToK(mireds);
+      const lum = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
       orb.classList.toggle("is-on", isOn);
-      orb.querySelector(".ha-sheet-orb-lbl").textContent = isOn ? (zh ? "已开启" : "ON") : (zh ? "已关闭" : "OFF");
+      orb.style.color = isOn ? (lum > 155 ? "#0f172a" : "#ffffff") : "#334155";
+      orb.style.background = isOn
+        ? `radial-gradient(circle at 34% 26%, rgba(255,255,255,0.92) 0%, rgba(${rgb.r},${rgb.g},${rgb.b},0.94) 55%, rgba(${Math.max(0,rgb.r-45)},${Math.max(0,rgb.g-45)},${Math.max(0,rgb.b-35)},1) 100%)`
+        : "rgba(226, 232, 240, 0.85)";
+      orb.style.boxShadow = isOn ? `0 0 26px rgba(${rgb.r},${rgb.g},${rgb.b},0.55)` : "none";
+      orb.querySelector(".ha-sheet-orb-lbl").textContent = isOn ? (zh ? "已开" : "ON") : (zh ? "已关" : "OFF");
       briVal.textContent = `${level}%`;
       briIn.value = String(level);
-      cctVal.textContent = `${miredToK(mireds)}K`;
-      cctIn.value = String(mireds);
-      subEl.textContent = isOn ? `${level}% · ${miredToK(mireds)}K` : (zh ? "已关闭" : "Off");
+      if (cctVal && cctIn) { cctVal.textContent = `${kNow}K`; cctIn.value = String(kNow); }
+      if (puckEl) {
+        const effS = isRgb ? Math.max(0, Math.min(100, sat)) : 0;
+        const rad = ((hue - 90) * Math.PI) / 180;
+        const rN = (effS / 100) * 0.44;
+        puckEl.style.left = `${(50 + Math.cos(rad) * rN * 100).toFixed(1)}%`;
+        puckEl.style.top = `${(50 + Math.sin(rad) * rN * 100).toFixed(1)}%`;
+        puckEl.style.background = effS < 12 ? "#ffffff" : `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+      }
+      if (hsLbl) hsLbl.textContent = `H ${Math.round(hue)}° · S ${Math.round(sat)}%`;
+      if (nightBtn) nightBtn.classList.toggle("active", Boolean(isOn && isNight));
+      subEl.textContent = !isOn
+        ? (zh ? "已关闭" : "Off")
+        : isNight
+        ? (zh ? "🌙 夜灯 · 5% 暖光" : "🌙 Night · 5% Warm")
+        : isRgb && caps.color
+        ? `${level}% · H ${Math.round(hue)}° S ${Math.round(sat)}%`
+        : caps.colorTemp
+        ? `${level}% · ${kNow}K`
+        : `${level}%`;
+      if (typeof syncCard === "function") {
+        syncCard({ isOn, level, isRgb, h: hue, s: sat, mireds, k: kNow, rgb, isNight });
+      }
     };
 
-    orb.onclick = () => {
-      isOn = !isOn;
-      if (isOn && level === 0) level = 80;
+    const setHueSatNow = (h, s, commit) => {
+      hue = ((Math.round(h) % 360) + 360) % 360;
+      sat = Math.max(0, Math.min(100, Math.round(s)));
+      isOn = true; isNight = false; isRgb = sat >= 14;
+      if (level <= 0) level = 80;
       syncReadout();
-      if (onToggle) onToggle();
+      if (commit && onHueSat) onHueSat(hue, sat);
     };
-    briIn.oninput = (e) => { level = Number(e.target.value); isOn = level > 0; syncReadout(); };
-    briIn.onchange = (e) => { if (onBri) onBri(Number(e.target.value)); };
-    cctIn.oninput = (e) => { mireds = Number(e.target.value); isOn = true; syncReadout(); };
-    cctIn.onchange = (e) => { if (onCctMireds) onCctMireds(Number(e.target.value)); };
 
-    backdrop.querySelectorAll("[data-sc]").forEach((btn) => {
-      btn.onclick = () => {
-        const sc = btn.getAttribute("data-sc");
-        isOn = true;
-        if (sc === "warm") { mireds = 365; level = 75; syncReadout(); onCctMireds && onCctMireds(365); }
-        else if (sc === "day") { mireds = 155; level = 100; syncReadout(); onCctMireds && onCctMireds(155); }
-        else if (sc === "sky") { level = 85; syncReadout(); onHueSat && onHueSat(198, 86); }
-        else if (sc === "night") { level = 10; syncReadout(); onNight && onNight(); }
+    if (wheelEl) {
+      let dragging = false;
+      const pick = (cx, cy, commit) => {
+        const rect = wheelEl.getBoundingClientRect();
+        const dx = cx - (rect.left + rect.width / 2), dy = cy - (rect.top + rect.height / 2);
+        const maxR = Math.max(1, rect.width / 2 - 4);
+        const sVal = Math.max(0, Math.min(100, Math.round((Math.hypot(dx, dy) / maxR) * 100)));
+        const hVal = ((Math.round((Math.atan2(dy, dx) * 180) / Math.PI + 90) % 360) + 360) % 360;
+        setHueSatNow(hVal, sVal, commit);
       };
+      wheelEl.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); dragging = true; try { wheelEl.setPointerCapture(e.pointerId); } catch (_) {} pick(e.clientX, e.clientY, false); });
+      wheelEl.addEventListener("pointermove", (e) => { if (dragging) pick(e.clientX, e.clientY, false); });
+      wheelEl.addEventListener("pointerup", (e) => { if (!dragging) return; dragging = false; pick(e.clientX, e.clientY, true); });
+      wheelEl.addEventListener("pointercancel", () => { dragging = false; });
+    }
+    backdrop.querySelectorAll("[data-sw-hs]").forEach((b) => {
+      b.onclick = () => { const [h, s] = b.getAttribute("data-sw-hs").split(",").map(Number); setHueSatNow(h, s, true); };
     });
 
+    orb.onclick = () => { isOn = !isOn; isNight = false; if (isOn && level === 0) level = 80; syncReadout(); if (onToggle) onToggle(); };
+    briIn.oninput = (e) => { level = Number(e.target.value); isOn = level > 0; isNight = false; syncReadout(); };
+    briIn.onchange = (e) => { if (onBri) onBri(Number(e.target.value)); };
+    if (cctIn) {
+      cctIn.oninput = (e) => { mireds = kToMired(Number(e.target.value)); isOn = true; isRgb = false; isNight = false; if (level <= 0) level = 80; syncReadout(); };
+      cctIn.onchange = (e) => { const m = kToMired(Number(e.target.value)); mireds = m; syncReadout(); if (onCctMireds) onCctMireds(m); };
+    }
+    backdrop.querySelectorAll("[data-k-preset]").forEach((b) => {
+      b.onclick = () => { const m = kToMired(Number(b.getAttribute("data-k-preset"))); mireds = m; isOn = true; isRgb = false; isNight = false; if (level <= 0) level = 80; syncReadout(); onCctMireds && onCctMireds(m); };
+    });
+    if (nightBtn) nightBtn.onclick = () => { isOn = true; isRgb = false; isNight = true; level = 5; mireds = 365; syncReadout(); onNight && onNight(); };
+    const whiteBtn = backdrop.querySelector("[data-sheet-white]");
+    if (whiteBtn) whiteBtn.onclick = () => { isOn = true; isRgb = false; isNight = false; sat = 0; if (level <= 10) level = 85; syncReadout(); onCctMireds && onCctMireds(mireds); };
+    const modeBtn = backdrop.querySelector("[data-sheet-mode]");
+    if (modeBtn) modeBtn.onclick = () => { isOn = true; syncReadout(); onModeStep && onModeStep(); };
+    backdrop.querySelectorAll("[data-sheet-spd]").forEach((b) => { b.onclick = () => { onSpeedDelta && onSpeedDelta(Number(b.getAttribute("data-sheet-spd"))); }; });
+    const fadeBtn = backdrop.querySelector("[data-sheet-fade]");
+    if (fadeBtn) fadeBtn.onclick = () => { fadeSec = fadeSec ? 0 : 3; fadeBtn.classList.toggle("active", fadeSec > 0); onFade && onFade(fadeSec, Math.max(10, level)); };
+
+    syncReadout();
+    document.body.appendChild(backdrop);
+  }
+
+  _dispatchHaSmartDevice(dev, action, payload) {
+    try {
+      if (this._hass && typeof this._hass.callService === "function" && dev && dev.entity_id) {
+        const dom = String(dev.entity_id).split(".")[0];
+        this._hass.callService(dom, action, Object.assign({ entity_id: dev.entity_id }, payload || {})).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  _buildHaSmartDeviceTile(dev, onChanged) {
+    const isZhSd = this._isZhLang();
+    const notify = () => { if (typeof onChanged === "function") onChanged(); else this._renderHubOverviewCards(); };
+    const tile = document.createElement("div");
+    const active = dev.kind === "fan" ? dev.isOn
+      : dev.kind === "cover" ? dev.position > 0
+      : dev.kind === "climate" ? dev.mode !== "off"
+      : dev.kind === "media" ? dev.playing
+      : dev.kind === "switch" ? dev.isOn
+      : !dev.locked;
+    tile.className = "ha-lt-card lg-smart-card" + (active ? " is-on" : "") + " dev-kind-" + dev.kind + (dev.kind === "climate" ? (" dev-mode-" + dev.mode) : "");
+    tile.setAttribute("data-smart-dev-tile", "1");
+    tile.setAttribute("data-dev-kind", dev.kind);
+    tile.setAttribute("data-dev-id", dev.id);
+    const nm = isZhSd ? (dev.nameZh || dev.name) : dev.name;
+
+    const bindContinuousScrub = (getVal, setVal) => {
+      let s0 = null, ax = "none", cur = getVal();
+      tile.addEventListener("pointerdown", (ev) => {
+        if (ev.target.closest("button, input, select")) return;
+        s0 = { x: ev.clientX, y: ev.clientY, id: ev.pointerId }; ax = "none";
+      });
+      tile.addEventListener("pointermove", (ev) => {
+        if (!s0 || ax === "vert") return;
+        const dx = ev.clientX - s0.x, dy = ev.clientY - s0.y;
+        if (ax === "none") {
+          if (Math.hypot(dx, dy) < 10) return;
+          if (Math.abs(dy) >= Math.abs(dx)) { ax = "vert"; s0 = null; return; }
+          ax = "horiz"; tile.classList.add("is-scrubbing");
+          try { tile.setPointerCapture(ev.pointerId); } catch (_) {}
+        }
+        if (ax === "horiz") {
+          const rect = tile.getBoundingClientRect();
+          cur = Math.max(0, Math.min(100, Math.round(((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100)));
+          const mf = tile.querySelector(".js-sd-scrub-fill");
+          if (mf) mf.style.width = cur + "%";
+        }
+      });
+      const finish = (ev) => {
+        if (ax === "horiz") {
+          tile.classList.remove("is-scrubbing");
+          try { tile.releasePointerCapture(ev.pointerId); } catch (_) {}
+          setVal(cur); notify();
+        }
+        s0 = null; ax = "none";
+      };
+      tile.addEventListener("pointerup", finish);
+      tile.addEventListener("pointercancel", () => { tile.classList.remove("is-scrubbing"); s0 = null; ax = "none"; });
+    };
+
+    if (dev.kind === "fan") {
+      const dur = dev.isOn ? Math.max(0.35, 2.2 - (dev.speed / 100) * 1.75).toFixed(2) + "s" : "0s";
+      const stat = dev.isOn ? `${isZhSd ? "运转" : "Spinning"} · ${dev.speed}%${dev.oscillate ? (isZhSd ? " · 摇头" : " · Osc") : ""}` : (isZhSd ? "已关" : "OFF");
+      tile.innerHTML = `
+        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-hdr">
+          <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
+          <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="fan" aria-label="${isZhSd ? "风扇详情" : "Fan speed & oscillate"}">⇄</button>
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.isOn ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.isOn ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0284c7 62%,#075985)" : "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)"};color:${dev.isOn ? "#ffffff" : "#334155"};">
+              <svg class="lg-fan-rotor ${dev.isOn ? "is-spinning" : ""}" style="--fan-dur:${dur};" viewBox="0 0 24 24" width="20" height="20" fill="none"><path d="M12 10.2c-1.5-4.2.7-7 3.4-6.4 2 .5 2 3.3-.9 6Z" fill="currentColor"/><path d="M13.8 12c4.2-1.5 7 .7 6.4 3.4-.5 2-3.3 2-6-.9Z" fill="currentColor"/><path d="M12 13.8c1.5 4.2-.7 7-3.4 6.4-2-.5-2-3.3.9-6Z" fill="currentColor"/><path d="M10.2 12c-4.2 1.5-7-.7-6.4-3.4.5-2 3.3-2 6 .9Z" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="lg-sd-quick-row">
+          <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed <= 40 ? "active" : ""}" data-fan-spd="33">${isZhSd ? "低" : "Low"}</button>
+          <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed > 40 && dev.speed < 80 ? "active" : ""}" data-fan-spd="66">${isZhSd ? "中" : "Med"}</button>
+          <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed >= 80 ? "active" : ""}" data-fan-spd="100">${isZhSd ? "高" : "High"}</button>
+        </div>
+        <div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.isOn ? dev.speed : 0}%;background:linear-gradient(90deg,#38bdf8,#0284c7);"></div></div>`;
+      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.isOn = !dev.isOn; if (dev.isOn && !dev.speed) dev.speed = 65; this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", { percentage: dev.speed }); notify(); };
+      tile.querySelectorAll("[data-fan-spd]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); dev.isOn = true; dev.speed = Number(b.getAttribute("data-fan-spd")); this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: dev.speed }); notify(); }; });
+      tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
+      bindContinuousScrub(() => dev.speed, (v) => { dev.speed = v; dev.isOn = v > 0; this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: v }); });
+    } else if (dev.kind === "cover") {
+      const closedPct = 100 - Math.max(0, Math.min(100, dev.position));
+      const panelW = Math.max(2, Math.round((closedPct / 100) * 8));
+      const stat = dev.position === 0 ? (isZhSd ? "已关闭 · 0%" : "Closed · 0%") : dev.position === 100 ? (isZhSd ? "全开 · 100%" : "Open · 100%") : `${isZhSd ? "开度" : "Open"} ${dev.position}%`;
+      tile.innerHTML = `
+        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-hdr">
+          <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
+          <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="cover" aria-label="${isZhSd ? "窗帘位置与百叶" : "Cover position & tilt"}">▲▼</button>
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.position > 0 ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.position > 0 ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0284c7 65%,#0c4a6e)" : "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)"};color:${dev.position > 0 ? "#ffffff" : "#334155"};">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="2" y1="4" x2="22" y2="4"/><rect x="3" y="5" width="${panelW}" height="15" rx="1.2" fill="currentColor" fill-opacity="0.55"/><rect x="${21 - panelW}" y="5" width="${panelW}" height="15" rx="1.2" fill="currentColor" fill-opacity="0.55"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="lg-sd-quick-row">
+          <button type="button" class="lg-sd-pill ${dev.position >= 95 ? "active" : ""}" data-cov-act="open">${isZhSd ? "开" : "Open"}</button>
+          <button type="button" class="lg-sd-pill" data-cov-act="stop">${isZhSd ? "停" : "Stop"}</button>
+          <button type="button" class="lg-sd-pill ${dev.position <= 5 ? "active" : ""}" data-cov-act="close">${isZhSd ? "关" : "Close"}</button>
+        </div>
+        <div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.position}%;background:linear-gradient(90deg,#38bdf8,#0369a1);"></div></div>`;
+      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.position = dev.position > 0 ? 0 : 100; this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); notify(); };
+      tile.querySelectorAll("[data-cov-act]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const a = b.getAttribute("data-cov-act"); if (a === "open") dev.position = 100; else if (a === "close") dev.position = 0; else dev.state = "stopped"; this._dispatchHaSmartDevice(dev, a + "_cover", { position: dev.position }); notify(); }; });
+      tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
+      bindContinuousScrub(() => dev.position, (v) => { dev.position = v; this._dispatchHaSmartDevice(dev, "set_cover_position", { position: v }); });
+    } else if (dev.kind === "climate") {
+      const isCool = dev.mode === "cool", isHeat = dev.mode === "heat", isOff = dev.mode === "off";
+      const orbBg = isCool ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0ea5e9 62%,#0369a1)" : isHeat ? "radial-gradient(circle at 34% 26%,#fef3c7,#f59e0b 62%,#b45309)" : isOff ? "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)" : "radial-gradient(circle at 34% 26%,#d1fae5,#10b981 62%,#047857)";
+      const stat = isOff ? `${dev.currentTemp.toFixed(1)}°C · ${isZhSd ? "已关" : "OFF"}` : `${dev.currentTemp.toFixed(1)}°C → ${dev.targetTemp.toFixed(1)}°C`;
+      tile.innerHTML = `
+        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-hdr">
+          <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
+          <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="climate" aria-label="${isZhSd ? "空调温控详情" : "Climate setpoint & mode"}">°C</button>
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${!isOff ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${orbBg};color:${isOff ? "#334155" : "#ffffff"};">
+              <span style="font-size:17px;line-height:1;">${isCool ? "❄️" : isHeat ? "🔥" : isOff ? "⏻" : "🌡️"}</span>
+            </button>
+          </div>
+        </div>
+        <div class="lg-sd-quick-row">
+          <button type="button" class="lg-sd-pill" data-ac-step="-0.5">−0.5°</button>
+          <button type="button" class="lg-sd-pill ${isCool ? "active" : ""}" data-ac-mode="cool">${isZhSd ? "制冷" : "Cool"}</button>
+          <button type="button" class="lg-sd-pill ${isHeat ? "active" : ""}" data-ac-mode="heat">${isZhSd ? "制热" : "Heat"}</button>
+          <button type="button" class="lg-sd-pill" data-ac-step="0.5">+0.5°</button>
+        </div>`;
+      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.mode = dev.mode === "off" ? "cool" : "off"; this._dispatchHaSmartDevice(dev, "set_hvac_mode", { hvac_mode: dev.mode }); notify(); };
+      tile.querySelectorAll("[data-ac-step]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (dev.mode === "off") dev.mode = "cool"; dev.targetTemp = Math.max(16, Math.min(30, +(dev.targetTemp + Number(b.getAttribute("data-ac-step"))).toFixed(1))); this._dispatchHaSmartDevice(dev, "set_temperature", { temperature: dev.targetTemp }); notify(); }; });
+      tile.querySelectorAll("[data-ac-mode]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); dev.mode = b.getAttribute("data-ac-mode"); this._dispatchHaSmartDevice(dev, "set_hvac_mode", { hvac_mode: dev.mode }); notify(); }; });
+      tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
+    } else if (dev.kind === "media") {
+      const stat = dev.muted ? (isZhSd ? "🔇 已静音" : "🔇 Muted") : (dev.playing ? `${isZhSd ? "播放中" : "Playing"} · ${dev.volume}%` : `${isZhSd ? "已暂停" : "Paused"} · ${dev.volume}%`);
+      tile.innerHTML = `
+        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-hdr">
+          <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
+          <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="media" aria-label="${isZhSd ? "媒体音量与音源" : "Media volume & source"}">♪</button>
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.playing ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.playing ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0284c7 62%,#0c4a6e)" : "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)"};color:${dev.playing ? "#ffffff" : "#334155"};">
+              <svg class="lg-eq-svg ${dev.playing ? "is-playing" : ""}" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect class="eq-b1" x="5" y="10" width="3" height="9" rx="1.2"/><rect class="eq-b2" x="10.5" y="6" width="3" height="13" rx="1.2"/><rect class="eq-b3" x="16" y="12" width="3" height="7" rx="1.2"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="lg-sd-quick-row">
+          <button type="button" class="lg-sd-pill ${dev.playing ? "active" : ""}" data-med-act="play">${dev.playing ? (isZhSd ? "⏸ 暂停" : "⏸ Pause") : (isZhSd ? "▶ 播放" : "▶ Play")}</button>
+          <button type="button" class="lg-sd-pill ${dev.muted ? "active" : ""}" data-med-act="mute">${dev.muted ? "🔇" : "🔊"}</button>
+        </div>
+        <div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.muted ? 0 : dev.volume}%;background:linear-gradient(90deg,#38bdf8,#0284c7);"></div></div>`;
+      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.playing = !dev.playing; this._dispatchHaSmartDevice(dev, "media_play_pause", {}); notify(); };
+      tile.querySelector("[data-med-act='play']").onclick = (e) => { e.stopPropagation(); dev.playing = !dev.playing; this._dispatchHaSmartDevice(dev, "media_play_pause", {}); notify(); };
+      tile.querySelector("[data-med-act='mute']").onclick = (e) => { e.stopPropagation(); dev.muted = !dev.muted; this._dispatchHaSmartDevice(dev, "volume_mute", { is_volume_muted: dev.muted }); notify(); };
+      tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
+      bindContinuousScrub(() => dev.volume, (v) => { dev.volume = v; dev.muted = v === 0; this._dispatchHaSmartDevice(dev, "volume_set", { volume_level: v / 100 }); });
+    } else if (dev.kind === "lock") {
+      const stat = dev.locked ? (isZhSd ? "🔒 已上锁 · 安全" : "🔒 Locked · Secure") : (isZhSd ? "🔓 已解锁" : "🔓 Unlocked");
+      tile.innerHTML = `
+        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-hdr">
+          <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
+          <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="lock" aria-label="${isZhSd ? "门锁安全状态" : "Lock security status"}">🛡️</button>
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-lock ${!dev.locked ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.locked ? "radial-gradient(circle at 34% 26%,#d1fae5,#059669 65%,#065f46)" : "radial-gradient(circle at 34% 26%,#fef3c7,#d97706 65%,#92400e)"};color:#ffffff;">
+              <span style="font-size:17px;">${dev.locked ? "🔒" : "🔓"}</span>
+            </button>
+          </div>
+        </div>
+        <div class="lg-sd-quick-row">
+          <button type="button" class="lg-sd-pill js-lock-btn ${dev.locked ? "active" : ""}">${dev.pendingUnlock ? (isZhSd ? "确认解锁？" : "Confirm Unlock?") : dev.locked ? (isZhSd ? "请求解锁" : "Unlock (Confirm)") : (isZhSd ? "立即上锁" : "Lock Now")}</button>
+        </div>`;
+      const doLockTap = (e) => {
+        e.stopPropagation();
+        if (dev.locked && !dev.pendingUnlock) { dev.pendingUnlock = true; notify(); return; }
+        dev.locked = !dev.locked; dev.pendingUnlock = false; this._dispatchHaSmartDevice(dev, dev.locked ? "lock" : "unlock", {}); notify();
+      };
+      tile.querySelector(".js-sd-lock").onclick = doLockTap;
+      tile.querySelector(".js-lock-btn").onclick = doLockTap;
+      tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
+    } else {
+      const stat = dev.isOn ? `${isZhSd ? "已开" : "ON"} · ${dev.watts || 0}W` : (isZhSd ? "已关" : "OFF");
+      tile.innerHTML = `
+        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-hdr">
+          <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
+          <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="switch" aria-label="${isZhSd ? "插座功率" : "Outlet power"}">⚡</button>
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.isOn ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.isOn ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0284c7 65%,#0c4a6e)" : "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)"};color:${dev.isOn ? "#ffffff" : "#334155"};">⚡</button>
+          </div>
+        </div>`;
+      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.isOn = !dev.isOn; this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", {}); notify(); };
+      tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
+    }
+    return tile;
+  }
+
+  _openHaDeviceByKind(kind) {
+    const store = this._haSmartDevsState || [];
+    const hit = store.find((d) => d.kind === kind) || store[0];
+    if (hit && typeof this._openHaSmartDeviceSheet === "function") this._openHaSmartDeviceSheet(hit);
+  }
+
+  _openHaFirstLightSheet() {
+    const t = this.querySelector("[data-light-tile='1'] [data-color-trigger='1']");
+    if (t) t.click();
+  }
+
+  _openHaSmartDeviceSheet(dev, onDone) {
+    const zh = this._isZhLang();
+    document.querySelectorAll(".ha-lg-sheet-backdrop").forEach((el) => el.remove());
+    const backdrop = document.createElement("div");
+    backdrop.className = "ha-lg-sheet-backdrop" + (this.classList.contains("theme-evening") ? " theme-evening" : "");
+    const nm = zh ? (dev.nameZh || dev.name) : dev.name;
+    let bodyHtml = "";
+    if (dev.kind === "fan") {
+      bodyHtml = `
+        <div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${zh ? "风扇转速" : "Fan Speed"}</span><strong class="js-sd-val">${dev.isOn ? dev.speed : 0}%</strong></div>
+          <input type="range" class="ha-sheet-range js-fan-in" data-sheet-speed="1" min="0" max="100" value="${dev.isOn ? dev.speed : 0}" />
+          <div class="ha-sheet-scenes">
+            <button type="button" class="ha-sheet-scene" data-f-pre="33">${zh ? "低 33%" : "Low"}</button>
+            <button type="button" class="ha-sheet-scene" data-f-pre="66">${zh ? "中 66%" : "Med"}</button>
+            <button type="button" class="ha-sheet-scene" data-f-pre="100">${zh ? "高 100%" : "High"}</button>
+            <button type="button" class="ha-sheet-scene" data-f-pre="50">🍃 ${zh ? "自然风" : "Breeze"}</button>
+          </div>
+        </div>
+        <div class="ha-sheet-scenes" style="grid-template-columns:repeat(2,1fr);">
+          <button type="button" class="ha-sheet-scene js-fan-osc ${dev.oscillate ? "active" : ""}" data-sheet-osc="1">⇄ ${zh ? "左右摇头" : "Oscillate"}: ${dev.oscillate ? "ON" : "OFF"}</button>
+          <button type="button" class="ha-sheet-scene js-fan-dir" data-sheet-dir="1">↻ ${zh ? "转向" : "Direction"}: ${dev.direction}</button>
+        </div>`;
+    } else if (dev.kind === "cover") {
+      bodyHtml = `
+        <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+          <button type="button" class="ha-sheet-scene" data-c-act="open">▲ ${zh ? "全开" : "Open"}</button>
+          <button type="button" class="ha-sheet-scene" data-c-act="stop">■ ${zh ? "停止" : "Stop"}</button>
+          <button type="button" class="ha-sheet-scene" data-c-act="close">▼ ${zh ? "全关" : "Close"}</button>
+        </div>
+        <div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${zh ? "窗帘开合位置" : "Cover Position"}</span><strong class="js-cov-pos">${dev.position}%</strong></div>
+          <input type="range" class="ha-sheet-range js-cov-pos-in" data-sheet-pos="1" min="0" max="100" value="${dev.position}" />
+          <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);">
+            <button type="button" class="ha-sheet-scene" data-c-pre="15">${zh ? "隐私 15%" : "Privacy 15%"}</button>
+            <button type="button" class="ha-sheet-scene" data-c-pre="50">${zh ? "半开 50%" : "Half 50%"}</button>
+            <button type="button" class="ha-sheet-scene" data-c-pre="100">${zh ? "全开 100%" : "Open 100%"}</button>
+          </div>
+        </div>
+        <div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${zh ? "百叶翻转角度" : "Slat Tilt"}</span><strong class="js-cov-tilt">${dev.tilt || 0}%</strong></div>
+          <input type="range" class="ha-sheet-range js-cov-tilt-in" data-sheet-tilt="1" min="0" max="100" value="${dev.tilt || 0}" />
+        </div>`;
+    } else if (dev.kind === "climate") {
+      bodyHtml = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 12px;border-radius:14px;background:rgba(2,132,199,0.08);">
+          <span style="font-size:12px;font-weight:800;">${zh ? "室温" : "Room"}: ${dev.currentTemp.toFixed(1)}°C · 💧 ${dev.humidity || 52}% RH</span>
+          <div style="display:inline-flex;gap:6px;align-items:center;">
+            <button type="button" class="ha-sheet-scene" style="min-height:36px;padding:0 12px;" data-ac-d="-0.5">−0.5°</button>
+            <strong class="js-ac-tmp" style="font-size:16px;">${dev.targetTemp.toFixed(1)}°C</strong>
+            <button type="button" class="ha-sheet-scene" style="min-height:36px;padding:0 12px;" data-ac-d="0.5">+0.5°</button>
+          </div>
+        </div>
+        <div class="ha-sheet-ctrl">
+          <input type="range" class="ha-sheet-range js-ac-in" data-sheet-temp="1" min="16" max="30" step="0.5" value="${dev.targetTemp}" />
+        </div>
+        <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);">
+          ${[["cool","❄️ Cool"],["heat","🔥 Heat"],["auto","🔄 Auto"],["dry","💧 Dry"],["fan","🌀 Fan"],["off","⏻ Off"]].map((p) => `<button type="button" class="ha-sheet-scene ${dev.mode === p[0] ? "active" : ""}" data-ac-m="${p[0]}">${p[1]}</button>`).join("")}
+        </div>
+        <div class="ha-sheet-scenes" style="grid-template-columns:repeat(2,1fr);margin-top:8px;">
+          <button type="button" class="ha-sheet-scene js-ac-fan">🌀 ${zh ? "风速" : "Fan"}: ${dev.fanSpeed || "auto"}</button>
+          <button type="button" class="ha-sheet-scene js-ac-swing ${dev.swing ? "active" : ""}">↕ ${zh ? "扫风" : "Swing"}: ${dev.swing ? "ON" : "OFF"}</button>
+        </div>`;
+    } else if (dev.kind === "media") {
+      bodyHtml = `
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:10px;opacity:0.86;">🎵 ${dev.track || "Ambient Audio"} · ${dev.source || "AirPlay"}</div>
+        <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
+          <button type="button" class="ha-sheet-scene" data-m-tr="-1">⏮ ${zh ? "上一首" : "Prev"}</button>
+          <button type="button" class="ha-sheet-scene js-m-play ${dev.playing ? "active" : ""}" data-sheet-play="1">${dev.playing ? "⏸ Pause" : "▶ Play"}</button>
+          <button type="button" class="ha-sheet-scene" data-m-tr="1">⏭ ${zh ? "下一首" : "Next"}</button>
+        </div>
+        <div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${zh ? "音量" : "Volume"}</span><strong class="js-m-vol">${dev.muted ? "Muted" : (dev.volume + "%")}</strong></div>
+          <input type="range" class="ha-sheet-range js-m-vol-in" data-sheet-vol="1" min="0" max="100" value="${dev.volume}" />
+        </div>
+        <div class="ha-sheet-scenes">
+          <button type="button" class="ha-sheet-scene js-m-mute ${dev.muted ? "active" : ""}">🔇 ${zh ? "静音" : "Mute"}</button>
+          ${["AirPlay","Spotify","TV Optical"].map((s) => `<button type="button" class="ha-sheet-scene ${dev.source === s ? "active" : ""}" data-m-src="${s}">${s}</button>`).join("")}
+        </div>`;
+    } else if (dev.kind === "lock") {
+      bodyHtml = `
+        <div style="display:flex;justify-content:space-between;padding:10px 12px;border-radius:14px;background:rgba(16,185,129,0.12);margin-bottom:12px;font-size:12px;font-weight:800;">
+          <span>🛡️ ${zh ? "锁舌状态" : "Obstruction / Jam"}: ${dev.jamStatus || "Clear"}</span>
+          <span>🔋 ${dev.battery || 92}%</span>
+        </div>
+        <button type="button" class="ha-sheet-scene js-lk-confirm ${dev.locked ? "active" : ""}" data-sheet-lock-confirm="1" style="width:100%;min-height:46px;font-size:13px;">
+          ${dev.locked ? (zh ? "🔓 确认解锁 (安全确认)" : "🔓 Confirm Unlock (2-Step Safe)") : (zh ? "🔒 立即上锁" : "🔒 Lock Securely Now")}
+        </button>`;
+    } else {
+      bodyHtml = `
+        <div style="padding:10px 12px;border-radius:14px;background:rgba(2,132,199,0.08);margin-bottom:12px;font-size:13px;font-weight:800;">⚡ ${zh ? "实时功耗" : "Live Power"}: ${dev.isOn ? (dev.watts || 42) : 0} W</div>
+        <button type="button" class="ha-sheet-scene js-sw-tog ${dev.isOn ? "active" : ""}" style="width:100%;min-height:44px;">${dev.isOn ? (zh ? "关闭插座" : "Turn Off") : (zh ? "开启插座" : "Turn On")}</button>`;
+    }
+    backdrop.innerHTML = `<div class="ha-lg-sheet lg-sheet" role="dialog" aria-modal="true" data-smart-sheet="${dev.kind}"><div class="ha-sheet-grab"><span></span></div><div class="ha-sheet-hdr"><div class="ha-sheet-title">${nm}</div><button type="button" class="ha-sheet-close">✕</button></div>${bodyHtml}</div>`;
+    const close = () => { backdrop.remove(); if (typeof onDone === "function") onDone(); else this._renderHubOverviewCards(); };
+    backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
+    backdrop.querySelector(".ha-sheet-close").onclick = close;
+    const fIn = backdrop.querySelector(".js-fan-in");
+    if (fIn) fIn.oninput = (e) => { dev.speed = Number(e.target.value); dev.isOn = dev.speed > 0; backdrop.querySelector(".js-sd-val").textContent = `${dev.speed}%`; };
+    backdrop.querySelectorAll("[data-f-pre]").forEach((b) => { b.onclick = () => { dev.speed = Number(b.getAttribute("data-f-pre")); dev.isOn = true; if (fIn) fIn.value = String(dev.speed); backdrop.querySelector(".js-sd-val").textContent = `${dev.speed}%`; }; });
+    const fOsc = backdrop.querySelector(".js-fan-osc");
+    if (fOsc) fOsc.onclick = () => { dev.oscillate = !dev.oscillate; fOsc.classList.toggle("active", dev.oscillate); fOsc.textContent = `⇄ ${zh ? "左右摇头" : "Oscillate"}: ${dev.oscillate ? "ON" : "OFF"}`; };
+    const fDir = backdrop.querySelector(".js-fan-dir");
+    if (fDir) fDir.onclick = () => { dev.direction = dev.direction === "forward" ? "reverse" : "forward"; fDir.textContent = `↻ ${zh ? "转向" : "Direction"}: ${dev.direction}`; };
+    const cPos = backdrop.querySelector(".js-cov-pos-in");
+    if (cPos) cPos.oninput = (e) => { dev.position = Number(e.target.value); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; };
+    backdrop.querySelectorAll("[data-c-act]").forEach((b) => { b.onclick = () => { const a = b.getAttribute("data-c-act"); if (a === "open") dev.position = 100; else if (a === "close") dev.position = 0; if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; }; });
+    backdrop.querySelectorAll("[data-c-pre]").forEach((b) => { b.onclick = () => { dev.position = Number(b.getAttribute("data-c-pre")); if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; }; });
+    const cTilt = backdrop.querySelector(".js-cov-tilt-in");
+    if (cTilt) cTilt.oninput = (e) => { dev.tilt = Number(e.target.value); backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tilt}%`; };
+    const acIn = backdrop.querySelector(".js-ac-in");
+    const syncAc = () => { if (acIn) acIn.value = String(dev.targetTemp); const t = backdrop.querySelector(".js-ac-tmp"); if (t) t.textContent = `${dev.targetTemp.toFixed(1)}°C`; this._dispatchHaSmartDevice(dev, "temperature", { targetTemp: dev.targetTemp }); };
+    if (acIn) acIn.oninput = (e) => { dev.targetTemp = Number(e.target.value); syncAc(); };
+    backdrop.querySelectorAll("[data-ac-d]").forEach((b) => { b.onclick = () => { dev.targetTemp = Math.max(16, Math.min(30, +(dev.targetTemp + Number(b.getAttribute("data-ac-d"))).toFixed(1))); syncAc(); }; });
+    backdrop.querySelectorAll("[data-ac-m]").forEach((b) => { b.onclick = () => { dev.mode = b.getAttribute("data-ac-m"); backdrop.querySelectorAll("[data-ac-m]").forEach((x) => x.classList.toggle("active", x === b)); this._dispatchHaSmartDevice(dev, "mode", { mode: dev.mode }); if (typeof onDone === "function") onDone(); else if (typeof this._renderHubOverviewCards === "function") this._renderHubOverviewCards(); }; });
+    const acSw = backdrop.querySelector(".js-ac-swing");
+    if (acSw) acSw.onclick = () => { dev.swing = !dev.swing; acSw.classList.toggle("active", dev.swing); acSw.textContent = `↕ ${zh ? "扫风" : "Swing"}: ${dev.swing ? "ON" : "OFF"}`; this._dispatchHaSmartDevice(dev, "swing", { swing: dev.swing }); };
+    const mPlay = backdrop.querySelector(".js-m-play");
+    if (mPlay) mPlay.onclick = () => { dev.playing = !dev.playing; mPlay.classList.toggle("active", dev.playing); mPlay.textContent = dev.playing ? "⏸ Pause" : "▶ Play"; this._dispatchHaSmartDevice(dev, "play_pause", { playing: dev.playing }); };
+    const mVol = backdrop.querySelector(".js-m-vol-in");
+    if (mVol) mVol.oninput = (e) => { dev.volume = Number(e.target.value); dev.muted = dev.volume === 0; backdrop.querySelector(".js-m-vol").textContent = `${dev.volume}%`; this._dispatchHaSmartDevice(dev, "volume", { volume: dev.volume }); };
+    const mMute = backdrop.querySelector(".js-m-mute");
+    if (mMute) mMute.onclick = () => { dev.muted = !dev.muted; mMute.classList.toggle("active", dev.muted); backdrop.querySelector(".js-m-vol").textContent = dev.muted ? "Muted" : `${dev.volume}%`; };
+    backdrop.querySelectorAll("[data-m-src]").forEach((b) => { b.onclick = () => { dev.source = b.getAttribute("data-m-src"); backdrop.querySelectorAll("[data-m-src]").forEach((x) => x.classList.toggle("active", x === b)); }; });
+    const lkBtn = backdrop.querySelector(".js-lk-confirm");
+    if (lkBtn) lkBtn.onclick = () => { dev.locked = !dev.locked; dev.pendingUnlock = false; lkBtn.classList.toggle("active", dev.locked); lkBtn.textContent = dev.locked ? (zh ? "🔓 确认解锁 (安全确认)" : "🔓 Confirm Unlock (2-Step Safe)") : (zh ? "🔒 立即上锁" : "🔒 Lock Securely Now"); };
+    const swBtn = backdrop.querySelector(".js-sw-tog");
+    if (swBtn) swBtn.onclick = () => { dev.isOn = !dev.isOn; swBtn.classList.toggle("active", dev.isOn); swBtn.textContent = dev.isOn ? (zh ? "关闭插座" : "Turn Off") : (zh ? "开启插座" : "Turn On"); };
     document.body.appendChild(backdrop);
   }
 
@@ -20593,19 +21032,81 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .app-shell .ha-lt-card:not(.is-on) {
           background-color: rgba(255, 255, 255, 0.42) !important;
         }
+        .app-shell .ha-lt-card { min-height: 138px !important; }
         .app-shell .ha-lt-card .lg-scrub-fill {
           position: absolute;
           inset: 0;
+          width: 100% !important;
           pointer-events: none;
-          transform-origin: left center;
-          opacity: 1;
-          border-right: 1px solid rgba(255, 255, 255, 0.32);
-          box-shadow: inset -6px 0 12px -8px rgba(255, 255, 255, 0.22);
-          transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+          transform: none !important;
+          opacity: 0.36 !important;
+          border-right: none !important;
+          box-shadow: none !important;
+          transition: opacity 160ms ease, background 180ms ease;
           z-index: 0;
         }
-        .app-shell .ha-lt-card:not(.is-on) .lg-scrub-fill { border-right: none; opacity: 0; }
+        .app-shell .ha-lt-card:not(.is-on) .lg-scrub-fill { border-right: none !important; opacity: 0 !important; }
         .app-shell .ha-lt-card > *:not(.lg-scrub-fill) { position: relative; z-index: 2; }
+        .app-shell .ha-lt-card .ha-lt-meta-row, .app-shell .ha-lt-card .ha-telem-txt { white-space: nowrap !important; font-size: 11px !important; }
+
+        /* Wave 7B: Crisp VIRT BASE micro-tag, Spacious Remote Grids, Frosted Glass Configure CTA & High-Contrast Badges */
+        .app-shell .mlrs-stack-art-wrap {
+          display: flex !important; flex-direction: column !important; align-items: center !important; height: auto !important; overflow: visible !important;
+        }
+        .app-shell .mlrs-stack-art-wrap .mlrs-base-tag-mini,
+        .app-shell span.mlrs-base-tag-mini {
+          position: static !important; inset: auto !important; transform: none !important; margin-top: 5px !important;
+          min-height: 0 !important; min-width: 0 !important; height: auto !important; width: auto !important;
+          font-size: 9.5px !important; line-height: 1.15 !important; font-weight: 800 !important; padding: 2px 7px !important;
+          border-radius: 999px !important; white-space: nowrap !important; background: #0c4a6e !important; color: #ffffff !important;
+        }
+        .app-shell span.mlrs-base-tag-mini.base-phys { background: #0369a1 !important; }
+        .app-shell span.mlrs-base-tag-mini.base-relay { background: #0f766e !important; }
+        .app-shell .mlrs-dogear-flap {
+          border-left: 1px solid rgba(2, 132, 199, 0.55) !important; border-bottom: 1px solid rgba(2, 132, 199, 0.55) !important;
+          background: linear-gradient(225deg, rgba(2, 132, 199, 0.28) 46%, rgba(255, 255, 255, 0.96) 50%) !important;
+        }
+        .app-shell .mlrs-peel-pill {
+          min-height: 24px !important; height: 24px !important; min-width: 0 !important; padding: 2px 8px !important;
+          border-radius: 999px !important; font-size: 10.5px !important; font-weight: 800 !important;
+          display: inline-flex !important; align-items: center !important; gap: 3px !important;
+          border: 1px solid rgba(2, 132, 199, 0.35) !important; background: rgba(224, 242, 254, 0.92) !important; color: #0c4a6e !important; cursor: pointer !important;
+        }
+        .app-shell .mlrs-peel-pill.is-peeled { background: #0369a1 !important; color: #ffffff !important; }
+        .app-shell.theme-evening .mlrs-peel-pill { background: rgba(3, 105, 161, 0.52) !important; color: #e0f2fe !important; border-color: rgba(125, 211, 252, 0.45) !important; }
+        .app-shell #haLightingRemotesDock { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)) !important; gap: 12px !important; }
+        .app-shell #haOverviewRemotesDock { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)) !important; gap: 12px !important; }
+        .app-shell .ha-hub-rcard .ha-rc-summary { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.32 !important; }
+        .app-shell .ha-hub-rcard button.ha-act-chip {
+          background-color: #f0f9ff !important;
+          background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(224, 242, 254, 0.92) 100%) !important;
+          color: #0c4a6e !important; border: 1px solid rgba(2, 132, 199, 0.38) !important; border-radius: 999px !important;
+          font-weight: 800 !important;
+        }
+        .app-shell.theme-evening .ha-hub-rcard button.ha-act-chip {
+          background-color: #0c4a6e !important;
+          background-image: linear-gradient(180deg, rgba(2, 132, 199, 0.45) 0%, rgba(12, 74, 110, 0.78) 100%) !important;
+          color: #f0f9ff !important; border-color: rgba(125, 211, 252, 0.48) !important;
+        }
+        .app-shell.theme-evening .ha-hub-rcard .ha-rc-role { background: rgba(2, 132, 199, 0.32) !important; color: #e0f2fe !important; border-color: rgba(125, 211, 252, 0.45) !important; }
+        .app-shell.theme-evening .ha-hub-rcard.theme-master .ha-rc-role { background: rgba(13, 148, 136, 0.32) !important; color: #ccfbf1 !important; border-color: rgba(94, 234, 212, 0.45) !important; }
+        .app-shell.theme-evening .mlrs-night-pill { background: rgba(30, 41, 59, 0.88) !important; color: #f1f5f9 !important; border-color: rgba(148, 163, 184, 0.45) !important; }
+        .app-shell .shwb-rem-chip.active { background-color: #0369a1 !important; color: #ffffff !important; }
+        .app-shell .shwb-rem-chip:not(.active) span { color: #334155 !important; }
+        .app-shell.theme-evening .shwb-rem-chip:not(.active) span { color: #cbd5e1 !important; }
+        .app-shell .shwb-rem-chip:not(.active) .shwb-rmod { background: #e0f2fe !important; color: #0c4a6e !important; }
+        .app-shell .shwb-rem-chip.active .shwb-rmod { background: rgba(255, 255, 255, 0.22) !important; color: #ffffff !important; }
+        .app-shell .shwb-tab .shwb-tab-t, .app-shell .shwb-tab .shwb-tab-s { color: #334155 !important; }
+        .app-shell .shwb-tab.active .shwb-tab-t, .app-shell .shwb-tab.active .shwb-tab-s { color: #ffffff !important; }
+        .app-shell.theme-evening .shwb-tab:not(.active),
+        .app-shell.theme-evening .shwb-tab.locked { background: rgba(15, 23, 42, 0.80) !important; border-color: rgba(148, 163, 184, 0.35) !important; }
+        .app-shell.theme-evening .shwb-tab:not(.active) .shwb-tab-t,
+        .app-shell.theme-evening .shwb-tab:not(.active) .shwb-tab-s,
+        .app-shell.theme-evening .shwb-tab.locked .shwb-tab-t,
+        .app-shell.theme-evening .shwb-tab.locked .shwb-tab-s { color: #cbd5e1 !important; }
+        .app-shell.theme-evening .shwb-strip-card span[style*="color:#475569"] { color: #cbd5e1 !important; }
+        .app-shell.theme-evening .shwb-hex-sub { color: #cbd5e1 !important; }
+        .app-shell .ha3d-room-pill[data-port="8588"] { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
         /* Give Zone Card Titles Full Breathing Room (zero truncation across Tablet 2-col & PC) */
         .app-shell .ha-lt-card .ha-lt-title-top {
           font-size: 14px;
@@ -20701,10 +21202,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
           display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
           box-shadow: var(--lg-3d-bevel), 0 4px 10px -3px rgba(15,23,42,0.12);
         }
-        .w7-btn.primary, .w7-sheet .w7-btn.primary { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+        .w7-btn.primary, .w7-sheet .w7-btn.primary { background-color: #0369a1 !important; background-image: linear-gradient(180deg, #0284c7 0%, #0369a1 100%) !important; color: #ffffff !important; border-color: #7dd3fc !important; }
         .w7-btn.ok, .w7-sheet .w7-btn.ok { background: rgba(16,185,129,0.18) !important; color: #065f46 !important; border-color: rgba(16,185,129,0.52) !important; }
         .app-shell.theme-evening .w7-btn, .theme-evening .w7-btn, .theme-evening .w7-sheet .w7-btn { background: rgba(24,44,72,0.92) !important; color: #e0f2fe !important; border-color: rgba(125,211,252,0.42) !important; }
-        .app-shell.theme-evening .w7-btn.primary, .theme-evening .w7-btn.primary, .theme-evening .w7-sheet .w7-btn.primary { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; color: #ffffff !important; }
+        .app-shell.theme-evening .w7-btn.primary, .theme-evening .w7-btn.primary, .theme-evening .w7-sheet .w7-btn.primary { background-color: #0369a1 !important; background-image: linear-gradient(180deg, #0284c7 0%, #0369a1 100%) !important; color: #ffffff !important; }
         .app-shell.theme-evening .w7-btn.ok, .theme-evening .w7-btn.ok, .theme-evening .w7-sheet .w7-btn.ok { background: rgba(16,185,129,0.24) !important; color: #6ee7b7 !important; border-color: rgba(52,211,153,0.5) !important; }
         .w7-focus-bar {
           display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
@@ -20716,9 +21217,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
           min-width: 38px; min-height: 36px; padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
           border: 1px solid rgba(2,132,199,0.38) !important; background: rgba(255,255,255,0.92) !important; color: #0f172a !important; cursor: pointer;
         }
-        .w7-zpill.active { background: #0284c7 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+        .w7-zpill.active { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
         .app-shell.theme-evening .w7-zpill, .theme-evening .w7-zpill { background: rgba(15,31,54,0.9) !important; color: #e2e8f0 !important; border-color: rgba(125,211,252,0.38) !important; }
-        .app-shell.theme-evening .w7-zpill.active, .theme-evening .w7-zpill.active { background: #0284c7 !important; color: #ffffff !important; }
+        .app-shell.theme-evening .w7-zpill.active, .theme-evening .w7-zpill.active { background: #0369a1 !important; color: #ffffff !important; }
         .w7-backdrop {
           position: fixed; inset: 0; z-index: 10050; background: rgba(7,19,34,0.62); backdrop-filter: blur(8px);
           display: flex; align-items: flex-end; justify-content: center; padding: 12px;
@@ -20937,6 +21438,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .theme-evening .mc-chip.mc-empty {
           color: #cbd5e1 !important;
         }
+        .theme-evening .mc-chip .mc-lbl,
+        .theme-evening .mc-chip .mc-sig {
+          color: #f1f5f9 !important;
+        }
+        .theme-evening .mc-chip {
+          background: rgba(15, 30, 56, 0.86) !important;
+          border-color: rgba(56, 189, 248, 0.34) !important;
+        }
         .theme-evening .ha-lt-card:not(.is-on) .ha-pwr-pill {
           background: rgba(51, 65, 85, 0.9) !important;
           color: #e2e8f0 !important;
@@ -21106,7 +21615,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
             border-radius: 12px;
             border: 1px solid transparent;
             background: transparent;
-            color: #475569;
+            color: #1e293b !important;
             font-size: 11px;
             font-weight: 800;
             display: flex;
@@ -21116,79 +21625,200 @@ class MilightRemoteStudioPanel extends HTMLElement {
             gap: 2px;
             cursor: pointer;
           }
-          .theme-evening .ha-mob-rail-btn { color: #cbd5e1; }
+          .ha-mob-rail-btn .js-rlbl { color: #1e293b !important; }
+          .theme-evening .ha-mob-rail-btn,
+          .theme-evening .ha-mob-rail-btn .js-rlbl { color: #e2e8f0 !important; }
           .ha-mob-rail-btn.active {
             background: rgba(2, 132, 199, 0.14);
             border-color: rgba(2, 132, 199, 0.36);
-            color: #0369a1;
+            color: #0c4a6e !important;
           }
-          .theme-evening .ha-mob-rail-btn.active {
+          .ha-mob-rail-btn.active .js-rlbl { color: #0c4a6e !important; }
+          .theme-evening .ha-mob-rail-btn.active,
+          .theme-evening .ha-mob-rail-btn.active .js-rlbl {
             background: rgba(56, 189, 248, 0.20);
             border-color: rgba(56, 189, 248, 0.45);
-            color: #e0f2fe;
+            color: #e0f2fe !important;
           }
         }
 
-        /* Focused .lg-sheet Dimmer Bottom Sheet (Alexa / Apple Glass Pattern) */
+        /* Wave 8: HA 2-Column Mobile Bento (340px-640px), High-Signifier Spectrum Pill, Rich .ha-lg-sheet & Smart Device Tiles */
+        @keyframes haFanSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .app-shell button.lg-spec-btn {
+          width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+          padding: 0 !important; border-radius: 999px !important; display: inline-flex !important;
+          align-items: center !important; justify-content: center !important; cursor: pointer !important;
+        }
+        .lg-spec-ring {
+          width: 24px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+          padding: 3px; box-sizing: border-box; box-shadow: inset 0 1px 1px rgba(255,255,255,0.65);
+        }
+        .lg-spec-btn.spec-rgb .lg-spec-ring { background: conic-gradient(from 0deg, #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #5856d6, #ff2d55, #ff3b30); }
+        .lg-spec-btn.spec-cct .lg-spec-ring { background: linear-gradient(135deg, #f59e0b 0%, #fef3c7 50%, #38bdf8 100%); }
+        .lg-spec-btn.spec-dim .lg-spec-ring { background: linear-gradient(135deg, #94a3b8 0%, #e2e8f0 55%, #38bdf8 100%); }
+        .lg-spec-dot { width: 13px; height: 13px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 1px 3px rgba(15,23,42,0.28); display: block; }
+        .orb-fx-svg { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+        .js-telem-mob { display: none; }
+        .lg-mob-scrub-bar {
+          display: none; position: relative; z-index: 2; width: 100%; height: 7px; border-radius: 999px;
+          background: rgba(148, 163, 184, 0.24); overflow: hidden; margin-top: 6px;
+        }
+        .lg-mob-scrub-fill { height: 100%; border-radius: 999px; transition: width 120ms ease; }
+        .lg-fan-rotor.is-spinning { animation: haFanSpin var(--fan-dur, 1.2s) linear infinite; transform-origin: center; }
+        @keyframes haEqPulse { 0%,100%{transform:scaleY(0.45)} 50%{transform:scaleY(1.05)} }
+        .lg-eq-svg.is-playing .eq-b1 { transform-origin: 6.5px 19px; animation: haEqPulse 0.9s ease-in-out infinite; }
+        .lg-eq-svg.is-playing .eq-b2 { transform-origin: 12px 19px; animation: haEqPulse 0.72s ease-in-out infinite; }
+        .lg-eq-svg.is-playing .eq-b3 { transform-origin: 17.5px 19px; animation: haEqPulse 1.08s ease-in-out infinite; }
+        .lg-smart-card.dev-mode-cool { border-color: rgba(14, 165, 233, 0.65) !important; background-image: radial-gradient(125% 115% at 0% 0%, rgba(14, 165, 233, 0.22) 0%, transparent 66%) !important; }
+        .lg-smart-card.dev-mode-heat { border-color: rgba(245, 158, 11, 0.68) !important; background-image: radial-gradient(125% 115% at 0% 0%, rgba(245, 158, 11, 0.24) 0%, transparent 66%) !important; }
+        .app-shell button.lg-dom-trig { min-width: 36px !important; min-height: 36px !important; padding: 0 8px !important; border-radius: 999px !important; font-size: 12px !important; font-weight: 900 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+        .lg-sd-quick-row { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+        .app-shell button.lg-sd-pill, .lg-sd-pill {
+          flex: 1 1 auto; min-height: 32px; padding: 3px 7px; border-radius: 999px; font-size: 11px; font-weight: 800;
+          border: 1px solid rgba(2, 132, 199, 0.34) !important; background: rgba(255, 255, 255, 0.88) !important; color: #0c4a6e !important; cursor: pointer; white-space: nowrap;
+        }
+        .app-shell button.lg-sd-pill.active, .lg-sd-pill.active { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+        .app-shell.theme-evening button.lg-sd-pill, .theme-evening .lg-sd-pill { background: rgba(15, 36, 62, 0.90) !important; color: #e0f2fe !important; border-color: rgba(125, 211, 252, 0.40) !important; }
+
+        @media (max-width: 640px) {
+          .app-shell .ha-ws-bar { padding: 6px 8px !important; gap: 4px !important; }
+          .app-shell #haToolsMenuBtn { padding: 0 9px !important; font-size: 11px !important; }
+          .app-shell .ha-lang-toggle button { padding: 0 8px !important; font-size: 11px !important; }
+          .app-shell #haLightZonesGrid, .app-shell #haCustomGroupsGrid, .app-shell #haSmartDevicesGrid {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+          }
+          .app-shell #haLightZonesGrid .ha-lt-card, .app-shell #haCustomGroupsGrid .ha-lt-card, .app-shell #haSmartDevicesGrid .ha-lt-card {
+            min-height: 92px !important;
+            padding: 8px 9px 9px !important;
+            border-radius: 16px !important;
+            gap: 4px !important;
+          }
+          .app-shell #haLightZonesGrid .ha-lt-hdr, .app-shell #haCustomGroupsGrid .ha-lt-hdr, .app-shell #haSmartDevicesGrid .ha-lt-hdr {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 5px !important;
+          }
+          .app-shell #haLightZonesGrid .ha-lt-hdr > div:last-child, .app-shell #haCustomGroupsGrid .ha-lt-hdr > div:last-child, .app-shell #haSmartDevicesGrid .ha-lt-hdr > div:last-child {
+            width: 100% !important;
+            justify-content: space-between !important;
+          }
+          .app-shell #haLightZonesGrid .ha-lt-title-top, .app-shell #haCustomGroupsGrid .ha-lt-title-top, .app-shell #haSmartDevicesGrid .ha-lt-title-top {
+            font-size: 12.5px !important; line-height: 1.2 !important; margin-bottom: 0 !important;
+            white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+          }
+          .app-shell #haLightZonesGrid .ha-coin-body, .app-shell #haCustomGroupsGrid .ha-coin-body,
+          .app-shell #haLightZonesGrid .ha-swatch-pill, .app-shell #haCustomGroupsGrid .ha-swatch-pill,
+          .app-shell #haLightZonesGrid .ha-mode-tag, .app-shell #haCustomGroupsGrid .ha-mode-tag,
+          .app-shell #haLightZonesGrid .js-telem-desk, .app-shell #haCustomGroupsGrid .js-telem-desk { display: none !important; }
+          .app-shell #haLightZonesGrid .js-telem-mob, .app-shell #haCustomGroupsGrid .js-telem-mob {
+            display: block !important; font-size: 11px !important; font-weight: 800 !important;
+            white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+          }
+          .app-shell #haLightZonesGrid .lg-mob-scrub-bar, .app-shell #haCustomGroupsGrid .lg-mob-scrub-bar { display: block !important; }
+          .app-shell #haLightZonesGrid .bulb-orb, .app-shell #haCustomGroupsGrid .bulb-orb, .app-shell #haSmartDevicesGrid .bulb-orb {
+            width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important;
+          }
+          .app-shell #haLightZonesGrid button.lg-spec-btn, .app-shell #haCustomGroupsGrid button.lg-spec-btn {
+            width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
+          }
+        }
+
+        /* Focused .lg-sheet Dimmer Bottom Sheet (Apple Home / Philips Hue Parity) */
         .ha-lg-sheet-backdrop {
           position: fixed; inset: 0; z-index: 99980;
-          background: rgba(15, 23, 42, 0.42);
-          backdrop-filter: blur(6px);
-          display: flex; align-items: flex-end; justify-content: center;
-          padding: 12px;
+          background: rgba(7, 19, 34, 0.48); backdrop-filter: blur(8px);
+          display: flex; align-items: flex-end; justify-content: center; padding: 10px;
         }
         .ha-lg-sheet {
-          width: min(460px, 100%);
-          background: rgba(255, 255, 255, 0.88);
-          border: 1px solid rgba(255, 255, 255, 0.9);
-          padding: 12px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-          color: #0f172a;
-          transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+          width: min(460px, 100%); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+          background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(255, 255, 255, 0.92);
+          backdrop-filter: blur(32px) saturate(210%); border-radius: 24px;
+          box-shadow: 0 26px 56px -12px rgba(15, 23, 42, 0.42);
+          padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+          color: #0f172a; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
         }
         .ha-lg-sheet-backdrop.theme-evening .ha-lg-sheet {
-          background: rgba(15, 29, 49, 0.92);
-          border-color: rgba(125, 211, 252, 0.36);
-          color: #f8fafc;
+          background: rgba(12, 26, 46, 0.96); border-color: rgba(125, 211, 252, 0.40); color: #f8fafc;
         }
-        .ha-sheet-grab { display: flex; justify-content: center; padding-bottom: 10px; }
+        .ha-sheet-grab { display: flex; justify-content: center; padding-bottom: 8px; }
         .ha-sheet-grab span { width: 42px; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.55); }
-        .ha-sheet-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+        .ha-sheet-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
         .ha-sheet-title { font-size: 16px; font-weight: 800; }
-        .ha-sheet-sub { font-size: 12px; color: #64748b; font-weight: 700; margin-top: 2px; }
-        .ha-lg-sheet-backdrop.theme-evening .ha-sheet-sub { color: #94a3b8; }
+        .ha-sheet-sub { font-size: 12px; color: #334155; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+        .ha-lg-sheet-backdrop.theme-evening .ha-sheet-sub { color: #cbd5e1; }
         .ha-sheet-close {
-          min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(148,163,184,0.35);
-          background: rgba(226, 232, 240, 0.65); color: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+          min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(148,163,184,0.38);
+          background: rgba(226, 232, 240, 0.78); color: #0f172a; font-size: 15px; font-weight: 800; cursor: pointer;
         }
-        .ha-lg-sheet-backdrop.theme-evening .ha-sheet-close { background: rgba(30, 48, 74, 0.85); }
-        .ha-sheet-orb-wrap { display: flex; justify-content: center; margin: 10px 0 18px; }
+        .ha-lg-sheet-backdrop.theme-evening .ha-sheet-close { background: rgba(30, 48, 74, 0.92); color: #f8fafc; }
+        .ha-sheet-top-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 6px 0 12px; flex-wrap: wrap; }
         .ha-sheet-orb {
-          width: 88px; height: 88px; border-radius: 999px; border: 2px solid rgba(2, 132, 199, 0.35);
-          background: rgba(226, 232, 240, 0.8); color: #334155;
+          width: 72px; height: 72px; border-radius: 999px; border: 2px solid rgba(2, 132, 199, 0.35);
+          background: rgba(226, 232, 240, 0.85); color: #1e293b;
           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
           cursor: pointer; font-weight: 800; transition: transform 140ms ease, box-shadow 180ms ease;
         }
-        .ha-sheet-orb.is-on {
-          background: radial-gradient(circle at 35% 28%, #38bdf8, #0284c7 72%);
-          color: #ffffff; border-color: rgba(186, 230, 253, 0.85);
-          box-shadow: 0 0 28px rgba(2, 132, 199, 0.55);
-        }
-        .ha-sheet-orb-ic { font-size: 26px; line-height: 1; }
         .ha-sheet-orb-lbl { font-size: 11px; letter-spacing: 0.04em; }
-        .ha-sheet-ctrl { margin-bottom: 14px; }
-        .ha-sheet-row-lbl { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; }
-        .ha-sheet-range { width: 100%; height: 34px; accent-color: #0284c7; cursor: pointer; }
-        .ha-sheet-scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-        .ha-sheet-scene {
-          min-height: 44px; border-radius: 12px; border: 1px solid rgba(2, 132, 199, 0.28);
-          background: rgba(2, 132, 199, 0.10); color: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer;
+        .ha-sheet-wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .ha-sheet-wheel {
+          position: relative; width: 156px; height: 156px; border-radius: 999px; touch-action: none; cursor: crosshair;
+          background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.82) 15%, rgba(255,255,255,0) 68%),
+            conic-gradient(from 0deg, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg);
+          border: 2.5px solid rgba(255,255,255,0.90); box-shadow: 0 10px 24px -8px rgba(15,23,42,0.34), inset 0 0 10px rgba(15,23,42,0.14);
         }
+        .ha-sheet-wheel-puck {
+          position: absolute; width: 22px; height: 22px; border-radius: 999px; transform: translate(-50%, -50%);
+          border: 3px solid #ffffff; box-shadow: 0 2px 8px rgba(15,23,42,0.45); pointer-events: none;
+        }
+        .ha-sheet-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+        .ha-sheet-sw {
+          width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: 999px;
+          border: 2px solid rgba(255,255,255,0.92); box-shadow: 0 2px 6px rgba(15,23,42,0.22); cursor: pointer; padding: 0;
+        }
+        .ha-sheet-ctrl { margin-bottom: 12px; }
+        .ha-sheet-row-lbl { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; margin-bottom: 5px; }
+        .ha-sheet-range { width: 100%; height: 34px; accent-color: #0284c7; cursor: pointer; }
+        .ha-sheet-cct-range {
+          -webkit-appearance: none !important; appearance: none !important; height: 14px !important; margin: 10px 0 !important; padding: 0 !important;
+          border-radius: 999px !important;
+          background: linear-gradient(90deg, #f59e0b 0%, #fef3c7 50%, #7dd3fc 100%) !important;
+          border: 1px solid rgba(148,163,184,0.45) !important;
+        }
+        .ha-sheet-cct-range::-webkit-slider-thumb {
+          -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 999px;
+          background: #ffffff; border: 2.5px solid #0284c7; box-shadow: 0 2px 6px rgba(15,23,42,0.35); cursor: pointer;
+        }
+        .ha-sheet-scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+        .ha-sheet-scene {
+          min-height: 40px; padding: 4px 6px; border-radius: 12px; border: 1px solid rgba(2, 132, 199, 0.34);
+          background: rgba(2, 132, 199, 0.10); color: #0c4a6e; font-size: 11px; font-weight: 800; cursor: pointer;
+        }
+        .ha-sheet-scene.active { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+        .ha-lg-sheet-backdrop.theme-evening .ha-sheet-scene { background: rgba(2, 132, 199, 0.24); color: #e0f2fe; border-color: rgba(125, 211, 252, 0.42); }
+        .ha-sheet-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.28); }
 
         @media (prefers-reduced-motion: reduce) {
           .app-shell *, .ha-lg-sheet { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
         }
       `;
       this.appendChild(st);
+      if (typeof document !== "undefined" && !document.getElementById("haMlrsModalEveningFix")) {
+        const mst = document.createElement("style");
+        mst.id = "haMlrsModalEveningFix";
+        mst.textContent = `
+          html.theme-evening .mlrs-modal #mlrsAutoSaveBadge, body.theme-evening .mlrs-modal #mlrsAutoSaveBadge { background: rgba(14, 116, 144, 0.38) !important; color: #e0f2fe !important; }
+          html.theme-evening .mlrs-modal #mlrsOpenCrystalPickerBtn, body.theme-evening .mlrs-modal #mlrsOpenCrystalPickerBtn { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+          html.theme-evening .mlrs-modal #mlrsFooterNextTestBtn, body.theme-evening .mlrs-modal #mlrsFooterNextTestBtn { background: #0c4a6e !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+          html.theme-evening .mlrs-modal .mlrs-col > div > span, body.theme-evening .mlrs-modal .mlrs-col > div > span,
+          html.theme-evening .mlrs-modal span[style*="color:#64748b"], body.theme-evening .mlrs-modal span[style*="color:#64748b"] { color: #cbd5e1 !important; }
+          html.theme-evening .mlrs-modal span[style*="color:#0369a1"], body.theme-evening .mlrs-modal span[style*="color:#0369a1"] { color: #7dd3fc !important; }
+          html.theme-evening .mlrs-modal span[style*="background:#e0f2fe"], body.theme-evening .mlrs-modal span[style*="background:#e0f2fe"],
+          html.theme-evening .mlrs-modal span[style*="background: #e0f2fe"], body.theme-evening .mlrs-modal span[style*="background: #e0f2fe"] { background: #0c4a6e !important; color: #f0f9ff !important; }
+          html.theme-evening .mlrs-modal span[style*="text-transform:uppercase"][style*="var(--mlrs-muted-fg)"], body.theme-evening .mlrs-modal span[style*="text-transform:uppercase"][style*="var(--mlrs-muted-fg)"] { color: #334155 !important; }
+        `;
+        document.head.appendChild(mst);
+      }
     }
 
     // Layer 0: Inject Pinned Iconic 3D Crystal HA Pentagon House + 3-Node Routing Tree Rear Watermark (Zero Text)
@@ -21465,8 +22095,25 @@ class MilightRemoteStudioPanel extends HTMLElement {
             <strong>Active on Zone ${st.focusedZone} → ${tgt.name}</strong> <span style="opacity:0.78;">(${tgt.kind})</span> ·
             <span>${zh ? "共享控件 (随 Zone 锁存):" : "Zone-Latched Shared Controls:"} <strong>${tgt.controls}</strong></span>
           </div>
+          <div id="haZoneXLiveTileMount" data-zonex-tile="1" style="width:100%;margin-top:6px;"></div>
         </div>
       </div>`;
+
+      const zxMount = host.querySelector("#haZoneXLiveTileMount");
+      if (zxMount && typeof this._buildHaSmartDeviceTile === "function") {
+        const sdList = this._haSmartDevsState || [];
+        const zKindMap = { 2: "fan", 3: "cover", 4: "climate", 5: "media", 6: "lock" };
+        const zKind = zKindMap[st.focusedZone];
+        const devObj = zKind ? sdList.find((d) => d.kind === zKind) : null;
+        if (devObj) {
+          zxMount.innerHTML = "";
+          zxMount.appendChild(this._buildHaSmartDeviceTile(devObj, () => renderDeck()));
+        } else {
+          zxMount.innerHTML = `<button type="button" class="w7-btn primary" id="haZxOpenLightBtn">🎨 ${zh ? "打开 Zone 1 灯具完整色盘与色温控制" : "Open Zone 1 Full Color Wheel & Kelvin Sheet"}</button>`;
+          const b = zxMount.querySelector("#haZxOpenLightBtn");
+          if (b) b.onclick = () => { const t = this.querySelector("[data-color-trigger='1']"); if (t) t.click(); };
+        }
+      }
 
       host.querySelectorAll("[data-w7-z]").forEach((b) => {
         b.onclick = () => { st.focusedZone = Number(b.getAttribute("data-w7-z") || 1); renderDeck(); };
@@ -21990,6 +22637,12 @@ class MilightRemoteStudioPanel extends HTMLElement {
     }
     const popBtn = this.querySelector("#ha3dPopExtBtn");
     if (popBtn) popBtn.onclick = () => window.open(buildSrc(false), "_blank");
+    ws.querySelectorAll(".ha3d-dev-chip").forEach((btn) => {
+      btn.onclick = () => {
+        const k = btn.getAttribute("data-surface-d-dev") || "fan";
+        if (typeof this._openHaDeviceByKind === "function") this._openHaDeviceByKind(k);
+      };
+    });
   }
 
   _origSwitchHaWorkspace(mode, targetHex) {
@@ -22730,8 +23383,42 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
   _buildRichLightTile(opts) {
     const { title, addrText, aura, onToggle, onBri, onCctMireds, onHueSat, onModeFlip, onNight } = opts;
+    const resolveHaLightCaps = (o) => {
+      if (o && o.caps) return o.caps;
+      const m = String((o && (o.zoneMode || o.deviceType)) || "rgb_cct").toLowerCase();
+      if (m === "fut020" || m === "dimmer" || m === "single") return { color: false, colorTemp: false, mode: false, night: true, kind: "dimmer" };
+      if (m === "cct" || m === "fut091") return { color: false, colorTemp: true, mode: false, night: true, kind: "cct" };
+      if (m === "rgbw" || m === "rgb" || m === "fut096") return { color: true, colorTemp: false, mode: true, night: true, kind: "rgbw" };
+      return { color: true, colorTemp: true, mode: true, night: true, kind: "rgb_cct" };
+    };
+    const resolveHaOrbKind = (tStr, isGrp) => {
+      if (isGrp) return "group";
+      const s = String(tStr || "").toLowerCase();
+      if (/downlight|recess|ceiling/.test(s)) return "downlight";
+      if (/spot|track|beam|accent/.test(s)) return "spot";
+      if (/strip|tape|cove|neon|ribbon/.test(s)) return "strip";
+      if (/lamp|bedside|budha|buddha|table|desk|floor/.test(s)) return "lamp";
+      if (/fence|sconce|wall|outdoor|garden|patio|porch|entrance/.test(s)) return "sconce";
+      return "bulb";
+    };
+    const haOrbSvgs = {
+      downlight: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="10" cy="5.5" rx="6.5" ry="2.2"/><path d="M4.5 6.5L2.8 15.8h14.4L15.5 6.5"/><path d="M10 9.5v4.5"/></svg>',
+      lamp: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h9l2 6.8H3.5l2-6.8Z"/><path d="M10 10.3v6M6.5 16.5h7"/></svg>',
+      spot: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.8h5.5M6.8 3.8v2.5"/><rect x="5" y="6" width="6.5" height="5" rx="1.5" transform="rotate(-20 5 6)"/><path d="M11.8 11l4.4 4.4M9.4 12.8l4 4"/></svg>',
+      sconce: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3.5v13"/><path d="M7 6.5h6.2l1.6 3.5-1.6 3.5H7V6.5Z"/><path d="M10.5 3.2l2-1.3M10.5 16.8l2 1.3"/></svg>',
+      strip: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2.5 12.2c3-4.8 6-4.8 9 0s5 4.8 6-1"/><circle cx="5.5" cy="9.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="10" cy="10.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="12.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
+      group: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><circle cx="7" cy="7.5" r="3.4"/><circle cx="13.5" cy="8.5" r="3"/><path d="M5.5 13h3M12 13.8h3"/></svg>',
+      bulb: '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.8a5.2 5.2 0 0 0-3.3 9.2c.6.5 1 1.2 1.1 2h4.4c.1-.8.5-1.5 1.1-2A5.2 5.2 0 0 0 10 2.8Z"/><path d="M8 16.4h4"/></svg>'
+    };
+    const caps = resolveHaLightCaps(opts);
+    const fxSvg = haOrbSvgs[resolveHaOrbKind(title, Boolean(opts.isGroup))] || haOrbSvgs.bulb;
+    const isZhTile = this._isZhLang();
+
     const card = document.createElement("div");
     card.className = "ha-lt-card" + (aura.isOn ? " is-on" : "");
+    card.setAttribute("data-light-tile", "1");
+    card.setAttribute("data-cap-kind", caps.kind);
+    if (opts.isGroup) card.setAttribute("data-is-group", "1");
     if (aura.isOn) {
       const sAlpha = (0.10 + (aura.level / 100) * 0.16).toFixed(2);
       const gAlpha = (0.16 + (aura.level / 100) * 0.22).toFixed(2);
@@ -22745,7 +23432,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
       ? `linear-gradient(90deg, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.28) 0%, ${solidRgb} ${aura.level}%, rgba(148,163,184,0.22) ${aura.level}%)`
       : `rgba(148,163,184,0.22)`;
 
-    const initPct = aura.isOn ? Math.max(0.04, (Number(aura.level || 0) / 100)) : 0;
+    const initPct = aura.isOn ? Math.max(4, Math.min(100, Number(aura.level || 0))) : 0;
+    const isNightSt = Boolean(aura.isOn && (Number(aura.level || 0) <= 6 || String(aura.telem || "").toLowerCase().includes("night")));
+    const lumOrb = 0.299 * aura.rgb.r + 0.587 * aura.rgb.g + 0.114 * aura.rgb.b;
+    const orbInk = aura.isOn ? (lumOrb > 155 ? "#0f172a" : "#ffffff") : "#475569";
     const orbBg = aura.isOn
       ? `radial-gradient(circle at 34% 26%, rgba(255,255,255,0.94) 0%, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.92) 48%, rgba(${Math.max(0,aura.rgb.r-45)},${Math.max(0,aura.rgb.g-45)},${Math.max(0,aura.rgb.b-35)},0.98) 100%)`
       : `radial-gradient(circle at 34% 26%, rgba(255,255,255,0.62) 0%, rgba(148,163,184,0.34) 60%, rgba(71,85,105,0.48) 100%)`;
@@ -22756,23 +23446,47 @@ class MilightRemoteStudioPanel extends HTMLElement {
       ? `linear-gradient(90deg, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.10) 0%, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.26) 100%)`
       : `transparent`;
 
+    const buildModeText = (isOnFlag, lv, isRgbFlag, hsvObj, cctObj, nightFlag) => {
+      if (!isOnFlag) return isZhTile ? "已关" : "OFF";
+      if (nightFlag) return isZhTile ? "🌙 夜灯 5%" : "🌙 Night 5%";
+      if (isRgbFlag && caps.color) {
+        const hName = this._describeHueName(hsvObj.h || 0, hsvObj.s || 80);
+        return `${hName} ${Math.round(hsvObj.h || 0)}°`;
+      }
+      if (caps.colorTemp) return `${Math.round((cctObj && cctObj.k) || 4000)}K`;
+      return isZhTile ? "调光" : "Dimmer";
+    };
+    const modeDetail = buildModeText(aura.isOn, aura.level, aura.isRgb, aura.hsv, aura.cct, isNightSt);
+    const mobTelemTxt = !aura.isOn ? (isZhTile ? "已关" : "OFF") : (isNightSt ? modeDetail : `${Math.round(aura.level || 0)}% · ${modeDetail}`);
+    const deskTelemTxt = !aura.isOn ? (isZhTile ? "已关" : "OFF") : modeDetail;
+
+    const specAria = caps.color
+      ? (isZhTile ? "打开彩光色盘、色温与夜灯控制" : "Color wheel, Kelvin & Nightlight")
+      : caps.colorTemp
+      ? (isZhTile ? "打开色温与夜灯控制" : "Kelvin warmth & Nightlight")
+      : (isZhTile ? "打开亮度与夜灯控制" : "Brightness & Nightlight");
+    const specClass = caps.color ? "spec-rgb" : (caps.colorTemp ? "spec-cct" : "spec-dim");
+
     card.innerHTML = `
-      <div class="lg-scrub-fill" aria-hidden="true" style="transform:scaleX(${initPct});background:${meniscusGrad};"></div>
+      <div class="lg-scrub-fill" aria-hidden="true" style="background:${meniscusGrad};"></div>
       <div class="ha-lt-title ha-lt-title-top" title="${title}">${title}</div>
       <div class="ha-lt-hdr">
         <div class="ha-lt-title-wrap">
           <div class="ha-lt-meta-row">
             <span class="ha-swatch-pill">
-              <span class="ha-swatch-sq" style="background:${aura.isOn ? solidRgb : "#94a3b8"};${aura.isOn ? `box-shadow:0 1px 2px rgba(15,23,42,0.08);` : ""}"></span>
+              <span class="ha-swatch-sq" style="background:${aura.isOn ? solidRgb : "#64748b"};"></span>
               <span class="js-sw-name">${aura.swatchName}</span>
             </span>
-            <span class="ha-telem-txt js-telem">${aura.telem}</span>
+            <span class="ha-telem-txt js-telem js-telem-desk">${deskTelemTxt}</span>
+            <span class="ha-telem-txt js-telem-mob">${mobTelemTxt}</span>
             <button type="button" class="ha-mode-tag ${aura.isRgb ? "rgb" : "cct"}">${this._ovText(aura.isRgb ? "modeRgb" : "modeCct")}</button>
           </div>
         </div>
-        <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">
-          <button type="button" class="mlrs-tune-btn lg-pill js-tune-toggle" title="${this._isZhLang() ? "色温、彩光与快捷场景" : "Color, Kelvin & Presets"}">•••</button>
-          <button type="button" class="ha-pwr-pill bulb-orb ${aura.isOn ? "is-on" : ""}" aria-label="${this._ovText(aura.isOn ? "on" : "off")}" title="${this._ovText(aura.isOn ? "on" : "off")}" style="--orb-bg:${orbBg};--orb-glow:${orbGlow};"><span class="orb-glyph">⏻</span></button>
+        <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0">
+          <button type="button" class="mlrs-tune-btn lg-pill lg-spec-btn ${specClass} js-tune-toggle" data-color-trigger="1" aria-label="${specAria}" title="${specAria}">
+            <span class="lg-spec-ring" aria-hidden="true"><span class="lg-spec-dot js-spec-dot" style="background:${aura.isOn ? solidRgb : "#94a3b8"};"></span></span>
+          </button>
+          <button type="button" class="ha-pwr-pill bulb-orb ${aura.isOn ? "is-on" : ""}" aria-label="${this._ovText(aura.isOn ? "on" : "off")}" title="${this._ovText(aura.isOn ? "on" : "off")}" style="--orb-bg:${orbBg};--orb-glow:${orbGlow};color:${orbInk};"><span class="orb-glyph orb-fx-svg">${fxSvg}</span></button>
         </div>
       </div>
 
@@ -22794,14 +23508,18 @@ class MilightRemoteStudioPanel extends HTMLElement {
         </div>
       </div>
 
+      <div class="lg-mob-scrub-bar" aria-hidden="true">
+        <div class="lg-mob-scrub-fill js-mob-scrub-fill" style="width:${initPct}%;background:${aura.isOn ? `linear-gradient(90deg, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.45), ${solidRgb})` : "transparent"};"></div>
+      </div>
+
       <div class="ha-lt-foot">
         <div class="ha-micro-swatches">
           <button type="button" class="ha-sw-dot" data-mired="365" style="background:#ffb86c;" title="2700K Warm"></button>
           <button type="button" class="ha-sw-dot" data-mired="250" style="background:#fff4dc;" title="4200K Neutral"></button>
           <button type="button" class="ha-sw-dot" data-mired="155" style="background:#cceeff;" title="6500K Daylight"></button>
           <button type="button" class="ha-sw-dot" data-hs="28,92" style="background:#ff7b1c;" title="Sunset Amber"></button>
-          <button type="button" class="ha-sw-dot" data-hs="192,88" style="background:#14b8e4;" title="Ocean Cyan"></button>
-          <button type="button" class="ha-sw-dot" data-hs="276,84" style="background:#1e40af;" title="Lounge Violet"></button>
+          <button type="button" class="ha-sw-dot" data-hs="195,85" style="background:#0ea5e9;" title="Ocean Cyan"></button>
+          <button type="button" class="ha-sw-dot" data-hs="276,84" style="background:#1e40af;" title="Cobalt"></button>
           <button type="button" class="ha-sw-dot" data-hs="142,82" style="background:#22c55e;" title="Emerald"></button>
           ${onNight ? `<button type="button" class="ha-night-chip">${this._ovText("night")}</button>` : ""}
         </div>
@@ -22809,67 +23527,129 @@ class MilightRemoteStudioPanel extends HTMLElement {
       </div>
     `;
 
-    card.querySelector(".ha-pwr-pill").onclick = onToggle;
-    card.querySelector(".ha-mode-tag").onclick = onModeFlip;
-
     const briInput = card.querySelector(".bri-track");
     const briValEl = card.querySelector(".js-bri-val");
-    briInput.oninput = (e) => { briValEl.textContent = `${e.target.value}%`; };
-    briInput.onchange = (e) => onBri(Number(e.target.value));
-
     const cctInput = card.querySelector(".cct-track");
     const cctValEl = card.querySelector(".js-cct-val");
+    const coinEl = card.querySelector(".ha-hue-coin");
+    const dotEl = card.querySelector(".ha-coin-dot");
+    const telemDesk = card.querySelector(".js-telem-desk");
+    const telemMob = card.querySelector(".js-telem-mob");
+    const swNameEl = card.querySelector(".js-sw-name");
+    const mobFill = card.querySelector(".js-mob-scrub-fill");
+    const specDot = card.querySelector(".js-spec-dot");
+    const swSq = card.querySelector(".ha-swatch-sq");
+    const pwrOrb = card.querySelector(".ha-pwr-pill");
+
+    const liveState = {
+      isOn: Boolean(aura.isOn),
+      level: aura.isOn ? Number(aura.level || 80) : 0,
+      isRgb: Boolean(aura.isRgb && caps.color),
+      h: Number((aura.hsv && aura.hsv.h) || 195),
+      s: Number((aura.hsv && aura.hsv.s) || 0),
+      mireds: Number((aura.cct && aura.cct.mireds) || 250),
+      k: Number((aura.cct && aura.cct.k) || 4000),
+      rgb: Object.assign({}, aura.rgb),
+      isNight: isNightSt
+    };
+
+    const syncTileVisuals = () => {
+      const colCss = `rgb(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b})`;
+      card.classList.toggle("is-on", liveState.isOn);
+      if (pwrOrb) {
+        pwrOrb.classList.toggle("is-on", liveState.isOn);
+        const lum = 0.299 * liveState.rgb.r + 0.587 * liveState.rgb.g + 0.114 * liveState.rgb.b;
+        pwrOrb.style.color = liveState.isOn ? (lum > 155 ? "#0f172a" : "#ffffff") : "#475569";
+        pwrOrb.style.setProperty("--orb-bg", liveState.isOn
+          ? `radial-gradient(circle at 34% 26%, rgba(255,255,255,0.94) 0%, rgba(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b},0.92) 48%, rgba(${Math.max(0,liveState.rgb.r-45)},${Math.max(0,liveState.rgb.g-45)},${Math.max(0,liveState.rgb.b-35)},0.98) 100%)`
+          : `radial-gradient(circle at 34% 26%, rgba(255,255,255,0.62) 0%, rgba(148,163,184,0.34) 60%, rgba(71,85,105,0.48) 100%)`);
+        pwrOrb.style.setProperty("--orb-glow", liveState.isOn
+          ? `0 0 22px rgba(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b},0.62), inset 0 2px 3px rgba(255,255,255,0.92), inset 0 -3px 6px rgba(15,23,42,0.28)`
+          : `inset 0 2px 2px rgba(255,255,255,0.65), 0 3px 8px rgba(15,23,42,0.16)`);
+      }
+      if (specDot) specDot.style.background = liveState.isOn ? colCss : "#94a3b8";
+      if (swSq) swSq.style.background = liveState.isOn ? colCss : "#64748b";
+      const pctVal = liveState.isOn ? Math.max(0, Math.min(100, Math.round(liveState.level))) : 0;
+      if (briInput) {
+        briInput.value = String(pctVal);
+        briInput.style.background = liveState.isOn
+          ? `linear-gradient(90deg, rgba(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b},0.28) 0%, ${colCss} ${pctVal}%, rgba(148,163,184,0.22) ${pctVal}%)`
+          : `rgba(148,163,184,0.22)`;
+      }
+      if (briValEl) briValEl.textContent = `${pctVal}%`;
+      if (mobFill) {
+        mobFill.style.width = `${liveState.isOn ? Math.max(4, pctVal) : 0}%`;
+        mobFill.style.background = liveState.isOn
+          ? `linear-gradient(90deg, rgba(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b},0.45), ${colCss})`
+          : "transparent";
+      }
+      const md = buildModeText(liveState.isOn, pctVal, liveState.isRgb, { h: liveState.h, s: liveState.s }, { k: liveState.k }, liveState.isNight);
+      if (telemDesk) telemDesk.textContent = !liveState.isOn ? (isZhTile ? "已关" : "OFF") : md;
+      if (telemMob) telemMob.textContent = !liveState.isOn ? (isZhTile ? "已关" : "OFF") : (liveState.isNight ? md : `${pctVal}% · ${md}`);
+      if (liveState.isOn) {
+        const sA = (0.10 + (pctVal / 100) * 0.16).toFixed(2);
+        card.style.backgroundImage = `radial-gradient(125% 115% at 0% 0%, rgba(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b},${sA}) 0%, rgba(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b},0.03) 65%, transparent 100%)`;
+        card.style.borderColor = `rgba(${liveState.rgb.r},${liveState.rgb.g},${liveState.rgb.b},0.62)`;
+      } else {
+        card.style.backgroundImage = "";
+        card.style.borderColor = "";
+      }
+    };
+    card._syncTileState = (patch) => { Object.assign(liveState, patch || {}); syncTileVisuals(); };
+
+    pwrOrb.onclick = (ev) => {
+      ev.stopPropagation();
+      liveState.isOn = !liveState.isOn;
+      if (liveState.isOn && liveState.level <= 0) liveState.level = 80;
+      liveState.isNight = false;
+      syncTileVisuals();
+      if (onToggle) onToggle();
+    };
+    card.querySelector(".ha-mode-tag").onclick = onModeFlip;
+
+    briInput.oninput = (e) => { liveState.level = Number(e.target.value); liveState.isOn = liveState.level > 0; liveState.isNight = false; syncTileVisuals(); };
+    briInput.onchange = (e) => onBri(Number(e.target.value));
+
     cctInput.oninput = (e) => {
-      const pct = (Number(e.target.value) - 153) / (370 - 153);
-      const k = Math.round(6500 - pct * (6500 - 2700));
-      cctValEl.textContent = `${k}K`;
+      const m = Number(e.target.value);
+      const pct = (m - 153) / (370 - 153);
+      liveState.mireds = m; liveState.k = Math.round(6500 - pct * (6500 - 2700));
+      liveState.isOn = true; liveState.isRgb = false; liveState.isNight = false;
+      cctValEl.textContent = `${liveState.k}K`;
+      syncTileVisuals();
     };
     cctInput.onchange = (e) => onCctMireds(Number(e.target.value));
 
-    const coinEl = card.querySelector(".ha-hue-coin");
-    const dotEl = card.querySelector(".ha-coin-dot");
-    const telemEl = card.querySelector(".js-telem");
-    const swNameEl = card.querySelector(".js-sw-name");
     this._bindHueCoin(
       coinEl,
       dotEl,
       aura.hsv.h,
       aura.isRgb ? aura.hsv.s : 0,
       (h, s) => {
-        telemEl.textContent = s < 14 ? `${aura.level || 100}% · White` : `${aura.level || 100}% · H${h}° S${s}%`;
-        swNameEl.textContent = this._describeHueName(h, s);
+        liveState.h = h; liveState.s = s; liveState.isRgb = s >= 14; liveState.isOn = true; liveState.isNight = false;
+        liveState.rgb = this._hsvToRgb(h, s, 100);
+        if (swNameEl) swNameEl.textContent = this._describeHueName(h, s);
+        syncTileVisuals();
       },
       (h, s) => onHueSat(h, s)
     );
 
-    card.querySelectorAll("[data-mired]").forEach((b) => {
-      b.onclick = () => onCctMireds(Number(b.getAttribute("data-mired")));
-    });
-    card.querySelectorAll("[data-hs]").forEach((b) => {
-      b.onclick = () => {
-        const [h, s] = b.getAttribute("data-hs").split(",").map(Number);
-        onHueSat(h, s);
-      };
-    });
+    card.querySelectorAll("[data-mired]").forEach((b) => { b.onclick = () => onCctMireds(Number(b.getAttribute("data-mired"))); });
+    card.querySelectorAll("[data-hs]").forEach((b) => { b.onclick = () => { const [h, s] = b.getAttribute("data-hs").split(",").map(Number); onHueSat(h, s); }; });
     if (onNight) {
       const nb = card.querySelector(".ha-night-chip");
-      if (nb) nb.onclick = onNight;
+      if (nb) nb.onclick = () => { liveState.isOn = true; liveState.level = 5; liveState.isNight = true; syncTileVisuals(); onNight(); };
     }
 
-    // Wire focused .lg-sheet Dimmer Drawer on Tune button
     const tuneBtn = card.querySelector(".js-tune-toggle");
     if (tuneBtn) {
       tuneBtn.onclick = (ev) => {
         ev.stopPropagation();
-        this._openHaDimmerSheet(opts);
+        this._openHaDimmerSheet(Object.assign({}, opts, { caps, fxSvg, liveState, syncCard: card._syncTileState }));
       };
     }
 
-    // Scroll-Safe Horizontal Brightness Scrub (pan-y -> 10px hysteresis |dx|>|dy| -> GPU scaleX)
-    const scrubFill = card.querySelector(".lg-scrub-fill");
-    let scStart = null;
-    let scAxis = "none";
-    let scVal = aura.isOn ? Number(aura.level || 0) : 0;
+    let scStart = null, scAxis = "none", scVal = liveState.level;
     card.addEventListener("pointerdown", (ev) => {
       if (ev.target.closest("button, input, select, .ha-hue-coin")) return;
       scStart = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
@@ -22877,8 +23657,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     });
     card.addEventListener("pointermove", (ev) => {
       if (!scStart || scAxis === "vert") return;
-      const dx = ev.clientX - scStart.x;
-      const dy = ev.clientY - scStart.y;
+      const dx = ev.clientX - scStart.x, dy = ev.clientY - scStart.y;
       if (scAxis === "none") {
         if (Math.hypot(dx, dy) < 10) return;
         if (Math.abs(dy) >= Math.abs(dx)) { scAxis = "vert"; scStart = null; return; }
@@ -22890,9 +23669,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
         const rect = card.getBoundingClientRect();
         const ratio = Math.max(0.01, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
         scVal = Math.round(ratio * 100);
-        if (scrubFill) scrubFill.style.transform = `scaleX(${scVal / 100})`;
-        if (briValEl) briValEl.textContent = `${scVal}%`;
-        if (briInput) briInput.value = String(scVal);
+        liveState.level = scVal; liveState.isOn = scVal > 0; liveState.isNight = false;
+        syncTileVisuals();
       }
     });
     const endScrub = (ev) => {
@@ -22901,15 +23679,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
         try { card.releasePointerCapture(ev.pointerId); } catch (_) {}
         if (onBri) onBri(scVal);
       }
-      scStart = null;
-      scAxis = "none";
+      scStart = null; scAxis = "none";
     };
     card.addEventListener("pointerup", endScrub);
-    card.addEventListener("pointercancel", () => {
-      card.classList.remove("is-scrubbing");
-      scStart = null;
-      scAxis = "none";
-    });
+    card.addEventListener("pointercancel", () => { card.classList.remove("is-scrubbing"); scStart = null; scAxis = "none"; });
 
     return card;
   }
@@ -23006,9 +23779,18 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const grpTabName = this._isZhLang()
         ? ("✨ 灯光组与混合组 (" + customGroups.length + ")")
         : ("✨ Groups & Hybrid (" + customGroups.length + ")");
+      const haSmartStore = this._haSmartDevsState || (this._haSmartDevsState = [
+        { id: "ha_fan_lounge", entity_id: "fan.lounge_ceiling_fan", kind: "fan", name: "Lounge Ceiling Fan", nameZh: "客厅吊扇", room: "Lounge", isOn: true, speed: 65, oscillate: true, direction: "forward" },
+        { id: "ha_cover_living", entity_id: "cover.living_room_curtains", kind: "cover", name: "Living Room Curtains", nameZh: "客厅智能窗帘", room: "Living", position: 70, tilt: 45, state: "open" },
+        { id: "ha_climate_bed", entity_id: "climate.bedroom_split_ac", kind: "climate", name: "Bedroom Split AC", nameZh: "主卧分体空调", room: "Bedroom", mode: "cool", currentTemp: 24.5, targetTemp: 22.0, humidity: 52, fanSpeed: "auto", swing: true },
+        { id: "ha_media_sonos", entity_id: "media_player.sonos_living", kind: "media", name: "Sonos Living Room", nameZh: "客厅 Sonos 音箱", room: "Living", playing: true, volume: 55, muted: false, source: "AirPlay", track: "Ambient Glass · Chill" },
+        { id: "ha_lock_front", entity_id: "lock.front_entry", kind: "lock", name: "Front Entry Smart Lock", nameZh: "入户智能门锁", room: "Entry", locked: true, battery: 92, jamStatus: "Clear" },
+        { id: "ha_switch_coffee", entity_id: "switch.espresso_outlet", kind: "switch", name: "Espresso Smart Outlet", nameZh: "咖啡机智能插座", room: "Kitchen", isOn: true, watts: 42 }
+      ]);
       const pills = [
         { id: "all", name: (this._isZhLang() ? ("💡 单灯分区 (" + gws.length + ")") : ("💡 Zone Lights (" + gws.length + ")")), isGrpTab: false },
-        { id: "__groups__", name: grpTabName, isGrpTab: true }
+        { id: "__groups__", name: grpTabName, isGrpTab: true },
+        { id: "__smart__", name: (this._isZhLang() ? ("⚡ 智能设备 (" + haSmartStore.length + ")") : ("⚡ Smart Devices (" + haSmartStore.length + ")")), isGrpTab: false }
       ];
       areas.forEach((a) => {
         const cnt = gws.filter((g) => (profiles[`${g.device.device_id}:${g.device.group_id}`] || {}).area_id === a.id).length;
@@ -23020,6 +23802,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "ha-area-pill" + (p.isGrpTab ? " grp-tab-pill" : "") + ((this._ovAreaFilter || "all") === p.id ? " active" : "");
+        b.setAttribute("data-area-pill", p.id);
         b.textContent = p.name;
         b.onclick = () => { this._ovAreaFilter = p.id; this._renderHubOverviewCards(); };
         areaBar.appendChild(b);
@@ -23028,10 +23811,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
     // 3. TOP SECTION: Individual Paired Bulb Zone Tiles (All 8 visible above the fold!)
     const lightGrid = this.querySelector("#haLightZonesGrid");
+    const isZonesTab = (this._ovAreaFilter !== "__groups__" && this._ovAreaFilter !== "__smart__");
     if (lightGrid && lightGrid.parentElement) {
-      lightGrid.parentElement.style.display = (this._ovAreaFilter === "__groups__") ? "none" : "";
+      lightGrid.parentElement.style.display = isZonesTab ? "" : "none";
     }
-    if (lightGrid && this._ovAreaFilter !== "__groups__") {
+    if (lightGrid && isZonesTab) {
       const visibleGws = this._getFilteredGateways();
       if (!visibleGws.length) {
         if (!gws.length) {
@@ -23064,6 +23848,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
           const tile = this._buildRichLightTile({
             title: d.alias || `${hx} Z${d.group_id}`,
             addrText: `${locArea ? locArea + " · " : ""}${hx} Z${d.group_id}`,
+            deviceType: d.device_type || d.remote_type || "fut089",
+            zoneMode: prof.mode || d.device_type || "rgb_cct",
             aura,
             onToggle: () => this._sendSingleLightCmd(gw, { status: aura.isOn ? "OFF" : "ON" }),
             onBri: (v) => this._sendSingleLightCmd(gw, v > 0 ? { status: "ON", level: v } : { status: "OFF", level: 0 }),
@@ -23084,7 +23870,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
                 this._sendSingleLightCmd(gw, { status: "ON", color: this._hsvToRgb(h, s, 100) }, { h, s });
               }
             },
-            onNight: () => this._sendSingleLightCmd(gw, { command: "night_mode" })
+            onNight: () => this._sendSingleLightCmd(gw, { command: "night_mode" }),
+            onModeStep: () => this._sendSingleLightCmd(gw, { status: "ON", command: "next_mode" }),
+            onSpeedDelta: (dir) => this._sendSingleLightCmd(gw, { status: "ON", command: dir > 0 ? "mode_speed_up" : "mode_speed_down" }),
+            onFade: (sec, lv) => this._sendSingleLightCmd(gw, { status: "ON", level: lv, transition: sec })
           });
           lightGrid.appendChild(tile);
         });
@@ -23216,6 +24005,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
           const gCard = this._buildRichLightTile({
             title: ((cg.icon ? cg.icon : (isPureRfGroup ? "📡" : "🔀")) + " " + (cg.name || "Group")),
             addrText: vendorSummary,
+            isGroup: true,
+            vendorSummary,
+            members: resolved.map((m) => ({ name: m.name, vendor: m.vendor, isOn: Boolean(m.state && String(m.state.state || "").toUpperCase() === "ON") })),
+            onCount: onCnt,
+            memberCount: resolved.length,
             aura: synthAura,
             onToggle: () => this._sendGroupLightCmd(mKeys, { status: anyOn ? "OFF" : "ON" }),
             onBri: (v) => this._sendGroupLightCmd(mKeys, v > 0 ? { status: "ON", level: v } : { status: "OFF", level: 0 }),
@@ -23338,6 +24132,24 @@ class MilightRemoteStudioPanel extends HTMLElement {
       }
     }
 
+    // 4B. Non-Lighting Smart Home Devices (Fan, Curtain/Blind, Climate/Split AC, Media/Sonos, Smart Lock, Outlet)
+    const sdSec = this.querySelector("#haSmartDevicesSection");
+    const sdGrid = this.querySelector("#haSmartDevicesGrid");
+    if (sdSec && sdGrid) {
+      const showSd = (activeAreaFilter === "__smart__");
+      sdSec.style.display = showSd ? "" : "none";
+      if (showSd) {
+        const isZhSd = this._isZhLang();
+        const sdHdr = this.querySelector("#haSmartDevicesHdr");
+        if (sdHdr) sdHdr.textContent = isZhSd ? "⚡ 智能家居设备（风扇 · 窗帘 · 空调 · 音箱 · 门锁 · 插座）" : "⚡ Smart Home Devices (Fan · Cover · Climate · Media · Lock)";
+        const sdList = this._haSmartDevsState || [];
+        sdGrid.innerHTML = "";
+        sdList.forEach((dev) => {
+          sdGrid.appendChild(this._buildHaSmartDeviceTile(dev, () => this._renderHubOverviewCards()));
+        });
+      }
+    }
+
     // 5. Split Pure 2.4 GHz Lighting Remotes (Left Panel) vs Smart Home Remotes with Animated 3D Crystal Chips (Right Panel)
     
   // === Shared Kinetic 3D Crystal Micro-Badge Resolver (from twin3d.html) ===
@@ -23430,7 +24242,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const safeLbl = String(it.name).replace(/</g, "&lt;");
       const stHtml = it.status ? `<span class="mc-st">${String(it.status).replace(/</g, "&lt;")}</span>` : "";
       const offCls = it.active ? "" : " is-off";
-      return `<span class="mc-chip${offCls}" style="--mc-rgb:${it.rgb}" title="${safeTitle}"><span class="mc-ico">${it.svg}</span><span class="mc-lbl">${safeLbl}</span>${stHtml}</span>`;
+      const dKind = /fan/i.test(safeTitle) ? "fan" : /blind|curtain|cover|shade/i.test(safeTitle) ? "cover" : /ac|climate|heat|cool|thermo/i.test(safeTitle) ? "climate" : /sonos|media|speaker|tv/i.test(safeTitle) ? "media" : /lock|garage|door/i.test(safeTitle) ? "lock" : "switch";
+      const sig = dKind === "fan" ? "⇄" : dKind === "cover" ? "▲▼" : dKind === "climate" ? "°C" : dKind === "media" ? "♪" : dKind === "lock" ? "🛡️" : "⚡";
+      return `<button type="button" class="mc-chip${offCls}" data-mc-interactive="1" data-mc-kind="${dKind}" data-mc-name="${safeTitle}" style="--mc-rgb:${it.rgb};cursor:pointer;" title="${safeTitle}" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._haSmartDevsState){const h=p._haSmartDevsState.find(d=>d.kind==='${dKind}')||p._haSmartDevsState[0];if(h&&p._openHaSmartDeviceSheet)p._openHaSmartDeviceSheet(h);}"><span class="mc-ico">${it.svg}</span><span class="mc-lbl">${safeLbl}</span>${stHtml}<span class="mc-sig" style="margin-left:3px;opacity:0.85;font-weight:900;">${sig}</span></button>`;
     }).join("");
     const moreHtml = rest.length
       ? `<span class="mc-chip mc-more" title="${rest.map((x) => String(x.detail || x.name).replace(/"/g, "&quot;")).join(" • ")}">+${rest.length}</span>`
@@ -23627,7 +24441,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           const bri = st.level !== undefined ? Number(st.level) : (st.brightness !== undefined ? Math.round((Number(st.brightness) / 255) * 100) : null);
           const stTxt = isOn ? (bri !== null ? `${bri}%` : (zhUi ? "开" : "ON")) : (zhUi ? "关" : "OFF");
           const rgb = isOn ? "245, 158, 11" : "100, 116, 139";
-          return `<span class="mc-chip${isOn ? "" : " is-off"}" style="--mc-rgb:${rgb}" title="Z${zid} ${nm} (${stTxt})"><span class="mc-ico">${bulbSvg}</span><span class="mc-lbl">Z${zid} ${nm}</span><span class="mc-st">${stTxt}</span></span>`;
+          return `<button type="button" class="mc-chip${isOn ? "" : " is-off"}" data-mc-interactive="1" data-mc-kind="light" style="--mc-rgb:${rgb};cursor:pointer;" title="Z${zid} ${nm} (${stTxt})" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._openHaFirstLightSheet)p._openHaFirstLightSheet();"><span class="mc-ico">${bulbSvg}</span><span class="mc-lbl">Z${zid} ${nm}</span><span class="mc-st">${stTxt}</span></button>`;
         }).join("");
         const more = rest.length
           ? `<span class="mc-chip mc-more" title="${rest.map((g) => "Z" + ((g.device && g.device.group_id) || "") + " " + String((g.device && g.device.alias) || "").replace(/"/g, "&quot;")).join(" • ")}">+${rest.length}</span>`
@@ -23681,6 +24495,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           <span class="ha-rc-role">${roleTxt}</span>
           <div style="display:inline-flex;align-items:center;gap:5px;">
             ${isStencil ? `
+              <button type="button" class="mlrs-peel-pill js-peel-pill" title="${zhUi ? "揭开贴膜透视底层面板" : "X-Ray peel back stencil"}">🩹 <span>${zhUi ? "揭膜" : "Peel"}</span></button>
               <span role="button" tabindex="0" class="mlrs-night-pill js-night-btn${(this._remNightMap && this._remNightMap[hx]) ? " is-night" : ""}" title="${zhUi ? "切换夜光贴膜暗室发光预览" : "Toggle Night View (glow-in-the-dark luminous stencil preview)"}">
                 🌙 <span class="js-night-lbl">${zhUi ? "夜光" : "Night"}</span>
               </span>
@@ -23734,6 +24549,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
         const flapEl = rCard.querySelector(".js-dogear-flap");
         const wrapEl = rCard.querySelector(".mlrs-stack-art-wrap");
         const dogBtn = rCard.querySelector(".js-dogear-btn");
+        const peelPill = rCard.querySelector(".js-peel-pill");
         const nightBtn = rCard.querySelector(".js-night-btn");
 
         const renderStenSvg = () => {
@@ -23761,6 +24577,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           }
           rCard.classList.toggle("is-peeled-xray", g.isPeeled);
           if (wrapEl) wrapEl.classList.toggle("is-peeled", g.isPeeled);
+          if (peelPill) peelPill.classList.toggle("is-peeled", g.isPeeled);
         };
 
         const togglePeel = (ev) => {
@@ -23770,6 +24587,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           applyPeelVal(cur >= 45 ? 0 : 82);
         };
         if (dogBtn) dogBtn.addEventListener("click", togglePeel);
+        if (peelPill) peelPill.addEventListener("click", togglePeel);
         if (nightBtn) {
           nightBtn.addEventListener("click", (ev) => {
             ev.preventDefault();
@@ -26219,6 +27037,15 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                 <button type="button" id="ha3dPopExtBtn" style="padding:4px 10px;border-radius:7px;border:1px solid #475569;background:#334155;color:#f8fafc;font-size:11.5px;font-weight:700;cursor:pointer;">↗ Fullscreen</button>
               </div>
             </div>
+            <div id="ha3dDeviceDock" data-surface-d-dock="1" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;background:rgba(15,23,42,0.88);border-bottom:1px solid rgba(56,189,248,0.22);">
+              <span style="font-size:11px;font-weight:800;color:#7dd3fc;text-transform:uppercase;letter-spacing:.04em;">3D Room Devices:</span>
+              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="fan" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🌀 Fan</button>
+              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="cover" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🪟 Patio Blind</button>
+              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="climate" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">❄️ Split AC</button>
+              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="media" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🔊 Sonos</button>
+              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="lock" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">🛡️ Front Lock</button>
+              <button type="button" class="ha3d-dev-chip" data-surface-d-dev="switch" style="min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid rgba(56,189,248,0.45);background:rgba(14,165,233,0.18);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;">⚡ Outlet</button>
+            </div>
             <iframe id="ha3dRoomsFrame" style="width:100%;height:calc(100vh - 140px);min-height:640px;border:0;display:block;background:#0f172a;" allow="autoplay; fullscreen"></iframe>
           </div>
 <!-- === MLRS_HA_3D_WORKSPACE_PANE_END === -->
@@ -26249,6 +27076,13 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                   <button type="button" class="wb-jump-btn smarthome" id="haComposeGroupBtn">✨ <span id="haComposeGroupLbl">+ Compose Hybrid / Nested Group</span></button>
                 </div>
                 <div class="ha-grp-grid" id="haCustomGroupsGrid"></div>
+              </div>
+
+              <div id="haSmartDevicesSection" style="display:none;padding-top:6px;border-top:1px solid var(--divider-color,#e2e8f0);">
+                <div class="ha-ov-toolbar" style="margin-bottom:6px;">
+                  <div class="ha-sec-label" id="haSmartDevicesHdr" style="margin:0;">⚡ Smart Home Devices (Fan · Cover · Climate · Lock)</div>
+                </div>
+                <div class="ha-light-grid" id="haSmartDevicesGrid"></div>
               </div>
 
               <div id="haLightingRemotesSection" style="display:none;padding-top:8px;border-top:1px solid var(--divider-color,#cbd5e1);">
