@@ -1942,14 +1942,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             StaticPathConfig(f"/{DOMAIN}_static/miboxer_logo.svg", str(fe_dir / "miboxer_logo.svg"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/brand_icon.js", str(fe_dir / "brand_icon.js"), cache_headers=False),
         ])
-        ver = 1797293013
+        ver = 1797650007
         await panel_custom.async_register_panel(
             hass=hass,
             webcomponent_name="milight-remote-studio-panel",
             frontend_url_path=DOMAIN,
             sidebar_title="MiBoxer Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=1797410707{ver}",
+            module_url=f"/{DOMAIN}_static/panel.js?v=wave7a_{ver}",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},

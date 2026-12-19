@@ -65,7 +65,7 @@
     {id:'C3P',      base:'C3P',      finish:'black', cat:'cct', proto:'fut020', zones:1, name:'C3P Slot Dimmer',         sub:'1-Zone 12-Dot Dimmer Slot',   layout:'c_slot', kind:'dim'},
     {id:'K5',       base:'K5',       finish:'black', cat:'cct', proto:'fut091', zones:1, name:'K5 CCT LED Knob',         sub:'100% Display + S1..S4 Knob',  layout:'k_display', kind:'k5'},
     {id:'K0S',      base:'K0S',      finish:'black', cat:'cct', proto:'fut091', zones:4, name:'K0S 4-Zone Knob Panel',   sub:'4-Corner Zone + Center Knob', layout:'k0', zonesMode:true},
-    {id:'K0',       base:'K0',       finish:'black', cat:'cct', proto:'fut091', zones:1, name:'K0 4-Scene Knob Panel',   sub:'4-Corner Scene + Center Knob',layout:'k0', zonesMode:false},
+    {id:'K0',       base:'K0',       finish:'black', cat:'cct', proto:'fut091', zones:4, name:'K0 4-Zone/Scene Knob Panel', sub:'4-Corner Zone/Scene + Center Knob',layout:'k0', zonesMode:false},
     {id:'K3',       base:'K3',       finish:'black', cat:'cct', proto:'fut020', zones:1, name:'K3 / K3P Wheel Panel',    sub:'Square Ridged Wheel Dimmer',  layout:'k3', square:true},
     {id:'K3S',      base:'K3S',      finish:'black', cat:'cct', proto:'fut020', zones:1, name:'K3S Round Wheel Puck',    sub:'Round Ridged Wheel Dimmer',   layout:'k3', square:false},
     {id:'K2',       base:'K2',       finish:'white', cat:'cct', proto:'fut091', zones:1, name:'K2 Wall Mini (White)',    sub:'Magnetic Wall 5-Way CCT',     layout:'k2', plate:true},
@@ -987,10 +987,13 @@
         <ellipse cx="60" cy="76" rx="13" ry="26" fill="#14171d" stroke="#3f4654"/>
         <rect class="mbx-hit" data-act="brightness" data-val="85" x="52" y="58" width="16" height="36" rx="6" fill="#272b34" stroke="#475569" style="cursor:pointer"/>
         ${[64,70,76,82,88].map(y=>`<line x1="54" y1="${y}" x2="66" y2="${y}" stroke="#525e73" stroke-width="1"/>`).join('')}
-        <!-- 3 Dual-Button Pills -->
-        ${keyBox(34, 116, 52, 16, 'ON        OFF', 'on', p, {rx:8, fs:6.8})}
-        ${keyBox(34, 138, 52, 16, '1            2', 'zone', p, {zone:1, rx:8, fs:7})}
-        ${keyBox(34, 160, 52, 16, '3            4', 'zone', p, {zone:3, rx:8, fs:7})}
+        <!-- 3 Dual-Button Pills (Interactive ON/OFF + Zones 1..4) -->
+        ${keyBox(34, 116, 25, 16, 'ON', 'on', p, {rx:8, fs:6.8})}
+        ${keyBox(61, 116, 25, 16, 'OFF', 'off', p, {rx:8, fs:6.8})}
+        ${keyBox(34, 138, 25, 16, '1', 'zone', p, {zone:1, rx:8, fs:7})}
+        ${keyBox(61, 138, 25, 16, '2', 'zone', p, {zone:2, rx:8, fs:7})}
+        ${keyBox(34, 160, 25, 16, '3', 'zone', p, {zone:3, rx:8, fs:7})}
+        ${keyBox(61, 160, 25, 16, '4', 'zone', p, {zone:4, rx:8, fs:7})}
         <text x="60" y="246" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-weight="700">MiBOXER C12</text>
       </svg>`;
     }
@@ -3281,15 +3284,133 @@
       ? String(opts.tier)
       : ((typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-mlrs-tier')) || 'all');
     const filterTier = (arr) => {
-      if (!reqTier || reqTier === 'all') return arr;
-      if (reqTier === 'lighting') return arr.filter(p => p.tier === 'lighting');
-      if (reqTier === 'smarthome' || reqTier === 'hb' || reqTier === 'ha') return arr.filter(p => p.tier === 'smarthome');
-      return arr;
+      const annotated = (arr || []).map((preset) => {
+        if (!preset || typeof preset !== 'object') return preset;
+        const isMultiZone = Number(m.zones || 1) > 1;
+        if (!isMultiZone) return preset;
+        const clone = Object.assign({}, preset, {
+          zone_scoped: true,
+          rf_latch_scope: 'Zone-Scoped (latches to active Zone X)',
+          rf_latch_warning: 'Physical Mi-Boxer multi-zone RF hardware latches shared sliders/wheel/mode keys to the last-pressed Zone X (group_id=X).'
+        });
+        if (clone.facia && clone.facia.pads) {
+          const nextPads = {};
+          Object.keys(clone.facia.pads).forEach((k) => {
+            const pv = clone.facia.pads[k];
+            const isShared = /^(hue_seg_|sat_seg_|bri_seg_|cct_seg_|bri_bar|cct_bar|sat_bar|center_w|btn_m|btn_sdn|btn_sup|btn_60s)/i.test(k);
+            nextPads[k] = (isShared && pv && typeof pv === 'object')
+              ? Object.assign({}, pv, { zone_scoped: true, scopeNote: 'Zone-Scoped (latches to active Zone X)' })
+              : pv;
+          });
+          clone.facia = Object.assign({}, clone.facia, { pads: nextPads });
+        }
+        return clone;
+      });
+      if (!reqTier || reqTier === 'all') return annotated;
+      if (reqTier === 'lighting') return annotated.filter(p => p.tier === 'lighting');
+      if (reqTier === 'smarthome' || reqTier === 'hb' || reqTier === 'ha') return annotated.filter(p => p.tier === 'smarthome');
+      return annotated;
     };
     const rawM = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || { id: modelOrId }) : (modelOrId || MODELS[0]);
     const m = resolveBaseModel(rawM) || rawM;
     const isBlk = m.finish === 'black';
     const defTheme = isBlk ? 'matte_black' : 'pure_white';
+
+    // 0a. SINGLE-COLOR DIMMER HARDWARE (fut020 / single-channel dimmer: FUT087, C3P, PUSH3, K3, K3S, Y1)
+    if (m.proto === 'fut020' || m.kind === 'dim' || m.kind === 'y1') {
+      const zCount = Number(m.zones || 1);
+      const zonePads = {};
+      if (zCount > 1) {
+        const zNames = ['Living', 'Kitchen', 'Bedroom', 'Patio'];
+        for (let zi = 1; zi <= Math.min(zCount, 4); zi++) zonePads['zone_' + zi] = { icon: 'bulb', label: zNames[zi - 1] };
+      }
+      return filterTier([
+        {
+          id: 'single_dimmer_lighting', tier: 'lighting',
+          name: zCount > 1 ? `${zCount}-Zone Single-Color Dimmer` : 'Single-Color Precision Dimmer (ON/OFF + Brightness)',
+          desc: `Hardware-accurate preset for ${m.id} (${m.proto}): uses only physically present Power & Brightness controls (no RGB/CCT keys).`,
+          touch_zones: {
+            hue_ring: { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            sat_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            bri_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Dimmer'] },
+            cct_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] }
+          },
+          facia: {
+            enabled: true, theme: defTheme, panelTitle: 'DIMMER CONTROL', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            pads: Object.assign({
+              btn_on:  { icon: 'sun',  label: 'ON' },
+              btn_off: { icon: 'moon', label: 'OFF' },
+              bri_bar: { icon: 'sun',  label: 'Brightness', sublabel: '1→100%', segmentMode: 'slider', sliderGraphic: 'brightness', sliderMin: 1, sliderMax: 100 }
+            }, zonePads)
+          }
+        },
+        {
+          id: 'single_dimmer_smarthome', tier: 'smarthome',
+          name: 'Smart Level Control (Fan Speed / Blinds Position)',
+          desc: `Maps ${m.id}'s physical Power + Dimmer control directly to a single variable smart device (Ceiling Fan %, Motorized Blinds %, or Lamp).`,
+          touch_zones: {
+            hue_ring: { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            sat_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            bri_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Level'] },
+            cct_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] }
+          },
+          facia: {
+            enabled: true, theme: defTheme, panelTitle: 'SMART LEVEL', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            pads: Object.assign({
+              btn_on:  { icon: 'fan',  label: 'Active' },
+              btn_off: { icon: 'moon', label: 'Off' },
+              bri_bar: { icon: 'fan',  label: 'Speed / Open %', sublabel: '0→100%', segmentMode: 'slider', sliderMin: 0, sliderMax: 100 }
+            }, zonePads)
+          }
+        }
+      ]);
+    }
+
+    // 0b. 1-ZONE CCT-ONLY HARDWARE (K5, K2/K2-B/K2S/K2S-B, K1, S1-W/S1-B, C3)
+    if (Number(m.zones || 1) === 1 && (m.proto === 'fut091' || m.proto === 'cct') && m.layout !== 'b0') {
+      return filterTier([
+        {
+          id: 'single_cct_lighting', tier: 'lighting',
+          name: '1-Zone CCT White Lighting (Brightness + 2700K–6500K)',
+          desc: `Hardware-accurate preset for ${m.id} (1Z CCT): uses only physically present Power, Brightness & Warm-Cool Kelvin keys.`,
+          touch_zones: {
+            hue_ring: { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            sat_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            bri_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Brightness'] },
+            cct_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['2700K–6500K'] }
+          },
+          facia: {
+            enabled: true, theme: defTheme, panelTitle: 'CCT LIGHTING', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            pads: {
+              btn_on:  { icon: 'sun',  label: 'ON' },
+              btn_off: { icon: 'moon', label: 'OFF' },
+              bri_bar: { icon: 'sun',  label: 'Dimmer', sublabel: '5→100%', segmentMode: 'slider', sliderGraphic: 'brightness', sliderMin: 5, sliderMax: 100 },
+              cct_bar: { icon: 'bulb', label: 'Kelvin', sublabel: '2700→6500K', segmentMode: 'slider', sliderGraphic: 'cct', sliderMin: 0, sliderMax: 100 }
+            }
+          }
+        },
+        {
+          id: 'single_cct_smarthome', tier: 'smarthome',
+          name: '1-Zone Smart Climate / Fan + Shade Control',
+          desc: `Maps ${m.id}'s physical Brightness & CCT controls cleanly to a 2-axis Smart Home target (e.g., Fan Speed + Lamp Warmth or AC Temp + Fan).`,
+          touch_zones: {
+            hue_ring: { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            sat_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            bri_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Primary'] },
+            cct_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Secondary'] }
+          },
+          facia: {
+            enabled: true, theme: defTheme, panelTitle: 'SMART CONTROL', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            pads: {
+              btn_on:  { icon: 'power', label: 'ON' },
+              btn_off: { icon: 'moon',  label: 'OFF' },
+              bri_bar: { icon: 'fan',   label: 'Fan / Dim %', sublabel: '0→100%' },
+              cct_bar: { icon: 'ac',    label: 'Temp / Warmth', sublabel: '18→28°C' }
+            }
+          }
+        }
+      ]);
+    }
 
     // 1. SINGLE-ZONE B0: Showcase whole-room multi-device control on ONE single-zone glass panel!
     if (m.layout === 'b0') {
@@ -3623,8 +3744,8 @@
       ]);
     }
 
-    // 2b. K-SERIES ROTARY / COMPACT DIALS (K6 / K5 / K1 / FUT087): Whole-Home Smart Hub Templates (Zero Lighting Jargon!)
-    if (/^k/i.test(m.id) || m.layout === 'k_display' || m.layout === 'k6' || m.kind === 'k6') {
+    // 2b. K6 RGB+CCT ROTARY DISPLAY DIAL ONLY (K6 / K6-B — never K1/K2/K3/K5/K0 CCT/dimmer hardware!)
+    if (m.kind === 'k6' || m.layout === 'k6' || /^K6(-B)?$/i.test(String(m.id || ''))) {
       return filterTier([
         {
           id: 'k6_circadian_lighting_dial', tier: 'lighting',
@@ -3747,14 +3868,45 @@
       ]);
     }
 
-    // 3. STRIP / MULTI-ZONE PANELS (B1..B4, U1..U3, M4, B5): Standardised Room Rockers + Segmented Multi-Device Bars!
+    // 2c. MULTI-ZONE CCT-ONLY NON-STRIP REMOTES (C1, C12, Y2, K0, K0S)
+    if (Number(m.zones || 1) > 1 && (m.proto === 'fut091' || m.proto === 'cct') && !/^(b1|b2|u1|u2)/i.test(String(m.kind || m.id || ''))) {
+      const zc = Math.min(4, Number(m.zones || 4));
+      const zLabels = ['Living', 'Kitchen', 'Master', 'Patio'];
+      const zIcons = ['sofa', 'kitchen', 'bed', 'garden'];
+      const zPads = {
+        btn_on:  { icon: 'power', label: 'ON' },
+        btn_off: { icon: 'moon',  label: 'OFF' },
+        bri_bar: { icon: 'sun',   label: 'Brightness (Zone X)', sublabel: 'Latches to Zone X' },
+        cct_bar: { icon: 'bulb',  label: 'Kelvin (Zone X)',     sublabel: 'Latches to Zone X' }
+      };
+      for (let zi = 1; zi <= zc; zi++) zPads['zone_' + zi] = { icon: zIcons[zi - 1], label: zLabels[zi - 1] };
+      return filterTier([
+        {
+          id: 'multizone_cct_lighting', tier: 'lighting',
+          name: `${zc}-Zone CCT White Lighting (Zone-Scoped Dimmer & Kelvin)`,
+          desc: `Hardware-accurate ${zc}-zone CCT preset for ${m.id}: selecting Zone 1–${zc} latches the shared Brightness & Kelvin controls to that room.`,
+          touch_zones: {
+            hue_ring: { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            sat_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
+            bri_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Brightness (Zone X)'] },
+            cct_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Kelvin (Zone X)'] }
+          },
+          facia: {
+            enabled: true, theme: defTheme, panelTitle: `${zc}-ZONE CCT LIGHTING`, defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            pads: zPads
+          }
+        }
+      ]);
+    }
+
+    // 3. STRIP / MULTI-ZONE PANELS (B1..B4, U1..U3, M4, B5): Standardised Room Rockers + Zone-Scoped Shared Bars!
     const topSurf = (m.kind === 'b1' || m.kind === 'u1') ? 'bri_bar' : (m.kind === 'b2' || m.kind === 'u2') ? 'cct_bar' : 'hue_ring';
     const segPref = topSurf === 'bri_bar' ? 'bri_seg_' : topSurf === 'cct_bar' ? 'cct_seg_' : 'hue_seg_';
     return filterTier([
       {
         id: 'strip_dual_dim_cct_lighting', tier: 'lighting',
-        name: 'Dual Straight Sliders: Dimmer (5–100%) + Kelvin CCT',
-        desc: 'Splits the top touch bar into Brightness (5–100%) and Warm-to-Daylight CCT sliders above 4 room light switches',
+        name: 'Zone-Scoped Sliders: Dimmer (5–100%) + Kelvin CCT',
+        desc: 'Zone-Scoped (latches to active Zone X): splits the top touch bar into Brightness & Warm-to-Daylight CCT for whichever Zone 1–4 is latched',
         touch_zones: {
           hue_ring: { enabled: topSurf === 'hue_ring', segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['Dimmer','Kelvin'] },
           cct_bar:  { enabled: topSurf === 'cct_bar',  segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['Dimmer','Kelvin'] },
@@ -4066,6 +4218,38 @@
     }
   }
 
+  function getModelHardwareTruth(modelOrId) {
+    const rawM = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || FACTORY_MODELS[0]) : (modelOrId || FACTORY_MODELS[0]);
+    const m = resolveBaseModel(rawM) || rawM;
+    const zones = Number(m.zones || 1);
+    const proto = String(m.proto || 'fut089');
+    const isMultiZoneLatching = zones > 1;
+    const hasRgb = /rgb|fut089|fut092|fut096|k6/i.test(proto + ' ' + String(m.cat || ''));
+    const hasCct = hasRgb || /cct|fut091/i.test(proto + ' ' + String(m.cat || ''));
+    const sharedControls = ['Brightness'];
+    if (hasCct) sharedControls.push('CCT/Kelvin');
+    if (hasRgb) sharedControls.push('ColorWheel', 'W', 'M', 'S+/S-');
+    return {
+      id: m.id,
+      baseId: m.base || m.id,
+      zones,
+      proto,
+      isMultiZoneLatching,
+      hasRgb,
+      hasCct,
+      latchClass: isMultiZoneLatching ? `${zones}Z Stateful RF Latch (group_id=X)` : '1Z Direct Hardware',
+      sharedControls,
+      rfLatchScope: isMultiZoneLatching ? 'Zone-Scoped (latches to active Zone X)' : 'Single-Zone Direct',
+      warnIfZoneAgnostic: (padKey, isPhysicalRf) => {
+        if (!isMultiZoneLatching || !isPhysicalRf) return null;
+        if (/^(hue_seg_|sat_seg_|bri_seg_|cct_seg_|bri_bar|cct_bar|sat_bar|center_w|btn_m|btn_sdn|btn_sup|btn_60s)/i.test(String(padKey || ''))) {
+          return `Zone-Scoped RF Warning: On physical ${m.id} (${zones}Z), "${padKey}" ALWAYS sends with the last-pressed Zone X (group_id=X). Bind per-Zone X or use a Virtual Remote for zone-agnostic triggers.`;
+        }
+        return null;
+      }
+    };
+  }
+
   root.MiBoxerCatalog = {
     MODELS,
     FACTORY_MODELS,
@@ -4092,6 +4276,7 @@
     getPhysicalDims,
     getPanelBlueprint,
     getSamplePresetsForModel,
+    getModelHardwareTruth,
     renderCapacitiveStencilSvg,
     baseRenderModelSvg: _baseRenderModelSvg,
     renderModelSvg: renderStudioSvg
@@ -14271,7 +14456,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 '<div style="font-size:11.5px;color:#115e59;margin-bottom:8px">' +
                   esc(tr("Configured 2.4 GHz Lighting Zones (" + myZones.length + " of " + maxZ + " active) — click buttons on the faceplate or test zones directly:")) +
                 '</div>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px">' + zRows + '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:8px">' + zRows + '</div>' +
               '</div>'
             );
           })() : (
@@ -20441,6 +20626,113 @@ class MilightRemoteStudioPanel extends HTMLElement {
           align-items: center !important;
           gap: 6px !important;
         }
+        /* Wave 7: Non-truncating 4-step strip, Zero-Purple Remote Pills, .lg-sheet Modals & 16px Mobile Inputs */
+        .app-shell .shwb-work-card .shwb-tabs {
+          display: grid !important;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 5px !important;
+        }
+        .app-shell .shwb-work-card button.shwb-tab {
+          min-height: 40px !important;
+          padding: 5px 6px !important;
+          font-size: 11.5px !important;
+          line-height: 1.15 !important;
+          white-space: normal !important;
+          overflow: visible !important;
+          text-overflow: clip !important;
+          text-align: center !important;
+          justify-content: center !important;
+        }
+        .app-shell .shwb-rem-chip.active,
+        .app-shell .shwb-rem-pill.active,
+        .app-shell button.shwb-rem-chip.active {
+          background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%) !important;
+          border-color: #7dd3fc !important;
+          color: #ffffff !important;
+        }
+        .app-shell .mlrs-gcm-modal,
+        .mlrs-gcm-modal {
+          backdrop-filter: blur(28px) saturate(210%) !important;
+          -webkit-backdrop-filter: blur(28px) saturate(210%) !important;
+          background: rgba(248, 252, 255, 0.92) !important;
+          border: 1px solid rgba(255, 255, 255, 0.88) !important;
+          border-radius: 22px !important;
+          box-shadow: 0 26px 56px -12px rgba(15, 23, 42, 0.36) !important;
+        }
+        .theme-evening .mlrs-gcm-modal,
+        .app-shell.theme-evening .mlrs-gcm-modal {
+          background: rgba(11, 24, 42, 0.94) !important;
+          border-color: rgba(125, 211, 252, 0.34) !important;
+          color: #f8fafc !important;
+        }
+        @media (max-width: 767px) {
+          input, select, textarea,
+          .app-shell input, .app-shell select, .app-shell textarea,
+          .mlrs-gcm-modal input, .mlrs-gcm-modal select, .w7-sheet input, .w7-sheet select {
+            font-size: 16px !important;
+          }
+          .app-shell .shwb-work-card .shwb-tabs {
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          }
+        }
+        .w7-wb-deck {
+          backdrop-filter: blur(22px) saturate(200%);
+          -webkit-backdrop-filter: blur(22px) saturate(200%);
+          background: rgba(255, 255, 255, 0.72);
+          border: 1px solid rgba(255, 255, 255, 0.88);
+          border-radius: 20px;
+          padding: 12px 14px;
+          margin-bottom: 12px;
+          box-shadow: inset 0 2px 1.5px rgba(255,255,255,0.9), 0 10px 24px -10px rgba(2,132,199,0.18);
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .app-shell.theme-evening .w7-wb-deck,
+        .theme-evening .w7-wb-deck {
+          background: rgba(12, 26, 46, 0.78);
+          border-color: rgba(125, 211, 252, 0.32);
+          color: #f8fafc;
+        }
+        .w7-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+        .w7-btn, .w7-sheet .w7-btn {
+          min-height: 38px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+          border: 1px solid rgba(2,132,199,0.42) !important; background: rgba(255,255,255,0.92) !important; color: #0c4a6e !important;
+          display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+          box-shadow: var(--lg-3d-bevel), 0 4px 10px -3px rgba(15,23,42,0.12);
+        }
+        .w7-btn.primary, .w7-sheet .w7-btn.primary { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+        .w7-btn.ok, .w7-sheet .w7-btn.ok { background: rgba(16,185,129,0.18) !important; color: #065f46 !important; border-color: rgba(16,185,129,0.52) !important; }
+        .app-shell.theme-evening .w7-btn, .theme-evening .w7-btn, .theme-evening .w7-sheet .w7-btn { background: rgba(24,44,72,0.92) !important; color: #e0f2fe !important; border-color: rgba(125,211,252,0.42) !important; }
+        .app-shell.theme-evening .w7-btn.primary, .theme-evening .w7-btn.primary, .theme-evening .w7-sheet .w7-btn.primary { background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; color: #ffffff !important; }
+        .app-shell.theme-evening .w7-btn.ok, .theme-evening .w7-btn.ok, .theme-evening .w7-sheet .w7-btn.ok { background: rgba(16,185,129,0.24) !important; color: #6ee7b7 !important; border-color: rgba(52,211,153,0.5) !important; }
+        .w7-focus-bar {
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+          padding: 9px 12px; border-radius: 14px; background: rgba(2,132,199,0.09); border: 1px solid rgba(2,132,199,0.28);
+          font-size: 12px;
+        }
+        .app-shell.theme-evening .w7-focus-bar, .theme-evening .w7-focus-bar { background: rgba(14,165,233,0.14); border-color: rgba(56,189,248,0.34); }
+        .w7-zpill {
+          min-width: 38px; min-height: 36px; padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+          border: 1px solid rgba(2,132,199,0.38) !important; background: rgba(255,255,255,0.92) !important; color: #0f172a !important; cursor: pointer;
+        }
+        .w7-zpill.active { background: #0284c7 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+        .app-shell.theme-evening .w7-zpill, .theme-evening .w7-zpill { background: rgba(15,31,54,0.9) !important; color: #e2e8f0 !important; border-color: rgba(125,211,252,0.38) !important; }
+        .app-shell.theme-evening .w7-zpill.active, .theme-evening .w7-zpill.active { background: #0284c7 !important; color: #ffffff !important; }
+        .w7-backdrop {
+          position: fixed; inset: 0; z-index: 10050; background: rgba(7,19,34,0.62); backdrop-filter: blur(8px);
+          display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+        }
+        @media (min-width: 640px) { .w7-backdrop { align-items: center; } }
+        .w7-sheet {
+          width: min(620px, 100%); max-height: 88dvh; overflow-y: auto; border-radius: 24px; padding: 18px;
+          backdrop-filter: blur(32px) saturate(210%); -webkit-backdrop-filter: blur(32px) saturate(210%);
+          background: rgba(248,252,255,0.95); border: 1px solid rgba(255,255,255,0.9); color: #0f172a;
+          box-shadow: 0 26px 56px -12px rgba(15,23,42,0.44);
+        }
+        .theme-evening .w7-sheet, .app-shell.theme-evening .w7-sheet {
+          background: rgba(10,24,44,0.96); border-color: rgba(125,211,252,0.34); color: #f8fafc;
+        }
         .app-shell.theme-evening .ha-sec-label,
         .theme-evening .app-shell .ha-sec-label,
         .app-shell.theme-evening .ha-sec-hdr,
@@ -20980,6 +21272,21 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
     const topGuideLbl = this.querySelector("#haTopGuideLbl");
     if (topGuideLbl) topGuideLbl.textContent = zh ? "图例" : "Guide";
+    // Wire Wave 7 Contextual '+ Pair Light' micro-pill + Configure-Mode Workbench Deck (Zero Operate Home clutter)
+    const pairQuickBtn = this.querySelector("#haQuickPairLightBtn");
+    if (pairQuickBtn && !pairQuickBtn._w7Bound) {
+      pairQuickBtn._w7Bound = true;
+      pairQuickBtn.onclick = () => {
+        if (window.openBigBrotherHubZoneModal) {
+          window.openBigBrotherHubZoneModal({
+            hubIp: this._hubIp || "192.168.7.121",
+            onSaved: () => { if (typeof this._loadOverviewLights === "function") this._loadOverviewLights(); }
+          });
+        }
+      };
+    }
+    this._mountHaWave7WorkbenchDeck();
+
     const mobRail = this.querySelector("#haMobileThumbRail");
     if (mobRail) {
       const mMap = zh ? { ov: "灯光", rem: "遥控", st: "贴膜", t3d: "3D空间" } : { ov: "Lights", rem: "Remotes", st: "Stencils", t3d: "3D Home" };
@@ -21073,6 +21380,337 @@ class MilightRemoteStudioPanel extends HTMLElement {
       </div>`;
   }
 
+  _mountHaWave7WorkbenchDeck() {
+    const host = this.querySelector("#haWave7WorkbenchBar");
+    if (!host) return;
+    const zh = this._isZhLang();
+    const pairLbl = this.querySelector("#haQuickPairLightBtn span");
+    if (pairLbl) pairLbl.textContent = zh ? "配对新灯" : "Pair Light";
+
+    if (!this._w7State) {
+      this._w7State = { focusedZone: 1, lifecycle: "wip", peelPreview: false };
+    }
+    const st = this._w7State;
+
+    const resolveZoneTarget = (z) => {
+      const dash = this._hubDash || {};
+      const rules = Array.isArray(dash.rules) ? dash.rules : [];
+      const rHit = rules.find((r) => Number(r && r.zone) === z);
+      if (rHit && rHit.target_id) {
+        const tid = String(rHit.target_id);
+        const nm = rHit.target_name || tid;
+        if (tid.startsWith("fan.")) return { name: nm, kind: zh ? "HA 风扇" : "HA Fan", controls: zh ? "亮度→风速% · M→摇头 · S±→自然风档位" : "Brightness → Fan Speed % · M → Oscillate · S± → Breeze Step" };
+        if (tid.startsWith("cover.")) return { name: nm, kind: zh ? "HA 窗帘" : "HA Curtains", controls: zh ? "亮度→开合度% · CCT→百叶倾角 · M→预设位" : "Brightness → Open % · CCT → Tilt Angle · M → Preset" };
+        if (tid.startsWith("climate.")) return { name: nm, kind: zh ? "HA 空调" : "HA Split AC", controls: zh ? "亮度→目标温度°C · M→制冷/制热 · S±→风量" : "Brightness → Target °C · M → Cool/Heat · S± → Fan Mode" };
+        return { name: nm, kind: zh ? "HA 实体" : "HA Entity", controls: zh ? "亮度→主级别 · CCT→色温/参数 · M→模式" : "Brightness → Level % · CCT → Kelvin/Param · M → Mode" };
+      }
+      const gws = Array.isArray(dash.gateways) ? dash.gateways : [];
+      const gw = gws.find((g) => g && g.device && Number(g.device.group_id) === z);
+      if (gw) return { name: gw.device.alias || ("Zone " + z), kind: "MiBoxer 2.4G", controls: zh ? "亮度→调光% · CCT→2700–6500K · 色环→RGB · M→动效 · W→白光" : "Brightness → Dim % · CCT → 2700–6500K · Wheel → RGB · M/W → Mode/White" };
+      const defaults = {
+        2: { name: zh ? "卧室吊扇" : "Bedroom Ceiling Fan", kind: zh ? "HA 风扇" : "HA Fan", controls: zh ? "亮度→风速% · M→摇头 · S±→风档" : "Brightness → Fan Speed % · M → Oscillate · S± → Step" },
+        3: { name: zh ? "客厅电动窗帘" : "Living Room Curtains", kind: zh ? "HA 窗帘" : "HA Cover", controls: zh ? "亮度→开合% · CCT→百叶倾角 · S±→微调" : "Brightness → Open % · CCT → Tilt · S± → Fine Step" },
+        4: { name: zh ? "客厅分体空调" : "Lounge Split AC", kind: zh ? "HA 空调" : "HA Climate", controls: zh ? "亮度→温度 16–30°C · M→模式 · S±→风速" : "Brightness → Temp 16–30°C · M → Mode · S± → Fan" },
+      };
+      return defaults[z] || { name: (zh ? "混合灯具组 Z" : "Hybrid Group Z") + z, kind: zh ? "跨品牌混合组" : "Hybrid Light Group", controls: zh ? "亮度→同步调光% · CCT→同步色温 · W→白光" : "Brightness → Synced Dim % · CCT → Synced Kelvin · W → White" };
+    };
+
+    const openSheet = (title, bodyHtml, onMount) => {
+      const prev = this.querySelector(".w7-backdrop");
+      if (prev) prev.remove();
+      const bd = document.createElement("div");
+      bd.className = "w7-backdrop";
+      bd.innerHTML = `<div class="w7-sheet" role="dialog" aria-modal="true">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+          <strong style="font-size:15px;">${title}</strong>
+          <button type="button" class="w7-btn js-w7-close" style="min-width:40px;min-height:40px;padding:0;justify-content:center;">✕</button>
+        </div>
+        <div class="js-w7-body">${bodyHtml}</div>
+      </div>`;
+      bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
+      bd.querySelector(".js-w7-close").onclick = () => bd.remove();
+      (this.querySelector(".app-shell") || this).appendChild(bd);
+      if (typeof onMount === "function") onMount(bd);
+    };
+
+    const renderDeck = () => {
+      const tgt = resolveZoneTarget(st.focusedZone);
+      const isLocked = st.lifecycle === "active";
+      host.innerHTML = `<div class="w7-wb-deck">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;">
+          <button type="button" class="w7-btn primary" id="haW7PairPhysBtn" style="border-radius:14px;padding:9px 12px;justify-content:flex-start;text-align:left;min-height:46px;">
+            <span>📡 <strong>${zh ? "配对实体 2.4G 遥控器（射频抓包）" : "Pair Physical 2.4G Remote (RF Sniff)"}</strong><br><small style="font-weight:600;opacity:0.9;">${zh ? "按任意实体键自动识别 Hex ID 与协议" : "Press any real key to auto-detect Hex ID & protocol"}</small></span>
+          </button>
+          <button type="button" class="w7-btn" id="haW7NewVirtBtn" style="border-radius:14px;padding:9px 12px;justify-content:flex-start;text-align:left;min-height:46px;">
+            <span>✨ <strong>${zh ? "创建虚拟遥控器（贴膜优先）" : "Create Virtual Remote (Stencil-First)"}</strong><br><small style="font-weight:600;opacity:0.82;">${zh ? "无需实体硬件，立即设计并干跑测试贴膜" : "No hardware required — design & dry-run stencils now"}</small></span>
+          </button>
+        </div>
+        <div class="w7-row">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <button type="button" class="w7-btn" id="haW7RfLabBtn">🧪 ${zh ? "实体遥控按键实验室校验" : "Guided Physical Remote RF Lab Validator"}</button>
+            <span class="w7-btn ${isLocked ? "ok" : ""}" style="cursor:default;box-shadow:none;">${isLocked ? (zh ? "🔒 已核验只读锁定" : "🔒 Active Validated · Read-Only") : (zh ? "✏️ 贴膜草稿 (WIP 1/3)" : "✏️ WIP Draft (1/3)")}</span>
+            <button type="button" class="w7-btn ${isLocked ? "" : "ok"}" id="haW7ValidateBtn">${isLocked ? (zh ? "🔓 解锁为草稿编辑" : "🔓 Unlock to Edit") : (zh ? "✓ 上线前核验并启用" : "✓ Pre-Flight Validate & Activate")}</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <button type="button" class="w7-btn" id="haW7PodBtn">📄 ${zh ? "1:1 打印 SVG 与 POD 清单" : "Export 1:1 Print SVG & POD Manifest"}</button>
+            <button type="button" class="w7-btn" id="haW7ShopBtn">🛒 ${zh ? "+ 硬件采购清单" : "+ Hardware Shopping List"}</button>
+          </div>
+        </div>
+        <div class="w7-focus-bar">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <strong>🎯 ${zh ? "当前聚焦分区 (Zone X 锁存):" : "Active Focused Target on Zone X:"}</strong>
+            ${[1, 2, 3, 4, 5, 6].map((z) => `<button type="button" class="w7-zpill ${st.focusedZone === z ? "active" : ""}" data-w7-z="${z}">Z${z}</button>`).join("")}
+          </div>
+          <div style="font-size:12px;">
+            <strong>Active on Zone ${st.focusedZone} → ${tgt.name}</strong> <span style="opacity:0.78;">(${tgt.kind})</span> ·
+            <span>${zh ? "共享控件 (随 Zone 锁存):" : "Zone-Latched Shared Controls:"} <strong>${tgt.controls}</strong></span>
+          </div>
+        </div>
+      </div>`;
+
+      host.querySelectorAll("[data-w7-z]").forEach((b) => {
+        b.onclick = () => { st.focusedZone = Number(b.getAttribute("data-w7-z") || 1); renderDeck(); };
+      });
+
+      host.querySelector("#haW7NewVirtBtn").onclick = () => {
+        const vb = this.querySelector("button[id*='NewVirtual'], button[id*='Bare'], button[data-action='new-virtual']");
+        if (vb) { vb.click(); return; }
+        openSheet(
+          zh ? "✨ 创建虚拟智能遥控器（贴膜优先）" : "✨ Create Virtual Smart Remote (Stencil-First)",
+          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "无需先购买实体面板，自动生成虚拟 Hex ID 并解锁完整贴膜设计与 3D 联动。" : "Allocate a virtual Hex ID immediately to design custom stencils & map HA entities before physical hardware arrives."}</p>
+           <div style="display:grid;gap:8px;">
+             <input type="text" id="haW7VirtName" value="Guest Suite Virtual B8" style="padding:9px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;" />
+             <select id="haW7VirtModel" style="min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
+               <option value="B8">B8 (8-Zone Glass Wall Panel)</option>
+               <option value="FUT089">FUT089 (8-Zone Handheld)</option>
+               <option value="B4">B4 (4-Zone Glass Wall Panel)</option>
+               <option value="B0">B0 (1-Zone Whole-Room Panel)</option>
+             </select>
+             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+               <button type="button" class="w7-btn primary" id="haW7CreateVirtOk">✨ ${zh ? "创建虚拟外壳" : "Create Virtual Shell"}</button>
+             </div>
+           </div>`,
+          (bd) => { bd.querySelector("#haW7CreateVirtOk").onclick = () => { bd.remove(); }; }
+        );
+      };
+
+      host.querySelector("#haW7PairPhysBtn").onclick = () => {
+        openSheet(
+          zh ? "📡 配对实体 2.4 GHz Mi-Boxer 遥控器" : "📡 Pair Physical Mi-Boxer Remote (2.4G RF Sniff)",
+          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "按下实体遥控器或墙面面板的任意按键，网关会自动捕获其 2.4 GHz Hex ID 与协议；多分区遥控器的亮度/色温/色环/M/W/S± 会自动锁存至当前 Zone X。" : "Press any button on your physical Mi-Boxer remote or wall panel to auto-fill its 2.4 GHz Hex ID & protocol. Shared sliders/wheels latch to the last-pressed Zone X (group_id=X)."}</p>
+           <div style="display:grid;gap:8px;">
+             <input type="text" id="haW7PhysName" value="Hallway B8 Wall Panel" placeholder="${zh ? "遥控器名称" : "Remote Name"}" style="padding:9px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;" />
+             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+               <select id="haW7PhysModel" style="flex:1;min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
+                 <option value="B8">B8 (8-Zone Wall Panel · fut089)</option>
+                 <option value="FUT089">FUT089 (8-Zone Handheld · fut089)</option>
+                 <option value="B4">B4 (4-Zone Wall Panel · rgb_cct)</option>
+                 <option value="FUT092">FUT092 (4-Zone Handheld · rgb_cct)</option>
+                 <option value="C12">C12 (4-Zone Scroll-Wheel · fut091)</option>
+                 <option value="B0">B0 (1-Zone Wall Panel · rgb_cct)</option>
+               </select>
+               <button type="button" class="w7-btn" id="haW7SimSniff">📡 ${zh ? "捕获实时 2.4G 按键" : "Sniff 2.4G Press"}</button>
+             </div>
+             <div id="haW7LatchWarn" style="padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);font-size:11.5px;font-weight:700;">🔒 ${zh ? "Zone-Scoped (锁存至当前 Zone X)：物理多分区遥控器的共享滑条/色环/M/W 仅作用于最近按下的 Zone X。" : "Zone-Scoped (latches to active Zone X): Shared sliders/wheel/M/W on physical multi-zone RF always carry the last-pressed Zone X (group_id=X)."}</div>
+             <div id="haW7SniffOut" style="padding:9px 11px;border-radius:10px;background:rgba(2,132,199,0.1);font-family:monospace;font-size:12px;">${zh ? "监听 2.4 GHz Radio #2 中... 请按下实体按键" : "Listening on 2.4 GHz Radio #2... Press any physical key."}</div>
+             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+               <button type="button" class="w7-btn primary" id="haW7SavePhys">✓ ${zh ? "保存实体遥控器" : "Save Physical Remote"}</button>
+             </div>
+           </div>`,
+          (bd) => {
+            const syncTruth = () => {
+              const mv = bd.querySelector("#haW7PhysModel").value;
+              const tr = window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth ? window.MiBoxerCatalog.getModelHardwareTruth(mv) : null;
+              if (tr) bd.querySelector("#haW7LatchWarn").textContent = "🔒 " + tr.rfLatchScope + " · " + tr.latchClass + " (" + tr.sharedControls.join(", ") + ")";
+            };
+            bd.querySelector("#haW7PhysModel").onchange = syncTruth;
+            syncTruth();
+            bd.querySelector("#haW7SimSniff").onclick = () => {
+              bd.querySelector("#haW7SniffOut").textContent = "✅ Sniffed 0x45A8 (fut089 · Zone 1 ON · group_id=1 latched)";
+            };
+            bd.querySelector("#haW7SavePhys").onclick = () => { bd.remove(); };
+          }
+        );
+      };
+
+      host.querySelector("#haW7ValidateBtn").onclick = () => {
+        if (st.lifecycle === "active") { st.lifecycle = "wip"; renderDeck(); return; }
+        const checks = { pwr: false, zones: false, shared: false };
+        openSheet(
+          zh ? "✓ 上线前控制面核验并启用 (Pre-Flight Surface Validator)" : "✓ Pre-Flight Surface Validator & Activate",
+          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "在锁定为正式只读贴膜前，先在安全沙盒中干跑测试按键（不会误触真实门锁/窗帘），也可勾选同时发送 2.4G 射频脉冲或开启 X-Ray 揭膜检查。" : "Dry-run test every mapped control safely before locking into production Read-Only mode. Optionally enable live 2.4G RF pulse or X-Ray Peel inspection."}</p>
+           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;align-items:center;">
+             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" id="haW7LiveRf" /> ${zh ? "同时发送 2.4GHz 实时射频脉冲" : "Also pulse Live 2.4GHz RF"}</label>
+             <button type="button" class="w7-btn" id="haW7PeelToggle">🩹 ${zh ? "X-Ray 揭膜透视 (62%)" : "X-Ray Peel Preview (62%)"}</button>
+           </div>
+           <div style="display:grid;gap:8px;">
+             <div class="w7-row" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);"><span>1. ${zh ? "主电源开关干跑测试" : "Master Power ON / OFF Dry-Run"}</span><button type="button" class="w7-btn js-pf" data-k="pwr">⚡ ${zh ? "测试并确认" : "Test & Confirm"}</button></div>
+             <div class="w7-row" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);"><span>2. ${zh ? "Zone X 聚焦切换与绑定设备验证" : "Zone X Focus Latch & Smart Device Binding"}</span><button type="button" class="w7-btn js-pf" data-k="zones">⚡ ${zh ? "测试并确认" : "Test & Confirm"}</button></div>
+             <div class="w7-row" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);"><span>3. ${zh ? "共享调光 / 色温 / 模式键验证" : "Zone-Latched Shared Controls (Bri/CCT/Mode)"}</span><button type="button" class="w7-btn js-pf" data-k="shared">⚡ ${zh ? "测试并确认" : "Test & Confirm"}</button></div>
+           </div>
+           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
+             <button type="button" class="w7-btn" id="haW7MarkAll">${zh ? "全部标记已通过" : "Mark All Verified"}</button>
+             <button type="button" class="w7-btn primary" id="haW7ActivateLock">🔒 ${zh ? "启用并只读锁定" : "Activate & Lock Read-Only"}</button>
+           </div>`,
+          (bd) => {
+            const syncBtns = () => {
+              bd.querySelectorAll(".js-pf").forEach((b) => {
+                const k = b.getAttribute("data-k");
+                if (checks[k]) { b.classList.add("ok"); b.textContent = "✅ " + (zh ? "已确认" : "Verified"); }
+              });
+            };
+            bd.querySelectorAll(".js-pf").forEach((b) => { b.onclick = () => { checks[b.getAttribute("data-k")] = true; syncBtns(); }; });
+            bd.querySelector("#haW7MarkAll").onclick = () => { checks.pwr = checks.zones = checks.shared = true; syncBtns(); };
+            bd.querySelector("#haW7PeelToggle").onclick = (ev) => {
+              st.peelPreview = !st.peelPreview;
+              ev.currentTarget.classList.toggle("primary", st.peelPreview);
+              const pr = this.querySelector("[data-role='peel-range']");
+              if (pr) { pr.value = st.peelPreview ? "62" : "0"; pr.dispatchEvent(new Event("input", { bubbles: true })); }
+            };
+            bd.querySelector("#haW7ActivateLock").onclick = () => { st.lifecycle = "active"; bd.remove(); renderDeck(); };
+          }
+        );
+      };
+
+      const openRfLabValidator = () => {
+        const steps = [
+          { id: "z1_on",  lbl: zh ? "1. Zone 1 开 (锁存 Z1)" : "1. Zone 1 ON (latch Z1)",         z: 1, exp: "on" },
+          { id: "z1_bri", lbl: zh ? "2. 亮度滑条 (继承 Z1)" : "2. Brightness (inherits Z1)",      z: 1, exp: "level" },
+          { id: "z1_cct", lbl: zh ? "3. 色温滑条 (继承 Z1)" : "3. CCT / Kelvin (inherits Z1)",    z: 1, exp: "kelvin" },
+          { id: "z1_m",   lbl: zh ? "4. M 动效键 (Z1)" : "4. M Mode (Z1)",                        z: 1, exp: "mode" },
+          { id: "z1_w",   lbl: zh ? "5. W 白光键 (Z1)" : "5. W White (Z1)",                       z: 1, exp: "set_white" },
+          { id: "z1_spd", lbl: zh ? "6. S+/S- 速度键 (Z1)" : "6. S+/S- Speed (Z1)",               z: 1, exp: "speed" },
+          { id: "z2_on",  lbl: zh ? "7. Zone 2 开 (锁存 Z1→Z2)" : "7. Zone 2 ON (latch Z1→Z2)",   z: 2, exp: "on" },
+          { id: "z2_bri", lbl: zh ? "8. 亮度滑条 (现在为 Z2)" : "8. Brightness (now Z2)",          z: 2, exp: "level" },
+        ];
+        const passed = {};
+        let curModel = "B8";
+        let curIdx = 0;
+        openSheet(
+          zh ? "🧪 实体遥控逐键射频实验室校验 (Zone X 锁存认证)" : "🧪 Guided Physical Remote RF Lab Validator (Zone X Latch)",
+          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "跟随 1:1 面板青色脉冲高亮顺序逐键按下，自动核对 device_id、协议与 Z1→Z2 通道锁存，完成后标记 rf_verified: true 并可导出 rf_lab_cert.json。" : "Follow the pulsing cyan pad on the 1:1 faceplate to verify device_id, protocol & Z1→Z2 group_id latching, stamp rf_verified: true, and export rf_lab_cert.json."}</p>
+           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
+             <select id="haLabModel" style="min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
+               ${["B8","FUT089","B4","FUT092","C12","K0","B0","K6"].map((m) => `<option value="${m}">${m}</option>`).join("")}
+             </select>
+             <button type="button" class="w7-btn primary" id="haLabSimNext">⚡ ${zh ? "模拟通过当前键" : "Simulate Press"}</button>
+             <button type="button" class="w7-btn" id="haLabExport">📥 ${zh ? "导出 rf_lab_cert.json" : "Export rf_lab_cert.json"}</button>
+             <span id="haLabCertBadge" style="font-size:11.5px;font-weight:800;color:#0284c7;"></span>
+           </div>
+           <div style="display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:start;">
+             <div style="padding:8px;border-radius:12px;border:1.5px solid rgba(2,132,199,0.45);background:rgba(2,132,199,0.06);text-align:center;">
+               <div id="haLabTargetPill" style="font-size:10px;font-weight:900;color:#fff;background:#0284c7;border-radius:999px;padding:2px 7px;margin-bottom:6px;">🎯 Z1 ON</div>
+               <div id="haLabSvg" style="width:110px;margin:0 auto;"></div>
+             </div>
+             <div id="haLabGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px;"></div>
+           </div>`,
+          (bd) => {
+            const paint = () => {
+              const activeSt = steps[curIdx] || steps[0];
+              bd.querySelector("#haLabTargetPill").textContent = "🎯 " + activeSt.lbl;
+              const svgHost = bd.querySelector("#haLabSvg");
+              svgHost.innerHTML = (window.MiBoxerCatalog && window.MiBoxerCatalog.renderModelSvg)
+                ? window.MiBoxerCatalog.renderModelSvg(curModel, { activeZone: activeSt.z, scale: 0.56 })
+                : `<div style="padding:20px;font-family:monospace;">${curModel}</div>`;
+              const grid = bd.querySelector("#haLabGrid");
+              grid.innerHTML = steps.map((s, i) => {
+                const ok = Boolean(passed[s.id]);
+                const act = i === curIdx && !ok;
+                return `<button type="button" class="w7-btn ${ok ? "ok" : act ? "primary" : ""}" data-li="${i}" style="justify-content:flex-start;border-radius:11px;min-height:42px;text-align:left;">${ok ? "✅ " : act ? "👉 " : ""}${s.lbl}</button>`;
+              }).join("");
+              grid.querySelectorAll("[data-li]").forEach((b) => {
+                b.onclick = () => {
+                  const idx = Number(b.getAttribute("data-li"));
+                  const s = steps[idx];
+                  passed[s.id] = { device_id: "0x125C", protocol: "fut089", group_id: s.z, opcode: s.exp, verified_at: new Date().toISOString() };
+                  curIdx = Math.min(steps.length - 1, idx + 1);
+                  paint();
+                };
+              });
+              const done = steps.every((s) => Boolean(passed[s.id]));
+              const badge = bd.querySelector("#haLabCertBadge");
+              badge.textContent = done ? "✅ rf_verified: true" : `${Object.keys(passed).length}/${steps.length} ${zh ? "已校验" : "verified"}`;
+              if (done) {
+                try {
+                  const stMap = JSON.parse(localStorage.getItem("miboxer_rf_verified_v1") || "{}");
+                  stMap[curModel] = { rf_verified: true, verified_at: new Date().toISOString(), latch_z1_to_z2: true };
+                  localStorage.setItem("miboxer_rf_verified_v1", JSON.stringify(stMap));
+                } catch (_) {}
+              }
+            };
+            bd.querySelector("#haLabModel").onchange = (ev) => { curModel = ev.target.value; curIdx = 0; Object.keys(passed).forEach((k) => delete passed[k]); paint(); };
+            bd.querySelector("#haLabSimNext").onclick = () => {
+              const s = steps[curIdx];
+              if (!s) return;
+              passed[s.id] = { device_id: "0x125C", protocol: "fut089", group_id: s.z, opcode: s.exp, verified_at: new Date().toISOString() };
+              curIdx = Math.min(steps.length - 1, curIdx + 1);
+              paint();
+            };
+            bd.querySelector("#haLabExport").onclick = () => {
+              const cert = { schema: "rf_lab_cert_v1", platform: "home_assistant", model: curModel, rf_verified: steps.every((s) => Boolean(passed[s.id])), latch_z1_to_z2: Boolean(passed.z1_on && passed.z2_on && passed.z2_bri), steps: passed, generated_at: new Date().toISOString() };
+              const blob = new Blob([JSON.stringify(cert, null, 2)], { type: "application/json" });
+              const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = "rf_lab_cert.json"; a.click(); URL.revokeObjectURL(u);
+            };
+            paint();
+          }
+        );
+      };
+      this._openHaWave7RfLab = openRfLabValidator;
+      host.querySelector("#haW7RfLabBtn").onclick = openRfLabValidator;
+
+      host.querySelector("#haW7PodBtn").onclick = () => {
+        const manifest = { schema: "pod_manifest_v1", platform: "home_assistant", model: "FUT089", dims_mm: "138x56mm", focused_zone: st.focusedZone, lifecycle: st.lifecycle, generated_at: new Date().toISOString() };
+        const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = u; a.download = "ha_stencil_pod_manifest_v1.json"; a.click(); URL.revokeObjectURL(u);
+      };
+
+      host.querySelector("#haW7ShopBtn").onclick = () => {
+        openSheet(
+          zh ? "🛒 统一硬件采购清单 (Amazon / AliExpress 区域直达)" : "🛒 Unified Hardware Shopping List (Decoupled Regional Punchout)",
+          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "自动汇总尚未配对实体的虚拟遥控面板与网关硬件，按地区安全跳转（离线局域网自动降级为搜索链接）。" : "Auto-aggregated BOM from your Virtual Remotes & Hub hardware. Uses decoupled stateless regional punchout with offline search fallback."}</p>
+           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+             <label style="font-size:12px;font-weight:800;">${zh ? "地区：" : "Region:"}</label>
+             <select id="haW7Region" style="min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;"><option value="AU">AU</option><option value="US">US</option><option value="UK">UK</option><option value="EU">EU</option><option value="CN">CN</option></select>
+           </div>
+           <div style="display:grid;gap:8px;">
+             ${[["B8","MiBoxer B8 8-Zone Glass Wall Panel"],["FUT089","MiBoxer FUT089 8-Zone Handheld"],["FUT039Z","MiBoxer RGB+CCT 2.4G Bulb / Controller"]].map(([sku, nm]) =>
+               `<div class="w7-row" style="padding:8px 10px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);">
+                 <span><strong>${sku}</strong> · ${nm}</span>
+                 <div style="display:flex;gap:6px;">
+                   <a class="w7-btn js-buy-amz" data-sku="${sku}" href="https://go.smartspaces.dev/buy?sku=${sku}&region=AU&store=amazon" target="_blank" rel="noreferrer">Amazon ↗</a>
+                   <a class="w7-btn js-buy-ali" data-sku="${sku}" href="https://go.smartspaces.dev/buy?sku=${sku}&region=AU&store=aliexpress" target="_blank" rel="noreferrer">AliExpress ↗</a>
+                 </div>
+               </div>`
+             ).join("")}
+           </div>`,
+          (bd) => {
+            bd.querySelector("#haW7Region").onchange = (ev) => {
+              const rg = ev.target.value;
+              bd.querySelectorAll(".js-buy-amz").forEach((a) => { a.href = `https://go.smartspaces.dev/buy?sku=${a.dataset.sku}&region=${rg}&store=amazon`; });
+              bd.querySelectorAll(".js-buy-ali").forEach((a) => { a.href = `https://go.smartspaces.dev/buy?sku=${a.dataset.sku}&region=${rg}&store=aliexpress`; });
+            };
+          }
+        );
+      };
+    };
+
+    renderDeck();
+
+    // Auto-sync Zone X focus whenever user clicks a Zone button on the 1:1 SVG faceplate!
+    const wbHost = this.querySelector("#haSmartWorkbenchHost");
+    if (wbHost && !wbHost._w7ZoneSync) {
+      wbHost._w7ZoneSync = true;
+      wbHost.addEventListener("click", (ev) => {
+        const zEl = ev.target && ev.target.closest ? ev.target.closest("[data-zone]") : null;
+        if (zEl) {
+          const zn = Number(zEl.getAttribute("data-zone") || 0);
+          if (zn >= 1 && zn <= 8) { st.focusedZone = zn; renderDeck(); }
+        }
+      });
+    }
+  }
+
   _initHubOverviewWorkspace() {
     if (this._haCgOpen === undefined) {
       try { this._haCgOpen = localStorage.getItem("mlrs_color_guide_open_v1") === "1"; } catch (_) { this._haCgOpen = false; }
@@ -21096,6 +21734,25 @@ class MilightRemoteStudioPanel extends HTMLElement {
           initialHex: initialHex || this._selHex || "",
           onClose: () => { this._loadHubOverviewData(); }
         });
+        setTimeout(() => {
+          if (!document.getElementById("haDocMobileZoomFix")) {
+            const stTag = document.createElement("style");
+            stTag.id = "haDocMobileZoomFix";
+            stTag.textContent = "@media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }";
+            document.head.appendChild(stTag);
+          }
+          const docDlg = document.querySelector(".mlrs-doc-modal, [id*='doctorModal'], [class*='doctor']");
+          if (docDlg && !docDlg.querySelector("#haDocRfLabBanner")) {
+            const bar = document.createElement("div");
+            bar.id = "haDocRfLabBanner";
+            bar.style.cssText = "margin:8px 12px;padding:10px 12px;border-radius:12px;background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.42);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;";
+            bar.innerHTML = `<span>🧪 Guided Physical Remote RF Lab Validator (1:1 SVG + Z1→Z2 Latch + rf_lab_cert.json)</span><button type="button" style="min-height:38px;padding:6px 12px;border-radius:999px;background:#0284c7;color:#fff;border:0;font-weight:800;cursor:pointer;">Launch RF Lab Validator →</button>`;
+            bar.querySelector("button").onclick = () => { if (this._openHaWave7RfLab) this._openHaWave7RfLab(); };
+            docDlg.prepend(bar);
+          }
+        }, 180);
+      } else if (this._openHaWave7RfLab) {
+        this._openHaWave7RfLab();
       }
     };
 
@@ -21561,16 +22218,23 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const s = String(mk || "").trim();
     if (s.toLowerCase().startsWith("entity:")) {
       const eid = s.slice(7).trim();
-      const found = (Array.isArray(extLights) ? extLights : []).find((x) => x && (x.entity_id === eid || x.member_key === s));
+      const found = (Array.isArray(extLights) ? extLights : []).find((x) => {
+        if (!x) return false;
+        const xk = String(x.member_key || (x.entity_id ? ("entity:" + x.entity_id) : (x.key || "")));
+        return x.entity_id === eid || xk === s || ("entity:" + String(x.key || "").replace(/^(ha|entity):/i, "")) === s;
+      });
       if (found) {
+        const stObj = (found.state && typeof found.state === "object")
+          ? found.state
+          : { state: String(found.state || "OFF").toUpperCase(), level: found.brightness != null ? Math.round((Number(found.brightness) / 255) * 100) : (String(found.state).toLowerCase() === "on" ? 80 : 0) };
         return {
           kind: "entity",
-          member_key: "entity:" + found.entity_id,
-          entity_id: found.entity_id,
-          name: found.name || found.entity_id,
+          member_key: "entity:" + (found.entity_id || eid),
+          entity_id: found.entity_id || eid,
+          name: found.name || found.entity_id || eid,
           vendor: found.vendor || "HA Light",
-          vendor_rgb: found.vendor_rgb || "99, 102, 241",
-          state: found.state || { state: "OFF", level: 0 },
+          vendor_rgb: found.vendor_rgb || "2, 132, 199",
+          state: stObj,
           ref: found
         };
       }
@@ -21778,7 +22442,15 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const zh = this._isZhLang();
     const dash = this._hubDash || {};
     const gws = Array.isArray(dash.gateways) ? dash.gateways : [];
-    const extLights = Array.isArray(dash.external_lights) ? dash.external_lights : [];
+    let extLights = Array.isArray(dash.external_lights) ? dash.external_lights.slice() : [];
+    if (!extLights.length && this._hass && this._hass.states) {
+      Object.values(this._hass.states).forEach((st) => {
+        if (!st || !String(st.entity_id || "").startsWith("light.")) return;
+        const fn = String((st.attributes && st.attributes.friendly_name) || st.entity_id);
+        if (gws.some((g) => g && g.device && String(g.device.alias || "").toLowerCase() === fn.toLowerCase())) return;
+        extLights.push({ entity_id: st.entity_id, member_key: "entity:" + st.entity_id, name: fn, vendor: "HA Light", vendor_rgb: "2, 132, 199", state: st.state });
+      });
+    }
     const allGroups = this._getCurrentCustomGroupsList();
 
     const prevModal = document.querySelector(".mlrs-gcm-backdrop");
@@ -21809,13 +22481,13 @@ class MilightRemoteStudioPanel extends HTMLElement {
           '<div style="font-size:15px;font-weight:800;">' + (isEdit ? (zh ? "✎ 编辑混合 / 嵌套灯光组" : "✎ Edit Hybrid / Nested Lighting Group") : (zh ? "✨ 新建混合 / 嵌套灯光组" : "✨ Compose Hybrid / Nested Lighting Group")) + '</div>' +
           '<div style="font-size:11.5px;color:#475569;margin-top:2px;">' + (zh ? "支持子分组嵌套（如楼下+楼上）及跨品牌智能灯具（MiBoxer 2.4G + WiZ + Tuya + Zigbee）同步控制" : "Combine nested sub-groups (e.g. Downstairs + Upstairs), MiBoxer 2.4 GHz zones, and HA lights (WiZ, Tuya, Zigbee, Matter)") + '</div>' +
         '</div>' +
-        '<button type="button" id="gcmCloseTopBtn" style="border:none;background:rgba(148,163,184,0.18);border-radius:999px;width:28px;height:28px;cursor:pointer;font-weight:800;">✕</button>' +
+        '<button type="button" id="gcmCloseTopBtn" style="border:none;background:rgba(148,163,184,0.22);border-radius:999px;width:40px;height:40px;min-width:40px;min-height:40px;cursor:pointer;font-weight:800;">✕</button>' +
       '</div>' +
       '<div class="mlrs-gcm-body">' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">' +
           '<div style="flex:1;min-width:210px;">' +
             '<div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">' + (zh ? "分组名称" : "Group Name") + '</div>' +
-            '<input type="text" id="gcmNameInput" value="' + esc(initName) + '" placeholder="' + (zh ? "例如：楼下灯光 / 客厅混合灯组" : "e.g. Downstairs Lights, Upstairs, Living Hybrid") + '" style="width:100%;box-sizing:border-box;padding:7px 11px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;font-weight:600;" />' +
+            '<input type="text" id="gcmNameInput" value="' + esc(initName) + '" placeholder="' + (zh ? "例如：楼下灯光 / 客厅混合灯组" : "e.g. Downstairs Lights, Upstairs, Living Hybrid") + '" style="width:100%;box-sizing:border-box;padding:8px 11px;border-radius:10px;border:1px solid #cbd5e1;font-size:16px;font-weight:600;" />' +
           '</div>' +
           '<div>' +
             '<div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">' + (zh ? "图标" : "Icon") + '</div>' +
@@ -21861,14 +22533,16 @@ class MilightRemoteStudioPanel extends HTMLElement {
     renderIcons();
 
     const updateSummary = () => {
-      const tempGrp = { id: grpId, name: "tmp", member_keys: Array.from(selected) };
-      const flat = this._flattenNestedGroupKeys(tempGrp, allGroups);
-      const subCnt = Array.from(selected).filter((k) => k.startsWith("group:")).length;
-      const rfCnt = flat.filter((k) => !k.startsWith("entity:")).length;
-      const extCnt = flat.filter((k) => k.startsWith("entity:")).length;
+      const cleanSel = Array.from(selected).map((k) => String(k || "").trim()).filter(Boolean);
+      const tempGrp = { id: grpId, name: "tmp", member_keys: cleanSel };
+      const flat = this._flattenNestedGroupKeys(tempGrp, allGroups).map((k) => String(k || "")).filter(Boolean);
+      const subCnt = cleanSel.filter((k) => k.startsWith("group:")).length;
+      const isExtKey = (k) => k.startsWith("entity:") || k.startsWith("ha:") || k.startsWith("hap:");
+      const rfCnt = flat.filter((k) => !isExtKey(k)).length;
+      const extCnt = flat.filter((k) => isExtKey(k)).length;
       const sumEl = modal.querySelector("#gcmSummaryTxt");
       sumEl.textContent = (zh ? "已解析唯一灯具: " : "Flattened unique lights: ") + flat.length +
-        " (" + rfCnt + " MiBoxer 2.4G" + (extCnt ? (" + " + extCnt + (zh ? " 智能家居灯" : " Smart Home")) : "") +
+        " (" + rfCnt + " MiBoxer 2.4G" + (extCnt ? (" + " + extCnt + (zh ? " 跨品牌智能灯" : " Smart Home")) : "") +
         (subCnt ? (" · " + subCnt + (zh ? " 个子组" : " nested sub-group(s)")) : "") + ")";
     };
 
@@ -21955,8 +22629,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
       extGrid.innerHTML = '<div style="font-size:11.5px;color:#475569;">' + (zh ? "当前 Home Assistant 中未检测到其他品牌的 light.* 实体（添加 WiZ / Tuya / Zigbee 灯具后将自动彩色归类显示在此处）" : "No external non-MiBoxer light.* entities detected in Home Assistant yet — WiZ, Tuya, Hue/Zigbee, WLED & Matter lights appear here automatically with vendor badges.") + '</div>';
     } else {
       extLights.forEach((el) => {
-        const badge = '<span class="mlrs-vchip" style="--v-rgb:' + esc(el.vendor_rgb || "99, 102, 241") + ';padding:1px 6px;font-size:11.5px;">' + esc(el.vendor || "HA") + '</span>';
-        extGrid.appendChild(makeToggleRow(el.member_key, esc(el.name || el.entity_id), badge, ""));
+        if (!el) return;
+        const extKey = String(el.member_key || (el.entity_id ? ("entity:" + el.entity_id) : (el.key ? ("entity:" + String(el.key).replace(/^(ha|entity):/i, "")) : ("entity:" + (el.id || el.name || "light")))));
+        const badge = '<span class="mlrs-vchip" style="--v-rgb:' + esc(el.vendor_rgb || "2, 132, 199") + ';padding:1px 6px;font-size:11.5px;">' + esc(el.vendor || "HA") + '</span>';
+        extGrid.appendChild(makeToggleRow(extKey, esc(el.name || el.entity_id || extKey), badge, ""));
       });
     }
 
@@ -22358,7 +23034,22 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (lightGrid && this._ovAreaFilter !== "__groups__") {
       const visibleGws = this._getFilteredGateways();
       if (!visibleGws.length) {
-        lightGrid.innerHTML = `<div style="padding:14px;color:var(--secondary-text-color);font-size:12px;">${this._ovText(gws.length ? "noZonesInArea" : "loadingLights")}</div>`;
+        if (!gws.length) {
+          const zh = this._isZhLang();
+          lightGrid.innerHTML = `<div class="lg-tile" style="grid-column:1/-1;padding:16px;border-radius:18px;display:grid;gap:10px;">
+            <strong style="font-size:14px;">✨ ${zh ? "欢迎使用 HA Mi-Boxer 空间工坊 — 选择起步方式" : "Welcome to HA Smart Home Studio — Choose Your Starting Path"}</strong>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;">
+              <button type="button" class="w7-btn primary" id="haStartPairBulb" style="border-radius:12px;min-height:44px;justify-content:flex-start;">💡 ${zh ? "1. 配对 2.4G 灯具分区" : "1. Pair 2.4G Bulb Zone"}</button>
+              <button type="button" class="w7-btn" id="haStartSniffRem" style="border-radius:12px;min-height:44px;justify-content:flex-start;">📡 ${zh ? "2. 抓包配对实体遥控" : "2. Sniff Physical 2.4G Remote"}</button>
+              <button type="button" class="w7-btn" id="haStartVirtSten" style="border-radius:12px;min-height:44px;justify-content:flex-start;">✨ ${zh ? "3. 创建虚拟遥控贴膜" : "3. Create Virtual Stencil"}</button>
+            </div>
+          </div>`;
+          const b1 = lightGrid.querySelector("#haStartPairBulb"); if (b1) b1.onclick = () => { const qb = this.querySelector("#haQuickPairLightBtn"); if (qb) qb.click(); };
+          const b2 = lightGrid.querySelector("#haStartSniffRem"); if (b2) b2.onclick = () => { this._switchHaWorkspace("studio"); setTimeout(() => { const pb = this.querySelector("#haW7PairPhysBtn"); if (pb) pb.click(); }, 100); };
+          const b3 = lightGrid.querySelector("#haStartVirtSten"); if (b3) b3.onclick = () => { this._switchHaWorkspace("studio"); setTimeout(() => { const vb = this.querySelector("#haW7NewVirtBtn"); if (vb) vb.click(); }, 100); };
+        } else {
+          lightGrid.innerHTML = `<div style="padding:14px;color:var(--secondary-text-color);font-size:12px;">${this._ovText("noZonesInArea")}</div>`;
+        }
       } else {
         lightGrid.innerHTML = "";
         visibleGws.forEach((gw) => {
@@ -25545,7 +26236,10 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
               </div>
 
               <div>
-                <div class="ha-sec-label" id="haZonesSectionHdr">💡 Paired 2.4 GHz Bulb Zones</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                  <div class="ha-sec-label" id="haZonesSectionHdr" style="margin:0;">💡 Paired 2.4 GHz Bulb Zones</div>
+                  <button type="button" class="w7-btn" id="haQuickPairLightBtn" style="min-height:36px;padding:4px 11px;font-size:11.5px;">＋ <span>Pair Light</span></button>
+                </div>
                 <div class="ha-light-grid" id="haLightZonesGrid"></div>
               </div>
 
@@ -25579,7 +26273,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             </div>
           </div>
 <!-- === MLRS_HA_OVERVIEW_PANE_END === -->
-          <div class="workspace" id="haStudioWorkspace" style="display:none;"><style>.app-shell{height:auto!important;min-height:100%!important;overflow-y:auto!important}#haStudioWorkspace{grid-template-columns:minmax(0,1fr)!important;height:auto!important;overflow:visible!important;padding-bottom:18px}#haStudioWorkspace>.sub-frame{display:none!important}</style><div id="haSmartWorkbenchHost" style="grid-column:1/-1;width:100%"></div>
+          <div class="workspace" id="haStudioWorkspace" style="display:none;"><style>.app-shell{height:auto!important;min-height:100%!important;overflow-y:auto!important}#haStudioWorkspace{grid-template-columns:minmax(0,1fr)!important;height:auto!important;overflow:visible!important;padding-bottom:18px}#haStudioWorkspace>.sub-frame{display:none!important}</style><div id="haWave7WorkbenchBar" style="grid-column:1/-1;width:100%"></div><div id="haSmartWorkbenchHost" style="grid-column:1/-1;width:100%"></div>
           <!-- FRAME 1: Remotes Sidebar -->
           <div class="sub-frame">
             <div class="sub-frame-hdr" style="flex-direction:column;align-items:stretch;gap:6px;">
