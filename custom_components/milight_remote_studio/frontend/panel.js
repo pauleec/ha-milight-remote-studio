@@ -43,7 +43,8 @@
     {id:'C8',       base:'C8',       finish:'black', cat:'rgbcct', proto:'fut089',  zones:8,   name:'C8 8-Zone Matte Black', sub:'8-Zone RGB+CCT Modern',       layout:'c_wheel', zones:8},
     {id:'C5',       base:'C5',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:4,   name:'C5 4-Zone Matte Black', sub:'4-Zone RGB+CCT Modern',       layout:'c_wheel', zones:4},
     {id:'C4',       base:'C4',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'C4 Slot RGB+CCT',       sub:'1-Zone Vertical Touch Bar',   layout:'c_slot',  kind:'rgb'},
-    {id:'K6',       base:'K6',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'K6 RGB+CCT LED Knob',   sub:'0-330° Rainbow Rotary Display',layout:'k_display', kind:'k6'},
+    {id:'K6',       base:'K6',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1, wipHidden:true, rotaryWheel:true, noRingSliceStencil:true, name:'K6 Mechanical Rotary Dial (WIP)', sub:'Quarantined pending physical wheel mapping', mount:'puck', w:69, h:69},
+    {id:'VR6',      base:'VR6',      finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   virtualOnly:true, kind:'k6', name:'VR6 Virtual Petal Dial', sub:'Virtual-Only Capacitive Ring Web/3D Dial', mount:'virtual', w:69, h:69},
     {id:'Y3',       base:'Y3',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:3,   name:'Y3 Desk RGB+CCT',       sub:'3-Zone Vertical Stand Remote',layout:'y_desk',  kind:'y3'},
     {id:'S2-W',     base:'S2',       finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'S2-W Rainbow Puck',     sub:'1-Zone RGB+CCT Touch Puck',   layout:'s_puck',  kind:'s2', multi:false},
     {id:'S2-B',     base:'S2',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'S2-B Rainbow (Black)',  sub:'1-Zone RGB+CCT Touch Puck',   layout:'s_puck',  kind:'s2', multi:false},
@@ -112,7 +113,7 @@
   // Segmented horizontal bar (used on B1..B4, T1..T4, U1..U3, M4)
   function segBarH(x, y, w, h, n, mode, act){
     const step = w / n, bw = Math.max(1.8, step * 0.62);
-    const rCols = ['#dc2626','#be185d','#9333ea','#6d28d9','#4338ca','#1d4ed8','#0284c7','#0891b2','#0d9488','#16a34a','#65a30d','#ca8a04','#eab308','#f59e0b','#ea580c','#dc2626'];
+    const rCols = ['#dc2626','#be185d','#3730a3','#312e81','#4338ca','#1d4ed8','#0284c7','#0891b2','#0d9488','#16a34a','#65a30d','#ca8a04','#eab308','#f59e0b','#ea580c','#dc2626'];
     let out = `<g class="mbx-hit" data-act="${act}" style="cursor:pointer">`;
     for(let i=0; i<n; i++){
       const t = i / (n - 1);
@@ -1708,8 +1709,8 @@
     // PRESET 2: SCENIC ENVIRONMENTAL ZONES (Motif-Only Zoom + Custom BG Across All Models!)
     // -------------------------------------------------------------------------
     if (presetId === 'env_zones_auto' || presetId === 'quad_accessible' || presetId === 'b8_banded_rows') {
-      const zonePalette = ['#f59e0b', '#38bdf8', '#1e293b', '#10b981', '#fb7185', '#8b5cf6', '#eab308', '#14b8a6'];
-      const innerPalette = ['#d97706', '#0284c7', '#0f172a', '#059669', '#e11d48', '#6d28d9', '#ca8a04', '#0d9488'];
+      const zonePalette = ['#f59e0b', '#38bdf8', '#1e293b', '#10b981', '#fb7185', '#4338ca', '#eab308', '#14b8a6'];
+      const innerPalette = ['#d97706', '#0284c7', '#0f172a', '#059669', '#e11d48', '#312e81', '#ca8a04', '#0d9488'];
       const baseBg = customBg || '#0f172a';
       let out = `<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${baseBg}"/>`;
       let motif = '';
@@ -2321,7 +2322,7 @@
         brightness:  ['#1e293b', '#475569', '#38bdf8', '#bae6fd', '#fef08a'],
         cct:         ['#f59e0b', '#fbbf24', '#fef9c3', '#bae6fd', '#38bdf8'],
         hue:         ['#ef4444', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#ec4899'],
-        saturation:  ['#ffffff', '#f8fafc', '#fbcfe8', '#f43f5e', '#a855f7'],
+        saturation:  ['#ffffff', '#f8fafc', '#fbcfe8', '#f43f5e', '#4338ca'],
         temperature: ['#0284c7', '#38bdf8', '#10b981', '#f59e0b', '#ef4444'],
         speed:       ['#0f172a', '#0369a1', '#0ea5e9', '#22d3ee', '#67e8f9'],
         height:      ['#334155', '#475569', '#64748b', '#94a3b8', '#e2e8f0'],
@@ -2330,7 +2331,7 @@
         beam_pool:   ['#1e1b4b', '#312e81', '#6366f1', '#fde047', '#fef9c3'],
         water_flow:  ['#0c4a6e', '#0369a1', '#0284c7', '#06b6d4', '#67e8f9'],
         timer:       ['#78350f', '#b45309', '#d97706', '#f59e0b', '#fef3c7'],
-        tempo_beat:  ['#3b0764', '#7e22ce', '#d946ef', '#ec4899', '#22d3ee']
+        tempo_beat:  ['#3b0764', '#7e22ce', '#4338ca', '#ec4899', '#22d3ee']
       };
       const baseCols = (stopsMap[kind] || stopsMap.brightness).slice();
       if (inv) baseCols.reverse();
@@ -4097,8 +4098,151 @@
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 })();
+// [MLRS_QR_IDLE_SOCKET_GUARD_V1]
+// Closes persistent SSE streams & pauses background GET polls 5s after mobile screen lock (visibilitychange)
+// so idle QR guest phones in pockets do not starve the ESP32's 6-8 lwIP socket pool. Stateless POST taps fire immediately.
+;(function installMlrsQrIdleSocketGuard(global) {
+  if (!global || global.__mlrsSocketGuard || typeof document === "undefined") return;
+  const SLEEP_DELAY_MS = 5000;
+  let sleepTimer = null;
+  const trackedES = new Set();
 
-;
+  const state = {
+    sleeping: false,
+    hiddenSince: 0,
+    closedStreams: 0,
+    suppressedPolls: 0,
+    wakeCount: 0
+  };
+
+  // 1. Track EventSource instances so we can cleanly close on sleep & reopen on wake
+  if (typeof global.EventSource === "function" && !global.EventSource.__mlrsWrapped) {
+    const NativeES = global.EventSource;
+    function ManagedEventSource(url, dict) {
+      const entry = { url, dict, es: null, listeners: [], closedByUser: false };
+      function connect() {
+        if (entry.closedByUser) return;
+        const inst = new NativeES(url, dict);
+        entry.es = inst;
+        entry.listeners.forEach(([type, fn, opts]) => inst.addEventListener(type, fn, opts));
+        inst.onmessage = entry.onmessage || null;
+        inst.onerror   = entry.onerror || null;
+        inst.onopen    = entry.onopen || null;
+      }
+      connect();
+      entry.reconnect = connect;
+      trackedES.add(entry);
+
+      return {
+        get readyState() { return entry.es ? entry.es.readyState : 2; },
+        get url() { return url; },
+        set onmessage(fn) { entry.onmessage = fn; if (entry.es) entry.es.onmessage = fn; },
+        get onmessage() { return entry.onmessage; },
+        set onerror(fn) { entry.onerror = fn; if (entry.es) entry.es.onerror = fn; },
+        get onerror() { return entry.onerror; },
+        set onopen(fn) { entry.onopen = fn; if (entry.es) entry.es.onopen = fn; },
+        get onopen() { return entry.onopen; },
+        addEventListener(type, fn, opts) {
+          entry.listeners.push([type, fn, opts]);
+          if (entry.es) entry.es.addEventListener(type, fn, opts);
+        },
+        removeEventListener(type, fn, opts) {
+          entry.listeners = entry.listeners.filter(x => !(x[0] === type && x[1] === fn));
+          if (entry.es) entry.es.removeEventListener(type, fn, opts);
+        },
+        close() {
+          entry.closedByUser = true;
+          trackedES.delete(entry);
+          if (entry.es) entry.es.close();
+        }
+      };
+    }
+    ManagedEventSource.__mlrsWrapped = true;
+    ManagedEventSource.CONNECTING = 0;
+    ManagedEventSource.OPEN = 1;
+    ManagedEventSource.CLOSED = 2;
+    global.EventSource = ManagedEventSource;
+  }
+
+  // 2. Wrap global.fetch: NEVER block POST/PUT/DELETE commands; short-circuit background GET state polls while sleeping
+  if (typeof global.fetch === "function" && !global.fetch.__mlrsWrapped) {
+    const nativeFetch = global.fetch.bind(global);
+    const POLL_RE = /\/(?:settings|gateways|remotes|studio\/remotes|about|overview_data|hub_dashboard|milight_remote_studio\/state)(?:\?|$)/i;
+    const wrappedFetch = function(input, init) {
+      const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+      if (method !== "GET" && method !== "HEAD") {
+        // Stateless command tap -> wake immediately and pass straight through!
+        if (state.sleeping) wakeUp("command_post");
+        return nativeFetch(input, init);
+      }
+      const urlStr = typeof input === "string" ? input : String((input && input.url) || "");
+      if (state.sleeping && POLL_RE.test(urlStr)) {
+        state.suppressedPolls++;
+        return Promise.resolve(new Response(JSON.stringify({ _mlrs_sleeping: true }), {
+          status: 202,
+          headers: { "Content-Type": "application/json" }
+        }));
+      }
+      return nativeFetch(input, init);
+    };
+    wrappedFetch.__mlrsWrapped = true;
+    global.fetch = wrappedFetch;
+  }
+
+  function enterSleep() {
+    if (state.sleeping || document.visibilityState === "visible") return;
+    state.sleeping = true;
+    trackedES.forEach((entry) => {
+      if (entry.es && entry.es.readyState !== 2) {
+        try { entry.es.close(); state.closedStreams++; } catch (_) {}
+        entry.es = null;
+      }
+    });
+    try { global.dispatchEvent(new CustomEvent("mlrs:socket-sleep")); } catch (_) {}
+  }
+
+  function wakeUp(reason) {
+    if (sleepTimer) { clearTimeout(sleepTimer); sleepTimer = null; }
+    if (!state.sleeping) return;
+    state.sleeping = false;
+    state.hiddenSince = 0;
+    state.wakeCount++;
+    // Stagger SSE reconnects (100-350ms) so waking phones do not stampede ESP32 sockets
+    const jitter = 100 + Math.floor(Math.random() * 250);
+    setTimeout(() => {
+      if (state.sleeping) return;
+      trackedES.forEach((entry) => {
+        if (!entry.closedByUser && !entry.es) {
+          try { entry.reconnect(); } catch (_) {}
+        }
+      });
+      try { global.dispatchEvent(new CustomEvent("mlrs:socket-wake", { detail: { reason } })); } catch (_) {}
+    }, jitter);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      state.hiddenSince = Date.now();
+      if (sleepTimer) clearTimeout(sleepTimer);
+      sleepTimer = setTimeout(enterSleep, SLEEP_DELAY_MS);
+    } else {
+      wakeUp("visibility_visible");
+    }
+  }, { passive: true });
+
+  global.addEventListener("pagehide", () => {
+    if (sleepTimer) { clearTimeout(sleepTimer); sleepTimer = null; }
+    state.hiddenSince = Date.now();
+    enterSleep();
+  }, { passive: true });
+
+  global.addEventListener("pageshow", () => wakeUp("pageshow"), { passive: true });
+  global.addEventListener("pointerdown", () => { if (state.sleeping) wakeUp("pointerdown"); }, { passive: true });
+  global.addEventListener("touchstart", () => { if (state.sleeping) wakeUp("touchstart"); }, { passive: true });
+
+  global.__mlrsSocketGuard = state;
+})(typeof window !== "undefined" ? window : globalThis);
+
 /* === MIBOXER_KINETIC_TILES_AND_GESTURE_FX_START === */
 (function initMiBoxerKineticTiles(global) {
   if (global.MiBoxerKineticTiles) return;
@@ -4173,12 +4317,12 @@
     .mbx-kin-cct { animation: mbxCctShift 3.2s ease-in-out infinite; }
     .mbx-kin-chv-up { animation: mbxChevronUp 1.3s ease-in-out infinite; }
     .mbx-kin-chv-dn { animation: mbxChevronDn 1.3s ease-in-out infinite; }
-    .shwb-slot-row.mbx-slot-ping { animation: mbxSlotFlash 0.75s ease-out; border-color: #0284c7 !important; }
+    .shwb-slot-row.mbx-slot-ping { animation: mbxSlotFlash 0.75s ease-out; border-color: #0369a1 !important; }
 
     /* Clean Studio Ocean-Teal Theme Override for Hybrid Remotes (eliminates heavy Homebridge-orange flood!) */
     .shwb-wrap button.shwb-rchip.role-hybrid { background: #f0fdfa !important; border: 1.5px solid #2dd4bf !important; color: #115e59 !important; }
     .shwb-rchip.role-hybrid .shwb-rdot { background: #0d9488 !important; }
-    .shwb-wrap button.shwb-rchip.role-hybrid.active { background: linear-gradient(135deg, #0284c7, #0d9488) !important; border: 2px solid #0f766e !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(13,148,136,0.28) !important; }
+    .shwb-wrap button.shwb-rchip.role-hybrid.active { background: linear-gradient(135deg, #0369a1, #0d9488) !important; border: 2px solid #0f766e !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(13,148,136,0.28) !important; }
     .shwb-kbadge.role-hybrid { background: #f0fdfa !important; color: #0f766e !important; border-color: #5eead4 !important; }
 
     /* === CRYSTAL_3D_SURFACE_POLISH_V1 === */
@@ -4225,8 +4369,8 @@
     }
     .shwb-wrap button.shwb-rchip.role-virt_pure,
     .shwb-wrap button.shwb-rchip.role-stencil_virt {
-      background: radial-gradient(130% 130% at 10% 10%, rgba(168,85,247,0.16) 0%, rgba(250,245,255,0.88) 65%, #ffffff 100%) !important;
-      border: 1px solid rgba(168,85,247,0.38) !important;
+      background: radial-gradient(130% 130% at 10% 10%, rgba(30, 64, 175,0.16) 0%, rgba(250,245,255,0.88) 65%, #ffffff 100%) !important;
+      border: 1px solid rgba(30, 64, 175,0.38) !important;
       color: #6b21a8 !important;
     }
     .shwb-wrap button.shwb-rchip.role-zone_master {
@@ -4242,7 +4386,7 @@
     .shwb-wrap button.shwb-rchip.role-phys_relay.active {
       background:
         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),
-        linear-gradient(135deg, #0284c7 0%, #0d9488 100%) !important;
+        linear-gradient(135deg, #0369a1 0%, #0d9488 100%) !important;
       border: 1px solid rgba(125,211,252,0.65) !important;
       border-bottom: 2px solid #0f5257 !important;
       color: #ffffff !important;
@@ -4256,12 +4400,12 @@
     .shwb-wrap button.shwb-rchip.role-stencil_phys.active {
       background:
         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),
-        linear-gradient(135deg, #6366f1 0%, #9333ea 100%) !important;
+        linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%) !important;
       border: 1px solid rgba(216,180,254,0.65) !important;
       border-bottom: 2px solid #4c1d95 !important;
       color: #ffffff !important;
       box-shadow:
-        0 8px 20px -5px rgba(124,58,237,0.40),
+        0 8px 20px -5px rgba(30, 64, 175,0.40),
         inset 0 1px 1px rgba(255,255,255,0.48) !important;
     }
 
@@ -4284,7 +4428,7 @@
       background:
         radial-gradient(130% 140% at 10% 0%, rgba(14,165,233,0.20) 0%, rgba(20,184,166,0.08) 60%, rgba(255,255,255,0.96) 100%) !important;
       border: 1.5px solid rgba(14,165,233,0.62) !important;
-      border-bottom: 2.5px solid #0284c7 !important;
+      border-bottom: 2.5px solid #0369a1 !important;
       color: #0f172a !important;
       box-shadow:
         0 6px 16px -4px rgba(2,132,199,0.22),
@@ -4313,8 +4457,8 @@
       border-color: rgba(14,165,233,0.52) !important;
     }
     .shwb-slot-row.mapped-virt {
-      background: radial-gradient(130% 130% at 6% 10%, rgba(217,70,239,0.14) 0%, rgba(253,244,255,0.92) 58%, #ffffff 100%) !important;
-      border-color: rgba(217,70,239,0.48) !important;
+      background: radial-gradient(130% 130% at 6% 10%, rgba(30, 64, 175,0.14) 0%, rgba(253,244,255,0.92) 58%, #ffffff 100%) !important;
+      border-color: rgba(30, 64, 175,0.48) !important;
     }
 
     /* 5. Buttons ('Map Control', 'Edit Stencil', '+ New Virtual Remote', Zone Pills): Translucent Crystal Bevel! */
@@ -4351,7 +4495,7 @@
     }
     .shwb-slot-row button.shwb-btn.primary-role:hover:not(:disabled) {
       background: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%) !important;
-      border-color: #0284c7 !important;
+      border-color: #0369a1 !important;
       color: #ffffff !important;
       box-shadow:
         0 5px 14px -3px rgba(14,165,233,0.38),
@@ -4363,7 +4507,7 @@
     .shwb-wrap button.shwb-btn.primary-teal, .shwb-wrap button.shwb-btn.primary-indigo {
       background:
         radial-gradient(120% 130% at 15% 5%, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 50%),
-        linear-gradient(180deg, #14b8a6 0%, #0284c7 100%) !important;
+        linear-gradient(180deg, #14b8a6 0%, #0369a1 100%) !important;
       border: 1px solid rgba(125,211,252,0.55) !important;
       border-bottom: 2px solid #075985 !important;
       color: #ffffff !important;
@@ -4390,7 +4534,7 @@
       font-weight: 800 !important;
     }
     .shwb-wrap button.shwb-zpill.active {
-      background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%) !important;
       border-color: #0369a1 !important;
       border-bottom: 2px solid #075985 !important;
       color: #ffffff !important;
@@ -4579,7 +4723,7 @@
           '<path d="M19.8 16.5A9 9 0 0 1 12 21" stroke="#10b981" stroke-width="3.2" stroke-linecap="round"/>' +
           '<path d="M12 21a9 9 0 0 1-7.8-4.5" stroke="#06b6d4" stroke-width="3.2" stroke-linecap="round"/>' +
           '<path d="M4.2 16.5a9 9 0 0 1 0-9" stroke="#3b82f6" stroke-width="3.2" stroke-linecap="round"/>' +
-          '<path d="M4.2 7.5A9 9 0 0 1 12 3" stroke="#d946ef" stroke-width="3.2" stroke-linecap="round"/></g>' +
+          '<path d="M4.2 7.5A9 9 0 0 1 12 3" stroke="#1e40af" stroke-width="3.2" stroke-linecap="round"/></g>' +
           '<circle cx="12" cy="12" r="3.2" fill="currentColor" fill-opacity="0.22"/></svg>';
       case "cct_wave":
         return '<svg class="mbx-kin-cct" viewBox="0 0 24 24" fill="none">' +
@@ -4640,7 +4784,7 @@
     const arc = document.createElementNS(SVG_NS, "circle");
     arc.setAttribute("r", "14");
     arc.setAttribute("fill", "none");
-    arc.setAttribute("stroke", "#0284c7");
+    arc.setAttribute("stroke", "#0369a1");
     arc.setAttribute("stroke-width", "3");
     arc.setAttribute("stroke-linecap", "round");
     arc.setAttribute("stroke-dasharray", "88");
@@ -4669,9 +4813,9 @@
 
     const cfgMap = {
       single_tap: { rings: 1, colors: ["#06b6d4"], badge: "1\u00d7" },
-      double_tap: { rings: 2, colors: ["#d946ef", "#06b6d4"], badge: "2\u00d7 DOUBLE" },
-      triple_tap: { rings: 3, colors: ["#a855f7", "#ec4899", "#10b981"], badge: "3\u00d7 TRIPLE \u2728" },
-      long_hold:  { rings: 2, colors: ["#0284c7", "#7c3aed"], badge: "HOLD \u26a1" }
+      double_tap: { rings: 2, colors: ["#1e40af", "#06b6d4"], badge: "2\u00d7 DOUBLE" },
+      triple_tap: { rings: 3, colors: ["#1e40af", "#ec4899", "#10b981"], badge: "3\u00d7 TRIPLE \u2728" },
+      long_hold:  { rings: 2, colors: ["#0369a1", "#1e3a8a"], badge: "HOLD \u26a1" }
     };
     const spec = cfgMap[gesture] || cfgMap.single_tap;
 
@@ -5005,7 +5149,7 @@
       b.setAttribute('data-lang-code', code);
       const active = currentLang === code;
       b.style.cssText = 'border:none;cursor:pointer;padding:5px 9px;font-size:11px;font-weight:800;transition:all 0.15s;' +
-        (active ? 'background:#0284c7;color:#ffffff;' : 'background:transparent;color:inherit;opacity:0.82;');
+        (active ? 'background:#0369a1;color:#ffffff;' : 'background:transparent;color:inherit;opacity:0.82;');
       b.textContent = label;
       b.onclick = (ev) => {
         ev.preventDefault();
@@ -5023,7 +5167,7 @@
     if (!rootNode || !rootNode.querySelectorAll) return;
     rootNode.querySelectorAll('[data-mlrs-lang-sw="1"] [data-lang-code]').forEach((b) => {
       const active = b.getAttribute('data-lang-code') === currentLang;
-      b.style.background = active ? '#0284c7' : 'transparent';
+      b.style.background = active ? '#0369a1' : 'transparent';
       b.style.color = active ? '#ffffff' : 'inherit';
       b.style.opacity = active ? '1' : '0.82';
     });
@@ -5137,12 +5281,12 @@
         --mlrs-accent: #f59e0b !important;
       }
       :root[data-mlrs-tier="hb"] {
-        --mlrs-primary: #7c3aed !important;
-        --mlrs-primary-hover: #6d28d9 !important;
-        --mlrs-accent: #8b5cf6 !important;
+        --mlrs-primary: #1e3a8a !important;
+        --mlrs-primary-hover: #172554 !important;
+        --mlrs-accent: #1e40af !important;
       }
       :root[data-mlrs-tier="ha"] {
-        --mlrs-primary: #0284c7 !important;
+        --mlrs-primary: #0369a1 !important;
         --mlrs-primary-hover: #0369a1 !important;
         --mlrs-accent: #06b6d4 !important;
       }
@@ -5498,7 +5642,7 @@
       .mlrs-modal-backdrop {
         --mlrs-bg: #ffffff; --mlrs-fg: #0f172a; --mlrs-muted: #f8fafc; --mlrs-muted-fg: #64748b;
         --mlrs-border: #e2e8f0; --mlrs-input-bg: #ffffff; --mlrs-primary: #0f172a; --mlrs-primary-fg: #ffffff;
-        --mlrs-hover: #f1f5f9; --mlrs-ring: #0284c7;
+        --mlrs-hover: #f1f5f9; --mlrs-ring: #0369a1;
         position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(2px);
         display: flex; align-items: center; justify-content: center; padding: 14px;
         font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, var(--mdc-typography-font-family, Roboto, Noto, system-ui, -apple-system, sans-serif))); color: var(--mlrs-fg);
@@ -5572,7 +5716,7 @@
         transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease !important;
       }
       button.mlrs-wf-item:hover, .mlrs-wf-item:hover {
-        border-color: #0284c7 !important; background: #f0f9ff !important; filter: none !important;
+        border-color: #0369a1 !important; background: #f0f9ff !important; filter: none !important;
         box-shadow: 0 2px 6px rgba(2, 132, 199, 0.12) !important; transform: translateY(-1px) !important;
       }
       .mlrs-wf-ico {
@@ -5611,7 +5755,7 @@
       .mlrs-modal.mlrs-fullscreen { width: 100vw !important; max-width: 100vw !important; height: 100vh !important; border-radius: 0 !important; border: none !important; }
       .mlrs-peel-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; flex: 1; min-height: 0; user-select: none; }
       .mlrs-peel-bar { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; padding: 6px 10px; border-radius: 9px; border: 1px solid rgba(2,132,199,0.32); background: rgba(2,132,199,0.07); font-size: 11.5px; width: 100%; box-sizing: border-box; }
-      .mlrs-peel-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #0284c7; background: #0284c7; color: #fff; font-weight: 700; font-size: 11.5px; cursor: pointer; }
+      .mlrs-peel-btn { padding: 4px 10px; border-radius: 6px; border: 1px solid #0369a1; background: #0369a1; color: #fff; font-weight: 700; font-size: 11.5px; cursor: pointer; }
       .mlrs-peel-btn.peeled { background: #0f172a; border-color: #334155; }
       .mlrs-peel-stack { position: relative; display: inline-grid; place-items: center; padding: 6px; flex: 1; min-height: 0; }
       .mlrs-peel-under, .mlrs-peel-over { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; }
@@ -5630,15 +5774,15 @@
         margin: 0 0 10px 0 !important; font-size: 12.5px !important; line-height: 1.4 !important; box-sizing: border-box !important;
       }
       .mlrs-tour-left { display: flex !important; align-items: center !important; gap: 11px !important; flex: 1 !important; min-width: 240px !important; }
-      .mlrs-tour-icon { width: 34px !important; height: 34px !important; border-radius: 9px !important; background: #0284c7 !important; color: #fff !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 16px !important; flex-shrink: 0 !important; }
-      .mlrs-tour-step-badge { display: inline-flex !important; align-items: center !important; padding: 2px 8px !important; border-radius: 999px !important; background: rgba(2,132,199,0.16) !important; color: #0284c7 !important; font-weight: 800 !important; font-size: 10.5px !important; text-transform: uppercase !important; letter-spacing: 0.04em !important; margin-right: 7px !important; }
+      .mlrs-tour-icon { width: 34px !important; height: 34px !important; border-radius: 9px !important; background: #0369a1 !important; color: #fff !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 16px !important; flex-shrink: 0 !important; }
+      .mlrs-tour-step-badge { display: inline-flex !important; align-items: center !important; padding: 2px 8px !important; border-radius: 999px !important; background: rgba(2,132,199,0.16) !important; color: #0369a1 !important; font-weight: 800 !important; font-size: 10.5px !important; text-transform: uppercase !important; letter-spacing: 0.04em !important; margin-right: 7px !important; }
       .mlrs-tour-dots { display: inline-flex !important; gap: 4px !important; align-items: center !important; margin-left: 8px !important; vertical-align: middle !important; }
       .mlrs-tour-dot { width: 6px !important; height: 6px !important; border-radius: 999px !important; background: rgba(100,116,139,0.35) !important; }
-      .mlrs-tour-dot.on { width: 16px !important; background: #0284c7 !important; }
+      .mlrs-tour-dot.on { width: 16px !important; background: #0369a1 !important; }
       .mlrs-tour-nav { display: flex !important; align-items: center !important; gap: 6px !important; flex-wrap: wrap !important; }
       button.mlrs-tour-btn { padding: 5px 11px !important; border-radius: 7px !important; border: 1px solid rgba(100,116,139,0.38) !important; background: #ffffff !important; color: #0f172a !important; font-weight: 700 !important; font-size: 11.5px !important; cursor: pointer !important; }
-      button.mlrs-tour-btn.demo { background: #0284c7 !important; border-color: #0284c7 !important; color: #ffffff !important; }
-      button.mlrs-tour-reopen { display: inline-flex !important; align-items: center !important; gap: 6px !important; padding: 5px 12px !important; border-radius: 999px !important; border: 1px solid rgba(2,132,199,0.45) !important; background: rgba(2,132,199,0.10) !important; color: #0284c7 !important; font-weight: 700 !important; font-size: 11.5px !important; cursor: pointer !important; }
+      button.mlrs-tour-btn.demo { background: #0369a1 !important; border-color: #0369a1 !important; color: #ffffff !important; }
+      button.mlrs-tour-reopen { display: inline-flex !important; align-items: center !important; gap: 6px !important; padding: 5px 12px !important; border-radius: 999px !important; border: 1px solid rgba(2,132,199,0.45) !important; background: rgba(2,132,199,0.10) !important; color: #0369a1 !important; font-weight: 700 !important; font-size: 11.5px !important; cursor: pointer !important; }
 
       .mlrs-box-sub { padding: 9px 10px; border-radius: 8px; background: var(--mlrs-muted); border: 1px solid var(--mlrs-border); margin-bottom: 10px; }
     `;
@@ -5861,7 +6005,7 @@
       if (puckTimers[id]) { clearTimeout(puckTimers[id]); delete puckTimers[id]; }
 
       const isHold = Boolean(cOpts.isHold || /HOLD/i.test(String(labelText || '')));
-      const col = cOpts.color || (isRf ? '#16a34a' : (isHold ? '#7c3aed' : '#ea580c'));
+      const col = cOpts.color || (isRf ? '#16a34a' : (isHold ? '#1e3a8a' : '#ea580c'));
       const g = document.createElementNS(SVG_NS, 'g');
       g.setAttribute('data-puck-id', id);
 
@@ -5898,7 +6042,7 @@
       if (isHold) {
         halo.setAttribute('r', '12.5');
         halo.setAttribute('stroke-width', '2.2');
-        halo.setAttribute('fill', 'rgba(124, 58, 237, 0.28)');
+        halo.setAttribute('fill', 'rgba(30, 64, 175, 0.28)');
       }
       puckLayer.appendChild(g);
       const dur = cOpts.persist || opts.pinTouchPuck ? 0 : (cOpts.durationMs || 4500);
@@ -6254,7 +6398,7 @@
         const py = (sp && !Number.isNaN(sp.y) && sp.y !== 0) ? sp.y : (bb ? bb.y + bb.height / 2 : 0);
 
         if (window.MiBoxerKineticTiles) { window.MiBoxerKineticTiles.attachCapacitiveSliderFx(svgEl); window.MiBoxerKineticTiles.startHoldCharge(svgEl, px, py, 550); }
-        showFingerPuck(px, py, 'HOLD\u2026', false, 'ui_btn', { persist: true, color: '#0284c7' });
+        showFingerPuck(px, py, 'HOLD\u2026', false, 'ui_btn', { persist: true, color: '#0369a1' });
 
         holdTimer = setTimeout(() => {
           heldFired = true;
@@ -6600,9 +6744,9 @@
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>1:1 Capacitive Stencil — ${remoteName} (${model.id})</title>
       <style>
         @page { size: A4 portrait; margin: 12mm; }
-        body { font-family: Inter, system-ui, sans-serif; color: #0f172a; margin: 0; padding: 16px; background: #f8fafc; }
+        body { font-family:var(--mlrs-font-sans); color: #0f172a; margin: 0; padding: 16px; background: #f8fafc; }
         .no-print { background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
-        .no-print button { background: #0284c7; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+        .no-print button { background: #0369a1; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; }
         .sheet { background: #fff; border: 1px dashed #94a3b8; padding: 16mm; display: flex; flex-direction: column; align-items: center; gap: 10mm; }
         .crop-wrap { padding: 3mm; border: 0.25mm dashed #64748b; display: inline-block; }
         .ruler-row { display: flex; align-items: center; gap: 14px; border-top: 1px solid #cbd5e1; padding-top: 8mm; width: 100%; justify-content: center; font-size: 11px; }
@@ -6722,7 +6866,7 @@
         // Add subtle Expand/Collapse All bar at very top of each sidebar column
         const ctrlBar = document.createElement('div');
         ctrlBar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;padding:0 2px;font-size:10.5px;color:#64748b;font-weight:700';
-        ctrlBar.innerHTML = `<span>${sIdx === 0 ? 'Panel & Artwork Sections' : 'Selected Slot Inspector'}</span><div style="display:flex;gap:6px"><a href="#" data-act="exp" style="color:#0284c7;text-decoration:none">Expand All</a><span>·</span><a href="#" data-act="col" style="color:#64748b;text-decoration:none">Collapse</a></div>`;
+        ctrlBar.innerHTML = `<span>${sIdx === 0 ? 'Panel & Artwork Sections' : 'Selected Slot Inspector'}</span><div style="display:flex;gap:6px"><a href="#" data-act="exp" style="color:#0369a1;text-decoration:none">Expand All</a><span>·</span><a href="#" data-act="col" style="color:#64748b;text-decoration:none">Collapse</a></div>`;
 
         const groups = [];
         let curGrp = null;
@@ -6945,12 +7089,12 @@
               <div style="font-size:12px;color:var(--mlrs-muted-fg);margin-top:2px">Select a factory MiBOXER base remote on the left to inspect its original hardware alongside custom 1:1 mm stencil overlays.</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <button type="button" class="mlrs-btn" id="mlrsCarouselOpenWipBtn" style="font-weight:700;border-color:#0284c7;color:#0284c7">\u{1F4C2} Saved Drafts (${loadWipDrafts().length})</button>
+              <button type="button" class="mlrs-btn" id="mlrsCarouselOpenWipBtn" style="font-weight:700;border-color:#0369a1;color:#0369a1">\u{1F4C2} Saved Drafts (${loadWipDrafts().length})</button>
               <button type="button" class="mlrs-btn" id="mlrsSampleCloseBtn">\u2715 Close</button>
             </div>
           </div>
 
-          <div style="display:grid;grid-template-columns:minmax(290px, 360px) 1fr;flex:1;min-height:0;overflow:hidden">
+          <div class="mlrs-sample-split" style="display:grid;grid-template-columns:minmax(290px, 360px) minmax(0, 1fr);flex:1;min-height:0;overflow:hidden">
             <div class="mlrs-col" style="display:flex;flex-direction:column;gap:8px">
               <div class="mlrs-sec-title" style="margin:0">1. Factory Base Remotes (${filteredModels.length})</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap">
@@ -6966,14 +7110,14 @@
                   const mTpls = Cat.getSamplePresetsForModel ? (Cat.getSamplePresetsForModel(m) || []) : [];
                   const tplCount = mTpls.length;
                   const miniSvg = renderFactorySvg(m, `sample_nav_${m.id}`, 'thumb', '38px', '38px');
-                  return `<button type="button" class="mlrs-wf-item" data-pick-base="${m.id}" style="display:flex;align-items:center;gap:10px;text-align:left;${isSel ? `border-color:#0284c7 !important;background:${selItemBg} !important;box-shadow:0 0 0 1px #0284c7` : ''}">
+                  return `<button type="button" class="mlrs-wf-item" data-pick-base="${m.id}" style="display:flex;align-items:center;gap:10px;text-align:left;${isSel ? `border-color:#0369a1 !important;background:${selItemBg} !important;box-shadow:0 0 0 1px #0369a1` : ''}">
                     <span style="width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--mlrs-muted);border:1px solid var(--mlrs-border);border-radius:8px;overflow:hidden;padding:2px">
                       ${miniSvg}
                     </span>
                     <span style="min-width:0;flex:1">
                       <span style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                         <span style="font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.id} — ${m.name || m.id}</span>
-                        <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;flex-shrink:0;background:${tplCount ? 'rgba(2,132,199,0.14)' : 'var(--mlrs-muted)'};color:${tplCount ? '#0284c7' : 'var(--mlrs-muted-fg)'}">${tplCount ? `${tplCount} stencil${tplCount > 1 ? 's' : ''}` : 'starter'}</span>
+                        <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;flex-shrink:0;background:${tplCount ? 'rgba(2,132,199,0.14)' : 'var(--mlrs-muted)'};color:${tplCount ? '#0369a1' : 'var(--mlrs-muted-fg)'}">${tplCount ? `${tplCount} stencil${tplCount > 1 ? 's' : ''}` : 'starter'}</span>
                       </span>
                       <span style="display:block;font-size:10.5px;color:var(--mlrs-muted-fg);margin-top:2px">${d.width_mm}×${d.height_mm} mm • ${mCaps.join(' • ')}</span>
                     </span>
@@ -6982,22 +7126,22 @@
               </div>
             </div>
 
-            <div style="padding:14px 18px;overflow-y:auto;background:var(--mlrs-muted);display:flex;flex-direction:column;gap:14px">
-              <div class="mlrs-box-sub" style="background:var(--mlrs-bg);margin:0;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-left:4px solid #0284c7">
-                <div style="display:flex;align-items:center;gap:14px;min-width:0;flex:1">
+            <div class="mlrs-sample-right" style="padding:14px 18px;overflow-y:auto;min-width:0;background:var(--mlrs-muted);display:flex;flex-direction:column;gap:14px">
+              <div class="mlrs-box-sub mlrs-sample-hero" style="background:var(--mlrs-bg);margin:0;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;border-left:4px solid #0369a1">
+                <div class="mlrs-sample-hero-info" style="display:flex;align-items:flex-start;flex-wrap:wrap;gap:14px;min-width:0;flex:1 1 260px">
                   <div style="width:124px;height:124px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--mlrs-muted);border:1px solid var(--mlrs-border);border-radius:10px;padding:6px;overflow:hidden" title="Factory MiBOXER ${selectedModel.id} Hardware">
                     ${heroFactorySvg}
                   </div>
-                  <div style="min-width:200px;flex:1">
+                  <div class="mlrs-sample-hero-text" style="min-width:0;flex:1 1 180px">
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
-                      <span style="font-size:10px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:rgba(2,132,199,0.14);color:#0284c7">Factory Base Hardware</span>
+                      <span style="font-size:10px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:rgba(2,132,199,0.14);color:#0369a1">Factory Base Hardware</span>
                       <span style="font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--mlrs-muted);color:var(--mlrs-fg)">${rawTemplates.length ? `${rawTemplates.length} Linked Stencil Sample${rawTemplates.length > 1 ? 's' : ''}` : '1 Starter Layout'}</span>
                     </div>
                     <div style="font-size:16px;font-weight:800">${selectedModel.id} — ${selectedModel.name || selectedModel.id} <span style="font-weight:600;font-size:13px;color:var(--mlrs-muted-fg)">(${dims.width_mm}×${dims.height_mm} mm)</span></div>
                     <div style="font-size:11.5px;color:var(--mlrs-muted-fg);margin-top:4px">Capabilities: <b>${caps.join('</b>, <b>')}</b>. All custom stencils below fit 1:1 over the physical <b>${selectedModel.id}</b> hardware shown on the left.</div>
                   </div>
                 </div>
-                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <div class="mlrs-sample-hero-actions" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                   <button type="button" class="mlrs-btn" id="mlrsSampleStartBareBtn" style="padding:7px 13px;font-weight:700" title="Start from blank ${selectedModel.id} factory glass">\u{1F9FC} Start Blank ${selectedModel.id} Stencil &rarr;</button>
                 </div>
               </div>
@@ -7017,11 +7161,11 @@
                     touchZones: tpl.touch_zones,
                     activeZone: 1
                   });
-                  return `<div data-card-tpl="${idx}" style="cursor:pointer;background:var(--mlrs-bg);border:${isActCard ? '2px solid #0284c7' : '1px solid var(--mlrs-border)'};border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:${isActCard ? '0 4px 12px rgba(2,132,199,0.12)' : 'none'}">
+                  return `<div data-card-tpl="${idx}" style="cursor:pointer;background:var(--mlrs-bg);border:${isActCard ? '2px solid #0369a1' : '1px solid var(--mlrs-border)'};border-radius:10px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:${isActCard ? '0 4px 12px rgba(2,132,199,0.12)' : 'none'}">
                     <div>
                       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
                         <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--mlrs-muted);color:var(--mlrs-muted-fg)">Fits Base: ${selectedModel.id}</span>
-                        ${isActCard ? `<span style="font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;background:#0284c7;color:#fff">Selected on Stage</span>` : ''}
+                        ${isActCard ? `<span style="font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;background:#0369a1;color:#fff">Selected on Stage</span>` : ''}
                       </div>
                       <div style="font-size:13px;font-weight:800">${tpl.name}</div>
                       <div style="font-size:11px;color:var(--mlrs-muted-fg);margin:2px 0 8px">${tpl.desc || 'Sample stencil template'}</div>
@@ -7047,19 +7191,19 @@
                 </div>
 
                 ${stageCompareMode === 'compare' ? `
-                  <div style="display:grid;grid-template-columns:minmax(220px, 1fr) auto minmax(260px, 1.25fr);align-items:center;gap:14px;background:var(--mlrs-muted);border-radius:10px;padding:14px">
+                  <div class="mlrs-sample-compare-grid" style="display:grid;grid-template-columns:minmax(200px, 1fr) auto minmax(220px, 1.25fr);align-items:center;gap:14px;background:var(--mlrs-muted);border-radius:10px;padding:14px">
                     <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
                       <span style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;padding:2px 9px;border-radius:999px;background:var(--mlrs-bg);border:1px solid var(--mlrs-border)">Factory Base: ${selectedModel.id}</span>
                       <div style="display:flex;align-items:center;justify-content:center;min-height:280px;width:100%">
                         ${stageFactorySvg}
                       </div>
                     </div>
-                    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#0284c7;font-weight:800;font-size:12px;text-align:center">
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#0369a1;font-weight:800;font-size:12px;text-align:center">
                       <span style="font-size:22px;line-height:1">➔</span>
                       <span>+ 1:1 Stencil</span>
                     </div>
                     <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
-                      <span style="font-size:10.5px;font-weight:800;padding:2px 10px;border-radius:999px;background:#0284c7;color:#fff">Interactive Stencil: ${activeTpl.name}</span>
+                      <span style="font-size:10.5px;font-weight:800;padding:2px 10px;border-radius:999px;background:#0369a1;color:#fff">Interactive Stencil: ${activeTpl.name}</span>
                       <div id="mlrsSampleStage" style="display:flex;align-items:center;justify-content:center;min-height:280px;width:100%"></div>
                     </div>
                   </div>
@@ -7269,7 +7413,7 @@
     const Cat = root.MiBoxerCatalog;
     if (!Cat || !Cat.getSamplePresetsForModel) return null;
     const map = {
-      'SAMPLE_K6_SUNFLOWER': { base: 'K6', idx: 2, name: 'K6 Sunflower Whole-Home & Garden' },
+      'SAMPLE_VR6_SUNFLOWER': { base: 'VR6', idx: 2, name: 'VR6 Virtual Sunflower Dial (Virtual Only)' },
       'SAMPLE_K6_WHOLEHOME': { base: 'K6', idx: 0, name: 'K6 Whole-Home Smart Dial' },
       'SAMPLE_K6_CARE':      { base: 'K6', idx: 1, name: 'K6 Accessible Care Dial' },
       'SAMPLE_B8_HYBRID':    { base: 'B8', idx: 0, name: 'B8 Hybrid Sliders Whole-House' },
@@ -7278,7 +7422,7 @@
       'SAMPLE_B4_APARTMENT': { base: 'B4', idx: 1, name: 'B4 Apartment Suite Panel' },
       'SAMPLE_B3_SLIDERS':   { base: 'B3', idx: 0, name: 'B3 Dual Linear Sliders' },
       '0XSK61':              { base: 'K6', idx: 0, name: 'K6 Whole-Home Smart Dial' },
-      '0XSK62':              { base: 'K6', idx: 2, name: 'K6 Sunflower Whole-Home & Garden' },
+      '0XSK62':              { base: 'VR6', idx: 2, name: 'VR6 Virtual Sunflower Dial (Virtual Only)' },
       '0XSK63':              { base: 'K6', idx: 1, name: 'K6 Accessible Care Dial' },
       '0XSB81':              { base: 'B8', idx: 0, name: 'B8 Hybrid Sliders Whole-House' },
       '0XSB82':              { base: 'B8', idx: 1, name: 'B8 8-Room Residence Master' },
@@ -7289,7 +7433,7 @@
       '0X3DB4':              { base: 'B4-B', idx: 1, name: '3D Hybrid Matte B4-B' },
       '0X3DB8':              { base: 'B8', idx: 0, name: '3D Estate 8-Room B8' },
       '0X8A10':              { base: 'K6', idx: 0, name: 'K6 Smart Rotary Dial' },
-      '0X8A12':              { base: 'K6', idx: 2, name: 'K6 Sunflower Whole-Home' }
+      '0X8A12':              { base: 'VR6', idx: 2, name: 'VR6 Virtual Sunflower Dial' }
     };
     const key = String(pubId || '').toUpperCase();
     let spec = map[key];
@@ -7525,7 +7669,7 @@
             </div>
 
             <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px">
-              <div style="background:#ffffff;padding:12px;border-radius:14px;border:2px solid #0284c7;box-shadow:0 8px 24px rgba(2,132,199,0.16)">
+              <div style="background:#ffffff;padding:12px;border-radius:14px;border:2px solid #0369a1;box-shadow:0 8px 24px rgba(2,132,199,0.16)">
                 <img src="${qrImgSrc}" alt="QR Code for ${pubEntry.name}" width="210" height="210" style="display:block;border-radius:6px"/>
               </div>
               <div style="font-size:12px;font-weight:700;color:#059669">✅ Ready for Phone / Tablet / Browser Fullscreen</div>
@@ -7793,7 +7937,7 @@
           </div>
 
           <div style="padding:16px 20px;overflow-y:auto;background:var(--mlrs-muted);flex:1;display:flex;flex-direction:column;gap:18px">
-            <div style="background:var(--mlrs-bg);border:1.5px solid #0284c7;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div style="background:var(--mlrs-bg);border:1.5px solid #0369a1;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
               <div>
                 <div style="font-size:13.5px;font-weight:800;color:var(--mlrs-fg)">\u{1F9E9} Starting a new stencil?</div>
                 <div style="font-size:11.5px;color:var(--mlrs-muted-fg)">Pick your base remote visually and choose a sample template or blank panel in the Remote Carousel.</div>
@@ -7844,7 +7988,7 @@
                         </div>
                         <div style="display:flex;gap:5px;flex-wrap:wrap">
                           <button type="button" class="mlrs-btn primary" data-wip-cont="${d.id}" style="flex:1.2;justify-content:center;font-size:11.5px;padding:5px 8px">\u270F\uFE0F Edit</button>
-                          <button type="button" class="mlrs-btn" data-wip-test="${d.id}" style="flex:1;justify-content:center;font-size:11.5px;padding:5px 8px;border-color:#7c3aed;color:#7c3aed;font-weight:700" title="Open directly in Single-Stencil Interactive Test Bench">\u{1F9EA} Test</button>
+                          <button type="button" class="mlrs-btn" data-wip-test="${d.id}" style="flex:1;justify-content:center;font-size:11.5px;padding:5px 8px;border-color:#1e3a8a;color:#1e3a8a;font-weight:700" title="Open directly in Single-Stencil Interactive Test Bench">\u{1F9EA} Test</button>
                           <button type="button" class="mlrs-btn" data-wip-dup="${d.id}" style="padding:5px 7px;font-size:11px" title="Duplicate / Fork WIP Draft">\u{1F4CB}</button>
                           <button type="button" class="mlrs-btn" data-wip-exp="${d.id}" style="padding:5px 7px;font-size:11px" title="Download portable .stencil.json">\u2B07\uFE0F</button>
                           <button type="button" class="mlrs-btn" data-wip-pub="${d.id}" style="padding:5px 7px;font-size:11px;border-color:#059669;color:#059669;font-weight:700" title="Publish Web Remote &amp; QR Code">\u{1F680}</button>
@@ -7878,7 +8022,7 @@
                         })
                       : '';
                     return `
-                      <div style="background:var(--mlrs-bg);border:1.5px solid #0284c7;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+                      <div style="background:var(--mlrs-bg);border:1.5px solid #0369a1;border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px">
                         <div>
                           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                             <span style="font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</span>
@@ -8248,12 +8392,12 @@
               <div class="mlrs-pill-group" id="mlrsTourStepModeBar" style="background:var(--mlrs-muted);padding:3px;border-radius:10px;border:1px solid var(--mlrs-border)">
                 <button type="button" class="mlrs-btn" id="mlrsOpenSampleLabBtn" style="font-size:12px;font-weight:700" title="Go back to choose a different base remote or sample template">1. \u{1F9E9} Choose Remote (${baseModel.id})</button>
                 <button type="button" class="mlrs-btn ${mode === 'edit' ? 'active-tab' : ''}" id="mlrsModeEdit" style="font-size:12px;font-weight:800">2. \u270F\uFE0F Edit Stencil</button>
-                <button type="button" class="mlrs-btn ${mode === 'test' ? 'active-tab' : ''}" id="mlrsModeTest" style="font-size:12px;font-weight:800;${mode === 'test' ? 'background:#7c3aed;border-color:#7c3aed;color:#fff;' : ''}">3. \u{1F9EA} Test Stencil</button>
+                <button type="button" class="mlrs-btn ${mode === 'test' ? 'active-tab' : ''}" id="mlrsModeTest" style="font-size:12px;font-weight:800;${mode === 'test' ? 'background:#1e3a8a;border-color:#1e3a8a;color:#fff;' : ''}">3. \u{1F9EA} Test Stencil</button>
               </div>
               <span style="font-size:12px;color:var(--mlrs-muted-fg);font-weight:600">${dims.width_mm} &times; ${dims.height_mm} mm Glass Overlay</span>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <span id="mlrsAutoSaveBadge" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${lastAutoSaveShort ? '#dcfce7' : 'rgba(2,132,199,0.1)'};color:${lastAutoSaveShort ? '#166534' : '#0284c7'}">
+              <span id="mlrsAutoSaveBadge" style="padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${lastAutoSaveShort ? '#dcfce7' : 'rgba(2,132,199,0.1)'};color:${lastAutoSaveShort ? '#166534' : '#0369a1'}">
                 ${lastAutoSaveShort ? `\u{1F7E2} Draft Auto-Saved ${lastAutoSaveShort}` : '\u{1F7E2} Draft Auto-Save On'}
               </span>
               <button type="button" class="mlrs-btn ${isFullscreen ? 'active-tab' : ''}" id="mlrsFullBtn">${isFullscreen ? '\u2750 Exit Fullscreen' : '\u2922 Fullscreen'}</button>
@@ -8314,7 +8458,7 @@
               <span style="color:#94a3b8">→</span>
               <button type="button" class="mlrs-btn ${mode === 'test' ? 'active-tab' : ''}" onclick="const b=this.closest('.mlrs-modal')?.querySelector('#mlrsFooterNextTestBtn, #mlrsModeTestBtn');if(b)b.click();" style="padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800">✅ 4. Test, QR &amp; Print</button>
             </div>
-            <div>${(draft && draft.virtual_only) ? '<span style="padding:2px 10px;border-radius:999px;background:#fae8ff;color:#a21caf;border:1px solid #e879f9;font-weight:800">🟣 VIRTUAL REMOTE ONLY</span>' : '<span style="padding:2px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;font-weight:800">🟢 2.4 GHz Physical Ready</span>'}</div>
+            <div>${(draft && draft.virtual_only) ? '<span style="padding:2px 10px;border-radius:999px;background:#fae8ff;color:#1e3a8a;border:1px solid #2563eb;font-weight:800">🟣 VIRTUAL REMOTE ONLY</span>' : '<span style="padding:2px 10px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;font-weight:800">🟢 2.4 GHz Physical Ready</span>'}</div>
           </div>
           <div class="mlrs-body">
             <!-- LEFT: Whole-Panel Style (2 Focused Tabs: Theme vs Artwork & Night Glow) -->
@@ -8326,7 +8470,7 @@
               </div>
               <div id="mlrsTourStepSplit" style="display:none">${panelSurfaces.length ? `
                 <div class="mlrs-sec-title">1. Segment Wheels &amp; Bars (Buttons or Sliders)</div>
-                <div style="background:var(--mlrs-muted);border:1px solid var(--mlrs-border);border-left:3px solid var(--mlrs-primary);border-radius:6px;padding:7px 9px;margin-bottom:9px;font-size:11px;line-height:1.42;color:var(--mlrs-fg)">
+                <div style="background:var(--mlrs-muted);border:1px solid var(--mlrs-border);border:1px solid var(--mlrs-primary);border-radius:6px;padding:7px 9px;margin-bottom:9px;font-size:11px;line-height:1.42;color:var(--mlrs-fg)">
                   <b>💡 Segmented Slider Pro-Tips:</b> Any slice on a <b>360° Ring</b> or <b>Straight Bar</b> can act independently as a <b>Tap/Hold Button</b> <i>or</i> a <b>Variable Slider</b> with custom <b>X% → Y%</b> endpoints (e.g. <code>15–80%</code> night-safe dimmer, <code>100–0%</code> inverted blind drop, or two half-bars for Sheer &amp; Blockout).
                 </div>
                 <div class="mlrs-box-sub">
@@ -8382,7 +8526,7 @@
                   <input type="color" class="mlrs-input" id="mlrsBoundaryColor" style="height:32px;padding:2px" value="${draft.boundaryColor || '#94a3b8'}"/>
                 </div>
               </div>
-              </div><div data-left-pane="artwork" style="${leftPanelTab === 'artwork' ? '' : 'display:none'}"><div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid #0284c7">
+              </div><div data-left-pane="artwork" style="${leftPanelTab === 'artwork' ? '' : 'display:none'}"><div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid #0369a1">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
                   <label style="font-size:12px;font-weight:700;margin:0">🖼️ Custom Background Graphic</label>
                   <div style="display:flex;gap:4px">
@@ -8410,27 +8554,27 @@
                     </div>
                     <div>
                       <label style="font-size:10.5px;font-weight:600">Zoom (${draft.bgImage.scale ?? 100}%)</label>
-                      <input type="range" min="40" max="250" step="2" id="mlrsBgImgScale" value="${draft.bgImage.scale ?? 100}" style="width:100%;accent-color:#0284c7"/>
+                      <input type="range" min="40" max="250" step="2" id="mlrsBgImgScale" value="${draft.bgImage.scale ?? 100}" style="width:100%;accent-color:#0369a1"/>
                     </div>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
                     <div>
                       <label style="font-size:10.5px;font-weight:600">Pan X (${draft.bgImage.x ?? 0}%)</label>
-                      <input type="range" min="-60" max="60" step="1" id="mlrsBgImgX" value="${draft.bgImage.x ?? 0}" style="width:100%;accent-color:#0284c7"/>
+                      <input type="range" min="-60" max="60" step="1" id="mlrsBgImgX" value="${draft.bgImage.x ?? 0}" style="width:100%;accent-color:#0369a1"/>
                     </div>
                     <div>
                       <label style="font-size:10.5px;font-weight:600">Pan Y (${draft.bgImage.y ?? 0}%)</label>
-                      <input type="range" min="-60" max="60" step="1" id="mlrsBgImgY" value="${draft.bgImage.y ?? 0}" style="width:100%;accent-color:#0284c7"/>
+                      <input type="range" min="-60" max="60" step="1" id="mlrsBgImgY" value="${draft.bgImage.y ?? 0}" style="width:100%;accent-color:#0369a1"/>
                     </div>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
                     <div>
                       <label style="font-size:10.5px;font-weight:600" title="Opacity of the background artwork">Image Opacity (${draft.bgImage.opacity ?? 88}%)</label>
-                      <input type="range" min="10" max="100" step="2" id="mlrsBgImgOp" value="${draft.bgImage.opacity ?? 88}" style="width:100%;accent-color:#0284c7"/>
+                      <input type="range" min="10" max="100" step="2" id="mlrsBgImgOp" value="${draft.bgImage.opacity ?? 88}" style="width:100%;accent-color:#0369a1"/>
                     </div>
                     <div>
                       <label style="font-size:10.5px;font-weight:600" title="0% = transparent button outlines over photo; 100% = solid keycaps">Button Backing (${draft.bgImage.padAlpha ?? 72}%)</label>
-                      <input type="range" min="0" max="100" step="4" id="mlrsBgImgPadAlpha" value="${draft.bgImage.padAlpha ?? 72}" style="width:100%;accent-color:#0284c7"/>
+                      <input type="range" min="0" max="100" step="4" id="mlrsBgImgPadAlpha" value="${draft.bgImage.padAlpha ?? 72}" style="width:100%;accent-color:#0369a1"/>
                     </div>
                   </div>
                 ` : `<div style="font-size:10.5px;color:var(--mlrs-muted-fg);line-height:1.35">Upload any room photo, floorplan, wood/marble texture, or custom artwork and fit your translucent button overlays right onto it.</div>`}
@@ -8483,7 +8627,7 @@
             <div class="mlrs-stage-wrap ${luminousPreview ? 'mlrs-night-room' : ''}">
               <div style="margin-bottom:10px;font-size:12px;color:var(--mlrs-muted-fg);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center">
                 <span>${mode === 'edit' ? '&#128070; <b>Design Mode:</b> Click any button, room rocker, or segmented wheel/bar slot to assign its icon &amp; function' : '&#129514; <b>Interactive Test:</b> Drag sliders, short-tap to step, or <b>Hold Mouse 0.6s</b> on any button for Long-Hold!'}</span>
-                ${mode === 'test' ? `<label style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--mlrs-bg);border:1px solid #0284c7;color:var(--mlrs-fg);font-size:11px;font-weight:700;cursor:pointer" title="Keeps the orange/purple finger-press reticle frozen on screen so you can take screenshots effortlessly!"><input type="checkbox" id="mlrsPinPuckChk" ${pinTouchPuck ? 'checked' : ''}/> &#128204; Pin Touch Reticle (Screenshot Hold)</label>` : ''}
+                ${mode === 'test' ? `<label style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:var(--mlrs-bg);border:1px solid #0369a1;color:var(--mlrs-fg);font-size:11px;font-weight:700;cursor:pointer" title="Keeps the orange/purple finger-press reticle frozen on screen so you can take screenshots effortlessly!"><input type="checkbox" id="mlrsPinPuckChk" ${pinTouchPuck ? 'checked' : ''}/> &#128204; Pin Touch Reticle (Screenshot Hold)</label>` : ''}
               </div>
               ${mode === 'edit' ? (() => {
                 const slotList = countConfiguredStencilSlots(baseModel, draft, tz, Cat).keys;
@@ -8491,7 +8635,7 @@
                 const curLbl = (draft.pads && draft.pads[selectedPadKey] && draft.pads[selectedPadKey].label) || selectedPadKey;
                 return `<div style="display:inline-flex;align-items:center;gap:6px;background:var(--mlrs-bg);border:1px solid var(--mlrs-border);border-radius:999px;padding:3px 8px;margin-bottom:8px;box-shadow:0 1px 4px rgba(15,23,42,0.05)">
                   <button type="button" class="mlrs-btn" id="mlrsPrevSlotBtn" style="padding:2px 9px;font-size:11px;border-radius:999px">&larr; Prev</button>
-                  <span style="font-size:11.5px;font-weight:800;color:#0284c7;padding:0 6px">Slot ${curIdx + 1} of ${slotList.length || 1}: ${curLbl}</span>
+                  <span style="font-size:11.5px;font-weight:800;color:#0369a1;padding:0 6px">Slot ${curIdx + 1} of ${slotList.length || 1}: ${curLbl}</span>
                   <button type="button" class="mlrs-btn" id="mlrsNextSlotBtn" style="padding:2px 9px;font-size:11px;border-radius:999px">Next &rarr;</button>
                 </div>`;
               })() : ''}
@@ -8519,7 +8663,7 @@
             <div class="mlrs-col">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">
                 <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--mlrs-muted-fg)">Selected Button / Bar</span>
-                <code style="padding:2px 7px;border-radius:5px;font-size:11.5px;font-weight:800;background:rgba(2,132,199,0.1);color:#0284c7">${selectedPadKey}</code>
+                <code style="padding:2px 7px;border-radius:5px;font-size:11.5px;font-weight:800;background:rgba(2,132,199,0.1);color:#0369a1">${selectedPadKey}</code>
               </div>
               <div style="display:grid;grid-template-columns:1.15fr 1.15fr 0.85fr;gap:4px;background:var(--mlrs-muted);padding:4px;border-radius:9px;margin-bottom:10px;border:1px solid var(--mlrs-border)">
                 <button type="button" class="mlrs-btn ${rightSlotTab === 'label' ? 'active-tab' : ''}" data-right-tab="label" style="justify-content:center;padding:6px 4px;font-size:11.5px;font-weight:700">\u{1F3F7}\uFE0F Label &amp; Icon</button>
@@ -8543,7 +8687,7 @@
                   const surfNice = isRing ? '360° Touch Ring' : targetSurf === 'sat_bar' ? 'Left Touch Bar' : targetSurf === 'bri_bar' ? 'Dimmer Bar' : 'Touch Strip';
                   const rawSlotKey = (surfSlot && surfSlot.key) || targetSurf;
                   if (!sc.enabled) {
-                    return `<div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid var(--mlrs-primary);background:rgba(2,132,199,0.05)">
+                    return `<div class="mlrs-box-sub" style="margin-bottom:10px;border:1px solid var(--mlrs-primary);background:rgba(2,132,199,0.05)">
                       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
                         <span style="font-size:11.5px;font-weight:800">🎛️ ${surfNice} — Single Continuous Slider</span>
                       </div>
@@ -8562,7 +8706,7 @@
                     const isSel = selectedPadKey === pk;
                     segTabs += `<button type="button" class="mlrs-btn ${isSel ? 'active-tab' : ''}" data-jump-pad="${pk}" style="padding:3px 8px;font-size:11px;font-weight:700">${si}: ${pLbl}</button>`;
                   }
-                  return `<div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid #0284c7;background:rgba(2,132,199,0.05)">
+                  return `<div class="mlrs-box-sub" style="margin-bottom:10px;border-left:3px solid #0369a1;background:rgba(2,132,199,0.05)">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap">
                       <span style="font-size:11.5px;font-weight:800">🎛️ ${surfNice} — Split Surface</span>
                       <div style="display:flex;align-items:center;gap:5px">
@@ -8666,7 +8810,7 @@
                     </div>`;
                   })()}
                   <div style="grid-column:1 / -1;margin-top:2px;padding-top:6px;border-top:1px dashed var(--mlrs-border)">
-                    <label style="display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:#0284c7">Slider Visual Graphic Overlay (Wordless Scale)</label>
+                    <label style="display:block;margin-bottom:4px;font-size:11px;font-weight:700;color:#0369a1">Slider Visual Graphic Overlay (Wordless Scale)</label>
                     <select class="mlrs-select" id="mlrsSegGraphic" style="font-weight:600">
                       ${(() => {
                         const LIGHTING_KEYS = new Set(['none', 'brightness', 'saturation', 'cct', 'hue']);
@@ -8693,21 +8837,21 @@
                   const isB0Family = /^B0/i.test(String(baseModel.id || ''));
                   return `
               </div>
-                                    <div class="mlrs-box-sub" id="mlrsSmartCrystalBox" style="margin-bottom:10px;border-left:3px solid ${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#d946ef' : '#0284c7'};background:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? 'rgba(217,70,239,0.07)' : 'rgba(2,132,199,0.05)'};${(!opts || !opts.lightingOnly) ? '' : 'display:none'}">
+                                    <div class="mlrs-box-sub" id="mlrsSmartCrystalBox" style="margin-bottom:10px;border-left:3px solid ${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#1e40af' : '#0369a1'};background:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? 'rgba(30, 64, 175,0.07)' : 'rgba(2,132,199,0.05)'};${(!opts || !opts.lightingOnly) ? '' : 'display:none'}">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:5px">
-                      <label style="font-size:11.5px;font-weight:800;margin:0;color:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#c026d3' : '#0369a1'}">
+                      <label style="font-size:11.5px;font-weight:800;margin:0;color:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#1e40af' : '#0369a1'}">
                         💎 Smart Home Device &amp; Control Link
                       </label>
-                      ${(draft && draft.virtual_only) ? `<span style="font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fae8ff;color:#a21caf;border:1px solid #e879f9">🟣 VIRTUAL REMOTE ONLY</span>` : `<span style="font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #6ee7b7">🟢 2.4 GHz Physical Ready</span>`}
+                      ${(draft && draft.virtual_only) ? `<span style="font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:#fae8ff;color:#1e3a8a;border:1px solid #2563eb">🟣 VIRTUAL REMOTE ONLY</span>` : `<span style="font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #6ee7b7">🟢 2.4 GHz Physical Ready</span>`}
                     </div>
                     ${curPad.smartBind ? `
                       <div style="font-size:11px;padding:6px 8px;border-radius:7px;background:var(--mlrs-bg);border:1px solid var(--mlrs-border);margin-bottom:6px;line-height:1.4">
-                        <div style="font-weight:800;color:var(--mlrs-fg)">${curPad.smartBind.deviceName || curPad.smartBind.targetKey} <span style="font-size:9.5px;padding:1px 6px;border-radius:99px;background:rgba(2,132,199,0.12);color:#0284c7">${curPad.smartBind.sourceBadge || 'Smart'}</span></div>
-                        <div style="color:var(--mlrs-muted-fg);font-size:10.5px">${curPad.smartBind.summary || curPad.smartBind.controlLabel || ''} • <b style="color:${curPad.smartBind.gesture && curPad.smartBind.gesture !== 'single' ? '#c026d3' : 'inherit'}">${(curPad.smartBind.gesture || 'single').toUpperCase()}</b></div>
+                        <div style="font-weight:800;color:var(--mlrs-fg)">${curPad.smartBind.deviceName || curPad.smartBind.targetKey} <span style="font-size:9.5px;padding:1px 6px;border-radius:99px;background:rgba(2,132,199,0.12);color:#0369a1">${curPad.smartBind.sourceBadge || 'Smart'}</span></div>
+                        <div style="color:var(--mlrs-muted-fg);font-size:10.5px">${curPad.smartBind.summary || curPad.smartBind.controlLabel || ''} • <b style="color:${curPad.smartBind.gesture && curPad.smartBind.gesture !== 'single' ? '#1e40af' : 'inherit'}">${(curPad.smartBind.gesture || 'single').toUpperCase()}</b></div>
                       </div>
                     ` : `<div style="font-size:10.5px;color:var(--mlrs-muted-fg);margin-bottom:6px;line-height:1.35">Link <code>${selectedPadKey}</code> to any Smart Home device (HA, HB, Matter, Alexa SH, Google SH) with guided Slider, Step-Cycle, or Preset rules.</div>`}
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
-                      <button type="button" class="mlrs-btn primary" id="mlrsOpenCrystalPickerBtn" style="flex:1;justify-content:center;font-size:11.5px;font-weight:800;background:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#c026d3' : '#0284c7'};border-color:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#a21caf' : '#0369a1'}">
+                      <button type="button" class="mlrs-btn primary" id="mlrsOpenCrystalPickerBtn" style="flex:1;justify-content:center;font-size:11.5px;font-weight:800;background:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#1e40af' : '#0369a1'};border-color:${(curPad.smartBind && curPad.smartBind.virtualOnly) ? '#1e3a8a' : '#0369a1'}">
                         ${curPad.smartBind ? '💎 Change Smart Device / Control…' : '💎 Pick Smart Device & Control…'}
                       </button>
                       ${curPad.smartBind ? `<button type="button" class="mlrs-btn danger-outline" id="mlrsClearCrystalBindBtn" style="padding:4px 9px;font-size:11px" title="Remove Smart Device binding from this slot">✕</button>` : ''}
@@ -8850,7 +8994,7 @@
                 </div>
 
                 ${iconTab === 'repo' ? `
-                  <div class="mlrs-box-sub" style="margin-bottom:6px;border-left:3px solid #7c3aed">
+                  <div class="mlrs-box-sub" style="margin-bottom:6px;border-left:3px solid #1e3a8a">
                     <div style="font-size:10.5px;color:var(--mlrs-muted-fg);margin-bottom:5px;line-height:1.35">
                       Search live open-source repositories (<b>Home Assistant MDI</b>, <b>Lucide</b>, <b>Tabler</b>, <b>Phosphor Bold/Fill</b>) &mdash; clicked icons embed offline into your stencil SVG!
                     </div>
@@ -8904,7 +9048,7 @@
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <div style="position:relative">
                 <button type="button" class="mlrs-btn ${(showExportDrawer || opts.initialWorkflow === 'export_pod') ? 'active-tab' : ''}" id="mlrsToggleExportDrawerBtn" style="font-weight:700">\u{1F5A8}\uFE0F Print, SVG &amp; QR Share \u25B4</button>
-                <div style="${(showExportDrawer || opts.initialWorkflow === 'export_pod') ? 'display:flex' : 'display:none'};position:absolute;bottom:calc(100% + 8px);left:0;background:var(--mlrs-bg);border:1.5px solid #0284c7;border-radius:12px;padding:10px;box-shadow:0 12px 32px rgba(15,23,42,0.22);flex-direction:column;gap:6px;min-width:240px;z-index:40">
+                <div style="${(showExportDrawer || opts.initialWorkflow === 'export_pod') ? 'display:flex' : 'display:none'};position:absolute;bottom:calc(100% + 8px);left:0;background:var(--mlrs-bg);border:1.5px solid #0369a1;border-radius:12px;padding:10px;box-shadow:0 12px 32px rgba(15,23,42,0.22);flex-direction:column;gap:6px;min-width:240px;z-index:40">
                   <button type="button" class="mlrs-btn" id="mlrsPrintBtn" style="justify-content:flex-start">\u{1F5A8}\uFE0F Print 1:1 Stencil Cut Sheet</button>
                   <button type="button" class="mlrs-btn" id="mlrsDlSvgBtn" style="justify-content:flex-start">\u2B07\uFE0F Download 1:1 Vector SVG</button>
                   <button type="button" class="mlrs-btn" id="mlrsDlPodBtn" style="justify-content:flex-start">\u{1F4E6} Download POD Order JSON</button>
@@ -8915,7 +9059,7 @@
             </div>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               ${mode === 'edit'
-                ? `<button type="button" class="mlrs-btn" id="mlrsFooterNextTestBtn" style="padding:7px 14px;font-weight:800;border-color:#7c3aed;color:#7c3aed">Next: \u{1F9EA} Test Stencil &rarr;</button>`
+                ? `<button type="button" class="mlrs-btn" id="mlrsFooterNextTestBtn" style="padding:7px 14px;font-weight:800;border-color:#1e3a8a;color:#1e3a8a">Next: \u{1F9EA} Test Stencil &rarr;</button>`
                 : `<button type="button" class="mlrs-btn" id="mlrsFooterBackEditBtn" style="padding:7px 14px;font-weight:700">&larr; Back to Edit Stencil</button>`}
               <button type="button" class="mlrs-btn primary" id="mlrsDeployBtn" style="padding:8px 18px;font-weight:800;font-size:13px">${isEditingExistingCustom ? '\u2705 Save Updated Stencil' : '\u2705 Save &amp; Apply Stencil'}</button>
             </div>
@@ -8949,8 +9093,8 @@
             const b = backdrop.querySelector('#mlrsTestBanner');
             if (b) {
               b.textContent = lastTestReadout;
-              b.style.borderColor = testLiveTxEnabled ? '#059669' : '#7c3aed';
-              b.style.background = testLiveTxEnabled ? '#ecfdf5' : '#f5f3ff';
+              b.style.borderColor = testLiveTxEnabled ? '#059669' : '#1e3a8a';
+              b.style.background = testLiveTxEnabled ? '#ecfdf5' : '#eff6ff';
               b.style.color = testLiveTxEnabled ? '#065f46' : '#5b21b6';
             }
             updateSingleTestBenchDom();
@@ -9024,7 +9168,7 @@
         if (!benchEl) {
           benchEl = document.createElement('div');
           benchEl.id = 'mlrsSingleTestBench';
-          benchEl.style.cssText = 'margin-top:8px;width:100%;background:var(--mlrs-bg);border:1.5px solid #7c3aed;border-radius:10px;padding:9px 11px;box-shadow:0 3px 10px rgba(124,58,237,0.10);font-size:11.5px;';
+          benchEl.style.cssText = 'margin-top:8px;width:100%;background:var(--mlrs-bg);border:1.5px solid #1e3a8a;border-radius:10px;padding:9px 11px;box-shadow:0 3px 10px rgba(30, 64, 175,0.10);font-size:11.5px;';
           hostCol.appendChild(benchEl);
         }
         const slotStats = countConfiguredStencilSlots(baseModel, draft, tz, Cat);
@@ -9036,7 +9180,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px">
             <div style="font-weight:800;color:#5b21b6">\u{1F9EA} Single-Stencil Test Bench \u2014 Verified <b>${hitCount} / ${activeKeys.length}</b> Slots (${pct}%)</div>
             <div style="display:flex;gap:5px;align-items:center">
-              <button type="button" class="mlrs-btn" id="mlrsToggleLiveTxBtn" style="padding:2px 8px;font-size:10.5px;font-weight:800;${testLiveTxEnabled ? 'background:#059669;border-color:#059669;color:#fff;' : 'background:#f5f3ff;border-color:#7c3aed;color:#5b21b6;'}" title="Toggle between isolated dry-run testing and live RF / 3D stage command firing">
+              <button type="button" class="mlrs-btn" id="mlrsToggleLiveTxBtn" style="padding:2px 8px;font-size:10.5px;font-weight:800;${testLiveTxEnabled ? 'background:#059669;border-color:#059669;color:#fff;' : 'background:#eff6ff;border-color:#1e3a8a;color:#5b21b6;'}" title="Toggle between isolated dry-run testing and live RF / 3D stage command firing">
                 ${testLiveTxEnabled ? '\u{1F4E1} Live Hardware / 3D TX: ON' : '\u{1F512} Sandbox Dry-Run (Safe)'}
               </button>
               <button type="button" class="mlrs-btn" id="mlrsResetTestCovBtn" style="padding:2px 7px;font-size:10.5px">\u21BA Reset</button>
@@ -9044,7 +9188,7 @@
             </div>
           </div>
           <div style="height:5px;background:var(--mlrs-muted);border-radius:999px;overflow:hidden;margin-bottom:7px">
-            <div style="height:100%;width:${pct}%;background:${pct === 100 ? '#059669' : '#7c3aed'};transition:width .18s"></div>
+            <div style="height:100%;width:${pct}%;background:${pct === 100 ? '#059669' : '#1e3a8a'};transition:width .18s"></div>
           </div>
           <div style="display:flex;gap:4px;flex-wrap:wrap;max-height:66px;overflow-y:auto;margin-bottom:6px">
             ${activeKeys.map(k => {
@@ -10309,7 +10453,7 @@
               freshBtn.style.background = '#059669';
               freshBtn.style.color = '#ffffff';
               freshBtn.style.borderColor = '#059669';
-              setTimeout(() => { if (freshBtn.isConnected) { freshBtn.textContent = '📝 Save WIP Draft'; freshBtn.style.background = ''; freshBtn.style.color = '#0284c7'; freshBtn.style.borderColor = '#0284c7'; } }, 2400);
+              setTimeout(() => { if (freshBtn.isConnected) { freshBtn.textContent = '📝 Save WIP Draft'; freshBtn.style.background = ''; freshBtn.style.color = '#0369a1'; freshBtn.style.borderColor = '#0369a1'; } }, 2400);
             }
           } else {
             alert('Could not save draft locally: ' + res.error);
@@ -10652,9 +10796,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       <div class="mlrs-peel-wrap">
         <div class="mlrs-peel-bar">
           <button type="button" class="mlrs-peel-btn" data-role="peel-toggle">🩹 Peel Back Stencil</button>
-          <input type="range" min="0" max="100" value="${peelPct}" data-role="peel-range" style="width:105px;cursor:pointer;accent-color:#0284c7"/>
+          <input type="range" min="0" max="100" value="${peelPct}" data-role="peel-range" style="width:105px;cursor:pointer;accent-color:#0369a1"/>
           <span data-role="peel-lbl" style="font-weight:700;min-width:110px;text-align:left">Stencil On (0%)</span>
-          <span style="color:#0284c7;font-weight:700">${linkedTitle}</span>
+          <span style="color:#0369a1;font-weight:700">${linkedTitle}</span>
         </div>
         <div class="mlrs-peel-stack" data-role="peel-stack">
           <div class="mlrs-peel-under" data-role="under-stage"></div>
@@ -11424,7 +11568,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                   const chosenObj = selectedMap.get(d.entity_id) || d;
                   const prof = chosenObj.customProf || inferDeviceProfile(chosenObj);
                   const effKind = chosenObj.overrideKind || (prof.kind === 'slider_or_zone' ? 'slider' : prof.kind);
-                  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;margin-bottom:4px;border-radius:6px;background:var(--mlrs-bg);border:1px solid ${checked ? '#0284c7' : 'var(--mlrs-border)'}">
+                  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 7px;margin-bottom:4px;border-radius:6px;background:var(--mlrs-bg);border:1px solid ${checked ? '#0369a1' : 'var(--mlrs-border)'}">
                     <label style="display:flex;align-items:center;gap:7px;cursor:pointer;min-width:0;flex:1;margin:0">
                       <input type="checkbox" data-wiz-chk="${d.entity_id.replace(/"/g, '&quot;')}" ${checked ? 'checked' : ''}/>
                       <span style="min-width:0;flex:1">
@@ -11471,7 +11615,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                     const svgHtml = Cat.renderCapacitiveStencilSvg(rc.model, {
                       size: 'large', uid: `wiz_rec_${rIdx}`, facia: rc.facia, touchZones: rc.tz, activeZone: 1
                     });
-                    return `<div style="background:var(--mlrs-bg);border:${rIdx === 0 ? '2px solid #0284c7' : '1px solid var(--mlrs-border)'};border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px rgba(15,23,42,0.06)">
+                    return `<div style="background:var(--mlrs-bg);border:${rIdx === 0 ? '2px solid #0369a1' : '1px solid var(--mlrs-border)'};border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px rgba(15,23,42,0.06)">
                       <div>
                         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
                           <span style="font-size:13.5px;font-weight:800">${rIdx === 0 ? '\uD83C\uDFC6 #1 Recommended: ' : '#' + (rIdx + 1) + ' '}${rc.model.id}</span>
@@ -12037,7 +12181,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         padding: 7px 9px; border-radius: 10px; border: 1.5px solid #e2e8f0; background: #ffffff;
         cursor: pointer; text-align: left; transition: all .14s;
       }
-      .mlrs-doc-live-ztile:hover { border-color: #0284c7; transform: translateY(-1px); box-shadow: 0 3px 8px rgba(2,132,199,0.12); }
+      .mlrs-doc-live-ztile:hover { border-color: #0369a1; transform: translateY(-1px); box-shadow: 0 3px 8px rgba(2,132,199,0.12); }
       .mlrs-doc-live-ztile.is-on { border-color: rgba(245, 158, 11, 0.55); box-shadow: 0 2px 8px rgba(245, 158, 11, 0.14); }
       .mlrs-doc-zswatch { width: 22px; height: 22px; border-radius: 7px; border: 1px solid rgba(15,23,42,0.18); flex-shrink: 0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#0f172a; }
 
@@ -12056,31 +12200,31 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       .mlrs-doc-hdr { padding:13px 20px; background:linear-gradient(135deg,#0f172a,#1e293b); color:#f8fafc; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
       .mlrs-doc-tabs { display:flex; gap:8px; padding:9px 20px; background:#f1f5f9; border-bottom:1px solid #e2e8f0; align-items:center; flex-wrap:wrap; }
       .mlrs-doc-tab { padding:7px 15px; border-radius:999px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-weight:800; font-size:12.5px; cursor:pointer; }
-      .mlrs-doc-tab.active { background:#0284c7; color:#fff; border-color:#0284c7; box-shadow:0 3px 10px rgba(2,132,199,0.28); }
+      .mlrs-doc-tab.active { background:#0369a1; color:#fff; border-color:#0369a1; box-shadow:0 3px 10px rgba(2,132,199,0.28); }
       .mlrs-doc-body { padding:14px 18px; overflow-y:auto; flex:1; background:#f8fafc; display:flex; flex-direction:column; gap:12px; }
       .mlrs-dual-cockpit { display:grid; grid-template-columns: 68px minmax(280px, 1fr) 138px minmax(310px, 1.15fr); gap:0; min-height:540px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; }
       @media (max-width: 980px) { .mlrs-dual-cockpit { grid-template-columns:1fr; min-height:auto; } }
       .mlrs-vrail { background:#f1f5f9; border-right:1px solid #e2e8f0; color:#0f172a; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:8px 4px; user-select:none; }
       .mlrs-vdot { width:54px; height:68px; border-radius:10px; background:#ffffff; border:1.5px solid #cbd5e1; color:#334155; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3px 2px; gap:1px; font-size:9px; font-weight:700; cursor:pointer; transition:all .14s; box-shadow:0 1px 2px rgba(15,23,42,0.06); overflow:hidden; }
-      .mlrs-vdot.active { background:#eff6ff; border:2px solid #0284c7; color:#0369a1; box-shadow:0 0 0 3px rgba(2,132,199,0.18); transform:scale(1.03); }
+      .mlrs-vdot.active { background:#eff6ff; border:2px solid #0369a1; color:#0369a1; box-shadow:0 0 0 3px rgba(2,132,199,0.18); transform:scale(1.03); }
       .mlrs-stage-pane { background:#ffffff; border:1.5px solid #cbd5e1; border-radius:18px; padding:12px 14px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 4px 14px rgba(15,23,42,0.05); position:relative; }
       .mlrs-stage-pane.tgt-hw { border-color:#0ea5e9; background:linear-gradient(180deg,#f0f9ff 0%,#ffffff 26%); }
-      .mlrs-stage-pane.tgt-stencil { border-color:#8b5cf6; background:linear-gradient(180deg,#f5f3ff 0%,#ffffff 26%); }
+      .mlrs-stage-pane.tgt-stencil { border-color:#1e40af; background:linear-gradient(180deg,#eff6ff 0%,#ffffff 26%); }
       .mlrs-svg-host { flex:1; min-height:320px; max-height:430px; display:flex; align-items:center; justify-content:center; padding:6px; overflow:visible; }
       .mlrs-svg-host svg { max-height:395px !important; width:auto !important; max-width:100% !important; filter:drop-shadow(0 10px 20px rgba(15,23,42,0.14)); }
       .mlrs-bridge-col { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; text-align:center; padding:8px; background:#f1f5f9; border:1px dashed #94a3b8; border-radius:16px; }
       .mlrs-hud-bar { background:linear-gradient(135deg,#0f172a,#1e293b); color:#f8fafc; border-radius:14px; padding:11px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border:1px solid #334155; }
       .mlrs-chip-list { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; max-height:78px; overflow-y:auto; }
       .mlrs-map-chip { padding:4px 9px; border-radius:8px; background:#f1f5f9; border:1px solid #cbd5e1; font-size:11.5px; font-weight:700; color:#1e293b; cursor:pointer; transition:all .12s; }
-      .mlrs-map-chip:hover, .mlrs-map-chip.hot { background:#0284c7; color:#fff; border-color:#0284c7; }
+      .mlrs-map-chip:hover, .mlrs-map-chip.hot { background:#0369a1; color:#fff; border-color:#0369a1; }
       .mlrs-btn { padding:7px 12px; border-radius:9px; border:1px solid #cbd5e1; background:#fff; color:#0f172a; font-weight:700; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
       .mlrs-btn:hover { background:#f1f5f9; }
-      .mlrs-btn.primary { background:#0284c7; color:#fff; border-color:#0284c7; }
+      .mlrs-btn.primary { background:#0369a1; color:#fff; border-color:#0369a1; }
       .mlrs-btn.danger { background:#fee2e2; color:#b91c1c; border-color:#fca5a5; }
       .mlrs-btn.emerald { background:#059669; color:#fff; border-color:#059669; }
       .mlrs-pill { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; }
       .mlrs-step-box { background:#fff; border:1px solid #cbd5e1; border-radius:14px; padding:15px; margin-bottom:12px; }
-      @keyframes mlrsPipePulse { 0% { transform:scale(1); color:#0284c7; } 50% { transform:scale(1.18); color:#10b981; } 100% { transform:scale(1); color:#0284c7; } }
+      @keyframes mlrsPipePulse { 0% { transform:scale(1); color:#0369a1; } 50% { transform:scale(1.18); color:#10b981; } 100% { transform:scale(1); color:#0369a1; } }
       .mlrs-pipe-hot { animation:mlrsPipePulse 0.55s ease; }
     `;
   }
@@ -12795,7 +12939,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             <div>
               <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                 <span style="font-size:18.5px;font-weight:900;">${tr('title')}</span>
-                <span class="mlrs-pill" style="background:#0284c7;color:#fff;">${surfaceBadge}</span>
+                <span class="mlrs-pill" style="background:#0369a1;color:#fff;">${surfaceBadge}</span>
               </div>
               <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">${tr('subtitle')}</div>
             </div>
@@ -12911,7 +13055,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           <div>
             <div style="font-size:10.5px;font-weight:900;color:#64748b;letter-spacing:.05em;">${tr('srcStageTitle')} • ${state.srcIdx + 1} OF ${g.pairs.length}</div>
             <div style="font-size:16px;font-weight:900;margin-top:2px;">${pair.rem.name || hx}</div>
-            <div style="font-family:monospace;font-size:12.5px;color:#0284c7;font-weight:800;">
+            <div style="font-family:monospace;font-size:12.5px;color:#0369a1;font-weight:800;">
               ${hx} • Hardware: ${pair.rem.cat_model} • ${pair.rem.num_zones || pair.rem.zones || 8} Zones (${pair.rem.remote_type || 'fut089'})
             </div>
           </div>
@@ -12936,7 +13080,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         <div class="mlrs-pill" style="background:${tgtCount ? '#dcfce7;color:#166534' : '#e2e8f0;color:#475569'};">
           ${tgtCount ? `${tgtCount} Active Target${tgtCount > 1 ? 's' : ''}` : 'Direct / Unlinked'}
         </div>
-        <div id="docBridgeArrow" style="font-size:30px;font-weight:900;color:${tgtCount ? '#0284c7' : '#94a3b8'};letter-spacing:-2px;">════▶</div>
+        <div id="docBridgeArrow" style="font-size:30px;font-weight:900;color:${tgtCount ? '#0369a1' : '#94a3b8'};letter-spacing:-2px;">════▶</div>
         <div style="font-size:11.5px;color:#475569;font-weight:700;line-height:1.35;">
           ${activeTgt ? activeTgt.badge : (hx === '0x125C' ? '⭐ Master Bulb Controller' : 'Stand-alone Mode')}
         </div>
@@ -13168,13 +13312,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         <div class="mlrs-step-box">
           <div style="font-weight:900;font-size:14.5px;margin-bottom:10px;">Step 2 — Choose Routing Role & Target for ${selHex} (${selRem.name})</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:12px;">
-            <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'live' ? '#0284c7' : '#cbd5e1'};background:${state.role === 'live' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
-              <input type="radio" name="wizRole" value="live" ${state.role === 'live' ? 'checked' : ''}/> �� Hardware RF Lights Only (Offline-Safe C++ zone_bridges)
+            <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'live' ? '#0369a1' : '#cbd5e1'};background:${state.role === 'live' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
+              <input type="radio" name="wizRole" value="live" ${state.role === 'live' ? 'checked' : ''}/> 💡 Hardware RF Lights Only (Offline-Safe C++ zone_bridges)
             </label>
-            <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'both' ? '#0284c7' : '#cbd5e1'};background:${state.role === 'both' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
+            <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'both' ? '#0369a1' : '#cbd5e1'};background:${state.role === 'both' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
               <input type="radio" name="wizRole" value="both" ${state.role === 'both' ? 'checked' : ''}/> ⚡ Both (Hardware RF Lights + Smart Home MQTT)
             </label>
-            <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'smart' ? '#0284c7' : '#cbd5e1'};background:${state.role === 'smart' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
+            <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'smart' ? '#0369a1' : '#cbd5e1'};background:${state.role === 'smart' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
               <input type="radio" name="wizRole" value="smart" ${state.role === 'smart' ? 'checked' : ''}/> 🏠 Smart Home / Custom Stencil Only (HA / Homebridge)
             </label>
           </div>
@@ -13238,7 +13382,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       }
       const existingBtn = rootNode.querySelector('[data-mlrs-doctor-btn="1"], #openRemoteDoctorBtn');
       if (existingBtn) {
-        existingBtn.textContent = tr('btnLabel');
+        if (!existingBtn.classList.contains('mbx-tools-item') && !existingBtn.querySelector('.mbx-ti-txt')) {
+          existingBtn.textContent = tr('btnLabel');
+        }
         if (!existingBtn._mlrsBound) {
           existingBtn._mlrsBound = true;
           existingBtn.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); openRemoteDoctorWizard(); };
@@ -13275,7 +13421,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         wbBtn.textContent = getLang() === 'zh-CN'
           ? `\u{1F3A8} \u8D34\u819C\u5DE5\u4F5C\u53F0${wipN ? ' (' + wipN + ')' : ''}`
           : `\u{1F3A8} Stencil Studio${wipN ? ' (' + wipN + ' WIP)' : ''}`;
-        wbBtn.style.cssText = 'background:#6d28d9;color:#ffffff;border:1px solid #7c3aed;font-weight:800;border-radius:9px;padding:6px 12px;cursor:pointer;margin-right:6px;';
+        wbBtn.style.cssText = 'background:#172554;color:#ffffff;border:1px solid #1e3a8a;font-weight:800;border-radius:9px;padding:6px 12px;cursor:pointer;margin-right:6px;';
         wbBtn.onclick = (ev) => {
           ev.preventDefault(); ev.stopPropagation();
           if (globalScope.MiLightRemoteStudio && globalScope.MiLightRemoteStudio.openWipDraftsManager) {
@@ -13356,7 +13502,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     if (existing) existing.remove();
     const overlay = document.createElement('div');
     overlay.id = 'mlrsCrystalPickerModal';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,0.64);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,0.64);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--mlrs-font-sans);color:#0f172a';
 
     const state = {
       loading: true,
@@ -13536,7 +13682,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 const isSel = dk === state.selectedKey;
                 const rgb = d.accentRgb || '14, 165, 233';
                 const ico = KIND_ICONS[d.kind] || '\u{1F50C}';
-                const ecoColor = (d.source === 'alexa_sh' || d.isAlexaInbound) ? '#0284c7' : ((d.source === 'google_sh' || d.isGshInbound) ? '#15803d' : '#475569');
+                const ecoColor = (d.source === 'alexa_sh' || d.isAlexaInbound) ? '#0369a1' : ((d.source === 'google_sh' || d.isGshInbound) ? '#15803d' : '#475569');
                 return '<button type="button" class="crys-card ' + (isSel ? 'sel' : '') + '" data-cp-dev="' + escHtml(dk) + '" style="--crgb:' + rgb + '">' +
                   '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;width:100%">' +
                     '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
@@ -13568,9 +13714,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           ['triple', '\u{1F91F} Triple (3\u00D7)', 'Web Virtual Only', true],
           ['long',   '\u23F1\uFE0F Long Hold',  'Web Virtual Only', true]
         ].map(([gk, gl, gsub, vOnly]) =>
-          '<button type="button" data-cp-gest="' + gk + '" style="padding:6px 7px;border-radius:9px;text-align:left;cursor:pointer;border:1.5px solid ' + (state.gesture === gk ? (vOnly ? '#c026d3' : '#16a34a') : '#cbd5e1') + ';background:' + (state.gesture === gk ? (vOnly ? '#fdf4ff' : '#f0fdf4') : '#ffffff') + '">' +
-            '<div style="font-size:11px;font-weight:800;color:' + (vOnly ? '#a21caf' : '#0f172a') + '">' + escHtml(tr(gl)) + '</div>' +
-            '<div style="font-size:9.5px;color:' + (vOnly ? '#c026d3' : '#15803d') + ';font-weight:700">' + escHtml(tr(gsub)) + '</div>' +
+          '<button type="button" data-cp-gest="' + gk + '" style="padding:6px 7px;border-radius:9px;text-align:left;cursor:pointer;border:1.5px solid ' + (state.gesture === gk ? (vOnly ? '#1e40af' : '#16a34a') : '#cbd5e1') + ';background:' + (state.gesture === gk ? (vOnly ? '#fdf4ff' : '#f0fdf4') : '#ffffff') + '">' +
+            '<div style="font-size:11px;font-weight:800;color:' + (vOnly ? '#1e3a8a' : '#0f172a') + '">' + escHtml(tr(gl)) + '</div>' +
+            '<div style="font-size:9.5px;color:' + (vOnly ? '#1e40af' : '#15803d') + ';font-weight:700">' + escHtml(tr(gsub)) + '</div>' +
           '</button>'
         ).join('');
 
@@ -13633,7 +13779,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           step3Html = '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:5px">' + escHtml(tr('3. Button Action')) + '</label><div style="display:flex;gap:6px;flex-wrap:wrap">' + binPills + '</div></div>';
         }
 
-        const fitBdr = fit.level === 'err' ? '#ef4444' : (fit.level === 'virt' ? '#d946ef' : (fit.level === 'warn' ? '#f59e0b' : '#10b981'));
+        const fitBdr = fit.level === 'err' ? '#ef4444' : (fit.level === 'virt' ? '#1e40af' : (fit.level === 'warn' ? '#f59e0b' : '#10b981'));
         const fitBg  = fit.level === 'err' ? '#fef2f2' : (fit.level === 'virt' ? '#fdf4ff' : (fit.level === 'warn' ? '#fffbeb' : '#ecfdf5'));
         rightPaneHtml =
           '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin-bottom:5px">' + escHtml(tr('1. Trigger Gesture (Hardware Compatibility Gate)')) + '</label><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px">' + gestHtml + '</div></div>' +
@@ -13647,24 +13793,24 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           '<div style="margin-top:auto;padding:10px 12px;border-radius:10px;font-size:11.5px;line-height:1.42;border:1.5px solid ' + fitBdr + ';background:' + fitBg + ';color:#0f172a">' + escHtml(fit.msg) + '</div>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #e2e8f0">' +
             '<div style="display:flex;align-items:center;gap:8px">' +
-              '<button type="button" class="cp-pill" id="cpTestLiveBtn" style="padding:7px 12px;font-size:11.5px;border-color:#0284c7;color:#0369a1">' + escHtml(tr('\u25B6 Test Action Live')) + '</button>' +
+              '<button type="button" class="cp-pill" id="cpTestLiveBtn" style="padding:7px 12px;font-size:11.5px;border-color:#0369a1;color:#0369a1">' + escHtml(tr('\u25B6 Test Action Live')) + '</button>' +
               (state.testStatus ? '<span style="font-size:11px;color:#059669;font-weight:700">' + escHtml(tr(state.testStatus)) + '</span>' : '') +
             '</div>' +
-            '<button type="button" id="cpApplyBtn" ' + (!fit.ok ? 'disabled' : '') + ' style="padding:8px 18px;border-radius:10px;border:0;font-size:12.5px;font-weight:800;cursor:' + (fit.ok ? 'pointer' : 'not-allowed') + ';background:' + (!fit.ok ? '#94a3b8' : (isVirt ? '#c026d3' : '#0284c7')) + ';color:#ffffff">' +
+            '<button type="button" id="cpApplyBtn" ' + (!fit.ok ? 'disabled' : '') + ' style="padding:8px 18px;border-radius:10px;border:0;font-size:12.5px;font-weight:800;cursor:' + (fit.ok ? 'pointer' : 'not-allowed') + ';background:' + (!fit.ok ? '#94a3b8' : (isVirt ? '#1e40af' : '#0369a1')) + ';color:#ffffff">' +
               escHtml(tr(isVirt ? '\u{1F7E3} Apply Virtual-Only Mapping' : '\u2705 Apply Smart Device Mapping')) +
             '</button>' +
           '</div>';
       }
 
       const foldDrawerHtml = state.showFoldDrawer ? (
-        '<div style="padding:10px 18px;background:#f5f3ff;border-bottom:1px solid #ddd6fe;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px">' +
+        '<div style="padding:10px 18px;background:#eff6ff;border-bottom:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px">' +
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
             '<strong style="color:#5b21b6">' + escHtml(tr('\u{1F310} Fold External ASH / GSH Device into HA:')) + '</strong>' +
             '<select id="cpFoldEco" style="padding:4px 7px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px"><option value="alexa_sh">' + escHtml(tr('Alexa Smart Home (ASH)')) + '</option><option value="google_sh">' + escHtml(tr('Google Smart Home (GSH)')) + '</option></select>' +
             '<select id="cpFoldDom" style="padding:4px 7px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px"><option value="fan">' + escHtml(tr('6-Speed Fan')) + '</option><option value="climate">' + escHtml(tr('Split AC / Thermostat')) + '</option><option value="cover">' + escHtml(tr('Blinds / Garage Cover')) + '</option><option value="light">' + escHtml(tr('Dimmable / RGB Light')) + '</option><option value="humidifier">' + escHtml(tr('Humidifier')) + '</option><option value="switch">' + escHtml(tr('Smart Plug / Switch')) + '</option><option value="lock">' + escHtml(tr('Smart Lock')) + '</option></select>' +
             '<input id="cpFoldName" placeholder="' + escHtml(tr('Device Name (e.g. Patio Fan)')) + '" style="padding:4px 8px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px;width:165px"/>' +
             '<input id="cpFoldRoom" placeholder="' + escHtml(tr('Room (e.g. Patio)')) + '" style="padding:4px 8px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px;width:115px"/>' +
-            '<button type="button" class="cp-pill active" id="cpFoldAddCustomBtn" style="background:#7c3aed;border-color:#6d28d9">' + escHtml(tr('+ Create in HA')) + '</button>' +
+            '<button type="button" class="cp-pill active" id="cpFoldAddCustomBtn" style="background:#1e3a8a;border-color:#172554">' + escHtml(tr('+ Create in HA')) + '</button>' +
           '</div>' +
           '<div style="display:flex;gap:6px;align-items:center">' +
             '<button type="button" class="cp-pill" id="cpFoldSyncBridgesBtn" title="' + escHtml(tr('Sync controllable ASH (:8589) & GSH (:8590) devices into HA')) + '">' + escHtml(tr('\u{1F504} Sync ASH/GSH Bridges')) + '</button>' +
@@ -13675,7 +13821,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
       overlay.innerHTML =
         '<style>' +
-          '#mlrsCrystalPickerModal .cp-shell{width:min(1160px,96vw);height:min(820px,92vh);background:#f8fafc;border-radius:18px;border:2px solid ' + (isVirt ? '#d946ef' : '#cbd5e1') + ';box-shadow:0 24px 60px rgba(15,23,42,0.35);display:flex;flex-direction:column;overflow:hidden}' +
+          '#mlrsCrystalPickerModal .cp-shell{width:min(1160px,96vw);height:min(820px,92vh);background:#f8fafc;border-radius:18px;border:2px solid ' + (isVirt ? '#1e40af' : '#cbd5e1') + ';box-shadow:0 24px 60px rgba(15,23,42,0.35);display:flex;flex-direction:column;overflow:hidden}' +
           '#mlrsCrystalPickerModal .cp-hdr{padding:12px 18px;background:' + (isVirt ? 'linear-gradient(90deg,#fdf4ff,#fae8ff)' : '#ffffff') + ';border-bottom:1px solid ' + (isVirt ? '#f0abfc' : '#e2e8f0') + ';display:flex;align-items:center;justify-content:space-between;gap:12px}' +
           '#mlrsCrystalPickerModal .cp-body{flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 0.95fr}' +
           '@media (max-width:860px){#mlrsCrystalPickerModal .cp-body{grid-template-columns:1fr;overflow-y:auto}}' +
@@ -13683,14 +13829,14 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           '#mlrsCrystalPickerModal .cp-right{padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:#ffffff}' +
           '#mlrsCrystalPickerModal .cp-pill-bar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}' +
           '#mlrsCrystalPickerModal .cp-pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid #cbd5e1;background:#ffffff;color:#334155;transition:all .14s}' +
-          '#mlrsCrystalPickerModal .cp-pill.active{background:#0284c7;color:#ffffff;border-color:#0284c7}' +
+          '#mlrsCrystalPickerModal .cp-pill.active{background:#0369a1;color:#ffffff;border-color:#0369a1}' +
           '#mlrsCrystalPickerModal .cp-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px;align-content:start;padding:2px 4px 8px 2px}' +
           '#mlrsCrystalPickerModal .crys-card{position:relative;text-align:left;padding:10px 11px;border-radius:13px;cursor:pointer;background:linear-gradient(145deg,rgba(255,255,255,0.96),rgba(248,250,252,0.88));border:1.5px solid rgba(var(--crgb,14,165,233),0.30);box-shadow:0 3px 10px rgba(15,23,42,0.05);transition:transform .13s,box-shadow .13s,border-color .13s;display:flex;flex-direction:column;gap:7px}' +
           '#mlrsCrystalPickerModal .crys-card:hover{transform:translateY(-1.5px);border-color:rgba(var(--crgb,14,165,233),0.75)}' +
           '#mlrsCrystalPickerModal .crys-card.sel{border:2px solid rgb(var(--crgb,14,165,233));background:linear-gradient(145deg,rgba(var(--crgb,14,165,233),0.12),rgba(255,255,255,0.98));box-shadow:0 6px 18px rgba(var(--crgb,14,165,233),0.22)}' +
           '#mlrsCrystalPickerModal .crys-ico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;background:rgba(var(--crgb,14,165,233),0.15);border:1px solid rgba(var(--crgb,14,165,233),0.32)}' +
           '#mlrsCrystalPickerModal .mode-card{padding:9px 11px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;cursor:pointer;text-align:left}' +
-          '#mlrsCrystalPickerModal .mode-card.sel{border-color:#0284c7;background:#f0f9ff;box-shadow:0 0 0 1px #0284c7}' +
+          '#mlrsCrystalPickerModal .mode-card.sel{border-color:#0369a1;background:#f0f9ff;box-shadow:0 0 0 1px #0369a1}' +
           '#mlrsCrystalPickerModal .mode-card.disabled{opacity:0.48;cursor:not-allowed}' +
         '</style>' +
         '<div class="cp-shell" onclick="event.stopPropagation()">' +
@@ -13700,13 +13846,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 '<span style="font-size:16px;font-weight:900;letter-spacing:-0.01em">' + escHtml(tr('\u{1F48E} Link Smart Device & Control')) + '</span>' +
                 '<span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc">' + escHtml(tr('Slot: ' + slotTitle)) + '</span>' +
                 (isVirt
-                  ? '<span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#fae8ff;color:#a21caf;border:1px solid #e879f9">' + escHtml(tr('\u{1F7E3} Virtual-Only Remote Mode (Multi-Tap / Hold)')) + '</span>'
+                  ? '<span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#fae8ff;color:#1e3a8a;border:1px solid #2563eb">' + escHtml(tr('\u{1F7E3} Virtual-Only Remote Mode (Multi-Tap / Hold)')) + '</span>'
                   : '<span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#dcfce7;color:#15803d;border:1px solid #86efac">' + escHtml(tr('\u{1F7E2} Physical 2.4 GHz + Virtual Compatible')) + '</span>') +
               '</div>' +
               '<div style="font-size:11.5px;color:#64748b;margin-top:2px">' + escHtml(tr('Choose any reachable device tile on the left, then pick its exact control interface and single-tap / slider behaviour on the right.')) + '</div>' +
             '</div>' +
             '<div style="display:flex;gap:8px;align-items:center">' +
-              (platform === 'ha' ? '<button type="button" class="cp-pill" id="cpToggleFoldBtn" style="border-color:#7c3aed;color:#6d28d9;background:#f5f3ff">' + escHtml(tr('\u2795 Fold ASH / GSH Devices')) + '</button>' : '') +
+              (platform === 'ha' ? '<button type="button" class="cp-pill" id="cpToggleFoldBtn" style="border-color:#1e3a8a;color:#172554;background:#eff6ff">' + escHtml(tr('\u2795 Fold ASH / GSH Devices')) + '</button>' : '') +
               '<button type="button" class="cp-pill" id="cpCloseBtn" style="font-size:13px;padding:4px 10px">\u2715</button>' +
             '</div>' +
           '</div>' +
@@ -13887,10 +14033,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     zone_master:  { main: "#0891b2", dark: "#164e63", border: "#06b6d4", chipBg: "#ecfeff", stageBg: "linear-gradient(160deg,#ecfeff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#ecfeff 0%,#ffffff 120px)", dot: "#06b6d4", keyLabel: "\u2605 Zone Master \u2192 Real Lights" },
     phys_relay:   { main: "#059669", dark: "#064e3b", border: "#10b981", chipBg: "#ecfdf5", stageBg: "linear-gradient(160deg,#ecfdf5 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#ecfdf5 0%,#ffffff 120px)", dot: "#10b981", keyLabel: "RF Relay \u2192 Master" },
     hybrid: { main: "#0d9488", dark: "#115e59", border: "#5eead4", stageBg: "linear-gradient(180deg,#f0fdfa,#f8fafc)", workBg: "#ffffff", dot: "#0d9488", keyLabel: "Hybrid (Lights + Smart Home)" },
-    phys_mqtt:    { main: "#0284c7", dark: "#0c4a6e", border: "#38bdf8", chipBg: "#f0f9ff", stageBg: "linear-gradient(160deg,#f0f9ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#f0f9ff 0%,#ffffff 120px)", dot: "#0ea5e9", keyLabel: "Real Physical \u2192 Smart Home" },
-    stencil_phys: { main: "#4f46e5", dark: "#312e81", border: "#818cf8", chipBg: "#eef2ff", stageBg: "linear-gradient(160deg,#eef2ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#eef2ff 0%,#ffffff 120px)", dot: "#6366f1", keyLabel: "Stencil Overlay \u00B7 Physical RF" },
-    stencil_virt: { main: "#c026d3", dark: "#701a75", border: "#e879f9", chipBg: "#fdf4ff", stageBg: "linear-gradient(160deg,#fdf4ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#fdf4ff 0%,#ffffff 120px)", dot: "#d946ef", keyLabel: "Stencil Overlay \u00B7 Virtual (2\u00D7/Hold)" },
-    virt_pure:    { main: "#7c3aed", dark: "#4c1d95", border: "#a78bfa", chipBg: "#f5f3ff", stageBg: "linear-gradient(160deg,#f5f3ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#f5f3ff 0%,#ffffff 120px)", dot: "#8b5cf6", keyLabel: "Pure Virtual Smart Base" }
+    phys_mqtt:    { main: "#0369a1", dark: "#0c4a6e", border: "#38bdf8", chipBg: "#f0f9ff", stageBg: "linear-gradient(160deg,#f0f9ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#f0f9ff 0%,#ffffff 120px)", dot: "#0ea5e9", keyLabel: "Real Physical \u2192 Smart Home" },
+    stencil_phys: { main: "#1d4ed8", dark: "#172554", border: "#818cf8", chipBg: "#eff6ff", stageBg: "linear-gradient(160deg,#eff6ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#eff6ff 0%,#ffffff 120px)", dot: "#2563eb", keyLabel: "Stencil Overlay \u00B7 Physical RF" },
+    stencil_virt: { main: "#1e40af", dark: "#701a75", border: "#2563eb", chipBg: "#fdf4ff", stageBg: "linear-gradient(160deg,#fdf4ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#fdf4ff 0%,#ffffff 120px)", dot: "#1e40af", keyLabel: "Stencil Overlay \u00B7 Virtual (2\u00D7/Hold)" },
+    virt_pure:    { main: "#1e3a8a", dark: "#4c1d95", border: "#a78bfa", chipBg: "#eff6ff", stageBg: "linear-gradient(160deg,#eff6ff 0%,#f8fafc 100%)", workBg: "linear-gradient(180deg,#eff6ff 0%,#ffffff 120px)", dot: "#1e40af", keyLabel: "Pure Virtual Smart Base" }
   };
 
   function hexToInt(hx) {
@@ -14021,8 +14167,20 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         return classifyWorkbenchRemote(a, rules, topo).sortRank - classifyWorkbenchRemote(b, rules, topo).sortRank;
       });
 
+      if (window.__MLRS_INITIAL_REMOTE_HEX) {
+        const reqHx = String(window.__MLRS_INITIAL_REMOTE_HEX).toUpperCase();
+        window.__MLRS_INITIAL_REMOTE_HEX = null;
+        const reqMatch = allRems.find((r) => String(r.hex || "").toUpperCase() === reqHx);
+        if (reqMatch) {
+          st.selHex = reqHx;
+          const cr = classifyWorkbenchRemote(reqMatch, rules, topo);
+          const ar = computeAutoStartState(reqMatch, cr);
+          st.activeTab = ar.tab; st.flowStep = ar.flowStep; st.readOnly = cr.isLockedMaster ? true : ar.lockedReadOnly; st._initHex = st.selHex;
+        }
+      }
       if (!st.selHex && visibleRems.length) {
-        const firstRem = visibleRems[0];
+        const initHx = String((adapter.getInitialHex && adapter.getInitialHex()) || "").toUpperCase();
+        const firstRem = (initHx && allRems.find((r) => String(r.hex || "").toUpperCase() === initHx)) || visibleRems[0];
         st.selHex = String(firstRem.hex || "").toUpperCase();
         const c0 = classifyWorkbenchRemote(firstRem, rules, topo);
         const a0 = computeAutoStartState(firstRem, c0);
@@ -14053,7 +14211,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         const c = classifyWorkbenchRemote(r, rules, topo);
         const mId = String(r.visual_model || r.model || "FUT089").replace(/^CUST_/, "");
         const zCnt = Number(r.num_zones || (Cat && Cat.MODELS.find((m) => m.id === mId)?.zones) || 8);
-        return '<button type="button" class="shwb-rchip role-' + c.role + (hx === st.selHex ? " active" : "") + '" data-wb-rem="' + esc(hx) + '">' +
+        return '<button type="button" class="shwb-rchip role-' + c.role + (hx === st.selHex ? " active" : "") + '" data-wb-rem="' + esc(hx) + '" data-remote-hex="' + esc(hx) + '">' +
           '<div class="shwb-rchip-top"><span class="shwb-rdot"></span><span class="shwb-rname">' + esc(r.name || hx) + '</span><span class="shwb-rmod">' + esc(mId.slice(0, 8)) + '</span></div>' +
           '<div class="shwb-rchip-sub"><span>' + esc(hx) + " \u00B7 " + zCnt + 'Z</span><span class="shwb-rrole-tag">' + esc(c.badgeText) + "</span></div></button>";
       }).join("");
@@ -14064,24 +14222,59 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       } else if (st.activeTab === 1) {
         const physCandidates = primaryRems.filter((p) => String(p.hex || "").toUpperCase() !== st.selHex);
         tabBodyHtml =
-          '<div class="shwb-step-kicker">' + esc(tr("STEP 1 \u00B7 HARDWARE IDENTITY & SHELL PAIRING")) + "</div>" +
+          (cls.isLockedMaster ? '<div class="shwb-step-kicker" style="color:#0f766e">' + esc(tr("2.4 GHZ LIGHTING REMOTE CONFIGURATION & ZONE ASSIGNMENT")) + '</div>' : '<div class="shwb-step-kicker">' + esc(tr("STEP 1 \u00B7 HARDWARE IDENTITY & SHELL PAIRING")) + '</div>') +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
             '<div><div style="font-size:17px;font-weight:900;color:#0f172a">' + esc(curRem.name || st.selHex) + ' <span style="font-size:12.5px;font-weight:700;color:#64748b">(' + esc(st.selHex) + ")</span></div>" +
             '<div style="font-size:11.5px;color:#475569;margin-top:2px">' + esc(mod.name || mod.id) + " \u00B7 " + (mod.zones || 8) + "Z</div></div>" +
             '<span class="shwb-kbadge role-' + cls.role + '" style="font-size:11.5px;padding:4px 10px"><i style="background:' + thm.dot + '"></i>' + esc(cls.badgeText) + "</span>" +
           "</div>" +
-          (cls.isLockedMaster ? (
-            '<div style="padding:16px;border-radius:12px;background:#ecfeff;border:2px solid #06b6d4">' +
-              '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">' +
-                '<span style="padding:3px 10px;border-radius:999px;background:#0891b2;color:#fff;font-size:11px;font-weight:800">' + esc(tr("\uD83D\uDD12 Core 8-Zone Lighting Master (Strictly Read-Only in Smart Home Studio)")) + "</span>" +
-              "</div>" +
-              '<p style="margin:0 0 14px;font-size:12.5px;color:#164e63;line-height:1.5">' + esc(tr("Direct editing is disabled on paired bulb masters so your physical house light zones cannot be disrupted. To build a Smart Home stencil for this remote shape, create a separate Stencil Overlay or Virtual Remote copy below:")) + "</p>" +
-              '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-                '<button type="button" class="shwb-btn primary-indigo" id="wbCreateStencilOnPhysBtn">' + esc(tr("\uD83C\uDFA8 + Create Smart Stencil Layer on This Hardware")) + "</button>" +
-                '<button type="button" class="shwb-btn primary-virt" id="wbCreateVirtualRemBtn">' + esc(tr("\uD83D\uDCF1 + Create Web-Only Virtual Smart Remote (Supports 2\u00D7/3\u00D7/Hold)")) + "</button>" +
-              "</div>" +
-            "</div>"
-          ) : (
+          (cls.isLockedMaster ? (() => {
+            const devInt = parseInt(String(st.selHex || "").replace(/^0X/i, ""), 16) || 0;
+            const allBr = (topo && Array.isArray(topo.bridges)) ? topo.bridges : [];
+            const myBr = allBr.find((b) => Number(b.source_device_id) === devInt && Number(b.target_device_id) !== devInt);
+            const effBulbInt = myBr ? Number(myBr.target_device_id) : devInt;
+            const effBulbHex = "0x" + Number(effBulbInt || 0).toString(16).toUpperCase().padStart(4, "0");
+            const rawZones = (topo && Array.isArray(topo.bulbZones)) ? topo.bulbZones : [];
+            const myZones = rawZones.filter((z) => Number(z.device_id) === effBulbInt).sort((a, b) => Number(a.group_id || a.zone || 0) - Number(b.group_id || b.zone || 0));
+            const maxZ = Number(mod.zones || curRem.num_zones || 8);
+            const zMap = {};
+            myZones.forEach((z) => { const zid = Number(z.group_id || z.zone || 0); if (zid > 0) zMap[zid] = z; });
+            const roleBanner = myBr
+              ? tr("⇄ 2.4 GHz Hardware RF Relay → Forwards physical button presses to Master ") + effBulbHex
+              : tr("★ Direct 2.4 GHz Zone Master → Paired directly to MiBoxer 2.4 GHz receiver bulbs");
+            let zRows = "";
+            for (let zi = 1; zi <= maxZ; zi++) {
+              const zo = zMap[zi];
+              const isAct = Number(st.activeZone) === zi;
+              const zName = zo ? (zo.alias || zo.name || ("Zone " + zi)) : tr("Unassigned Bulb Zone");
+              const zState = zo ? (zo.isOn ? ("ON" + (zo.level ? " · " + zo.level + "%" : "")) : "OFF") : "—";
+              zRows += '<div data-wb-zone="' + zi + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;cursor:pointer;background:' + (zo ? (isAct ? "#ecfeff" : "#ffffff") : "rgba(241,245,249,0.7)") + ';border:1.5px solid ' + (isAct ? "#0891b2" : (zo ? "#cbd5e1" : "#e2e8f0")) + '">' +
+                '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
+                  '<span style="min-width:26px;height:22px;padding:0 6px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;background:' + (zo ? (zo.isOn ? "#f59e0b" : "#0f172a") : "#94a3b8") + ';color:#fff">Z' + zi + '</span>' +
+                  '<span style="font-size:12px;font-weight:' + (zo ? "800" : "600") + ';color:' + (zo ? "#0f172a" : "#64748b") + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(zName) + '</span>' +
+                '</div>' +
+                '<div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0">' +
+                  (zo ? (
+                    '<span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:' + (zo.isOn ? "#fef3c7" : "#f1f5f9") + ';color:' + (zo.isOn ? "#b45309" : "#475569") + '">' + esc(zState) + '</span>' +
+                    '<button type="button" class="shwb-btn" data-wb-ltest="' + zi + ':on" style="padding:2px 7px!important;font-size:10px!important;min-height:30px!important;padding:3px 9px!important">ON</button>' +
+                    '<button type="button" class="shwb-btn" data-wb-ltest="' + zi + ':off" style="padding:2px 7px!important;font-size:10px!important;min-height:30px!important;padding:3px 9px!important">OFF</button>'
+                  ) : '<span style="font-size:10px;color:#94a3b8">' + esc(tr("Not paired")) + '</span>') +
+                '</div>' +
+              '</div>';
+            }
+            return (
+              '<div style="padding:12px 14px;border-radius:12px;background:#f0fdfa;border:1.5px solid #0d9488">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
+                  '<span style="padding:3px 10px;border-radius:999px;background:#0f766e;color:#fff;font-size:11px;font-weight:800">' + esc(roleBanner) + '</span>' +
+                  '<button type="button" class="shwb-btn primary-teal" id="wbOpenLightingDoctorBtn" style="padding:5px 11px!important;font-size:11px!important">' + esc(tr("🩺 Pair / Unlink / Relay Doctor")) + '</button>' +
+                '</div>' +
+                '<div style="font-size:11.5px;color:#115e59;margin-bottom:8px">' +
+                  esc(tr("Configured 2.4 GHz Lighting Zones (" + myZones.length + " of " + maxZ + " active) — click buttons on the faceplate or test zones directly:")) +
+                '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px">' + zRows + '</div>' +
+              '</div>'
+            );
+          })() : (
             '<div style="padding:14px;border-radius:12px;background:rgba(255,255,255,0.84);border:1.5px solid ' + thm.border + '">' +
               (cls.isVirtualOnly ? (
                 '<div style="font-size:12.5px;font-weight:800;color:' + thm.dark + ';margin-bottom:4px">' + esc(cls.badgeText) + "</div>" +
@@ -14113,7 +14306,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           return '<div class="shwb-slot-row ' + (hasMap ? (isVirtSlot ? "mapped-virt" : "mapped") : "") + '" data-slot-row="' + esc(sl.key) + '">' +
             '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">' + slotKinIco +
               '<div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(sl.label) + ' <code style="font-size:10px;color:#64748b">' + esc(sl.key) + "</code></div>" +
-              '<div style="font-size:11px;color:' + (hasMap ? (isVirtSlot ? "#a21caf" : "#0369a1") : "#64748b") + ";font-weight:" + (hasMap ? "700" : "500") + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(summaryTxt) + "</div></div></div>" +
+              '<div style="font-size:11px;color:' + (hasMap ? (isVirtSlot ? "#1e3a8a" : "#0369a1") : "#64748b") + ";font-weight:" + (hasMap ? "700" : "500") + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(summaryTxt) + "</div></div></div>" +
             '<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">' +
               (matchingRules.length ? '<button type="button" class="shwb-btn" data-wb-test-slot="' + esc(sl.key) + '" style="padding:4px 8px!important">\u25B6</button>' : "") +
               (!st.readOnly ? '<button type="button" class="shwb-btn ' + (hasMap ? "" : "primary-role") + '" data-wb-map-slot="' + esc(sl.key) + '" data-wb-slider="' + (sl.supportsSlider ? "1" : "0") + '" data-wb-lbl="' + esc(sl.label) + '" style="padding:5px 10px!important">' + esc(tr(hasMap ? "\u270F\uFE0F Edit" : "Assign Action")) + "</button>" : "") +
@@ -14147,8 +14340,8 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           '<div style="padding:13px;border-radius:12px;margin-bottom:12px;border:1.5px solid ' + (fitnessOk ? thm.border : "#f59e0b") + ';background:rgba(255,255,255,0.88)">' +
             '<div style="font-size:13px;font-weight:800;color:#0f172a">' + esc(tr(totalMapped + " Smart Controls Mapped")) + " \u00B7 " + esc(cls.badgeText) + "</div></div>" +
           (cls.isVirtualOnly ? (
-            '<div style="padding:14px;border-radius:12px;background:#fdf4ff;border:1.5px dashed #d946ef;margin-bottom:12px">' +
-              '<div style="font-size:12.5px;font-weight:800;color:#a21caf;margin-bottom:4px">\uD83D\uDD12 ' + esc(tr("1:1 Physical Decal Print Locked (Virtual-Only Remote)")) + "</div>" +
+            '<div style="padding:14px;border-radius:12px;background:#fdf4ff;border:1.5px dashed #1e40af;margin-bottom:12px">' +
+              '<div style="font-size:12.5px;font-weight:800;color:#1e3a8a;margin-bottom:4px">\uD83D\uDD12 ' + esc(tr("1:1 Physical Decal Print Locked (Virtual-Only Remote)")) + "</div>" +
               '<div style="font-size:11.5px;color:#701a75;margin-bottom:10px;line-height:1.42">' + esc(tr("This remote uses Multi-Tap or Long-Hold gestures, which physical 2.4 GHz glass hardware does not transmit. Share it instantly via Phone/Tablet QR below, or switch its rules to Single-Tap to unlock 1:1 physical decal printing!")) + "</div>" +
               '<button type="button" class="shwb-btn primary-virt" id="wbOpenQrBtn">' + esc(tr("\uD83D\uDCF1 Open Phone / Tablet QR Remote")) + "</button></div>"
           ) : (
@@ -14163,7 +14356,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
       hostEl.innerHTML =
         "<style>" +
-          ".shwb-wrap{display:flex;flex-direction:column;gap:8px;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a;width:100%;box-sizing:border-box}" +
+          ".shwb-wrap{display:flex;flex-direction:column;gap:8px;font-family:var(--mlrs-font-sans);color:#0f172a;width:100%;box-sizing:border-box}" +
           ".shwb-wrap *{box-sizing:border-box}" +
           ".shwb-flowbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:11px}" +
           ".shwb-wrap button.shwb-fstep{padding:4px 11px!important;border-radius:999px!important;font-size:11px!important;font-weight:700!important;border:1px solid #cbd5e1!important;background:#f8fafc!important;color:#475569!important;cursor:pointer;box-shadow:none!important}" +
@@ -14176,9 +14369,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           ".shwb-kbadge.role-phys_relay{background:#ecfdf5;color:#064e3b;border-color:#6ee7b7}" +
           ".shwb-kbadge.role-hybrid{background:#fffbeb;color:#78350f;border-color:#fcd34d}" +
           ".shwb-kbadge.role-phys_mqtt{background:#f0f9ff;color:#0c4a6e;border-color:#7dd3fc}" +
-          ".shwb-kbadge.role-stencil_phys{background:#eef2ff;color:#312e81;border-color:#a5b4fc}" +
+          ".shwb-kbadge.role-stencil_phys{background:#eff6ff;color:#172554;border-color:#93c5fd}" +
           ".shwb-kbadge.role-stencil_virt{background:#fdf4ff;color:#701a75;border-color:#f0abfc}" +
-          ".shwb-kbadge.role-virt_pure{background:#f5f3ff;color:#4c1d95;border-color:#c4b5fd}" +
+          ".shwb-kbadge.role-virt_pure{background:#eff6ff;color:#4c1d95;border-color:#c4b5fd}" +
           ".shwb-strip-card{padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px}" +
           ".shwb-chips{display:flex;gap:8px;overflow-x:auto;padding:3px 2px}" +
           ".shwb-wrap button.shwb-rchip{min-width:195px;max-width:245px;padding:7px 10px!important;border-radius:10px!important;text-align:left!important;cursor:pointer;display:flex!important;flex-direction:column!important;gap:4px!important;box-shadow:none!important;transition:all .14s}" +
@@ -14192,13 +14385,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           ".shwb-wrap button.shwb-rchip.role-hybrid{background:#fffbeb!important;border:1.5px solid #fbbf24!important;color:#78350f!important}.shwb-rchip.role-hybrid .shwb-rdot{background:#f59e0b}" +
           ".shwb-wrap button.shwb-rchip.role-hybrid.active{background:#d97706!important;border:2px solid #92400e!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(217,119,6,0.26)!important}" +
           ".shwb-wrap button.shwb-rchip.role-phys_mqtt{background:#f0f9ff!important;border:1.5px solid #38bdf8!important;color:#0c4a6e!important}.shwb-rchip.role-phys_mqtt .shwb-rdot{background:#0ea5e9}" +
-          ".shwb-wrap button.shwb-rchip.role-phys_mqtt.active{background:#0284c7!important;border:2px solid #075985!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(2,132,199,0.26)!important}" +
-          ".shwb-wrap button.shwb-rchip.role-stencil_phys{background:#eef2ff!important;border:1.5px solid #818cf8!important;color:#312e81!important}.shwb-rchip.role-stencil_phys .shwb-rdot{background:#6366f1}" +
-          ".shwb-wrap button.shwb-rchip.role-stencil_phys.active{background:#4f46e5!important;border:2px solid #3730a3!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(79,70,229,0.26)!important}" +
-          ".shwb-wrap button.shwb-rchip.role-stencil_virt{background:#fdf4ff!important;border:1.5px solid #e879f9!important;color:#701a75!important}.shwb-rchip.role-stencil_virt .shwb-rdot{background:#d946ef}" +
-          ".shwb-wrap button.shwb-rchip.role-stencil_virt.active{background:#c026d3!important;border:2px solid #86198f!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(192,38,211,0.28)!important}" +
-          ".shwb-wrap button.shwb-rchip.role-virt_pure{background:#f5f3ff!important;border:1.5px solid #a78bfa!important;color:#4c1d95!important}.shwb-rchip.role-virt_pure .shwb-rdot{background:#8b5cf6}" +
-          ".shwb-wrap button.shwb-rchip.role-virt_pure.active{background:#7c3aed!important;border:2px solid #5b21b6!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(124,58,237,0.28)!important}" +
+          ".shwb-wrap button.shwb-rchip.role-phys_mqtt.active{background:#0369a1!important;border:2px solid #075985!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(2,132,199,0.26)!important}" +
+          ".shwb-wrap button.shwb-rchip.role-stencil_phys{background:#eff6ff!important;border:1.5px solid #818cf8!important;color:#172554!important}.shwb-rchip.role-stencil_phys .shwb-rdot{background:#2563eb}" +
+          ".shwb-wrap button.shwb-rchip.role-stencil_phys.active{background:#1d4ed8!important;border:2px solid #1e3a8a!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(30, 64, 175,0.26)!important}" +
+          ".shwb-wrap button.shwb-rchip.role-stencil_virt{background:#fdf4ff!important;border:1.5px solid #2563eb!important;color:#701a75!important}.shwb-rchip.role-stencil_virt .shwb-rdot{background:#1e40af}" +
+          ".shwb-wrap button.shwb-rchip.role-stencil_virt.active{background:#1e40af!important;border:2px solid #1e3a8a!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(30, 64, 175,0.28)!important}" +
+          ".shwb-wrap button.shwb-rchip.role-virt_pure{background:#eff6ff!important;border:1.5px solid #a78bfa!important;color:#4c1d95!important}.shwb-rchip.role-virt_pure .shwb-rdot{background:#1e40af}" +
+          ".shwb-wrap button.shwb-rchip.role-virt_pure.active{background:#1e3a8a!important;border:2px solid #5b21b6!important;color:#ffffff!important;box-shadow:0 4px 12px rgba(30, 64, 175,0.28)!important}" +
           ".shwb-rchip.active .shwb-rmod{background:rgba(255,255,255,0.24)!important;color:#fff!important}.shwb-rchip.active .shwb-rdot{background:#ffffff!important}" +
           ".shwb-main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;align-items:start}@media(max-width:960px){.shwb-main{grid-template-columns:1fr}}" +
           ".shwb-stage-card{background:" + thm.stageBg + ";border:2px solid " + thm.border + ";border-radius:14px;padding:12px}" +
@@ -14212,20 +14405,20 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           ".shwb-step-kicker{font-size:10.5px;font-weight:900;letter-spacing:.06em;color:" + thm.main + ";text-transform:uppercase;margin-bottom:5px}" +
           ".shwb-slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(295px,1fr));gap:6px}" +
           ".shwb-slot-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;border:1px solid #cbd5e1;background:rgba(255,255,255,0.92);min-width:0}" +
-          ".shwb-slot-row.mapped{background:#f0f9ff;border-color:#38bdf8}.shwb-slot-row.mapped-virt{background:#fdf4ff;border-color:#e879f9}" +
+          ".shwb-slot-row.mapped{background:#f0f9ff;border-color:#38bdf8}.shwb-slot-row.mapped-virt{background:#fdf4ff;border-color:#2563eb}" +
           ".shwb-slot-ico{width:26px;height:26px;border-radius:7px;background:#f8fafc;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}" +
           ".shwb-wrap button.shwb-btn{padding:6px 11px!important;border-radius:8px!important;border:1px solid #cbd5e1!important;background:#ffffff!important;color:#0f172a!important;font-size:11.5px!important;font-weight:700!important;cursor:pointer;box-shadow:none!important}" +
           ".shwb-wrap button.shwb-btn:hover:not(:disabled){background:#f1f5f9!important}" +
           ".shwb-wrap button.shwb-btn:disabled{opacity:.45!important;cursor:not-allowed!important}" +
           ".shwb-wrap button.shwb-btn.primary-role{background:" + thm.main + "!important;border-color:" + thm.main + "!important;color:#ffffff!important}" +
           ".shwb-wrap button.shwb-btn.primary-teal{background:#0d9488!important;border-color:#0f766e!important;color:#ffffff!important}" +
-          ".shwb-wrap button.shwb-btn.primary-blue{background:#0284c7!important;border-color:#0369a1!important;color:#ffffff!important}" +
-          ".shwb-wrap button.shwb-btn.primary-indigo{background:#4f46e5!important;border-color:#4338ca!important;color:#ffffff!important}" +
-          ".shwb-wrap button.shwb-btn.primary-virt{background:#c026d3!important;border-color:#a21caf!important;color:#ffffff!important}" +
+          ".shwb-wrap button.shwb-btn.primary-blue{background:#0369a1!important;border-color:#0369a1!important;color:#ffffff!important}" +
+          ".shwb-wrap button.shwb-btn.primary-indigo{background:#1d4ed8!important;border-color:#1e40af!important;color:#ffffff!important}" +
+          ".shwb-wrap button.shwb-btn.primary-virt{background:#1e40af!important;border-color:#1e3a8a!important;color:#ffffff!important}" +
           ".shwb-wrap button.shwb-btn.danger{color:#dc2626!important;border-color:#fca5a5!important;background:#fef2f2!important}" +
           ".shwb-wrap button.shwb-zpill{padding:3px 8px!important;border-radius:6px!important;border:1px solid #cbd5e1!important;background:#ffffff!important;color:#334155!important;font-size:11px!important;font-weight:800!important;cursor:pointer;box-shadow:none!important}" +
           ".shwb-wrap button.shwb-zpill.active{background:" + thm.main + "!important;border-color:" + thm.main + "!important;color:#ffffff!important}" +
-        "/* CRYSTAL_WB_INLINE_OVERRIDE */     /* === CRYSTAL_3D_SURFACE_POLISH_V1 === */     /* 1. Outer Workbench Cards: Frosted Acrylic Panels with Top Specular Edge & Soft Ambient Depth */     .shwb-strip-card, .shwb-stage-card, .shwb-work-card {       background: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(248,250,252,0.93) 100%) !important;       border: 1px solid rgba(148,163,184,0.34) !important;       border-top-color: rgba(255,255,255,0.95) !important;       border-bottom: 2px solid rgba(148,163,184,0.42) !important;       border-radius: 16px !important;       box-shadow:         0 10px 26px -10px rgba(15,23,42,0.10),         0 2px 6px -1px rgba(15,23,42,0.04),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }      /* 2. Remote Selector Tiles: Translucent Crystal Cards (Eliminates Flat Solid Burnt-Orange Block!) */     .shwb-wrap button.shwb-rchip {       border-radius: 13px !important;       padding: 8px 12px !important;       transition: transform 0.16s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.16s ease, border-color 0.16s ease !important;       box-shadow:         0 3px 8px -2px rgba(15,23,42,0.07),         0 1px 2px rgba(15,23,42,0.04),         inset 0 1px 0 rgba(255,255,255,0.88),         inset 0 -2px 0 rgba(15,23,42,0.04) !important;     }     .shwb-wrap button.shwb-rchip:hover {       transform: translateY(-1.5px) !important;       box-shadow:         0 8px 18px -4px rgba(14,165,233,0.18),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }     /* Soft Frosted Pastel Tints for Inactive Remote Chips */     .shwb-wrap button.shwb-rchip.role-hybrid {       background: radial-gradient(130% 130% at 10% 10%, rgba(20,184,166,0.18) 0%, rgba(240,253,250,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(20,184,166,0.42) !important;       color: #0f766e !important;     }     .shwb-wrap button.shwb-rchip.role-phys_mqtt {       background: radial-gradient(130% 130% at 10% 10%, rgba(14,165,233,0.17) 0%, rgba(240,249,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(14,165,233,0.40) !important;       color: #0369a1 !important;     }     .shwb-wrap button.shwb-rchip.role-virt_pure,     .shwb-wrap button.shwb-rchip.role-stencil_virt {       background: radial-gradient(130% 130% at 10% 10%, rgba(168,85,247,0.16) 0%, rgba(250,245,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(168,85,247,0.38) !important;       color: #6b21a8 !important;     }     .shwb-wrap button.shwb-rchip.role-zone_master {       background: radial-gradient(130% 130% at 10% 10%, rgba(6,182,212,0.16) 0%, rgba(236,254,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(6,182,212,0.40) !important;       color: #155e75 !important;     }     /* Active Selected Remote Tile: Luminous Sapphire-Teal 3D Jewel Glass (NO MORE FLAT ORANGE!) */     .shwb-wrap button.shwb-rchip.active,     .shwb-wrap button.shwb-rchip.role-hybrid.active,     .shwb-wrap button.shwb-rchip.role-phys_mqtt.active,     .shwb-wrap button.shwb-rchip.role-zone_master.active,     .shwb-wrap button.shwb-rchip.role-phys_relay.active {       background:         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),         linear-gradient(135deg, #0284c7 0%, #0d9488 100%) !important;       border: 1px solid rgba(125,211,252,0.65) !important;       border-bottom: 2px solid #0f5257 !important;       color: #ffffff !important;       box-shadow:         0 8px 20px -5px rgba(2,132,199,0.42),         0 2px 6px rgba(13,148,136,0.22),         inset 0 1px 1px rgba(255,255,255,0.48) !important;     }     .shwb-wrap button.shwb-rchip.role-virt_pure.active,     .shwb-wrap button.shwb-rchip.role-stencil_virt.active,     .shwb-wrap button.shwb-rchip.role-stencil_phys.active {       background:         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),         linear-gradient(135deg, #6366f1 0%, #9333ea 100%) !important;       border: 1px solid rgba(216,180,254,0.65) !important;       border-bottom: 2px solid #4c1d95 !important;       color: #ffffff !important;       box-shadow:         0 8px 20px -5px rgba(124,58,237,0.40),         inset 0 1px 1px rgba(255,255,255,0.48) !important;     }      /* 3. The 4 Workflow Step Tabs: Sleek Tactile Segmented Crystal Cards (No Giant Solid Teal Brick!) */     .shwb-wrap button.shwb-tab {       border-radius: 12px !important;       padding: 9px 12px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.38) !important;       border-bottom: 2px solid rgba(148,163,184,0.48) !important;       box-shadow: 0 2px 5px rgba(15,23,42,0.04), inset 0 1px 0 #ffffff !important;       transition: all 0.15s ease !important;     }     .shwb-wrap button.shwb-tab:hover:not(.locked):not(.active) {       transform: translateY(-1px) !important;       border-color: rgba(14,165,233,0.5) !important;       background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%) !important;     }     .shwb-wrap button.shwb-tab.active {       background:         radial-gradient(130% 140% at 10% 0%, rgba(14,165,233,0.20) 0%, rgba(20,184,166,0.08) 60%, rgba(255,255,255,0.96) 100%) !important;       border: 1.5px solid rgba(14,165,233,0.62) !important;       border-bottom: 2.5px solid #0284c7 !important;       color: #0f172a !important;       box-shadow:         0 6px 16px -4px rgba(2,132,199,0.22),         inset 0 1px 0 #ffffff !important;     }     .shwb-wrap button.shwb-tab.active .shwb-tab-t { color: #0369a1 !important; }     .shwb-wrap button.shwb-tab.active .shwb-tab-s { color: #0f766e !important; font-weight: 700 !important; opacity: 1 !important; }      /* 4. Slot Cards: Elevated Frosted Glass Tiles with Subtle Hover Lift */     .shwb-slot-row {       border-radius: 12px !important;       padding: 8px 11px !important;       background: linear-gradient(180deg, #ffffff 0%, rgba(248,250,252,0.92) 100%) !important;       border: 1px solid rgba(203,213,225,0.75) !important;       border-bottom: 2px solid rgba(148,163,184,0.42) !important;       box-shadow: 0 2px 6px -1px rgba(15,23,42,0.04), inset 0 1px 0 #ffffff !important;       transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease !important;     }     .shwb-slot-row:hover {       transform: translateY(-1px);       border-color: rgba(56,189,248,0.65) !important;       box-shadow: 0 6px 14px -4px rgba(14,165,233,0.15), inset 0 1px 0 #ffffff !important;     }     .shwb-slot-row.mapped {       background: radial-gradient(130% 130% at 6% 10%, rgba(14,165,233,0.14) 0%, rgba(240,249,255,0.92) 58%, #ffffff 100%) !important;       border-color: rgba(14,165,233,0.52) !important;     }     .shwb-slot-row.mapped-virt {       background: radial-gradient(130% 130% at 6% 10%, rgba(217,70,239,0.14) 0%, rgba(253,244,255,0.92) 58%, #ffffff 100%) !important;       border-color: rgba(217,70,239,0.48) !important;     }      /* 5. Buttons ('Map Control', 'Edit Stencil', '+ New Virtual Remote', Zone Pills): Translucent Crystal Bevel! */     .shwb-wrap button.shwb-btn {       border-radius: 10px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.45) !important;       border-bottom: 2px solid rgba(100,116,139,0.38) !important;       color: #1e293b !important;       font-weight: 750 !important;       box-shadow: 0 2px 4px rgba(15,23,42,0.05), inset 0 1px 0 #ffffff !important;       transition: all 0.14s cubic-bezier(0.2,0.8,0.2,1) !important;     }     .shwb-wrap button.shwb-btn:hover:not(:disabled) {       transform: translateY(-1px) !important;       background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%) !important;       border-color: rgba(14,165,233,0.55) !important;       color: #0369a1 !important;       box-shadow: 0 4px 10px -2px rgba(14,165,233,0.20), inset 0 1px 0 #ffffff !important;     }     .shwb-wrap button.shwb-btn:active:not(:disabled) {       transform: translateY(0.5px) !important;     }      /* Soft Frosted Jewel Pill for 'Map Control' inside Slot Cards (Replaces 9 Heavy Solid Teal Bricks!) */     .shwb-slot-row button.shwb-btn.primary-role {       background: linear-gradient(180deg, rgba(240,249,255,0.96) 0%, rgba(224,242,254,0.88) 100%) !important;       border: 1px solid rgba(14,165,233,0.45) !important;       border-bottom: 2px solid rgba(2,132,199,0.42) !important;       color: #0369a1 !important;       box-shadow:         0 2px 6px -1px rgba(14,165,233,0.16),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }     .shwb-slot-row button.shwb-btn.primary-role:hover:not(:disabled) {       background: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%) !important;       border-color: #0284c7 !important;       color: #ffffff !important;       box-shadow:         0 5px 14px -3px rgba(14,165,233,0.38),         inset 0 1px 0 rgba(255,255,255,0.45) !important;     }      /* Hero Action Buttons (+ New Virtual Smart Remote, Edit Stencil, Next Step): 3D Specular Glass Pill */     #wbTopAddVirtBtn, #wbStageStencilBtn, #wbNextToStep3Btn, #wbOpenFullStencilBtn,     .shwb-wrap button.shwb-btn.primary-teal, .shwb-wrap button.shwb-btn.primary-indigo {       background:         radial-gradient(120% 130% at 15% 5%, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 50%),         linear-gradient(180deg, #14b8a6 0%, #0284c7 100%) !important;       border: 1px solid rgba(125,211,252,0.55) !important;       border-bottom: 2px solid #075985 !important;       color: #ffffff !important;       text-shadow: 0 1px 1px rgba(15,23,42,0.18) !important;       box-shadow:         0 4px 12px -2px rgba(2,132,199,0.34),         inset 0 1px 0 rgba(255,255,255,0.52) !important;     }     #wbTopAddVirtBtn:hover:not(:disabled), #wbStageStencilBtn:hover:not(:disabled), #wbNextToStep3Btn:hover:not(:disabled) {       filter: brightness(1.06);       box-shadow:         0 7px 18px -3px rgba(2,132,199,0.46),         inset 0 1px 0 rgba(255,255,255,0.65) !important;     }      /* Zone Pills (Z1..Z8) & Sample Pill: Tactile Keycaps */     .shwb-wrap button.shwb-zpill {       border-radius: 8px !important;       padding: 4px 9px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.45) !important;       border-bottom: 2px solid rgba(148,163,184,0.55) !important;       box-shadow: inset 0 1px 0 #ffffff !important;       font-weight: 800 !important;     }     .shwb-wrap button.shwb-zpill.active {       background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;       border-color: #0369a1 !important;       border-bottom: 2px solid #075985 !important;       color: #ffffff !important;       box-shadow: 0 3px 8px -2px rgba(2,132,199,0.42), inset 0 1px 0 rgba(255,255,255,0.45) !important;     }      /* Crystal Picker Modal Device Cards: Matching 3D Glass Elevation */     .crys-card {       border-radius: 13px !important;       background:         radial-gradient(130% 130% at 8% 8%, rgba(var(--crgb, 14,165,233), 0.13) 0%, rgba(255,255,255,0.96) 62%) !important;       border: 1px solid rgba(var(--crgb, 14,165,233), 0.34) !important;       border-bottom: 2px solid rgba(var(--crgb, 14,165,233), 0.44) !important;       box-shadow: 0 3px 10px -3px rgba(15,23,42,0.07), inset 0 1px 0 #ffffff !important;       transition: transform 0.15s ease, box-shadow 0.15s ease !important;     }     .crys-card:hover, .crys-card.sel {       transform: translateY(-1.5px);       background:         radial-gradient(135% 135% at 8% 8%, rgba(var(--crgb, 14,165,233), 0.25) 0%, rgba(240,249,255,0.96) 68%) !important;       border-color: rgba(var(--crgb, 14,165,233), 0.72) !important;       box-shadow: 0 8px 20px -5px rgba(var(--crgb, 14,165,233), 0.28), inset 0 1px 0 #ffffff !important;     }" + "</style>" +
+        "/* CRYSTAL_WB_INLINE_OVERRIDE */     /* === CRYSTAL_3D_SURFACE_POLISH_V1 === */     /* 1. Outer Workbench Cards: Frosted Acrylic Panels with Top Specular Edge & Soft Ambient Depth */     .shwb-strip-card, .shwb-stage-card, .shwb-work-card {       background: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(248,250,252,0.93) 100%) !important;       border: 1px solid rgba(148,163,184,0.34) !important;       border-top-color: rgba(255,255,255,0.95) !important;       border-bottom: 2px solid rgba(148,163,184,0.42) !important;       border-radius: 16px !important;       box-shadow:         0 10px 26px -10px rgba(15,23,42,0.10),         0 2px 6px -1px rgba(15,23,42,0.04),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }      /* 2. Remote Selector Tiles: Translucent Crystal Cards (Eliminates Flat Solid Burnt-Orange Block!) */     .shwb-wrap button.shwb-rchip {       border-radius: 13px !important;       padding: 8px 12px !important;       transition: transform 0.16s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.16s ease, border-color 0.16s ease !important;       box-shadow:         0 3px 8px -2px rgba(15,23,42,0.07),         0 1px 2px rgba(15,23,42,0.04),         inset 0 1px 0 rgba(255,255,255,0.88),         inset 0 -2px 0 rgba(15,23,42,0.04) !important;     }     .shwb-wrap button.shwb-rchip:hover {       transform: translateY(-1.5px) !important;       box-shadow:         0 8px 18px -4px rgba(14,165,233,0.18),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }     /* Soft Frosted Pastel Tints for Inactive Remote Chips */     .shwb-wrap button.shwb-rchip.role-hybrid {       background: radial-gradient(130% 130% at 10% 10%, rgba(20,184,166,0.18) 0%, rgba(240,253,250,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(20,184,166,0.42) !important;       color: #0f766e !important;     }     .shwb-wrap button.shwb-rchip.role-phys_mqtt {       background: radial-gradient(130% 130% at 10% 10%, rgba(14,165,233,0.17) 0%, rgba(240,249,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(14,165,233,0.40) !important;       color: #0369a1 !important;     }     .shwb-wrap button.shwb-rchip.role-virt_pure,     .shwb-wrap button.shwb-rchip.role-stencil_virt {       background: radial-gradient(130% 130% at 10% 10%, rgba(30, 64, 175,0.16) 0%, rgba(250,245,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(30, 64, 175,0.38) !important;       color: #6b21a8 !important;     }     .shwb-wrap button.shwb-rchip.role-zone_master {       background: radial-gradient(130% 130% at 10% 10%, rgba(6,182,212,0.16) 0%, rgba(236,254,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(6,182,212,0.40) !important;       color: #155e75 !important;     }     /* Active Selected Remote Tile: Luminous Sapphire-Teal 3D Jewel Glass (NO MORE FLAT ORANGE!) */     .shwb-wrap button.shwb-rchip.active,     .shwb-wrap button.shwb-rchip.role-hybrid.active,     .shwb-wrap button.shwb-rchip.role-phys_mqtt.active,     .shwb-wrap button.shwb-rchip.role-zone_master.active,     .shwb-wrap button.shwb-rchip.role-phys_relay.active {       background:         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),         linear-gradient(135deg, #0369a1 0%, #0d9488 100%) !important;       border: 1px solid rgba(125,211,252,0.65) !important;       border-bottom: 2px solid #0f5257 !important;       color: #ffffff !important;       box-shadow:         0 8px 20px -5px rgba(2,132,199,0.42),         0 2px 6px rgba(13,148,136,0.22),         inset 0 1px 1px rgba(255,255,255,0.48) !important;     }     .shwb-wrap button.shwb-rchip.role-virt_pure.active,     .shwb-wrap button.shwb-rchip.role-stencil_virt.active,     .shwb-wrap button.shwb-rchip.role-stencil_phys.active {       background:         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),         linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%) !important;       border: 1px solid rgba(216,180,254,0.65) !important;       border-bottom: 2px solid #4c1d95 !important;       color: #ffffff !important;       box-shadow:         0 8px 20px -5px rgba(30, 64, 175,0.40),         inset 0 1px 1px rgba(255,255,255,0.48) !important;     }      /* 3. The 4 Workflow Step Tabs: Sleek Tactile Segmented Crystal Cards (No Giant Solid Teal Brick!) */     .shwb-wrap button.shwb-tab {       border-radius: 12px !important;       padding: 9px 12px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.38) !important;       border-bottom: 2px solid rgba(148,163,184,0.48) !important;       box-shadow: 0 2px 5px rgba(15,23,42,0.04), inset 0 1px 0 #ffffff !important;       transition: all 0.15s ease !important;     }     .shwb-wrap button.shwb-tab:hover:not(.locked):not(.active) {       transform: translateY(-1px) !important;       border-color: rgba(14,165,233,0.5) !important;       background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%) !important;     }     .shwb-wrap button.shwb-tab.active {       background:         radial-gradient(130% 140% at 10% 0%, rgba(14,165,233,0.20) 0%, rgba(20,184,166,0.08) 60%, rgba(255,255,255,0.96) 100%) !important;       border: 1.5px solid rgba(14,165,233,0.62) !important;       border-bottom: 2.5px solid #0369a1 !important;       color: #0f172a !important;       box-shadow:         0 6px 16px -4px rgba(2,132,199,0.22),         inset 0 1px 0 #ffffff !important;     }     .shwb-wrap button.shwb-tab.active .shwb-tab-t { color: #0369a1 !important; }     .shwb-wrap button.shwb-tab.active .shwb-tab-s { color: #0f766e !important; font-weight: 700 !important; opacity: 1 !important; }      /* 4. Slot Cards: Elevated Frosted Glass Tiles with Subtle Hover Lift */     .shwb-slot-row {       border-radius: 12px !important;       padding: 8px 11px !important;       background: linear-gradient(180deg, #ffffff 0%, rgba(248,250,252,0.92) 100%) !important;       border: 1px solid rgba(203,213,225,0.75) !important;       border-bottom: 2px solid rgba(148,163,184,0.42) !important;       box-shadow: 0 2px 6px -1px rgba(15,23,42,0.04), inset 0 1px 0 #ffffff !important;       transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease !important;     }     .shwb-slot-row:hover {       transform: translateY(-1px);       border-color: rgba(56,189,248,0.65) !important;       box-shadow: 0 6px 14px -4px rgba(14,165,233,0.15), inset 0 1px 0 #ffffff !important;     }     .shwb-slot-row.mapped {       background: radial-gradient(130% 130% at 6% 10%, rgba(14,165,233,0.14) 0%, rgba(240,249,255,0.92) 58%, #ffffff 100%) !important;       border-color: rgba(14,165,233,0.52) !important;     }     .shwb-slot-row.mapped-virt {       background: radial-gradient(130% 130% at 6% 10%, rgba(30, 64, 175,0.14) 0%, rgba(253,244,255,0.92) 58%, #ffffff 100%) !important;       border-color: rgba(30, 64, 175,0.48) !important;     }      /* 5. Buttons ('Map Control', 'Edit Stencil', '+ New Virtual Remote', Zone Pills): Translucent Crystal Bevel! */     .shwb-wrap button.shwb-btn {       border-radius: 10px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.45) !important;       border-bottom: 2px solid rgba(100,116,139,0.38) !important;       color: #1e293b !important;       font-weight: 750 !important;       box-shadow: 0 2px 4px rgba(15,23,42,0.05), inset 0 1px 0 #ffffff !important;       transition: all 0.14s cubic-bezier(0.2,0.8,0.2,1) !important;     }     .shwb-wrap button.shwb-btn:hover:not(:disabled) {       transform: translateY(-1px) !important;       background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%) !important;       border-color: rgba(14,165,233,0.55) !important;       color: #0369a1 !important;       box-shadow: 0 4px 10px -2px rgba(14,165,233,0.20), inset 0 1px 0 #ffffff !important;     }     .shwb-wrap button.shwb-btn:active:not(:disabled) {       transform: translateY(0.5px) !important;     }      /* Soft Frosted Jewel Pill for 'Map Control' inside Slot Cards (Replaces 9 Heavy Solid Teal Bricks!) */     .shwb-slot-row button.shwb-btn.primary-role {       background: linear-gradient(180deg, rgba(240,249,255,0.96) 0%, rgba(224,242,254,0.88) 100%) !important;       border: 1px solid rgba(14,165,233,0.45) !important;       border-bottom: 2px solid rgba(2,132,199,0.42) !important;       color: #0369a1 !important;       box-shadow:         0 2px 6px -1px rgba(14,165,233,0.16),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }     .shwb-slot-row button.shwb-btn.primary-role:hover:not(:disabled) {       background: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%) !important;       border-color: #0369a1 !important;       color: #ffffff !important;       box-shadow:         0 5px 14px -3px rgba(14,165,233,0.38),         inset 0 1px 0 rgba(255,255,255,0.45) !important;     }      /* Hero Action Buttons (+ New Virtual Smart Remote, Edit Stencil, Next Step): 3D Specular Glass Pill */     #wbTopAddVirtBtn, #wbStageStencilBtn, #wbNextToStep3Btn, #wbOpenFullStencilBtn,     .shwb-wrap button.shwb-btn.primary-teal, .shwb-wrap button.shwb-btn.primary-indigo {       background:         radial-gradient(120% 130% at 15% 5%, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 50%),         linear-gradient(180deg, #14b8a6 0%, #0369a1 100%) !important;       border: 1px solid rgba(125,211,252,0.55) !important;       border-bottom: 2px solid #075985 !important;       color: #ffffff !important;       text-shadow: 0 1px 1px rgba(15,23,42,0.18) !important;       box-shadow:         0 4px 12px -2px rgba(2,132,199,0.34),         inset 0 1px 0 rgba(255,255,255,0.52) !important;     }     #wbTopAddVirtBtn:hover:not(:disabled), #wbStageStencilBtn:hover:not(:disabled), #wbNextToStep3Btn:hover:not(:disabled) {       filter: brightness(1.06);       box-shadow:         0 7px 18px -3px rgba(2,132,199,0.46),         inset 0 1px 0 rgba(255,255,255,0.65) !important;     }      /* Zone Pills (Z1..Z8) & Sample Pill: Tactile Keycaps */     .shwb-wrap button.shwb-zpill {       border-radius: 8px !important;       padding: 4px 9px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.45) !important;       border-bottom: 2px solid rgba(148,163,184,0.55) !important;       box-shadow: inset 0 1px 0 #ffffff !important;       font-weight: 800 !important;     }     .shwb-wrap button.shwb-zpill.active {       background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%) !important;       border-color: #0369a1 !important;       border-bottom: 2px solid #075985 !important;       color: #ffffff !important;       box-shadow: 0 3px 8px -2px rgba(2,132,199,0.42), inset 0 1px 0 rgba(255,255,255,0.45) !important;     }      /* Crystal Picker Modal Device Cards: Matching 3D Glass Elevation */     .crys-card {       border-radius: 13px !important;       background:         radial-gradient(130% 130% at 8% 8%, rgba(var(--crgb, 14,165,233), 0.13) 0%, rgba(255,255,255,0.96) 62%) !important;       border: 1px solid rgba(var(--crgb, 14,165,233), 0.34) !important;       border-bottom: 2px solid rgba(var(--crgb, 14,165,233), 0.44) !important;       box-shadow: 0 3px 10px -3px rgba(15,23,42,0.07), inset 0 1px 0 #ffffff !important;       transition: transform 0.15s ease, box-shadow 0.15s ease !important;     }     .crys-card:hover, .crys-card.sel {       transform: translateY(-1.5px);       background:         radial-gradient(135% 135% at 8% 8%, rgba(var(--crgb, 14,165,233), 0.25) 0%, rgba(240,249,255,0.96) 68%) !important;       border-color: rgba(var(--crgb, 14,165,233), 0.72) !important;       box-shadow: 0 8px 20px -5px rgba(var(--crgb, 14,165,233), 0.28), inset 0 1px 0 #ffffff !important;     }" + "</style>" +
         '<div class="shwb-wrap">' +
           '<div class="shwb-flowbar" style="display:none"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
             '<strong style="font-size:11.5px;color:#0f172a">' + esc(tr("\uD83E\uDDED 4-Step Flow:")) + "</strong>" +
@@ -14259,7 +14452,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               '<div id="wbLiveFeed" style="margin-top:6px;font-size:10.5px;color:#475569;text-align:center;font-family:ui-monospace,monospace">' + esc(tr("Click any button, wheel slice, or bar slot \u2014 or press your physical remote")) + "</div>" +
             "</div>" +
 
-            '<div class="shwb-work-card"><div class="shwb-tabs">' +
+            '<div class="shwb-work-card"><div class="shwb-tabs" style="' + (cls.isLockedMaster ? 'display:none!important' : '') + '">' +
               '<button type="button" class="shwb-tab ' + (st.activeTab === 1 ? "active" : "") + '" data-wb-tab="1"><span class="shwb-tab-t">' + esc(tr("1. Hardware & Shell")) + '</span><span class="shwb-tab-s">' + esc(tr(cls.isLockedMaster ? "Locked Factory Master" : "Base Panel & Pairing")) + "</span></button>" +
               '<button type="button" class="shwb-tab ' + (st.activeTab === 2 ? "active" : "") + (gateTab2Locked ? " locked" : "") + '" data-wb-tab="2" data-wb-locked="' + (gateTab2Locked ? "1" : "0") + '"><span class="shwb-tab-t">' + (gateTab2Locked ? "\uD83D\uDD12 " : "") + esc(tr("2. Button & Slider Actions")) + '</span><span class="shwb-tab-s">' + esc(tr(gateTab2Locked ? "Requires Stencil Layer" : "Crystal-Tile Mapper")) + "</span></button>" +
               '<button type="button" class="shwb-tab ' + (st.activeTab === 3 ? "active" : "") + (gateTab3Locked ? " locked" : "") + '" data-wb-tab="3" data-wb-locked="' + (gateTab3Locked ? "1" : "0") + '"><span class="shwb-tab-t">' + (gateTab3Locked ? "\uD83D\uDD12 " : "") + esc(tr("3. Stencil Design")) + '</span><span class="shwb-tab-s">' + esc(tr(gateTab3Locked ? "Map \u22651 Control First" : "Labels, Icons & Splits")) + "</span></button>" +
@@ -14339,6 +14532,21 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           if (nh) { st.userUnlockedHexes.add(String(nh).toUpperCase()); selectRemote(nh, true); }
         }
       };
+            bind("#wbOpenLightingDoctorBtn", () => {
+        if (adapter.onOpenRemoteDoctor) adapter.onOpenRemoteDoctor(curRem);
+        else if (window.MiLightRemoteStudio && MiLightRemoteStudio.openRemoteDoctorWizard) MiLightRemoteStudio.openRemoteDoctorWizard({ initialHex: st.selHex });
+        else if (typeof window.openRemoteDoctorWizard === "function") window.openRemoteDoctorWizard(st.selHex);
+      });
+      hostEl.querySelectorAll("[data-wb-ltest]").forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          const [zStr, act] = String(b.dataset.wbLtest || "1:on").split(":");
+          const zNum = Number(zStr) || 1;
+          st.activeZone = zNum;
+          if (adapter.onStageAction && curRem) adapter.onStageAction(curRem, act, undefined, zNum, { gesture: "single_tap" });
+          render();
+        };
+      });
       bind("#wbCreateStencilOnPhysBtn", createPhys);
       bind("#wbCreateVirtualRemBtn", createVirt);
       bind("#wbTopAddVirtBtn", createVirt);
@@ -14480,7 +14688,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             bar.innerHTML =
               '<button type="button" class="cp-pill ' + (!isInv ? 'active' : '') + '" data-qdir="std" style="flex:1;padding:6px 9px">' + t.std + '</button>' +
               '<button type="button" class="cp-pill ' + (isInv ? 'active' : '') + '" data-qdir="inv" style="flex:1;padding:6px 9px">' + t.inv + '</button>' +
-              '<button type="button" class="cp-pill" data-qdir="flip" style="padding:6px 10px;border-color:#0284c7;color:#0369a1">' + t.flip + '</button>';
+              '<button type="button" class="cp-pill" data-qdir="flip" style="padding:6px 10px;border-color:#0369a1;color:#0369a1">' + t.flip + '</button>';
             minInp.parentElement.parentElement.parentElement.insertBefore(bar, minInp.parentElement.parentElement);
             bar.querySelector('[data-qdir="std"]').onclick = () => setRange(0, 100);
             bar.querySelector('[data-qdir="inv"]').onclick = () => setRange(100, 0);
@@ -14539,7 +14747,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       background:
         radial-gradient(125% 140% at 15% 10%, rgba(56,189,248,0.28) 0%, rgba(20,184,166,0.12) 60%, rgba(240,249,255,0.95) 100%) !important;
       border: 1px solid rgba(14,165,233,0.62) !important;
-      border-bottom: 2px solid #0284c7 !important;
+      border-bottom: 2px solid #0369a1 !important;
       color: #0c4a6e !important;
       font-weight: 800 !important;
       box-shadow:
@@ -14560,7 +14768,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       background:
         radial-gradient(130% 140% at 8% 0%, rgba(14,165,233,0.16) 0%, rgba(240,249,255,0.92) 62%, #ffffff 100%) !important;
       border: 1.5px solid rgba(14,165,233,0.60) !important;
-      border-bottom: 2.5px solid #0284c7 !important;
+      border-bottom: 2.5px solid #0369a1 !important;
       box-shadow: 0 6px 16px -4px rgba(2,132,199,0.18), inset 0 1px 0 #ffffff !important;
     }
     /* Quick Flip Bar: Single-line sleek crystal row */
@@ -14573,7 +14781,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     #mlrsCrystalPickerModal #cpApplyBtn:not(:disabled) {
       background:
         radial-gradient(120% 130% at 18% 5%, rgba(255,255,255,0.34) 0%, transparent 52%),
-        linear-gradient(180deg, #14b8a6 0%, #0284c7 100%) !important;
+        linear-gradient(180deg, #14b8a6 0%, #0369a1 100%) !important;
       border: 1px solid rgba(125,211,252,0.65) !important;
       border-bottom: 2px solid #075985 !important;
       box-shadow: 0 6px 16px -3px rgba(2,132,199,0.36), inset 0 1px 0 rgba(255,255,255,0.55) !important;
@@ -14652,7 +14860,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             '</span>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px">' +
-            '<input type="range" min="0" max="100" value="' + lastPct + '" class="mbx-scrub-rng" style="flex:1;accent-color:#0284c7;cursor:pointer;height:6px"/>' +
+            '<input type="range" min="0" max="100" value="' + lastPct + '" class="mbx-scrub-rng" style="flex:1;accent-color:#0369a1;cursor:pointer;height:6px"/>' +
             '<div style="display:flex;gap:3px">' +
               [0, 50, 100].map((p) => '<button type="button" class="cp-pill" data-qpct="' + p + '" style="padding:2px 7px!important;font-size:10px!important">' + p + '%</button>').join("") +
             '</div>' +
@@ -14875,7 +15083,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         '<rect x="16.5" y="' + (16 + dropH) + '" width="147" height="3.6" rx="1.6" fill="#64748b"/>' +
         // Top Smart Cylindrical Tube-Motor Housing + Spinning Motor End-Cap
         '<rect x="13" y="9" width="154" height="9" rx="4.5" fill="#f8fafc" stroke="#475569" stroke-width="1.4"/>' +
-        '<g transform="translate(21,13.5) rotate(' + rotDeg + ')"><circle r="' + rollRadius + '" fill="#0284c7"/><line x1="-3" y1="0" x2="3" y2="0" stroke="#fff" stroke-width="1.3"/><line x1="0" y1="-3" x2="0" y2="3" stroke="#fff" stroke-width="1.3"/></g>' +
+        '<g transform="translate(21,13.5) rotate(' + rotDeg + ')"><circle r="' + rollRadius + '" fill="#0369a1"/><line x1="-3" y1="0" x2="3" y2="0" stroke="#fff" stroke-width="1.3"/><line x1="0" y1="-3" x2="0" y2="3" stroke="#fff" stroke-width="1.3"/></g>' +
         '<circle cx="159" cy="13.5" r="2.6" fill="#0d9488"/>';
 
     } else if (style === "venetian") {
@@ -15109,7 +15317,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         const card = document.createElement("div");
         card.className = "mbx-service-adaptive-card";
         card.setAttribute("data-sig", sig);
-        card.style.cssText = "padding:11px 13px;border-radius:13px;background:radial-gradient(130% 130% at 10% 0%,rgba(14,165,233,0.13),rgba(255,255,255,0.98) 65%);border:1.5px solid rgba(14,165,233,0.48);border-bottom:2px solid #0284c7;box-shadow:0 6px 16px -4px rgba(2,132,199,0.16),inset 0 1px 0 #fff;display:flex;flex-direction:column;gap:9px;";
+        card.style.cssText = "padding:11px 13px;border-radius:13px;background:radial-gradient(130% 130% at 10% 0%,rgba(14,165,233,0.13),rgba(255,255,255,0.98) 65%);border:1.5px solid rgba(14,165,233,0.48);border-bottom:2px solid #0369a1;box-shadow:0 6px 16px -4px rgba(2,132,199,0.16),inset 0 1px 0 #fff;display:flex;flex-direction:column;gap:9px;";
 
         if (kind === "blind") {
           const isTimed = bc.motorType === "timed_rf";
@@ -15144,10 +15352,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 (!isPlant ? (
                   '<div>' +
                     '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#334155;margin-bottom:2px">' +
-                      '<span>\u2195\uFE0F ' + t.liftLbl + '</span><span class="mbx-hud-lift" style="color:#0284c7">' + Math.round(sim.liftPct) + '%</span>' +
+                      '<span>\u2195\uFE0F ' + t.liftLbl + '</span><span class="mbx-hud-lift" style="color:#0369a1">' + Math.round(sim.liftPct) + '%</span>' +
                     '</div>' +
                     '<div style="display:flex;align-items:center;gap:5px">' +
-                      '<input type="range" min="0" max="100" value="' + Math.round(sim.liftPct) + '" class="mbx-rng-lift" style="flex:1;accent-color:#0284c7;cursor:pointer;height:5px"/>' +
+                      '<input type="range" min="0" max="100" value="' + Math.round(sim.liftPct) + '" class="mbx-rng-lift" style="flex:1;accent-color:#0369a1;cursor:pointer;height:5px"/>' +
                       [0, 50, 100].map((p) => '<button type="button" class="cp-pill" data-qlift="' + p + '" style="padding:1px 5px!important;font-size:9.5px!important">' + p + '%</button>').join("") +
                     '</div>' +
                   '</div>'
@@ -15336,7 +15544,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             '<div style="font-size:11.5px;font-weight:900;color:#0c4a6e">' + hdr + '</div>' + extraHtml +
             '<div style="display:flex;align-items:center;gap:7px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.25)">' +
               '<span class="mbx-gen-rd" style="font-size:10.5px;font-weight:800;color:#0369a1;min-width:68px">' + t.scrubLbl + ': ' + sim.genPct + '%</span>' +
-              '<input type="range" min="0" max="100" value="' + sim.genPct + '" class="mbx-gen-rng" style="flex:1;accent-color:#0284c7;cursor:pointer"/>' +
+              '<input type="range" min="0" max="100" value="' + sim.genPct + '" class="mbx-gen-rng" style="flex:1;accent-color:#0369a1;cursor:pointer"/>' +
               [0, 50, 100].map((p) => '<button type="button" class="cp-pill" data-gpct="' + p + '" style="padding:2px 7px!important;font-size:10px!important">' + p + '%</button>').join("") +
             '</div>';
           const anchor = right.children[1] || right.firstChild;
@@ -15499,7 +15707,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         bar.innerHTML =
           '<div style="display:flex;align-items:center;gap:5px;flex:1;min-width:135px">' +
             '<button type="button" class="shwb-btn mbx-peel-demo-btn" style="padding:3px 8px!important;font-size:10.5px!important">' + t.peel + '</button>' +
-            '<input type="range" min="0" max="100" value="' + Math.round(peelPct) + '" class="mbx-peel-rng" style="flex:1;min-width:55px;accent-color:#0284c7;cursor:pointer;height:5px"/>' +
+            '<input type="range" min="0" max="100" value="' + Math.round(peelPct) + '" class="mbx-peel-rng" style="flex:1;min-width:55px;accent-color:#0369a1;cursor:pointer;height:5px"/>' +
             '<span class="mbx-peel-pct" style="font-size:10px;font-weight:800;min-width:28px;text-align:right">' + Math.round(peelPct) + '%</span>' +
           '</div>' +
           '<button type="button" class="shwb-btn mbx-glow-btn" style="padding:3px 9px!important;font-size:10.5px!important;' + (glowOn ? 'background:#0d9488!important;color:#fff!important;border-color:#2dd4bf!important' : '') + '">' + t.glow + '</button>';
@@ -15757,13 +15965,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         hostEl.querySelectorAll(".shwb-rchip.sel").forEach((chip) => {
           // Inspect role badge text inside chip to restore exact role pastel tint & dot color!
           const txt = chip.textContent || "";
-          let bg = "linear-gradient(180deg,#ffffff 0%,#f0f9ff 100%)", dotCol = "#0284c7", subCol = "#0369a1";
+          let bg = "linear-gradient(180deg,#ffffff 0%,#f0f9ff 100%)", dotCol = "#0369a1", subCol = "#0369a1";
           if (/Zone Master|\u4e3b\u63a7/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#ecfeff 100%)"; dotCol = "#0891b2"; subCol = "#0e7490"; }
           else if (/RF Relay|\u4e2d\u7ee7/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#ecfdf5 100%)"; dotCol = "#10b981"; subCol = "#047857"; }
           else if (/Hybrid|\u6df7\u5408/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#fffbeb 100%)"; dotCol = "#f59e0b"; subCol = "#b45309"; }
-          else if (/Virtual.*2\u00d7|Stencil.*Virtual/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#fdf4ff 100%)"; dotCol = "#d946ef"; subCol = "#a21caf"; }
-          else if (/Stencil|\u8d34\u819c/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#eef2ff 100%)"; dotCol = "#6366f1"; subCol = "#4338ca"; }
-          else if (/Pure Virtual|\u7eaf\u865a\u62df/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#f5f3ff 100%)"; dotCol = "#8b5cf6"; subCol = "#6d28d9"; }
+          else if (/Virtual.*2\u00d7|Stencil.*Virtual/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#fdf4ff 100%)"; dotCol = "#1e40af"; subCol = "#1e3a8a"; }
+          else if (/Stencil|\u8d34\u819c/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#eff6ff 100%)"; dotCol = "#2563eb"; subCol = "#1e40af"; }
+          else if (/Pure Virtual|\u7eaf\u865a\u62df/i.test(txt)) { bg = "linear-gradient(180deg,#ffffff 0%,#eff6ff 100%)"; dotCol = "#1e40af"; subCol = "#172554"; }
 
           chip.style.setProperty("background", bg, "important");
           chip.querySelectorAll("span").forEach((sp) => {
@@ -16074,13 +16282,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       modal.innerHTML =
         '<div style="width:100%;max-width:460px;padding:18px 20px;border-radius:16px;background:linear-gradient(180deg,#ffffff,#f8fafc);border:1.5px solid rgba(14,165,233,0.5);box-shadow:0 24px 60px rgba(15,23,42,0.32);font-family:system-ui,sans-serif">' +
           '<div style="font-size:15px;font-weight:900;color:#0f172a;margin-bottom:5px">' + t.modalTitle + '</div>' +
-          '<div style="font-size:12px;color:#475569;line-height:1.45;margin-bottom:12px">' + t.modalSub + '<code style="font-weight:900;color:#0284c7;background:#e0f2fe;padding:1px 6px;border-radius:5px">' + hex + '</code></div>' +
+          '<div style="font-size:12px;color:#475569;line-height:1.45;margin-bottom:12px">' + t.modalSub + '<code style="font-weight:900;color:#0369a1;background:#e0f2fe;padding:1px 6px;border-radius:5px">' + hex + '</code></div>' +
           '<div style="display:flex;flex-direction:column;gap:7px;margin-bottom:12px">' +
             steps.map((s, i) => {
               const done = i < curStep || isDone;
               const active = i === curStep && !isDone;
               const bg = done ? "#ecfdf5" : (active ? "#f0f9ff" : "#f8fafc");
-              const bd = done ? "#10b981" : (active ? "#0284c7" : "#cbd5e1");
+              const bd = done ? "#10b981" : (active ? "#0369a1" : "#cbd5e1");
               const ic = done ? "\u2705" : (active ? "\uD83D\uDCE1" : "\u23F3");
               return '<div style="display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:10px;background:' + bg + ';border:1.5px solid ' + bd + ';font-size:12px;font-weight:' + (active || done ? '800' : '600') + ';color:#0f172a">' +
                 '<span>' + ic + '</span><span>' + s.label + '</span></div>';
@@ -16286,86 +16494,3320 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
   }
 })(typeof window !== "undefined" ? window : globalThis);
 /* === MBX_DUPLEX_ACCOUNT_HEALTH_BANNER_V1_END === */
+// [MLRS_LAYERED_PEEL_ENGINE_V1]
+;(function installMlrsLayeredPeelEngine(globalScope) {
+  const root = globalScope || (typeof window !== "undefined" ? window : globalThis);
 
-
-;
-/*!
- * Smart Spaces Suite — MiBoxer Capacitive Stencil Studio & Catalog
- * Copyright (C) 2025-2026 Paul Craton (You-Automate)
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
-
-    // === MLRS_MAIN_PANEL_LONG_HOLD_HELPER ===
-  function __mlrsSyncMainPanelHoldUi(host, act, val, z, lbl, meta) {
-    if (!host || !meta || meta.gesture !== 'long_hold') return;
-    const root = host.shadowRoot || host;
-    // 1. Highlight the `Long Hold` gesture card in Step A of 1. Button Mapper immediately!
-    const gestCards = root.querySelectorAll('[data-gesture], [data-gest]');
-    if (gestCards.length) {
-      gestCards.forEach(c => {
-        const gVal = c.getAttribute('data-gesture') || c.getAttribute('data-gest') || '';
-        const isLH = gVal === 'long_hold' || gVal === 'hold';
-        c.classList.toggle('active', isLH);
-        c.classList.toggle('sel', isLH);
-        if (isLH) {
-          c.style.borderColor = '#7c3aed';
-          c.style.boxShadow = '0 0 0 2px rgba(124,58,237,0.28)';
-        } else {
-          c.style.boxShadow = '';
-        }
-      });
-    }
-    // 2. If Step A has a `▶ Test` button inside the Long Hold card and Live Dispatch is checked, trigger the real HA Long-Hold automation!
-    const liveChk = root.querySelector('#liveDispatchChk, input[type="checkbox"][id*="live" i]');
-    const liveOn = !liveChk || liveChk.checked;
-    if (liveOn && typeof host._runSimulatedGesture === 'function') {
-      try { host._runSimulatedGesture('long_hold', act, z, val); } catch (_) {}
-    } else if (liveOn) {
-      const lhTestBtn = root.querySelector('[data-test-gesture="long_hold"], [data-gesture="long_hold"] button, [data-gest="long_hold"] button');
-      if (lhTestBtn && !host._inHoldAutoTest) {
-        host._inHoldAutoTest = true;
-        try { lhTestBtn.click(); } catch (_) {}
-        setTimeout(() => { host._inHoldAutoTest = false; }, 300);
+  function hasMeaningfulFacia(facia, touchZones) {
+    if (touchZones && typeof touchZones === "object") {
+      for (const k of ["hue_ring", "cct_bar", "sat_bar", "bri_bar"]) {
+        if (touchZones[k] && touchZones[k].enabled) return true;
       }
+    }
+    if (!facia || typeof facia !== "object" || facia.enabled === false) return false;
+    if (facia.panelTitle && String(facia.panelTitle).trim()) return true;
+    if (facia.bgImage && (facia.bgImage.dataUrl || facia.bgImage.presetId)) return true;
+    if (facia.theme && facia.theme !== "pure_white" && facia.theme !== "factory") return true;
+    if (facia.pads && typeof facia.pads === "object") {
+      const vals = Object.values(facia.pads);
+      if (vals.some((p) => p && typeof p === "object" && (
+        p.label || p.sublabel || p.icon || p.color || p.bg ||
+        (p.smartBind && (p.smartBind.entity_id || p.smartBind.targetKey || p.smartBind.deviceName)) ||
+        p.hb_accessory || p.entity_id
+      ))) return true;
+    }
+    return false;
+  }
+
+  function resolveLayeredRemoteSpec(rem, metaEntry, catRef) {
+    const Cat = catRef || root.MiBoxerCatalog;
+    const allModels = (Cat && Array.isArray(Cat.MODELS)) ? Cat.MODELS : [];
+    const customList = (Cat && Array.isArray(Cat.CUSTOM_MODELS)) ? Cat.CUSTOM_MODELS : [];
+    const r = rem || {};
+    const m = metaEntry || {};
+    const vm = String(r.visual_model || r.model || m.visual_model || "FUT089").trim();
+    const nm = String(r.name || m.alias || "");
+
+    const custEntry =
+      customList.find((c) => c && c.id === vm) ||
+      allModels.find((x) => x && x.id === vm && (x.isCustom || x.facia || x.touchZones || x.touch_zones)) ||
+      null;
+
+    let baseId = String(
+      (custEntry && (custEntry.baseModel || custEntry.base)) ||
+      m.base_model || r.base_model || r.baseModel || ""
+    ).trim();
+
+    if (!baseId) {
+      if (vm === "CUST_B4_3D_HYBRID" || /B4-B/i.test(nm) || /B4-B/i.test(vm)) baseId = "B4-B";
+      else if (/K4-B/i.test(nm) || /K4-B/i.test(vm)) baseId = "K4-B";
+      else if (/K4/i.test(vm) && !vm.startsWith("CUST_")) baseId = vm;
+      else if (vm === "CUST_B8_3D_ESTATE" || vm.startsWith("CUST_B8") || /\bB8\b/i.test(vm)) baseId = "B8";
+      else if (vm === "CUST_B0_3D_SUITE" || vm.startsWith("CUST_B0") || /\bB0\b/i.test(vm)) baseId = "B0";
+      else if (vm.startsWith("CUST_")) baseId = vm.replace(/^CUST_/, "").split("_")[0];
+      else baseId = vm || "FUT089";
+    }
+
+    const baseMod =
+      allModels.find((x) => x && x.id === baseId && !x.isCustom) ||
+      allModels.find((x) => x && x.id === baseId.replace(/-B$/i, "") && !x.isCustom) ||
+      allModels.find((x) => x && x.id === baseId) ||
+      allModels.find((x) => x && x.proto === (r.remote_type || r.protocol) && !x.isCustom) ||
+      allModels[0] ||
+      null;
+
+    const resolvedBaseId = (baseMod && baseMod.id) || baseId || "FUT089";
+
+    let samplePreset = null;
+    if ((vm.startsWith("CUST_") || /\[Showcase\]/i.test(nm)) && Cat && typeof Cat.getSamplePresetsForModel === "function" && baseMod) {
+      const presets = Cat.getSamplePresetsForModel(baseMod) || [];
+      if (vm === "CUST_B0_3D_SUITE" || /\bB0\b/i.test(resolvedBaseId)) {
+        samplePreset = presets.find((p) => p && p.id === "b0_smart_suite") || presets[0] || null;
+      } else if (vm === "CUST_B8_3D_ESTATE" || /\bB8\b/i.test(resolvedBaseId)) {
+        samplePreset = presets.find((p) => p && p.id === "b8_petal_zone1_3d_home") || presets[0] || null;
+      } else if (vm === "CUST_B4_3D_HYBRID" || /B4/i.test(resolvedBaseId)) {
+        samplePreset = presets.find((p) => p && /hybrid|apartment/i.test(String(p.id || ""))) || presets[0] || null;
+      } else {
+        samplePreset = presets[0] || null;
+      }
+    }
+
+    const rawFacia =
+      (r.facia && r.facia.enabled !== false ? r.facia : null) ||
+      (m.facia && m.facia.enabled !== false ? m.facia : null) ||
+      (custEntry && custEntry.facia) ||
+      (samplePreset && samplePreset.facia) ||
+      null;
+
+    const effTz =
+      r.touch_zones || r.touchZones ||
+      m.touch_zones || m.touchZones ||
+      (custEntry && (custEntry.touchZones || custEntry.touch_zones)) ||
+      (samplePreset && (samplePreset.touch_zones || samplePreset.touchZones)) ||
+      null;
+
+    let effFacia = rawFacia ? JSON.parse(JSON.stringify(rawFacia)) : null;
+    if (effFacia && effFacia.bgImage && effFacia.bgImage.presetId && !effFacia.bgImage.dataUrl && Cat && typeof Cat.buildDynamicFaciaArtwork === "function") {
+      try {
+        effFacia.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(resolvedBaseId, effTz, effFacia.bgImage.presetId);
+      } catch (_) {}
+    }
+
+    // Guardrail: prevent "factory stencil on identical factory remote" where facia & touchZones have no real customization
+    const hasDistinctStencil = Boolean(vm.startsWith("CUST_") || hasMeaningfulFacia(effFacia, effTz));
+    const overlayMod = (hasDistinctStencil && baseMod)
+      ? Object.assign({}, baseMod, {
+          id: vm || resolvedBaseId,
+          baseModel: resolvedBaseId,
+          isCustom: true,
+          name: r.name || (custEntry && custEntry.name) || baseMod.name,
+          facia: effFacia,
+          touchZones: effTz
+        })
+      : (custEntry || baseMod);
+
+    return {
+      vm,
+      baseId: resolvedBaseId,
+      baseMod,
+      overlayMod,
+      effFacia: hasDistinctStencil ? effFacia : null,
+      effTz: hasDistinctStencil ? effTz : null,
+      hasDistinctStencil
+    };
+  }
+
+  function isRemoteAlreadyStencilOrVirtual(rem, metaEntry) {
+    if (!rem) return true;
+    const m = metaEntry || {};
+    const vm = String(rem.visual_model || rem.model || "");
+    const hx = String(rem.hex || rem.hex_id || "").toUpperCase();
+    if (vm.startsWith("CUST_") || /\[Showcase\]/i.test(String(rem.name || ""))) return true;
+    if (rem.is_virtual || m.is_virtual || hx.startsWith("0X4B") || hx.startsWith("0X3D")) return true;
+    if (hasMeaningfulFacia(rem.facia || m.facia, rem.touch_zones || m.touch_zones)) return true;
+    return false;
+  }
+
+  function canMountStencilOnBase(stencilRem, candidateBaseRem, candidateMeta, catRef) {
+    if (!stencilRem || !candidateBaseRem) return false;
+    // Hard rule: NEVER mount a stencil on top of another stencil or virtual carrier
+    if (isRemoteAlreadyStencilOrVirtual(candidateBaseRem, candidateMeta)) return false;
+    const Cat = catRef || root.MiBoxerCatalog;
+    if (Cat && typeof Cat.areModelsPhysicallyCompatible === "function") {
+      return Cat.areModelsPhysicallyCompatible(stencilRem, candidateBaseRem);
+    }
+    const sSpec = resolveLayeredRemoteSpec(stencilRem, null, Cat);
+    const bSpec = resolveLayeredRemoteSpec(candidateBaseRem, candidateMeta, Cat);
+    return sSpec.baseId.replace(/-B$/i, "") === bSpec.baseId.replace(/-B$/i, "");
+  }
+
+  // Diagonal top-right dog-ear peel polygon + crease flap geometry
+  function computeDogEarPeelStyle(peelPct) {
+    const p = Math.max(0, Math.min(100, Number(peelPct) || 0));
+    if (p <= 1) {
+      return {
+        clipPath: "polygon(0% 0%, 84% 0%, 100% 16%, 100% 100%, 0% 100%)",
+        flapSizePx: 13,
+        isPeeled: false,
+        peelPct: p
+      };
+    }
+    // Sweep diagonal cut from top-right (0%) toward bottom-left (100%)
+    const d = (p / 100) * 185;
+    const topX = Math.max(0, 100 - d);
+    const rightY = Math.min(100, d);
+    let poly;
+    if (d <= 100) {
+      poly = `polygon(0% 0%, ${topX.toFixed(1)}% 0%, 100% ${rightY.toFixed(1)}%, 100% 100%, 0% 100%)`;
+    } else {
+      const leftY = Math.min(100, d - 100);
+      const botX = Math.max(0, 200 - d);
+      poly = `polygon(0% ${leftY.toFixed(1)}%, ${botX.toFixed(1)}% 100%, 0% 100%)`;
+    }
+    return {
+      clipPath: poly,
+      flapSizePx: Math.round(13 + (p / 100) * 28),
+      isPeeled: p >= 45,
+      peelPct: p
+    };
+  }
+
+  function installLayeredPeelCardCss(targetRoot) {
+    const doc = (typeof document !== "undefined") ? document : null;
+    if (!doc) return;
+    const cssText = `
+      /* === MLRS Layered Base + Stencil Dog-Ear Peel Tile === */
+      .mlrs-stack-art-wrap {
+        position: relative; width: 68px; height: 88px; flex-shrink: 0;
+        padding-right: 6px; padding-bottom: 6px; box-sizing: border-box;
+      }
+      .mlrs-stack-backing {
+        position: absolute; top: 6px; left: 6px; right: 0; bottom: 0;
+        border-radius: 10px; z-index: 0; pointer-events: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .mlrs-stack-backing.base-phys {
+        background: linear-gradient(145deg, #e0f2fe 0%, #bae6fd 100%);
+        border: 1.5px solid #0369a1;
+        box-shadow: 1px 2px 5px rgba(2,132,199,0.22);
+      }
+      .mlrs-stack-backing.base-relay {
+        background: linear-gradient(145deg, #ccfbf1 0%, #99f6e4 100%);
+        border: 1.5px solid #0d9488;
+        box-shadow: 1px 2px 5px rgba(13,148,136,0.25);
+      }
+      .mlrs-stack-backing.base-virt {
+        background: repeating-linear-gradient(135deg, rgba(245,243,255,0.95) 0px, rgba(245,243,255,0.95) 4px, rgba(237,233,254,0.95) 4px, rgba(237,233,254,0.95) 8px);
+        border: 1.5px dashed #1e40af;
+      }
+      .mlrs-stack-art-wrap .ha-rc-art {
+        position: relative !important; width: 62px !important; height: 82px !important;
+        z-index: 1; background: #f8fafc; border-radius: 10px;
+        box-shadow: 0 2px 6px rgba(15,23,42,0.10);
+      }
+      .mlrs-stack-art-wrap.is-peeled .mlrs-stack-backing {
+        transform: translate(1px, 1px);
+      }
+      .mlrs-dogear-btn, .app-shell .mlrs-dogear-btn {
+        position: absolute !important; top: 0 !important; right: 6px !important; width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important; z-index: 6 !important;
+        border: none !important; border-radius: 0 !important; padding: 0 !important; margin: 0 !important;
+        background: transparent !important; box-shadow: none !important; outline: none !important; cursor: pointer !important;
+      }
+      .mlrs-dogear-flap {
+        position: absolute; top: 1px; right: 1px; width: 14px; height: 14px; z-index: 5;
+        pointer-events: none;
+        background: linear-gradient(225deg, rgba(15,23,42,0.16) 0%, rgba(255,255,255,0.96) 48%, #cbd5e1 100%);
+        border-bottom-left-radius: 5px;
+        box-shadow: -2px 2px 4px rgba(15,23,42,0.22);
+        transition: width 0.18s ease, height 0.18s ease, opacity 0.18s ease;
+      }
+      .mlrs-stack-art-wrap:hover .mlrs-dogear-flap {
+        width: 18px; height: 18px;
+      }
+      .mlrs-base-tag-mini {
+        position: absolute; bottom: -2px; right: 0; z-index: 7;
+        font-size: 8px; font-weight: 800; letter-spacing: 0.02em;
+        padding: 1px 4px; border-radius: 4px; line-height: 1.2;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        pointer-events: none; box-shadow: 0 1px 2px rgba(15,23,42,0.14);
+      }
+      .mlrs-base-tag-mini.base-phys { background: #0369a1; color: #ffffff; }
+      .mlrs-base-tag-mini.base-relay { background: #0d9488; color: #ffffff; }
+      .mlrs-base-tag-mini.base-virt { background: #1e3a8a; color: #ffffff; }
+      .mlrs-info-layer-stack {
+        display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; margin-top: 2px;
+      }
+      .mlrs-info-layer-stack > .js-top-stencil-bindings,
+      .mlrs-info-layer-stack > .mlrs-xray-box {
+        grid-area: 1 / 1; transition: opacity 0.18s ease;
+      }
+      .mlrs-xray-box {
+        display: flex !important; flex-direction: column; justify-content: center; gap: 4px;
+        padding: 6px 8px; border-radius: 8px;
+        font-size: 10px; line-height: 1.32;
+        opacity: 0; pointer-events: none; visibility: hidden;
+        box-sizing: border-box; height: 100%;
+      }
+      .mlrs-xray-box.base-virt {
+        background: rgba(30, 64, 175, 0.09); border: 1px dashed rgba(30, 64, 175, 0.45); color: #5b21b6;
+      }
+      .mlrs-xray-box.base-phys {
+        background: rgba(2, 132, 199, 0.09); border: 1px solid rgba(2, 132, 199, 0.38); color: #075985;
+      }
+      .mlrs-xray-box.base-relay {
+        background: rgba(13, 148, 136, 0.10); border: 1px solid rgba(13, 148, 136, 0.42); color: #115e59;
+      }
+      .ha-hub-rcard.is-peeled-xray .mlrs-info-layer-stack > .js-top-stencil-bindings {
+        opacity: 0 !important; pointer-events: none !important; visibility: hidden !important;
+      }
+      .ha-hub-rcard.is-peeled-xray .mlrs-info-layer-stack > .mlrs-xray-box {
+        opacity: 1 !important; pointer-events: auto !important; visibility: visible !important;
+      }
+      .mlrs-night-pill {
+        display: inline-flex; align-items: center; gap: 3px; padding: 1.5px 7px; border-radius: 999px;
+        background: rgba(15, 23, 42, 0.06); border: 1px solid rgba(100, 116, 139, 0.34);
+        font-size: 9.5px; font-weight: 700; color: #334155; cursor: pointer; user-select: none;
+        transition: all 0.16s ease;
+      }
+      .mlrs-night-pill:hover {
+        background: rgba(15, 23, 42, 0.12); border-color: #475569;
+      }
+      .mlrs-night-pill.is-night {
+        background: #070b14 !important; color: #6ee7b7 !important; border-color: #10b981 !important;
+        box-shadow: 0 0 8px rgba(16, 185, 129, 0.42) !important;
+      }
+      .mlrs-stack-art-wrap.is-night-glow .ha-rc-art {
+        background: #070b14 !important; border-color: #1e293b !important;
+        box-shadow: 0 0 12px rgba(110, 231, 183, 0.34), inset 0 0 6px rgba(16, 185, 129, 0.18) !important;
+      }
+      .mlrs-stack-art-wrap.is-night-glow .js-stencil-layer {
+        background: #070b14 !important;
+      }
+    `;
+    if (!doc.getElementById("mlrs-layered-peel-css")) {
+      const st = doc.createElement("style");
+      st.id = "mlrs-layered-peel-css";
+      st.textContent = cssText;
+      (doc.head || doc.documentElement).appendChild(st);
+    }
+    if (targetRoot && targetRoot.querySelector && !targetRoot.querySelector("#mlrs-layered-peel-local-css")) {
+      const st2 = doc.createElement("style");
+      st2.id = "mlrs-layered-peel-local-css";
+      st2.textContent = cssText;
+      targetRoot.appendChild(st2);
     }
   }
 
-const MBX_SVG_NS = "http://www.w3.org/2000/svg";
-const ANALOG_ACTS = new Set(["hue", "brightness", "kelvin", "color_temp", "saturation"]);
-// In miboxer_catalog.js, circle dash0 starts at 3 o'clock (90 deg from 12 o'clock) + rotate(145) = 235 deg clockwise from 12 o'clock!
-const SVG_WHEEL_HUE0_DEG = 235;
 
-const ACT_TO_SVG = {
-  on: ["on"], off: ["off"], brightness: ["brightness"],
-  saturation: ["saturation", "kelvin"], color_temp: ["kelvin", "saturation"],
-  kelvin: ["kelvin", "saturation"], hue: ["hue"],
-  mode_speed_up: ["mode_speed_up", "speed_up"],
-  mode_speed_down: ["mode_speed_down", "speed_down"],
-  set_white: ["set_white", "on"], mode: ["mode", "next_mode"],
-  night_mode: ["off", "night_mode"]
-};
+  // Strict HA vs HB Smart-Home Remote & Stencil Exclusivity Gate
+  // Pure Lighting remotes/stencils -> visible in BOTH HA and HB.
+  // Any remote/stencil with Smart-Home bindings or virtual SH carrier -> exclusive to its owning platform ('homeassistant' vs 'homebridge').
+  function detectSmartHomePlatformOwner(rem, metaEntry, opts) {
+    const r = rem || {};
+    const m = metaEntry || {};
+    const o = opts || {};
+    const hx = String(r.hex || r.hex_id || "").toUpperCase();
+    const pfx = String(r.topic_prefix || r.prefix || "").toLowerCase();
+    const f = (r.facia && typeof r.facia === "object") ? r.facia : ((m.facia && typeof m.facia === "object") ? m.facia : {});
 
-function mbxPolar(cx, cy, r, degFromTopCW) {
-  const rad = ((degFromTopCW - 90) * Math.PI) / 180;
-  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    // 1. Explicit platform ownership stamp on remote, studio_meta, or facia
+    const explicitPlat = String(
+      r.managed_platform || m.managed_platform || f.managed_platform || r.owner_platform || m.owner_platform || ""
+    ).toLowerCase().trim();
+    if (explicitPlat === "homeassistant" || explicitPlat === "ha" || explicitPlat === "home_assistant") return "homeassistant";
+    if (explicitPlat === "homebridge" || explicitPlat === "hb") return "homebridge";
+
+    // 2. Hex range & prefix conventions for platform-created virtual remotes
+    if (hx.startsWith("0X4B") || pfx.includes("hb_virt") || pfx.includes("homekit_")) return "homebridge";
+    if (hx.startsWith("0X3DA") || hx.startsWith("0X3DC") || hx.startsWith("0X3DE") || hx.startsWith("0X3DF") || pfx.includes("ha_virt")) return "homeassistant";
+
+    // 3. Pad-level smart-home bindings inspection
+    const pads = Object.assign({}, (m.facia && m.facia.pads) || {}, (r.facia && r.facia.pads) || {});
+    let hasHaPad = false;
+    let hasHbPad = false;
+    for (const p of Object.values(pads)) {
+      if (!p || typeof p !== "object") continue;
+      if (p.hb_accessory || p.hb_aid || p.homekit_aid) hasHbPad = true;
+      if (p.entity_id || (p.smartBind && (p.smartBind.entity_id || p.smartBind.ha_domain))) hasHaPad = true;
+    }
+    if (hasHaPad && !hasHbPad) return "homeassistant";
+    if (hasHbPad && !hasHaPad) return "homebridge";
+
+    // 4. Active local rule bindings in current surface
+    if (o.hasLocalHaRules) return "homeassistant";
+    if (o.hasLocalHbRules) return "homebridge";
+
+    return "shared_lighting";
+  }
+
+  function isRemoteVisibleOnPlatform(rem, metaEntry, currentPlatform, opts) {
+    const owner = detectSmartHomePlatformOwner(rem, metaEntry, opts);
+    if (owner === "shared_lighting") return true;
+    const cur = String(currentPlatform || "").toLowerCase();
+    if (cur === "homeassistant" || cur === "ha") return owner === "homeassistant";
+    if (cur === "homebridge" || cur === "hb") return owner === "homebridge";
+    return true; // ESP32 Hub hardware console can inspect everything
+  }
+
+
+  function ensureLuminousFaciaForNight(facia) {
+    if (!facia || typeof facia !== "object") return facia;
+    const copy = JSON.parse(JSON.stringify(facia));
+    const lum = copy.luminous || {};
+    const pads = (copy.pads && typeof copy.pads === "object") ? copy.pads : {};
+    const anyPadLum = Object.values(pads).some((p) => p && typeof p === "object" && p.luminous);
+    if (!lum.enabled && !lum.border && !lum.header && !lum.slots && !anyPadLum) {
+      copy.luminous = { enabled: true, border: true, header: true, slots: true };
+    } else if (!lum.enabled) {
+      copy.luminous = Object.assign({ border: true, header: true, slots: !anyPadLum }, lum, { enabled: true });
+    }
+    return copy;
+  }
+
+
+  // [MLRS_BIG_BROTHER_HUB_MANAGER_V1] In-place Hub Bulb Zone & Remote creator from HA / HB!
+  function openBigBrotherHubZoneModal(opts) {
+    opts = opts || {};
+    const hubIp = String(opts.hubIp || window.__mlrsHubIp || "192.168.7.121").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    const hubBase = "http://" + hubIp;
+    const isZh = Boolean(opts.isZh || (document.documentElement.lang || "").startsWith("zh"));
+    const old = document.getElementById("mlrsBigBrotherZoneModal");
+    if (old) old.remove();
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "mlrsBigBrotherZoneModal";
+    backdrop.style.cssText = "position:fixed;inset:0;z-index:20000;background:rgba(15,23,42,0.58);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
+    backdrop.innerHTML = `
+      <div style="width:min(480px,95vw);background:#ffffff;color:#0f172a;border-radius:16px;border:1px solid #cbd5e1;box-shadow:0 24px 48px rgba(15,23,42,0.28);overflow:hidden;">
+        <div style="padding:14px 18px;background:linear-gradient(90deg,#0f172a,#1e293b);color:#ffffff;display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="background:#e11d48;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;letter-spacing:0.05em;">MIBOXER HUB</span>
+            <strong style="font-size:14px;">${isZh ? "新建 / 配对 2.4GHz 灯具分区" : "Add & Pair 2.4 GHz Hub Bulb Zone"}</strong>
+          </div>
+          <button type="button" id="bbzCloseBtn" style="background:transparent;border:0;color:#cbd5e1;font-size:18px;cursor:pointer;line-height:1;">✕</button>
+        </div>
+        <div style="padding:16px 18px;display:flex;flex-direction:column;gap:12px;font-size:12.5px;">
+          <div style="padding:8px 10px;border-radius:10px;background:#f1f5f9;color:#334155;font-size:11.5px;line-height:1.45;">
+            ${isZh
+              ? `直接向网关 <b>${hubIp}</b> 注册灯具分区别名，并可在此发送 2.4 GHz 物理通电对码脉冲（无需离开当前工坊）。`
+              : `Registers a new 2.4 GHz bulb zone directly on <b>${hubIp}</b> and optionally fires the 3-second power-on RF Pair burst right from here.`}
+          </div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-weight:700;">
+            <span>${isZh ? "分区名称 (Alias)" : "Zone Name (Alias)"}</span>
+            <input id="bbzAlias" type="text" placeholder="${isZh ? "例如：走廊筒灯 / Studio Strip" : "e.g. Hallway Downlights"}" style="padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:13px;" />
+          </label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <label style="display:flex;flex-direction:column;gap:4px;font-weight:700;">
+              <span>${isZh ? "遥控协议" : "Protocol"}</span>
+              <select id="bbzProto" style="padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;">
+                <option value="fut089">FUT089 (8-Zone RGB+CCT)</option>
+                <option value="rgb_cct">RGB+CCT (4-Zone)</option>
+                <option value="fut091">FUT091 (4-Zone CCT)</option>
+                <option value="rgbw">RGBW (4-Zone)</option>
+                <option value="cct">CCT (Classic)</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-weight:700;">
+              <span>${isZh ? "网关 Hex ID" : "Device Hex ID"}</span>
+              <input id="bbzHex" type="text" value="0x125C" style="padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;font-family:monospace;font-size:12.5px;" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-weight:700;">
+              <span>${isZh ? "分区号 (1-8)" : "Group (1-8)"}</span>
+              <input id="bbzGrp" type="number" min="1" max="8" value="1" style="padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;font-size:12.5px;" />
+            </label>
+          </div>
+          <div id="bbzStatus" style="min-height:18px;font-size:12px;font-weight:700;color:#0369a1;"></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #e2e8f0;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="bbzPairBtn" style="padding:7px 12px;border-radius:8px;border:1px solid #10b981;background:#ecfdf5;color:#047857;font-weight:800;font-size:12px;cursor:pointer;">
+                📡 ${isZh ? "发送对码 (Pair)" : "Send Pair Burst"}
+              </button>
+              <button type="button" id="bbzUnpairBtn" style="padding:7px 10px;border-radius:8px;border:1px solid #fda4af;background:#fff1f2;color:#be123c;font-weight:700;font-size:12px;cursor:pointer;">
+                ${isZh ? "清码 (Unpair)" : "Unpair"}
+              </button>
+            </div>
+            <button type="button" id="bbzSaveBtn" style="padding:7px 16px;border-radius:8px;border:0;background:#0f172a;color:#ffffff;font-weight:800;font-size:12.5px;cursor:pointer;">
+              ✓ ${isZh ? "保存至网关" : "Save Zone to Hub"}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    const stEl = backdrop.querySelector("#bbzStatus");
+    const getVals = () => {
+      const alias = (backdrop.querySelector("#bbzAlias").value || "").trim();
+      const proto = backdrop.querySelector("#bbzProto").value || "fut089";
+      const rawHx = (backdrop.querySelector("#bbzHex").value || "0x125C").trim();
+      const devId = rawHx.toLowerCase().startsWith("0x") ? parseInt(rawHx, 16) : parseInt(rawHx, 10);
+      const grp = Math.max(1, Math.min(8, parseInt(backdrop.querySelector("#bbzGrp").value || "1", 10) || 1));
+      const hexFmt = "0x" + (devId || 0x125C).toString(16).toUpperCase();
+      return { alias, proto, devId: devId || 0x125C, hexFmt, grp };
+    };
+
+    backdrop.querySelector("#bbzCloseBtn").onclick = () => backdrop.remove();
+    backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.remove(); };
+
+    const sendRfCmd = async (cmd) => {
+      const v = getVals();
+      stEl.style.color = "#0369a1";
+      stEl.textContent = isZh ? `正在向 ${v.hexFmt} 分区 ${v.grp} 发送 ${cmd} 射频脉冲...` : `Firing 2.4 GHz '${cmd}' burst on ${v.hexFmt} Zone ${v.grp}...`;
+      try {
+        await fetch(`${hubBase}/gateways/${encodeURIComponent(v.hexFmt)}/${encodeURIComponent(v.proto)}/${v.grp}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ command: cmd })
+        });
+        stEl.style.color = "#059669";
+        stEl.textContent = isZh ? `✓ 已发送 ${cmd.toUpperCase()} 脉冲（请在灯具通电 3 秒内触发）` : `✓ Sent ${cmd.toUpperCase()} burst! (Trigger within 3s of powering bulb ON)`;
+      } catch (err) {
+        stEl.style.color = "#dc2626";
+        stEl.textContent = "Hub HTTP error: " + err;
+      }
+    };
+
+    backdrop.querySelector("#bbzPairBtn").onclick = () => sendRfCmd("pair");
+    backdrop.querySelector("#bbzUnpairBtn").onclick = () => sendRfCmd("unpair");
+    backdrop.querySelector("#bbzSaveBtn").onclick = async () => {
+      const v = getVals();
+      if (!v.alias) {
+        stEl.style.color = "#dc2626";
+        stEl.textContent = isZh ? "请输入分区名称" : "Please enter a Zone Name";
+        return;
+      }
+      stEl.style.color = "#0369a1";
+      stEl.textContent = isZh ? "正在保存至 ESP32 网关..." : "Saving zone alias to ESP32 Hub...";
+      try {
+        const sRes = await fetch(`${hubBase}/settings`, { cache: "no-store" });
+        const cur = sRes.ok ? await sRes.json() : {};
+        const aliases = Object.assign({}, cur.group_id_aliases || {});
+        aliases[v.alias] = [v.proto, v.devId, v.grp];
+        await fetch(`${hubBase}/settings`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ group_id_aliases: aliases })
+        });
+        stEl.style.color = "#059669";
+        stEl.textContent = isZh ? `✓ 已保存 "${v.alias}"！正在刷新列表...` : `✓ Saved "${v.alias}" on Hub! Refreshing...`;
+        if (typeof opts.onSaved === "function") opts.onSaved();
+        setTimeout(() => backdrop.remove(), 700);
+      } catch (err) {
+        stEl.style.color = "#dc2626";
+        stEl.textContent = "Save error: " + err;
+      }
+    };
+  }
+  window.openBigBrotherHubZoneModal = openBigBrotherHubZoneModal;
+
+
+  // [MLRS_ABOUT_STATUS_MODAL_V1] Clean About & Hub Telemetry Dialog opened from Tools ▾
+  async function openStudioAboutStatusModal(opts) {
+    opts = opts || {};
+    const platformName = opts.platformName || "Smart Home Studio";
+    const hubIp = String(opts.hubIp || window.__mlrsHubIp || "192.168.7.121").replace(/^https?:\/\//, "").replace(/\/+$/, "");
+    const isZh = Boolean(opts.isZh || (document.documentElement.lang || "").startsWith("zh"));
+    const old = document.getElementById("mlrsAboutStatusModal");
+    if (old) old.remove();
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "mlrsAboutStatusModal";
+    backdrop.style.cssText = "position:fixed;inset:0;z-index:20000;background:rgba(15,23,42,0.56);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,-apple-system,sans-serif;";
+    backdrop.innerHTML = `
+      <div style="width:min(440px,94vw);background:#ffffff;color:#0f172a;border-radius:16px;border:1px solid #cbd5e1;box-shadow:0 24px 48px rgba(15,23,42,0.28);overflow:hidden;">
+        <div style="padding:14px 18px;background:linear-gradient(90deg,#0f172a,#1e293b);color:#ffffff;display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="background:#e11d48;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;letter-spacing:0.05em;">MIBOXER</span>
+            <strong style="font-size:14px;">${isZh ? "关于与网关运行状态" : "About & Hub Connection Status"}</strong>
+          </div>
+          <button type="button" id="masCloseBtn" style="background:transparent;border:0;color:#cbd5e1;font-size:18px;cursor:pointer;line-height:1;">✕</button>
+        </div>
+        <div style="padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:12.5px;">
+          <div style="display:grid;grid-template-columns:130px 1fr;gap:8px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
+            <span style="color:#64748b;font-weight:700;">${isZh ? "当前工作台" : "Studio Tier"}</span>
+            <span style="font-weight:800;color:#0f172a;">${platformName}</span>
+
+            <span style="color:#64748b;font-weight:700;">${isZh ? "ESP32 射频网关" : "ESP32 RF Hub"}</span>
+            <span id="masHubState" style="font-family:monospace;font-weight:700;color:#0369a1;">${hubIp} (Checking...)</span>
+
+            <span style="color:#64748b;font-weight:700;">${isZh ? "MQTT 消息总线" : "MQTT Broker"}</span>
+            <span id="masMqttState" style="font-weight:700;color:#059669;">${opts.mqttText || "Connected / Active"}</span>
+
+            <span style="color:#64748b;font-weight:700;">${isZh ? "2.4 GHz 射频层" : "2.4 GHz RF Radio"}</span>
+            <span style="font-weight:700;color:#059669;">● Live (Dual-Protocol Ready)</span>
+
+            <span style="color:#64748b;font-weight:700;">${isZh ? "灯具与遥控统计" : "Zones & Remotes"}</span>
+            <span id="masCounts" style="font-weight:700;color:#334155;">${opts.countsText || "Loading..."}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;">
+            <a href="http://${hubIp}/#/dashboard" target="_blank" rel="noopener" style="color:#0369a1;font-weight:700;text-decoration:none;font-size:12px;">
+              ↗ ${isZh ? "在新标签页打开网关控制台" : "Open Standalone Hub UI"}
+            </a>
+            <button type="button" id="masOkBtn" style="padding:6px 16px;border-radius:8px;border:0;background:#0f172a;color:#fff;font-weight:800;font-size:12px;cursor:pointer;">
+              ${isZh ? "关闭" : "Close"}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    const close = () => backdrop.remove();
+    backdrop.querySelector("#masCloseBtn").onclick = close;
+    backdrop.querySelector("#masOkBtn").onclick = close;
+    backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
+
+    try {
+      const [abRes, remRes, setRes] = await Promise.all([
+        fetch("http://" + hubIp + "/about", { cache: "no-store" }).catch(() => null),
+        fetch("http://" + hubIp + "/api/remotes", { cache: "no-store" }).catch(() => null),
+        fetch("http://" + hubIp + "/settings", { cache: "no-store" }).catch(() => null),
+      ]);
+      const ab = (abRes && abRes.ok) ? await abRes.json() : {};
+      const rems = (remRes && remRes.ok) ? await remRes.json() : [];
+      const st = (setRes && setRes.ok) ? await setRes.json() : {};
+      const ver = ab.version || ab.firmware || "ESP32 Studio";
+      const hubEl = backdrop.querySelector("#masHubState");
+      if (hubEl) {
+        hubEl.style.color = abRes && abRes.ok ? "#059669" : "#d97706";
+        hubEl.textContent = (abRes && abRes.ok) ? `● ${hubIp} (${ver})` : `● ${hubIp} (Via Proxy)`;
+      }
+      const mqEl = backdrop.querySelector("#masMqttState");
+      if (mqEl && st.mqtt_server) {
+        mqEl.textContent = `● ${st.mqtt_server}`;
+      }
+      const cntEl = backdrop.querySelector("#masCounts");
+      if (cntEl) {
+        const zCnt = st.group_id_aliases ? Object.keys(st.group_id_aliases).length : "—";
+        const rCnt = Array.isArray(rems) ? rems.length : "—";
+        cntEl.textContent = `${zCnt} Paired Zones · ${rCnt} Hub Remotes`;
+      }
+    } catch (_) {}
+  }
+  window.openStudioAboutStatusModal = openStudioAboutStatusModal;
+
+  function attachExports() {
+    const api = root.MiLightRemoteStudio;
+    if (api && typeof api === "object") {
+      api.hasMeaningfulFacia = hasMeaningfulFacia;
+      api.resolveLayeredRemoteSpec = resolveLayeredRemoteSpec;
+      api.isRemoteAlreadyStencilOrVirtual = isRemoteAlreadyStencilOrVirtual;
+      api.canMountStencilOnBase = canMountStencilOnBase;
+      api.computeDogEarPeelStyle = computeDogEarPeelStyle;
+      api.installLayeredPeelCardCss = installLayeredPeelCardCss;
+      api.ensureLuminousFaciaForNight = ensureLuminousFaciaForNight;
+      api.detectSmartHomePlatformOwner = detectSmartHomePlatformOwner;
+      api.isRemoteVisibleOnPlatform = isRemoteVisibleOnPlatform;
+    }
+    root.MlrsLayeredPeel = {
+      hasMeaningfulFacia,
+      resolveLayeredRemoteSpec,
+      isRemoteAlreadyStencilOrVirtual,
+      canMountStencilOnBase,
+      computeDogEarPeelStyle,
+      installLayeredPeelCardCss,
+      ensureLuminousFaciaForNight,
+      detectSmartHomePlatformOwner,
+      isRemoteVisibleOnPlatform
+    };
+  }
+  attachExports();
+  setTimeout(attachExports, 0);
+})(typeof window !== "undefined" ? window : globalThis);
+
+
+/* [MLRS_SHARED_STUDIO_TOUCH_AND_I18N_V2] */
+;(function injectMlrsSharedTouchCss() {
+  if (typeof document === "undefined" || document.getElementById("mlrs-shared-touch-v2")) return;
+  const st = document.createElement("style");
+  st.id = "mlrs-shared-touch-v2";
+  st.textContent = `
+    .shwb-btn, .shwb-zpill, .mlrs-btn, #docPrevSrcBtn, #docNextSrcBtn, [data-mlrs-lang-wrap] button {
+      min-height: 34px !important;
+      min-width: 34px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .shwb-btn, .mlrs-btn { padding-top: 6px !important; padding-bottom: 6px !important; }
+    select.mlrs-select, input.mlrs-input { min-height: 36px !important; }
+    @media (max-width: 680px) {
+      .shwb-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+      }
+      .shwb-tab { width: 100% !important; min-width: 0 !important; }
+    }
+  `;
+  (document.head || document.documentElement).appendChild(st);
+})();
+
+
+/* [MLRS_INLINE_LANG_AND_CHIP_TOUCH_V3] */
+;(function fixMlrsInlineLangButtonsV3() {
+  if (typeof document === "undefined") return;
+  if (!document.getElementById("mlrs-inline-touch-v3")) {
+    const st = document.createElement("style");
+    st.id = "mlrs-inline-touch-v3";
+    st.textContent = `
+      button.rtab,
+      button.mlrs-eco-tab,
+      button#mlrsEcoCloseBtn,
+      button.btn-chip,
+      button.dock-only-open {
+        min-height: 32px !important;
+        min-width: 34px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+      }
+      button.rtab { padding: 5px 10px !important; }
+      button.mlrs-eco-tab { min-height: 34px !important; padding: 6px 12px !important; white-space: nowrap !important; }
+      button#mlrsEcoCloseBtn { min-height: 34px !important; padding: 6px 12px !important; }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function upgradeLangBtns() {
+    document.querySelectorAll("button").forEach((b) => {
+      const t = (b.textContent || "").trim();
+      if (t === "🌐 EN" || t === "EN" || t === "简体中文") {
+        b.style.setProperty("min-height", "32px", "important");
+        b.style.setProperty("min-width", "42px", "important");
+        b.style.setProperty("padding", "5px 10px", "important");
+        b.style.setProperty("display", "inline-flex", "important");
+        b.style.setProperty("align-items", "center", "important");
+        b.style.setProperty("justify-content", "center", "important");
+      }
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", upgradeLangBtns);
+  else upgradeLangBtns();
+  setTimeout(upgradeLangBtns, 250);
+  window.addEventListener("click", () => setTimeout(upgradeLangBtns, 60), { passive: true });
+  window.addEventListener("mlrs-lang-changed", () => setTimeout(upgradeLangBtns, 40));
+})();
+
+
+/* [MLRS_SAMPLE_LAB_AND_MODAL_COLLISION_FIX_V4] */
+;(function installMlrsModalCollisionFixesV4() {
+  if (typeof document === "undefined") return;
+  if (!document.getElementById("mlrs-modal-collision-fix-v4")) {
+    const st = document.createElement("style");
+    st.id = "mlrs-modal-collision-fix-v4";
+    st.textContent = `
+      /* 1. Prevent flex-column compression & vertical text bleed on all 36 Factory Base Remote rows! */
+      #mlrsSampleBaseList > button.mlrs-wf-item,
+      button.mlrs-wf-item,
+      .mlrs-wf-item {
+        flex-shrink: 0 !important;
+        height: auto !important;
+        min-height: 58px !important;
+        padding: 8px 10px !important;
+        align-items: flex-start !important;
+        overflow: visible !important;
+        line-height: 1.35 !important;
+      }
+      /* 2. Factory Base Hardware hero box: clean wrapping flex flow so CTA button NEVER collides with title/capabilities! */
+      .mlrs-sample-hero {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        gap: 12px !important;
+      }
+      .mlrs-sample-hero-info {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+        flex: 1 1 280px !important;
+        min-width: 0 !important;
+      }
+      .mlrs-sample-hero-text {
+        flex: 1 1 180px !important;
+        min-width: 0 !important;
+        overflow-wrap: anywhere !important;
+      }
+      .mlrs-sample-hero-actions {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+        align-items: center !important;
+        flex: 0 0 auto !important;
+        max-width: 100% !important;
+      }
+      #mlrsSampleStartBareBtn {
+        white-space: normal !important;
+        height: auto !important;
+        min-height: 36px !important;
+        max-width: 100% !important;
+        text-align: center !important;
+      }
+      /* 3. Responsive Sample Lab 2-column -> stacked 1-column on tablets/phones (<= 920px) */
+      @media (max-width: 920px) {
+        .mlrs-sample-split {
+          display: flex !important;
+          flex-direction: column !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+        }
+        .mlrs-sample-split > .mlrs-col {
+          flex: 0 0 auto !important;
+          max-height: 250px !important;
+          width: 100% !important;
+          border-right: none !important;
+          border-bottom: 1px solid var(--mlrs-border, #e2e8f0) !important;
+        }
+        .mlrs-sample-split > .mlrs-sample-right {
+          flex: 0 0 auto !important;
+          overflow-y: visible !important;
+          width: 100% !important;
+        }
+      }
+      @media (max-width: 820px) {
+        .mlrs-sample-compare-grid {
+          grid-template-columns: 1fr !important;
+        }
+      }
+      /* 4. Expand transparent dog-ear peel hitbox to 32x32px without changing the 14x14px visual flap */
+      .mlrs-dogear-btn, .app-shell .mlrs-dogear-btn {
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
+        top: -2px !important;
+        right: 2px !important;
+      }
+      /* 5. Ensure BigBrother & About modal close buttons meet >=34px touch target */
+      #bbzCloseBtn, #masCloseBtn {
+        min-width: 34px !important;
+        min-height: 34px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function normalizeDynamicLangPills(rootNode) {
+    if (!rootNode || !rootNode.querySelectorAll) return;
+    rootNode.querySelectorAll("button").forEach((b) => {
+      const t = (b.textContent || "").trim();
+      if (t === "🌐 EN" || t === "EN" || t === "简体中文") {
+        b.style.setProperty("min-height", "32px", "important");
+        b.style.setProperty("min-width", "44px", "important");
+        b.style.setProperty("padding", "5px 10px", "important");
+        b.style.setProperty("display", "inline-flex", "important");
+        b.style.setProperty("align-items", "center", "important");
+        b.style.setProperty("justify-content", "center", "important");
+      }
+    });
+  }
+  if (document.body) {
+    normalizeDynamicLangPills(document.body);
+    const mo = new MutationObserver((muts) => {
+      for (const m of muts) {
+        if (m.addedNodes && Array.from(m.addedNodes).some(n => n && n.nodeType === 1)) {
+          normalizeDynamicLangPills(document.body);
+          break;
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  } else {
+    window.addEventListener("DOMContentLoaded", () => normalizeDynamicLangPills(document.body));
+  }
+})();
+
+/* [MLRS_STENCIL_ACC_LINKS_AND_PRESET_I18N_V5] */
+;(function installMlrsAccLinksAndPresetI18nV5() {
+  if (typeof document === "undefined") return;
+  if (!document.getElementById("mlrs-acc-links-v5")) {
+    const st = document.createElement("style");
+    st.id = "mlrs-acc-links-v5";
+    st.textContent = `
+      .mlrs-col a[data-act="exp"],
+      .mlrs-col a[data-act="col"],
+      .mlrs-modal a[data-act="exp"],
+      .mlrs-modal a[data-act="col"] {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-height: 32px !important;
+        min-width: 52px !important;
+        padding: 5px 10px !important;
+        border-radius: 7px !important;
+        border: 1px solid var(--mlrs-border, #cbd5e1) !important;
+        background: var(--mlrs-muted, #f8fafc) !important;
+        color: var(--mlrs-fg, #0f172a) !important;
+        text-decoration: none !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  let busy = false;
+  function localizeStencilPresetOptions() {
+    if (busy) return;
+    busy = true;
+    try {
+      const lang = String(localStorage.getItem("mlrs_ui_lang_v1") || document.documentElement.lang || "en").toLowerCase();
+      const isZh = lang.startsWith("zh");
+      document.querySelectorAll(".mlrs-modal select option").forEach((opt) => {
+        if (!opt.dataset.origEn) opt.dataset.origEn = opt.textContent;
+        const orig = opt.dataset.origEn;
+        const nextTxt = isZh
+          ? orig
+              .replace(/Petal Hybrid:\s*Zone-1 Whole 3D Home\s*\(6-Petal Ring \+ Split Bars\)/gi, "花瓣混控：1区全屋 3D 智能空间 (六瓣环 + 分段条)")
+              .replace(/Whole 3D Home/gi, "全屋 3D 空间")
+              .replace(/3D Home/gi, "3D 空间")
+          : orig;
+        if (opt.textContent !== nextTxt) {
+          opt.textContent = nextTxt;
+        }
+      });
+    } finally {
+      busy = false;
+    }
+  }
+
+  if (document.body) {
+    const mo = new MutationObserver((muts) => {
+      if (busy) return;
+      for (const m of muts) {
+        for (const n of m.addedNodes) {
+          if (n && n.nodeType === 1) {
+            localizeStencilPresetOptions();
+            return;
+          }
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+  window.addEventListener("mlrs-lang-changed", () => setTimeout(localizeStencilPresetOptions, 30));
+})();
+
+/* [MLRS_RESPONSIVE_REDESIGN_V10]
+ * Human-Sanity Mobile & Tablet Architecture (Portrait + Short Landscape):
+ * 1. Higher CSS specificity (`html body ...`) + dynamic last-in-<head> promotion so
+ *    Remote Doctor's dynamically injected line-8093 '66px ... !important' grid NEVER wins!
+ * 2. Remote Doctor Short Landscape (<=540px tall): Single 36px header with pinned Close button,
+ *    compact tab+dropdown row, 2-column side-by-side Source SVG + Target Zones, 28px HUD ticker.
+ * 3. Stencil Designer Short Landscape (<=540px tall & >=560px wide): 2-column side-by-side
+ *    workspace (Left 44%: full B8 SVG faceplate above the fold; Right 56%: scrollable inspector).
+ * 4. Remotes Workbench (.shwb-wrap) Short Landscape: 2-column side-by-side (Left 34%: vertical
+ *    scrollable remote list; Right 66%: active remote #wbSvgMount visible right at the top!).
+ */
+;(function installMlrsResponsiveRedesignV10() {
+  if (typeof document === "undefined" || window.__mlrsResponsiveV10Installed) return;
+  window.__mlrsResponsiveV10Installed = true;
+
+  const V10_CSS = `
+    .mlrs-doc-mob-switch { display: none !important; }
+
+    /* --- STRICT SVG CONTAINMENT INSIDE REMOTE DOCTOR --- */
+    html body .mlrs-doc-modal .mlrs-stage-pane,
+    .mlrs-doc-modal .mlrs-stage-pane {
+      display: flex !important;
+      flex-direction: column !important;
+      min-width: 0 !important;
+    }
+    html body .mlrs-doc-modal .mlrs-svg-host,
+    .mlrs-doc-modal .mlrs-svg-host {
+      position: relative !important;
+      overflow: hidden !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 100% !important;
+      padding: 6px !important;
+      box-sizing: border-box !important;
+    }
+    html body .mlrs-doc-modal .mlrs-svg-host > div,
+    .mlrs-doc-modal .mlrs-svg-host > div {
+      max-width: 100% !important;
+      max-height: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    html body .mlrs-doc-modal .mlrs-svg-host svg,
+    .mlrs-doc-modal .mlrs-svg-host svg {
+      max-width: 100% !important;
+      width: auto !important;
+      height: auto !important;
+      object-fit: contain !important;
+    }
+
+    /* Unified Mobile Bar: [Remote Select Dropdown] + [Remote | Zones] */
+    .mlrs-doc-mob-bar {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+    .mlrs-doc-mob-sel {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 34px !important;
+      padding: 4px 10px !important;
+      border-radius: 9px !important;
+      border: 1px solid #94a3b8 !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      font-size: 12px !important;
+      font-weight: 800 !important;
+    }
+    .mlrs-doc-mob-seg {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      background: #e2e8f0;
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+    .mlrs-doc-mob-sbtn {
+      min-height: 31px !important;
+      padding: 3px 10px !important;
+      border-radius: 7px !important;
+      border: none !important;
+      background: transparent !important;
+      color: #334155 !important;
+      font-size: 11.5px !important;
+      font-weight: 800 !important;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mlrs-doc-mob-sbtn.active {
+      background: #ffffff !important;
+      color: #0369a1 !important;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.12) !important;
+    }
+
+    /* =========================================================================
+       A1. REMOTE DOCTOR — PORTRAIT TABLETS (681..1080px wide AND >540px tall)
+       ========================================================================= */
+    @media (max-width: 1080px) and (min-width: 681px) and (min-height: 541px) {
+      html body .mlrs-doc-backdrop .mlrs-doc-modal,
+      .mlrs-doc-modal { width: 96vw !important; height: 95dvh !important; max-height: 95dvh !important; }
+      html body .mlrs-doc-modal .mlrs-doc-hdr,
+      .mlrs-doc-hdr { padding: 10px 14px !important; flex-wrap: wrap !important; gap: 6px !important; }
+      html body .mlrs-doc-modal .mlrs-doc-hdr > div:first-child > div:last-child,
+      .mlrs-doc-hdr > div:first-child > div:last-child { display: none !important; }
+      html body .mlrs-doc-modal .mlrs-doc-body,
+      .mlrs-doc-body { display: block !important; overflow-y: auto !important; overflow-x: hidden !important; padding: 10px 12px !important; }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit,
+      .mlrs-doc-modal .mlrs-dual-cockpit {
+        display: flex !important; flex-direction: column !important; grid-template-columns: 1fr !important;
+        height: auto !important; min-height: 0 !important; gap: 8px !important; overflow: visible !important;
+        border: none !important; background: transparent !important;
+      }
+      html body .mlrs-doc-modal .mlrs-vrail,
+      .mlrs-doc-modal .mlrs-vrail {
+        flex-direction: row !important; justify-content: flex-start !important; align-items: center !important;
+        gap: 8px !important; padding: 6px 10px !important; border: 1px solid #cbd5e1 !important;
+        border-radius: 11px !important; overflow-x: auto !important; width: 100% !important;
+      }
+      .mlrs-vrail #docVRailDots { flex-direction: row !important; margin: 0 !important; gap: 8px !important; }
+      .mlrs-vdot { width: 46px !important; height: 50px !important; flex-shrink: 0 !important; }
+      html body .mlrs-doc-modal .mlrs-bridge-col,
+      .mlrs-doc-modal .mlrs-bridge-col {
+        flex-direction: row !important; justify-content: space-between !important; align-items: center !important;
+        padding: 6px 12px !important; border: 1px solid #cbd5e1 !important; border-radius: 10px !important; width: 100% !important;
+      }
+      .mlrs-bridge-col #docBridgeArrow { font-size: 16px !important; transform: rotate(90deg); }
+      html body .mlrs-doc-modal .mlrs-svg-host,
+      .mlrs-doc-modal .mlrs-svg-host { height: 280px !important; min-height: 260px !important; max-height: 290px !important; }
+      html body .mlrs-doc-modal .mlrs-svg-host svg,
+      .mlrs-doc-modal .mlrs-svg-host svg { max-height: 262px !important; }
+      .mlrs-doc-zgrid { max-height: none !important; overflow: visible !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .mlrs-hud-bar { margin-top: 8px !important; padding: 7px 12px !important; border-radius: 10px !important; }
+    }
+
+    /* =========================================================================
+       A2. REMOTE DOCTOR — PORTRAIT PHONES (<=680px wide AND >540px tall)
+       ========================================================================= */
+    @media (max-width: 680px) and (min-height: 541px) {
+      html body .mlrs-doc-backdrop, .mlrs-doc-backdrop { padding: 0 !important; }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal,
+      .mlrs-doc-modal { width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; }
+      html body .mlrs-doc-modal .mlrs-doc-hdr,
+      .mlrs-doc-hdr {
+        padding: 6px 10px !important; gap: 5px !important; flex-wrap: wrap !important;
+        justify-content: space-between !important;
+      }
+      html body .mlrs-doc-modal .mlrs-doc-hdr > div:first-child > div:last-child,
+      .mlrs-doc-hdr > div:first-child > div:last-child { display: none !important; }
+      .mlrs-doc-hdr span[style*="18.5px"] { font-size: 13px !important; }
+      /* Keep Close button ALWAYS visible on-screen on portrait phones! */
+      html body .mlrs-doc-modal .mlrs-doc-hdr > div:last-child,
+      .mlrs-doc-hdr > div:last-child {
+        width: 100% !important; display: flex !important; flex-wrap: wrap !important;
+        justify-content: space-between !important; gap: 4px !important;
+      }
+      .mlrs-doc-hdr button, .mlrs-doc-hdr label {
+        min-height: 31px !important; padding: 3px 7px !important; font-size: 10.5px !important;
+        white-space: nowrap !important;
+      }
+      /* Hide non-essential New Virtual B8 & Safe Reset buttons in tiny phone header (available in Workbench/Wizard) so Close never overflows! */
+      .mlrs-doc-hdr #docCreateVirtB8Btn, .mlrs-doc-hdr #docSafeResetBtn { display: none !important; }
+      html body .mlrs-doc-modal .mlrs-doc-tabs,
+      .mlrs-doc-tabs {
+        padding: 4px 10px !important; gap: 5px !important; flex-wrap: nowrap !important;
+        overflow-x: auto !important; scrollbar-width: none !important;
+      }
+      .mlrs-doc-tabs::-webkit-scrollbar { display: none !important; }
+      .mlrs-doc-tab, .mlrs-doc-tabs .mlrs-btn {
+        min-height: 31px !important; padding: 3px 9px !important; font-size: 11px !important;
+        white-space: nowrap !important; flex-shrink: 0 !important;
+      }
+      html body .mlrs-doc-modal .mlrs-doc-body,
+      .mlrs-doc-body {
+        display: flex !important; flex-direction: column !important; overflow-y: auto !important;
+        overflow-x: hidden !important; padding: 8px 10px !important; flex: 1 1 auto !important; min-height: 0 !important;
+      }
+      html body .mlrs-doc-modal .mlrs-vrail,
+      html body .mlrs-doc-modal .mlrs-bridge-col,
+      .mlrs-doc-modal .mlrs-vrail,
+      .mlrs-doc-modal .mlrs-bridge-col { display: none !important; }
+      .mlrs-doc-mob-bar { display: flex !important; }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit,
+      .mlrs-doc-modal .mlrs-dual-cockpit {
+        display: flex !important; flex-direction: column !important; grid-template-columns: 1fr !important;
+        flex: 1 1 auto !important; height: auto !important; min-height: 0 !important;
+        border: none !important; background: transparent !important; gap: 8px !important;
+      }
+      html body .mlrs-doc-modal .mlrs-dual-cockpit[data-mob-pane="src"] .mlrs-tgt-pane-v10,
+      .mlrs-dual-cockpit[data-mob-pane="src"] .mlrs-tgt-pane-v10 { display: none !important; }
+      html body .mlrs-doc-modal .mlrs-dual-cockpit[data-mob-pane="tgt"] .mlrs-src-pane-v10,
+      .mlrs-dual-cockpit[data-mob-pane="tgt"] .mlrs-src-pane-v10 { display: none !important; }
+      html body .mlrs-doc-modal .mlrs-stage-pane,
+      .mlrs-doc-modal .mlrs-stage-pane { padding: 8px 10px !important; border-radius: 12px !important; border: 1px solid #cbd5e1 !important; background: #ffffff !important; }
+      html body .mlrs-doc-modal .mlrs-svg-host,
+      .mlrs-doc-modal .mlrs-svg-host { height: min(46dvh, 290px) !important; min-height: 230px !important; max-height: 290px !important; margin-top: 4px !important; }
+      html body .mlrs-doc-modal .mlrs-svg-host svg,
+      .mlrs-doc-modal .mlrs-svg-host svg { max-height: min(43dvh, 270px) !important; }
+      .mlrs-doc-zgrid { max-height: none !important; overflow: visible !important; grid-template-columns: 1fr !important; }
+      html body .mlrs-doc-modal .mlrs-hud-bar,
+      .mlrs-doc-modal .mlrs-hud-bar { margin-top: 6px !important; padding: 5px 10px !important; border-radius: 9px !important; flex-shrink: 0 !important; }
+      .mlrs-hud-bar > span:last-child { display: none !important; }
+      #docLiveHudText { font-size: 11px !important; line-height: 1.25 !important; }
+    }
+
+    /* =========================================================================
+       A3. REMOTE DOCTOR — SHORT LANDSCAPE PHONES (height <= 540px, e.g. 667x375 & 844x390)
+       High-specificity override beats line 8093's '66px ... !important' so Source SVG (44%)
+       and Target Zones (56%) sit side-by-side in full view with Close button pinned on-screen!
+       ========================================================================= */
+    @media (max-height: 540px) {
+      html body .mlrs-doc-backdrop, .mlrs-doc-backdrop { padding: 0 !important; }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal,
+      .mlrs-doc-modal {
+        width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important;
+        border-radius: 0 !important; display: flex !important; flex-direction: column !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-hdr,
+      .mlrs-doc-modal .mlrs-doc-hdr {
+        padding: 3px 10px !important; flex-wrap: nowrap !important; gap: 6px !important;
+        justify-content: space-between !important; overflow: hidden !important; min-height: 36px !important;
+      }
+      .mlrs-doc-hdr > div:first-child { min-width: 0 !important; flex: 1 1 auto !important; overflow: hidden !important; }
+      .mlrs-doc-hdr > div:first-child > div:first-child { flex-wrap: nowrap !important; white-space: nowrap !important; overflow: hidden !important; }
+      .mlrs-doc-hdr > div:first-child > div:last-child { display: none !important; }
+      .mlrs-doc-hdr span[style*="18.5px"] { font-size: 12.5px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+      /* Hide secondary header buttons on short landscape so [TRANSMIT RF] + [X Close] ALWAYS fit 100% inside 0..vw! */
+      .mlrs-doc-hdr > div:last-child { flex-wrap: nowrap !important; gap: 5px !important; flex-shrink: 0 !important; }
+      .mlrs-doc-hdr > div:last-child button:not(:last-child) { display: none !important; }
+      .mlrs-doc-hdr button, .mlrs-doc-hdr label {
+        min-height: 30px !important; padding: 2px 8px !important; font-size: 10.5px !important; white-space: nowrap !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-tabs,
+      .mlrs-doc-modal .mlrs-doc-tabs {
+        padding: 2px 10px !important; gap: 5px !important; flex-wrap: nowrap !important;
+        overflow-x: auto !important; min-height: 34px !important;
+      }
+      .mlrs-doc-tab, .mlrs-doc-tabs .mlrs-btn {
+        min-height: 30px !important; padding: 2px 9px !important; font-size: 11px !important; white-space: nowrap !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-body,
+      .mlrs-doc-modal .mlrs-doc-body {
+        display: flex !important; flex-direction: column !important;
+        overflow-y: auto !important; overflow-x: hidden !important;
+        padding: 4px 8px !important; gap: 4px !important;
+        flex: 1 1 auto !important; min-height: 0 !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-vrail,
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-bridge-col,
+      .mlrs-doc-modal .mlrs-vrail,
+      .mlrs-doc-modal .mlrs-bridge-col { display: none !important; }
+
+      .mlrs-doc-mob-bar { display: flex !important; margin-bottom: 2px !important; }
+      .mlrs-doc-mob-sel { min-height: 30px !important; padding: 2px 8px !important; font-size: 11.5px !important; }
+      .mlrs-doc-mob-seg { display: none !important; }
+
+      /* CRITICAL: Higher specificity than line 8093 '.mlrs-dual-cockpit' so 2 equal panes render side-by-side! */
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit,
+      .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit {
+        display: grid !important;
+        grid-template-columns: minmax(210px, 0.88fr) minmax(240px, 1.12fr) !important;
+        gap: 8px !important;
+        flex: 1 1 auto !important;
+        height: auto !important;
+        min-height: 195px !important;
+        border: none !important;
+        background: transparent !important;
+        align-items: stretch !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit .mlrs-src-pane-v10,
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit .mlrs-tgt-pane-v10,
+      .mlrs-doc-modal .mlrs-dual-cockpit .mlrs-stage-pane {
+        display: flex !important;
+        flex-direction: column !important;
+        padding: 6px 8px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        background: #ffffff !important;
+        min-width: 0 !important;
+        width: auto !important;
+      }
+      /* Hide verbose "SOURCE REMOTE (UP/DOWN OR SWIPE)" & "0x125C directly drives..." helper lines on 375px-tall landscape so SVG & Zones fit above the fold! */
+      html body .mlrs-doc-modal .mlrs-stage-pane > div:first-child div[style*="uppercase"],
+      html body .mlrs-doc-modal .mlrs-tgt-pane-v10 div[style*="color:#64748b"] {
+        display: none !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-svg-host,
+      .mlrs-doc-modal .mlrs-svg-host {
+        height: 184px !important;
+        min-height: 172px !important;
+        max-height: 192px !important;
+        padding: 2px !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-svg-host svg,
+      .mlrs-doc-modal .mlrs-svg-host svg {
+        max-height: 176px !important;
+        height: 174px !important;
+      }
+      html body .mlrs-doc-modal .mlrs-doc-zgrid,
+      .mlrs-doc-modal .mlrs-doc-zgrid {
+        max-height: 190px !important;
+        overflow-y: auto !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 4px !important;
+      }
+      html body .mlrs-doc-modal .mlrs-hud-bar,
+      .mlrs-doc-modal .mlrs-hud-bar {
+        margin-top: 2px !important;
+        padding: 3px 10px !important;
+        border-radius: 8px !important;
+        min-height: 26px !important;
+        flex-shrink: 0 !important;
+      }
+      .mlrs-hud-bar > span:first-child { padding: 1px 6px !important; font-size: 9.5px !important; }
+      .mlrs-hud-bar > span:last-child { display: none !important; }
+      #docLiveHudText {
+        font-size: 10.5px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+    }
+
+    /* =========================================================================
+       B1. STENCIL DESIGNER — PORTRAIT TABLETS & PORTRAIT PHONES
+       (<=1120px wide AND >540px tall: Stage-First Vertical Stack)
+       ========================================================================= */
+    @media (max-width: 1120px) and (min-height: 541px) {
+      html body .mlrs-modal, .mlrs-modal {
+        width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important;
+      }
+      .mlrs-modal .mlrs-topbar { padding: 6px 10px !important; gap: 5px !important; }
+      .mlrs-modal .mlrs-preset-bar { padding: 5px 10px !important; gap: 5px !important; }
+      .mlrs-modal .mlrs-stencil-flowbar, .mlrs-modal #mlrsStudioTourMount { display: none !important; }
+      .mlrs-modal .mlrs-body {
+        display: flex !important; flex-direction: column !important; grid-template-columns: 1fr !important;
+        overflow-y: auto !important; overflow-x: hidden !important; flex: 1 1 auto !important; min-height: 0 !important;
+      }
+      .mlrs-modal .mlrs-stage-wrap {
+        order: -1 !important; flex: 0 0 auto !important; width: 100% !important; max-width: 100% !important;
+        padding: 6px 10px !important; overflow: hidden !important;
+      }
+      .mlrs-modal .mlrs-stage-wrap > div:first-child { display: none !important; }
+      .mlrs-modal #mlrsCanvasStage { min-height: 230px !important; }
+      .mlrs-modal .mlrs-stage-wrap svg {
+        max-height: min(44dvh, 290px) !important; width: auto !important; height: auto !important; max-width: 100% !important;
+      }
+      .mlrs-modal .mlrs-col {
+        flex: 0 0 auto !important; width: 100% !important; max-width: 100% !important; overflow: visible !important;
+        border-right: none !important; border-left: none !important; border-top: 1px solid var(--mlrs-border, #cbd5e1) !important;
+        padding: 10px 12px !important;
+      }
+    }
+
+    /* =========================================================================
+       B2. STENCIL DESIGNER — SHORT LANDSCAPE (height <= 540px, e.g. 667x375 & 844x390)
+       TRUE 2-COLUMN SIDE-BY-SIDE WORKSPACE:
+       Left 43%: Full B8 Faceplate SVG completely visible above the fold!
+       Right 57%: Independently scrollable Slot Inspector + Theme controls!
+       ========================================================================= */
+    @media (max-height: 540px) {
+      html body .mlrs-modal, .mlrs-modal {
+        width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important;
+        border-radius: 0 !important; display: flex !important; flex-direction: column !important;
+      }
+      /* Single slim 38px topbar: keep 1/2/3 step buttons + EN/ZH + Close; hide decorative mm & autosave pills */
+      html body .mlrs-modal .mlrs-topbar, .mlrs-modal .mlrs-topbar {
+        padding: 3px 10px !important; gap: 6px !important; flex-wrap: nowrap !important;
+        overflow-x: auto !important; min-height: 38px !important; flex-shrink: 0 !important;
+        scrollbar-width: none !important;
+      }
+      .mlrs-modal .mlrs-topbar::-webkit-scrollbar { display: none !important; }
+      .mlrs-modal .mlrs-topbar span[style*="mm"],
+      .mlrs-modal .mlrs-topbar #mlrsAutosaveBadge,
+      .mlrs-modal .mlrs-topbar #mlrsFullscreenBtn {
+        display: none !important;
+      }
+      .mlrs-modal .mlrs-topbar button {
+        min-height: 31px !important; padding: 3px 9px !important; font-size: 11px !important; white-space: nowrap !important;
+      }
+      /* Hide 96px gold preset bar, tour mount, & 4-step flowbar on 390px-tall landscape so canvas gets 100% height! */
+      html body .mlrs-modal .mlrs-preset-bar,
+      html body .mlrs-modal .mlrs-stencil-flowbar,
+      html body .mlrs-modal #mlrsStudioTourMount,
+      .mlrs-modal .mlrs-preset-bar,
+      .mlrs-modal .mlrs-stencil-flowbar,
+      .mlrs-modal #mlrsStudioTourMount {
+        display: none !important;
+      }
+      /* 2-Column Side-by-Side Body: Left = Fixed Full Faceplate Stage, Right = Scrollable Inspector + Style */
+      html body .mlrs-modal .mlrs-body, .mlrs-modal .mlrs-body {
+        display: grid !important;
+        grid-template-columns: minmax(215px, 0.84fr) minmax(260px, 1.16fr) !important;
+        grid-template-rows: auto auto !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        align-items: start !important;
+      }
+      html body .mlrs-modal .mlrs-stage-wrap, .mlrs-modal .mlrs-stage-wrap {
+        grid-column: 1 !important;
+        grid-row: 1 / span 2 !important;
+        position: sticky !important;
+        top: 0 !important;
+        padding: 4px 8px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        overflow: hidden !important;
+        border-right: 1px solid var(--mlrs-border, #cbd5e1) !important;
+      }
+      /* Hide verbose "Design Mode: Click any button..." text & test banner spacing above canvas on short landscape */
+      .mlrs-modal .mlrs-stage-wrap > div:first-child { display: none !important; }
+      .mlrs-modal .mlrs-stage-wrap > div:nth-child(2) { margin-bottom: 4px !important; transform: scale(0.94); }
+      .mlrs-modal .mlrs-stage-card { padding: 4px !important; width: 100% !important; }
+      .mlrs-modal #mlrsCanvasStage {
+        min-height: 0 !important;
+        height: calc(100dvh - 122px) !important;
+        max-height: 270px !important;
+      }
+      .mlrs-modal #mlrsCanvasStage svg,
+      .mlrs-modal .mlrs-stage-wrap svg {
+        max-height: calc(100dvh - 128px) !important;
+        height: calc(100dvh - 128px) !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      .mlrs-modal #mlrsTestBanner { margin-top: 2px !important; font-size: 10px !important; }
+      /* Right Column: Selected Button Slot Inspector first (row 1), Whole-Panel Theme below (row 2) */
+      html body .mlrs-modal .mlrs-body > .mlrs-col:last-child,
+      .mlrs-modal .mlrs-body > .mlrs-col:last-child {
+        grid-column: 2 !important;
+        grid-row: 1 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 8px 10px !important;
+        border: none !important;
+        overflow: visible !important;
+      }
+      html body .mlrs-modal .mlrs-body > .mlrs-col:first-child,
+      .mlrs-modal .mlrs-body > .mlrs-col:first-child {
+        grid-column: 2 !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 8px 10px !important;
+        border: none !important;
+        border-top: 1px solid var(--mlrs-border, #cbd5e1) !important;
+        overflow: visible !important;
+      }
+      /* Slim 36px bottom footer bar */
+      html body .mlrs-modal > div:last-child,
+      .mlrs-modal .mlrs-footer {
+        padding: 4px 10px !important;
+        min-height: 36px !important;
+        flex-shrink: 0 !important;
+      }
+      .mlrs-modal > div:last-child button {
+        min-height: 30px !important;
+        padding: 3px 10px !important;
+        font-size: 11px !important;
+      }
+    }
+
+    /* =========================================================================
+       C. SMART HOME REMOTES WORKBENCH (.shwb-wrap) — PORTRAIT + LANDSCAPE SPLIT
+       ========================================================================= */
+    .shwb-wrap, .shwb-strip-card { max-width: 100% !important; overflow-x: hidden !important; }
+
+    /* Portrait Tablet (561..820px wide AND >540px tall): 2-col remote chips */
+    @media (max-width: 820px) and (min-width: 561px) and (min-height: 541px) {
+      .shwb-strip-card .shwb-chips {
+        display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important; overflow-x: visible !important;
+      }
+      .shwb-wrap button.shwb-rchip { min-width: 0 !important; max-width: 100% !important; width: 100% !important; }
+    }
+    /* Portrait Phone (<=560px wide AND >540px tall): 1-col full-width remote chips */
+    @media (max-width: 560px) and (min-height: 541px) {
+      .shwb-strip-card .shwb-chips {
+        display: grid !important; grid-template-columns: 1fr !important; gap: 7px !important;
+      }
+      .shwb-wrap button.shwb-rchip { min-width: 0 !important; max-width: 100% !important; width: 100% !important; }
+    }
+    /* Short Landscape Phone (height <= 540px AND width >= 560px):
+       Put Remote Selector Strip on LEFT (34%) and Active Remote Stage on RIGHT (66%)
+       so Master Bedroom FUT089 faceplate is 100% visible right at the top of the screen! */
+    @media (max-height: 540px) and (min-width: 560px) {
+      .shwb-wrap {
+        display: grid !important;
+        grid-template-columns: minmax(200px, 0.52fr) minmax(300px, 1fr) !important;
+        gap: 8px !important;
+        align-items: start !important;
+      }
+      .shwb-flowbar, .shwb-keybar { grid-column: 1 / -1 !important; }
+      .shwb-strip-card {
+        grid-column: 1 !important;
+        padding: 7px 8px !important;
+        max-height: calc(100dvh - 64px) !important;
+        overflow-y: auto !important;
+      }
+      .shwb-strip-card .shwb-chips {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+        overflow-x: hidden !important;
+      }
+      .shwb-wrap button.shwb-rchip {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 6px 8px !important;
+      }
+      /* Hide secondary Export/Import buttons in narrow left rail on phone landscape */
+      .shwb-strip-card button[id*="Export"], .shwb-strip-card button[id*="Import"],
+      .shwb-strip-card #wbToggleKeyPillBtn {
+        display: none !important;
+      }
+      .shwb-main {
+        grid-column: 2 !important;
+        display: grid !important;
+        grid-template-columns: minmax(190px, 0.85fr) minmax(200px, 1.15fr) !important;
+        gap: 8px !important;
+        align-items: start !important;
+      }
+      .shwb-stage-card { padding: 7px 9px !important; }
+      .shwb-stage-card #wbSvgMount {
+        min-height: 215px !important;
+        max-height: 250px !important;
+        padding: 4px !important;
+      }
+      .shwb-stage-card #wbSvgMount svg {
+        max-height: 235px !important;
+        height: 230px !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      .shwb-work-card {
+        padding: 7px 9px !important;
+        max-height: calc(100dvh - 64px) !important;
+        overflow-y: auto !important;
+      }
+    }
+
+    
+
+    /* [V11_LANDSCAPE_DOCTOR_AND_WORKBENCH_FIT] */
+    @media (max-height: 540px) {
+      /* --- 1. REMOTE DOCTOR: Dock remote <select> into .mlrs-doc-tabs & fit 100% of B8 SVG --- */
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-tabs,
+      .mlrs-doc-modal .mlrs-doc-tabs {
+        display: flex !important;
+        align-items: center !important;
+        padding: 2px 8px !important;
+        gap: 5px !important;
+        min-height: 32px !important;
+      }
+      .mlrs-doc-tabs .mlrs-doc-mob-bar {
+        display: inline-flex !important;
+        width: auto !important;
+        flex: 1 1 180px !important;
+        margin: 0 !important;
+      }
+      .mlrs-doc-tabs .mlrs-doc-mob-sel {
+        min-height: 30px !important;
+        height: 30px !important;
+        padding: 1px 6px !important;
+        font-size: 11px !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-body,
+      .mlrs-doc-modal .mlrs-doc-body {
+        overflow: hidden !important;
+        padding: 4px 8px !important;
+        gap: 4px !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit,
+      .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit .mlrs-src-pane-v10 {
+        padding: 4px 8px !important;
+        justify-content: flex-start !important;
+        overflow: hidden !important;
+        min-height: 0 !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child {
+        margin-bottom: 2px !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child > div:last-child,
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child div[style*="monospace"],
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child div[style*="11.5px"],
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child div[style*="11px"] {
+        display: none !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child div[style*="16px"],
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child strong {
+        font-size: 12px !important;
+        line-height: 1.15 !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host,
+      .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host {
+        flex: 1 1 auto !important;
+        height: calc(100dvh - 132px) !important;
+        min-height: 0 !important;
+        max-height: calc(100dvh - 132px) !important;
+        padding: 2px !important;
+        margin: 0 !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host svg,
+      .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host svg {
+        height: calc(100dvh - 138px) !important;
+        max-height: calc(100dvh - 138px) !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit .mlrs-tgt-pane-v10 {
+        padding: 5px 8px !important;
+        justify-content: flex-start !important;
+        gap: 4px !important;
+        overflow-y: auto !important;
+        min-height: 0 !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-tgt-pane-v10 p,
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-tgt-pane-v10 div[style*="12px"][style*="#475569"],
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-tgt-pane-v10 div[style*="11.5px"][style*="#64748b"] {
+        display: none !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-zgrid {
+        margin-top: 2px !important;
+        max-height: none !important;
+        overflow-y: visible !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 4px !important;
+      }
+    }
+
+    /* --- 2. REMOTES WORKBENCH (.shwb-wrap) SHORT LANDSCAPE:
+       Replace cramped 3-column squeeze ("Mas..." / "1. ... Crys...") with:
+       Row 1: Slim single-line horizontal remote selector strip (44px)
+       Row 2: Full-width 2-Column Split -> Left 40% Active Remote SVG | Right 60% Roomy Step 1-4 Inspector! --- */
+    @media (max-height: 540px) and (min-width: 560px) {
+      html body .shwb-wrap, .shwb-wrap {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+      }
+      html body .shwb-strip-card, .shwb-strip-card {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding: 4px 8px !important;
+        max-height: 48px !important;
+        overflow: hidden !important;
+      }
+      /* Compact header inside strip-card: keep only "+ New" button, hide verbose title & Export/Import */
+      .shwb-strip-card > div:first-child {
+        margin-bottom: 0 !important;
+        flex-shrink: 0 !important;
+        gap: 4px !important;
+      }
+      .shwb-strip-card > div:first-child > div:first-child > span:first-child,
+      .shwb-strip-card button[id*="Export"],
+      .shwb-strip-card button[id*="Import"],
+      .shwb-strip-card #wbToggleKeyPillBtn,
+      .shwb-strip-card #wbToggleSamplesBtn {
+        display: none !important;
+      }
+      .shwb-strip-card .shwb-chips {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        gap: 6px !important;
+        flex: 1 1 auto !important;
+        min-width: 0 !important;
+        scrollbar-width: none !important;
+      }
+      .shwb-strip-card .shwb-chips::-webkit-scrollbar { display: none !important; }
+      .shwb-strip-card button.shwb-rchip {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 155px !important;
+        max-width: 210px !important;
+        padding: 3px 8px !important;
+        min-height: 32px !important;
+      }
+      /* Hide 2nd subtitle line inside remote chips on 390px-tall landscape so strip stays 42px slim */
+      .shwb-strip-card button.shwb-rchip > div:last-child {
+        display: none !important;
+      }
+
+      /* Full-width 2-Column Main Stage: Left 40% Remote Faceplate (full title + full SVG), Right 60% Step 1-4 Work Card */
+      html body .shwb-main, .shwb-main {
+        display: grid !important;
+        grid-template-columns: minmax(235px, 0.78fr) minmax(300px, 1.22fr) !important;
+        gap: 8px !important;
+        align-items: stretch !important;
+        width: 100% !important;
+      }
+      html body .shwb-stage-card, .shwb-stage-card {
+        padding: 6px 10px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+      }
+      .shwb-stage-card > div:first-child { margin-bottom: 4px !important; }
+      .shwb-stage-card #wbSvgMount {
+        min-height: 0 !important;
+        height: calc(100dvh - 152px) !important;
+        max-height: calc(100dvh - 152px) !important;
+        padding: 3px !important;
+      }
+      .shwb-stage-card #wbSvgMount svg {
+        height: calc(100dvh - 160px) !important;
+        max-height: calc(100dvh - 160px) !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      .shwb-stage-card #wbLiveFeed {
+        margin-top: 3px !important;
+        font-size: 10px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      html body .shwb-work-card, .shwb-work-card {
+        padding: 6px 10px !important;
+        max-height: calc(100dvh - 104px) !important;
+        overflow-y: auto !important;
+      }
+      /* 2x2 grid for Step 1..4 tabs on narrower landscape (<780px) or roomy 4-col with hidden subtext so ZERO "1. ... Crys..." truncation! */
+      .shwb-work-card .shwb-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 4px !important;
+        margin-bottom: 6px !important;
+      }
+      .shwb-work-card button.shwb-tab {
+        padding: 4px 6px !important;
+        min-height: 32px !important;
+      }
+      .shwb-work-card button.shwb-tab .shwb-tab-s {
+        display: none !important;
+      }
+      .shwb-work-card button.shwb-tab .shwb-tab-t {
+        font-size: 11px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+    }
+
+
+    /* [V12_WORKBENCH_SVG_CONTAINMENT_AND_STRIP_POLISH] */
+    @media (max-height: 540px) and (min-width: 560px) {
+      html body .shwb-wrap, .shwb-wrap {
+        gap: 5px !important;
+      }
+      html body .shwb-strip-card, .shwb-strip-card {
+        padding: 3px 8px !important;
+        max-height: 42px !important;
+        min-height: 40px !important;
+      }
+      /* Hide Sample/Export/Import utility buttons in short-landscape strip (case-insensitive ID match + class hook) so remote chips get 75%+ of the width! */
+      .shwb-strip-card button[id*="Sample" i],
+      .shwb-strip-card button[id*="Export" i],
+      .shwb-strip-card button[id*="Import" i],
+      .shwb-strip-card .mlrs-v12-hide-short {
+        display: none !important;
+      }
+      .shwb-strip-card button[id*="New" i],
+      .shwb-strip-card button[id*="Add" i] {
+        padding: 4px 10px !important;
+        font-size: 11px !important;
+        min-height: 30px !important;
+        height: 30px !important;
+        white-space: nowrap !important;
+      }
+
+      /* Lock .shwb-main & .shwb-stage-card strictly inside remaining viewport height (390 - 46 topbar - 44 strip - 16 pad = ~282px) */
+      html body .shwb-main, .shwb-main {
+        grid-template-columns: minmax(225px, 0.72fr) minmax(320px, 1.28fr) !important;
+        height: calc(100dvh - 108px) !important;
+        max-height: calc(100dvh - 108px) !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+      }
+      html body .shwb-stage-card, .shwb-stage-card {
+        padding: 5px 8px !important;
+        height: 100% !important;
+        max-height: calc(100dvh - 108px) !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+      .shwb-stage-card > div:first-child {
+        flex: 0 0 auto !important;
+        margin-bottom: 4px !important;
+        position: relative !important;
+        z-index: 2 !important;
+      }
+      /* CRITICAL: flex: 1 1 0 + min-height: 0 + overflow: hidden prevents flex-centered SVG from ever riding up over Edit Stencil! */
+      html body .shwb-stage-card #wbSvgMount,
+      .shwb-stage-card #wbSvgMount {
+        flex: 1 1 0px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        max-height: calc(100dvh - 164px) !important;
+        padding: 4px !important;
+        overflow: hidden !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+      }
+      html body .shwb-stage-card #wbSvgMount > *,
+      .shwb-stage-card #wbSvgMount > * {
+        max-height: 100% !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      html body .shwb-stage-card #wbSvgMount svg,
+      .shwb-stage-card #wbSvgMount svg {
+        height: calc(100dvh - 178px) !important;
+        max-height: 100% !important;
+        width: auto !important;
+        max-width: 100% !important;
+        display: block !important;
+      }
+      .shwb-stage-card #wbLiveFeed {
+        flex: 0 0 auto !important;
+        margin-top: 2px !important;
+        font-size: 9.5px !important;
+        line-height: 1.2 !important;
+      }
+
+      /* Right card: exact matching height + clean 2-line readable Step 1..4 tabs with ZERO "..." ellipsis! */
+      html body .shwb-work-card, .shwb-work-card {
+        height: 100% !important;
+        max-height: calc(100dvh - 108px) !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        padding: 6px 10px !important;
+      }
+      .shwb-work-card button.shwb-tab {
+        padding: 3px 5px !important;
+        min-height: 32px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .shwb-work-card button.shwb-tab .shwb-tab-t {
+        font-size: 10.5px !important;
+        line-height: 1.12 !important;
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+        display: -webkit-box !important;
+        -webkit-line-clamp: 2 !important;
+        -webkit-box-orient: vertical !important;
+        text-align: center !important;
+        word-break: break-word !important;
+      }
+    }
+
+
+    /* [V13_DOCTOR_TRUE_FLEX_CONTAINMENT_SHORT_LANDSCAPE] */
+    @media (max-height: 540px) {
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-body,
+      .mlrs-doc-modal .mlrs-doc-body {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 0px !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        padding: 4px 8px !important;
+        gap: 4px !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit,
+      .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit {
+        flex: 1 1 0px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit .mlrs-src-pane-v10 {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        padding: 4px 8px !important;
+        overflow: hidden !important;
+      }
+      /* Collapse 58px 3-line header in Source Remote pane to 1 single 20px title row! */
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child {
+        flex: 0 0 auto !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        margin-bottom: 2px !important;
+        padding-bottom: 2px !important;
+      }
+      /* Hide the 2-line "SOURCE REMOTE (UP/DOWN OR SWIPE) - 1 OF 3" kicker div above "Lounge B8 Wall Panel" */
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child > div:first-child > div:first-child {
+        display: none !important;
+      }
+      /* Compact the green "Physical 2.4GHz RF" pill so it stays 1-line instead of wrapping onto 2 lines */
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child > span,
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-pill {
+        white-space: nowrap !important;
+        padding: 1px 6px !important;
+        font-size: 9.5px !important;
+      }
+
+      /* Let .mlrs-svg-host take 100% of remaining flex height (flex: 1 1 0px; min-height: 0) — NEVER a fixed calc() taller than the pane! */
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host,
+      .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host {
+        flex: 1 1 0px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: 100% !important;
+        padding: 2px !important;
+        margin: 0 !important;
+        overflow: hidden !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host > *,
+      .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host > * {
+        max-height: 100% !important;
+        max-width: 100% !important;
+        min-height: 0 !important;
+        height: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host svg,
+      .mlrs-doc-modal .mlrs-src-pane-v10 .mlrs-svg-host svg {
+        height: 100% !important;
+        max-height: 100% !important;
+        width: auto !important;
+        max-width: 100% !important;
+        display: block !important;
+      }
+    }
+
+
+    /* [V14_PORTRAIT_STAGE_FIRST_STENCIL_WORKBENCH_DOCTOR] */
+    /* 1. Portrait Stencil Designer (<=1120px wide & >540px tall):
+          Guarantee B8 Faceplate Stage sits FIRST at the top (order: -10) with 100% of SVG above the fold! */
+    @media (max-width: 1120px) and (min-height: 541px) {
+      html body .mlrs-backdrop .mlrs-modal,
+      html body .mlrs-modal {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-preset-bar,
+      html body .mlrs-modal .mlrs-preset-bar {
+        display: none !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body,
+      html body .mlrs-modal .mlrs-body {
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 1 0px !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body > .mlrs-stage-wrap,
+      html body .mlrs-modal .mlrs-body > .mlrs-stage-wrap {
+        order: -10 !important;
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        padding: 6px 10px !important;
+        border-bottom: 1px solid var(--mlrs-border, #cbd5e1) !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body > .mlrs-col:last-child,
+      html body .mlrs-modal .mlrs-body > .mlrs-col:last-child {
+        order: 1 !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body > .mlrs-col:first-child,
+      html body .mlrs-modal .mlrs-body > .mlrs-col:first-child {
+        order: 2 !important;
+      }
+      html body .mlrs-modal .mlrs-stage-card {
+        padding: 6px !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage {
+        min-height: 0 !important;
+        height: 215px !important;
+        max-height: 225px !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage svg {
+        height: 205px !important;
+        max-height: 210px !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      html body .mlrs-modal #mlrsTestBanner {
+        margin-top: 4px !important;
+        font-size: 10.5px !important;
+      }
+    }
+
+    /* 2. Portrait Phone Remotes Workbench / Cockpit (<=680px wide & >540px tall):
+          Compact horizontal remote-chip strip at top so Active Remote Faceplate (#wbSvgMount)
+          is 100% visible above the fold on 375x667 iPhone SE Portrait! */
+    @media (max-width: 680px) and (min-height: 541px) {
+      html body .shwb-wrap, .shwb-wrap {
+        gap: 6px !important;
+      }
+      html body .shwb-strip-card, .shwb-strip-card {
+        padding: 6px 8px !important;
+      }
+      .shwb-strip-card > div:first-child {
+        margin-bottom: 5px !important;
+      }
+      .shwb-strip-card button[id*="Sample" i],
+      .shwb-strip-card button[id*="Export" i],
+      .shwb-strip-card button[id*="Import" i],
+      .shwb-strip-card #wbToggleKeyPillBtn,
+      .shwb-strip-card .mlrs-v12-hide-short {
+        display: none !important;
+      }
+      .shwb-strip-card .shwb-chips {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        gap: 6px !important;
+        padding-bottom: 2px !important;
+        scrollbar-width: none !important;
+      }
+      .shwb-strip-card .shwb-chips::-webkit-scrollbar { display: none !important; }
+      .shwb-strip-card button.shwb-rchip {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: 150px !important;
+        max-width: 195px !important;
+        padding: 5px 8px !important;
+      }
+      .shwb-strip-card button.shwb-rchip > div:last-child {
+        display: none !important;
+      }
+      html body .shwb-stage-card, .shwb-stage-card {
+        padding: 8px 10px !important;
+      }
+      html body .shwb-stage-card #wbSvgMount, .shwb-stage-card #wbSvgMount {
+        min-height: 0 !important;
+        height: 235px !important;
+        max-height: 245px !important;
+        padding: 4px !important;
+        overflow: hidden !important;
+      }
+      html body .shwb-stage-card #wbSvgMount svg, .shwb-stage-card #wbSvgMount svg {
+        height: 222px !important;
+        max-height: 228px !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+    }
+
+    /* 3. Portrait Phone Remote Doctor (<=680px wide & >540px tall):
+          Compact Source Remote header + flex-contained SVG so bottom Z5-Z8 rockers never clip on 375x667! */
+    @media (max-width: 680px) and (min-height: 541px) {
+      html body .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child > div:first-child > div:first-child,
+      html body .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child div[style*="monospace"] {
+        display: none !important;
+      }
+      html body .mlrs-doc-modal .mlrs-src-pane-v10 > div:first-child {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        margin-bottom: 4px !important;
+      }
+      html body .mlrs-doc-modal .mlrs-svg-host {
+        height: min(44dvh, 275px) !important;
+        min-height: 210px !important;
+        max-height: 275px !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-doc-modal .mlrs-svg-host > * {
+        max-height: 100% !important;
+        height: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      html body .mlrs-doc-modal .mlrs-svg-host svg {
+        height: 100% !important;
+        max-height: 100% !important;
+        width: auto !important;
+      }
+    }
+
+
+    /* [V15_STENCIL_I18N_CHROME_AND_TAB_FIT] */
+    /* A. Portrait Phone Stencil Designer (<=680px wide & >540px tall):
+          Compact 2-row topbar + 1-row bottom bar + 182px B8 stage so Slot Inspector is visible above the fold! */
+    @media (max-width: 680px) and (min-height: 541px) {
+      html body .mlrs-backdrop .mlrs-modal .mlrs-head,
+      html body .mlrs-modal .mlrs-head {
+        padding: 4px 8px !important;
+        gap: 4px !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+      }
+      /* Hide verbose "106 x 146 mm Glass Overlay", "Draft Auto-Save On" pill & "Fullscreen" button on narrow phones */
+      html body .mlrs-modal .mlrs-head span[style*="Glass Overlay"],
+      html body .mlrs-modal .mlrs-head [id*="AutoSave" i],
+      html body .mlrs-modal .mlrs-head [id*="Fullscreen" i],
+      html body .mlrs-modal .mlrs-v15-hide-mob {
+        display: none !important;
+      }
+      html body .mlrs-modal .mlrs-head button,
+      html body .mlrs-modal .mlrs-foot button {
+        min-height: 31px !important;
+        padding: 3px 8px !important;
+        font-size: 11px !important;
+      }
+      /* Single-row compact footer instead of 3 stacked full-width rows! */
+      html body .mlrs-backdrop .mlrs-modal .mlrs-foot,
+      html body .mlrs-modal .mlrs-foot {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 5px 8px !important;
+        gap: 5px !important;
+      }
+      html body .mlrs-modal .mlrs-foot > * {
+        width: auto !important;
+        flex: 1 1 auto !important;
+        display: flex !important;
+        gap: 4px !important;
+        justify-content: center !important;
+      }
+      html body .mlrs-modal .mlrs-foot button {
+        width: auto !important;
+        flex: 1 1 0px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      /* Compact portrait stage wrap so B8 is 100% unclipped AND Slot Inspector tabs appear right underneath above the fold! */
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body > .mlrs-stage-wrap,
+      html body .mlrs-modal .mlrs-body > .mlrs-stage-wrap {
+        padding: 4px 8px !important;
+      }
+      html body .mlrs-modal .mlrs-stage-wrap > div:first-child,
+      html body .mlrs-modal #mlrsTestBanner {
+        display: none !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage {
+        height: 186px !important;
+        max-height: 190px !important;
+        min-height: 0 !important;
+        padding: 2px !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage svg {
+        height: 178px !important;
+        max-height: 182px !important;
+        width: auto !important;
+      }
+    }
+
+    /* B. Short-Landscape Stencil Designer (max-height: 540px, e.g. 844x390 & 667x375):
+          1-row header (no wrapped "106x146 mm Glass Overlay" sub-row) + true flex-contained #mlrsCanvasStage
+          so bottom B8 buttons (ALL / OFF / 1..8) are 100% unclipped! */
+    @media (max-height: 540px) {
+      html body .mlrs-backdrop .mlrs-modal .mlrs-head,
+      html body .mlrs-modal .mlrs-head {
+        padding: 3px 8px !important;
+        min-height: 36px !important;
+        max-height: 40px !important;
+        flex-wrap: nowrap !important;
+        overflow: hidden !important;
+        gap: 5px !important;
+      }
+      html body .mlrs-modal .mlrs-head .mlrs-v15-hide-mob,
+      html body .mlrs-modal .mlrs-head [id*="AutoSave" i],
+      html body .mlrs-modal .mlrs-head [id*="Fullscreen" i] {
+        display: none !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body,
+      html body .mlrs-modal .mlrs-body {
+        flex: 1 1 0px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body > .mlrs-stage-wrap,
+      html body .mlrs-modal .mlrs-body > .mlrs-stage-wrap {
+        display: flex !important;
+        flex-direction: column !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        padding: 4px 8px !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-modal .mlrs-stage-wrap > div:first-child,
+      html body .mlrs-modal #mlrsTestBanner {
+        display: none !important;
+      }
+      html body .mlrs-modal .mlrs-stage-card {
+        flex: 1 1 0px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 4px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage {
+        flex: 1 1 0px !important;
+        min-height: 0 !important;
+        height: auto !important;
+        max-height: 100% !important;
+        padding: 2px !important;
+        overflow: hidden !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage > * {
+        max-height: 100% !important;
+        height: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage svg {
+        height: 100% !important;
+        max-height: 100% !important;
+        width: auto !important;
+        max-width: 100% !important;
+        display: block !important;
+      }
+      html body .mlrs-backdrop .mlrs-modal .mlrs-foot,
+      html body .mlrs-modal .mlrs-foot {
+        padding: 3px 8px !important;
+        min-height: 36px !important;
+        max-height: 40px !important;
+      }
+    }
+
+    /* C. Remotes Cockpit / Workbench Step 1..4 Tabs on 667x375 Landscape & 375x667 Portrait:
+          4-column single-row concise tabs with ZERO ellipsis or 3-line overflow! */
+    @media (max-width: 900px), (max-height: 540px) {
+      .shwb-work-card .shwb-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 4px !important;
+        margin-bottom: 6px !important;
+      }
+      .shwb-work-card button.shwb-tab {
+        padding: 4px 4px !important;
+        min-height: 32px !important;
+      }
+      .shwb-work-card button.shwb-tab .shwb-tab-s {
+        display: none !important;
+      }
+      .shwb-work-card button.shwb-tab .shwb-tab-t {
+        font-size: 10.5px !important;
+        font-weight: 800 !important;
+        line-height: 1.15 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: clip !important;
+        display: block !important;
+        -webkit-line-clamp: unset !important;
+        text-align: center !important;
+      }
+    }
+
+
+    /* [V17_FIX_STENCIL_LANDSCAPE_SVG_WORKBENCH_B8_AND_PORTRAIT_DOCTOR] */
+    /* 1. Fix Stencil Designer Short Landscape (844x390 / 667x375): explicit non-collapsing stage & SVG height! */
+    @media (max-height: 540px) {
+      html body .mlrs-backdrop .mlrs-modal .mlrs-body > .mlrs-stage-wrap,
+      html body .mlrs-modal .mlrs-body > .mlrs-stage-wrap {
+        height: calc(100dvh - 80px) !important;
+        max-height: calc(100dvh - 80px) !important;
+        padding: 4px 8px !important;
+      }
+      html body .mlrs-modal .mlrs-stage-card {
+        height: 100% !important;
+        max-height: 100% !important;
+        padding: 4px !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage {
+        flex: 1 1 auto !important;
+        height: calc(100dvh - 96px) !important;
+        max-height: calc(100dvh - 96px) !important;
+        min-height: 180px !important;
+        overflow: hidden !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage > * {
+        height: auto !important;
+        max-height: 100% !important;
+        max-width: 100% !important;
+      }
+      html body .mlrs-modal #mlrsCanvasStage svg {
+        height: calc(100dvh - 106px) !important;
+        max-height: calc(100dvh - 106px) !important;
+        min-height: 170px !important;
+        width: auto !important;
+        max-width: 100% !important;
+        display: block !important;
+      }
+
+      /* 2. Fix Remotes Workbench Short Landscape (667x375 & 844x390) when B8 Lighting Master is selected:
+            Keep stage card header strictly 1 compact row (26px) so #wbSvgMount gets full height and B8 bottom row NEVER clips! */
+      .shwb-stage-card > div:first-child {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 4px !important;
+        max-height: 30px !important;
+        margin-bottom: 3px !important;
+        overflow: hidden !important;
+      }
+      .shwb-stage-card > div:first-child > div:first-child > div:last-child {
+        display: none !important; /* Hide redundant "B8 · 0x125C · 8Z" sub-line on 375px/390px tall screens to give +16px to B8 SVG! */
+      }
+      .shwb-stage-card .shwb-kbadge {
+        white-space: nowrap !important;
+        padding: 2px 6px !important;
+        font-size: 9.5px !important;
+      }
+      html body .shwb-stage-card #wbSvgMount,
+      .shwb-stage-card #wbSvgMount {
+        height: calc(100dvh - 150px) !important;
+        max-height: calc(100dvh - 150px) !important;
+        padding: 2px !important;
+      }
+      html body .shwb-stage-card #wbSvgMount > *,
+      .shwb-stage-card #wbSvgMount > * {
+        height: auto !important;
+        max-height: 100% !important;
+      }
+      html body .shwb-stage-card #wbSvgMount svg,
+      .shwb-stage-card #wbSvgMount svg {
+        height: calc(100dvh - 158px) !important;
+        max-height: calc(100dvh - 158px) !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      /* Compact right-hand Lighting Remote panel header on short landscape so Z1..Z4 rows sit in view immediately! */
+      .shwb-work-card #wbTabContent > div:nth-child(2) {
+        margin-bottom: 6px !important;
+      }
+    }
+
+    /* 3. Fix Portrait Phone Remote Doctor (375x667):
+          Size B8 faceplate cleanly to 186px and compact top header/tabs so BOTH full B8 remote AND Direct Paired Bulb Zones (Z1-Z6) appear together! */
+    @media (max-width: 680px) and (min-height: 541px) {
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-head {
+        padding: 5px 8px !important;
+        gap: 4px !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-tabs {
+        padding: 4px 8px !important;
+        gap: 4px !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-doc-body {
+        padding: 6px 8px !important;
+        gap: 6px !important;
+        overflow-y: auto !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-dual-cockpit {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+      }
+      html body .mlrs-doc-modal .mlrs-src-pane-v10 {
+        padding: 6px 8px !important;
+        flex: 0 0 auto !important;
+      }
+      html body .mlrs-doc-modal .mlrs-svg-host {
+        height: 186px !important;
+        min-height: 186px !important;
+        max-height: 190px !important;
+        padding: 2px !important;
+        overflow: hidden !important;
+      }
+      html body .mlrs-doc-modal .mlrs-svg-host > * {
+        height: auto !important;
+        max-height: 182px !important;
+      }
+      html body .mlrs-doc-modal .mlrs-svg-host svg {
+        height: 180px !important;
+        max-height: 182px !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      html body .mlrs-doc-backdrop .mlrs-doc-modal .mlrs-live-bar {
+        padding: 4px 8px !important;
+        font-size: 10.5px !important;
+      }
+    }
+
+
+
+/* [MLRS_IMPECCABLE_V18_OPERATE_DESIGN_SYSTEM] */
+:root, :host {
+  --mlrs-font-sans: "IBM Plex Sans", "Segoe UI Variable Text", "SF Pro Text", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  --mlrs-font-mono: "IBM Plex Mono", "Cascadia Mono", "SF Mono", Consolas, monospace;
+  --mlrs-primary: #0369a1;
+  --mlrs-primary-hover: #075985;
+  --mlrs-ink: #0f172a;
+  --mlrs-muted: #475569;
+  --mlrs-border: #cbd5e1;
+  --mlrs-surface: #ffffff;
+  --mlrs-canvas: #f1f5f9;
+  --mlrs-elev-1: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
-function mbxWedgePath(cx, cy, rIn, rOut, sDeg, eDeg) {
-  const p1 = mbxPolar(cx, cy, rOut, sDeg), p2 = mbxPolar(cx, cy, rOut, eDeg);
-  const p3 = mbxPolar(cx, cy, rIn, eDeg),  p4 = mbxPolar(cx, cy, rIn, sDeg);
-  const lg = (eDeg - sDeg) > 180 ? 1 : 0;
-  return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${rOut.toFixed(1)} ${rOut.toFixed(1)} 0 ${lg} 1 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)} L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)} A ${rIn.toFixed(1)} ${rIn.toFixed(1)} 0 ${lg} 0 ${p4.x.toFixed(1)} ${p4.y.toFixed(1)} Z`;
+
+/* 1. Precision Instrument Font Stack */
+body, .app-shell, .mlrs-modal, .mlrs-doc-modal, .shwb-wrap, button, input, select, textarea {
+  font-family: var(--mlrs-font-sans) !important;
 }
-function normTouchZones(tz) {
-  const def = (n, p) => ({ enabled: false, segments: n, offset_deg: 0, zone_mask: 0xFFFF, labels: Array.from({ length: n }, (_, i) => `${p} ${i + 1}`) });
-  return {
-    hue_ring: Object.assign(def(6, "Slice"), (tz && tz.hue_ring) || {}),
-    cct_bar:  Object.assign(def(4, "CCT"),   (tz && tz.cct_bar)  || {}),
-    sat_bar:  Object.assign(def(4, "Sat"),   (tz && tz.sat_bar)  || {}),
-    bri_bar:  Object.assign(def(4, "Bri"),   (tz && tz.bri_bar)  || {})
+code, pre, .ha-addr-tag, .js-telem, .js-bri-val, .js-cct-val, #wbLiveFeed, #rdLiveReadout {
+  font-family: var(--mlrs-font-mono) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 2. Remove Decorative Repeating-Gradient Stripes & Flatten Nested Outer Card Wrappers */
+body, .app-shell, #haOverviewWorkspace, #tab_overview {
+  background-image: none !important;
+  background-color: var(--mlrs-canvas) !important;
+}
+.hb-ov-slate-col,
+.ha-ov-col,
+.ha-ws-bar {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding-left: 2px !important;
+  padding-right: 2px !important;
+}
+.ha-hub-rcard .ha-rc-art,
+.mlrs-stack-backing {
+  border: none !important;
+  box-shadow: none !important;
+  background-image: none !important;
+}
+.ha-hub-rcard .ha-rc-art {
+  background: rgba(241, 245, 249, 0.65) !important;
+}
+
+/* 3. Eliminate Zero-Offset Chromatic Glow Shadows & Saturated Violet Gradients */
+.ha-swatch-sq,
+.telem-pill,
+.src-pill,
+.ha-lt-card,
+.ha-lt-card.is-on,
+.ha-hub-rcard,
+.shwb-rchip {
+  box-shadow: var(--mlrs-elev-1) !important;
+}
+.ha-swatch-sq {
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.22) !important;
+}
+.ha-hub-rcard.theme-stencil-virt,
+.ha-hub-rcard.theme-stencil-real,
+.ha-hub-rcard.theme-master,
+.ha-hub-rcard.theme-phys {
+  background-image: none !important;
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+}
+.ha-hub-rcard.theme-master .ha-rc-top {
+  background: #f0fdfa !important;
+  border-bottom: 1px solid #ccfbf1 !important;
+}
+.ha-hub-rcard.theme-master .ha-rc-role {
+  color: #0f766e !important;
+  background: transparent !important;
+}
+.ha-hub-rcard.theme-stencil-virt .ha-rc-top,
+.ha-hub-rcard.theme-stencil-real .ha-rc-top {
+  background: #eff6ff !important;
+  border-bottom: 1px solid #dbeafe !important;
+}
+.ha-hub-rcard.theme-stencil-virt .ha-rc-role,
+.ha-hub-rcard.theme-stencil-real .ha-rc-role,
+#mlrsTwinHbBadge {
+  color: #1e3a8a !important;
+  background-color: #eff6ff !important;
+  background-image: none !important;
+}
+.shwb-rchip.role-stencil_virt,
+.shwb-rchip.role-virt_pure,
+.shwb-btn.primary-virt,
+.shwb-btn.primary-indigo {
+  background-image: none !important;
+  background-color: #1e3a8a !important;
+  border-color: #172554 !important;
+  color: #ffffff !important;
+}
+.shwb-rchip.role-stencil_virt:not(.active),
+.shwb-rchip.role-virt_pure:not(.active) {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #172554 !important;
+}
+
+/* 4. WCAG AA Contrast Upgrades (>= 4.5:1) */
+.tab-btn.active,
+#mbTabOvLbl,
+.ha-nav-tab.active {
+  color: #075985 !important;
+}
+#ovZonesCount,
+.mbx-nav-badge,
+.brand-tag,
+.ha-brand-tag {
+  background: #e0f2fe !important;
+  color: #075985 !important;
+  font-weight: 700 !important;
+}
+#mlrs-hb-lang-en,
+#haLangEnBtn,
+#btnGuidedBuilder3d,
+button.btn,
+.shwb-btn.primary-teal,
+.shwb-btn.primary-role {
+  background-image: none !important;
+  background-color: #0369a1 !important;
+  border-color: #075985 !important;
+  color: #ffffff !important;
+}
+button.btn.warn,
+button[style*="#ea580c"],
+button[style*="#c2410c"] {
+  background-color: #c2410c !important;
+  color: #ffffff !important;
+}
+.ha-sec-cap,
+.hb-sec-cap,
+#hbOvZonesTitle,
+#hbOvGroupsTitle,
+#hbOvLightRemsHdr,
+#haZonesSectionHdr,
+#haLightingRemsHdr,
+.ha-addr-tag,
+.ha-sl-lbl,
+.ha-sl-val,
+.js-telem,
+.js-sw-name,
+.ha-rc-spec,
+.ha-rc-summary,
+.mc-chip.mc-empty,
+.ha-pwr-pill:not(.is-on),
+#rdBadge {
+  color: #334155 !important;
+}
+.ha-lt-card:not(.is-on) .ha-pwr-pill {
+  background: #e2e8f0 !important;
+  color: #1e293b !important;
+}
+.ha-lt-card.is-on .ha-pwr-pill {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+/* 5. Prevent Light Tile Footer Occlusion & Enforce >= 31px Modal Close Target */
+.ha-lt-card {
+  overflow: hidden !important;
+}
+.ha-lt-foot {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding-top: 6px !important;
+}
+.ha-micro-swatches {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  position: static !important;
+  min-width: 0 !important;
+}
+.ha-micro-swatches .ha-sw-dot {
+  position: static !important;
+  flex: 0 0 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 !important;
+}
+.ha-micro-swatches button.ha-night-chip {
+  position: static !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  margin-left: 4px !important;
+  padding: 2px 8px !important;
+  white-space: nowrap !important;
+}
+#mlrsEcoCloseBtn {
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+}
+
+/* 6. Enforce >= 11.5px UI Control Floor & >= 12.5px Body Copy Floor */
+.ha-sl-lbl,
+.ha-sl-val,
+.js-telem,
+.js-sw-name,
+.ha-pwr-pill,
+.ha-mode-tag,
+.ha-night-chip,
+.ha-addr-tag,
+.ha-rc-role,
+.ha-rc-spec,
+.ha-act-chip,
+.ha-stat-chip,
+.mlrs-night-pill,
+.mlrs-night-pill span,
+.mlrs-base-tag-mini,
+.mc-chip,
+.mc-chip span,
+.ha-brand-tag,
+.brand-tag,
+.ha-sec-cap,
+.hb-sec-cap,
+.mbx-ti-sub,
+.src-pill,
+.telem-pill,
+.btn-chip,
+.rtab,
+#rdBadge {
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+}
+.mlrs-base-tag-mini {
+  font-size: 11px !important;
+  padding: 1px 5px !important;
+  letter-spacing: 0 !important;
+}
+.ha-rc-summary,
+#hbCenterFoot,
+#rdLiveReadout,
+#toastBar,
+#toastBar b,
+.hb-subbody,
+.mbx-ti-txt {
+  font-size: 12.5px !important;
+  line-height: 1.42 !important;
+}
+
+/* [V19_FINAL_IMPECCABLE_ZERO_PASS] */
+.ha-rc-role {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+/* Flatten any outer container wrapping '.ha-lt-card' so '.ha-lt-card' is strictly Depth-1 (no nested-cards) */
+.app-shell,
+.ha-workspace,
+#haOverviewWorkspace,
+.ha-ov-grid,
+.ha-ov-slate,
+.ha-ov-left,
+.ha-ov-right,
+.hb-ov-grid-parity,
+.hb-ov-slate-col,
+#tab_overview > div {
+  border: none !important;
+  box-shadow: none !important;
+}
+.app-shell {
+  background: var(--mlrs-canvas) !important;
+}
+span > button {
+  background-image: none !important;
+}
+
+
+/* [V23_ZERO_JITTER_AND_UNCUT_WORKBENCH_REMOTES] */
+.ha-rc-top, .hb-rc-top {
+  min-height: 28px !important;
+  max-height: 28px !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+}
+#wbSvgMount {
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+#wbSvgMount > * {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+}
+@media (max-height: 540px) {
+  .shwb-strip-card {
+    padding: 4px 8px !important;
+    margin-bottom: 4px !important;
+  }
+  .shwb-strip-card > div:first-child {
+    margin-bottom: 3px !important;
+  }
+  .shwb-chips {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 5px !important;
+    padding-bottom: 2px !important;
+  }
+  .shwb-rchip {
+    padding: 3px 8px !important;
+    flex: 0 0 auto !important;
+  }
+  .shwb-rchip-sub {
+    display: none !important;
+  }
+  .shwb-stage-card {
+    padding: 5px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: calc(100dvh - 126px) !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  html body .shwb-stage-card #wbSvgMount,
+  .shwb-stage-card #wbSvgMount {
+    flex: 1 1 0px !important;
+    height: calc(100dvh - 166px) !important;
+    max-height: calc(100dvh - 166px) !important;
+    min-height: 135px !important;
+    padding: 2px !important;
+  }
+  html body .shwb-stage-card #wbSvgMount svg,
+  .shwb-stage-card #wbSvgMount svg {
+    height: 100% !important;
+    max-height: calc(100dvh - 172px) !important;
+    width: auto !important;
+    max-width: 100% !important;
+    object-fit: contain !important;
+  }
+  #wbLiveFeed {
+    display: none !important;
+  }
+}
+
+
+/* [MLRS_V24_IMPECCABLE_OPERATE_UX_OVERHAUL] */
+:root, :host {
+  --mlrs-shell-bg: #0f172a;
+  --mlrs-shell-bdr: #1e293b;
+  --mlrs-shell-ink: #f8fafc;
+  --mlrs-shell-muted: #cbd5e1;
+  --mlrs-canvas: #f1f5f9;
+  --mlrs-surface: #ffffff;
+  --mlrs-pedestal: #f8fafc;
+  --mlrs-hairline: #cbd5e1;
+  --mlrs-hairline-soft: #e2e8f0;
+  --mlrs-accent: #0369a1;
+  --mlrs-accent-strong: #075985;
+  --mlrs-rf-teal: #0f766e;
+  --mlrs-rf-tint: #f0fdfa;
+  --mlrs-virt-slate: #1e40af;
+  --mlrs-virt-tint: #eff6ff;
+  --mlrs-elev-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+  --mlrs-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 1. Committed Precision-Instrument Top Shell Bar (Operate Mode) */
+.mbx-unified-topbar,
+.ha-top-bar {
+  background: var(--mlrs-shell-bg) !important;
+  background-image: none !important;
+  border: none !important;
+  border-bottom: 1px solid var(--mlrs-shell-bdr) !important;
+  border-radius: 12px !important;
+  color: var(--mlrs-shell-ink) !important;
+  padding: 8px 14px !important;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.18) !important;
+}
+.mbx-unified-topbar .ha-title,
+.ha-top-bar .ha-title,
+.mbx-brand-title {
+  color: #f8fafc !important;
+  letter-spacing: -0.015em !important;
+  font-weight: 700 !important;
+}
+.mbx-unified-topbar .ha-brand-tag,
+.ha-top-bar .ha-brand-tag {
+  background: #0369a1 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+/* Top Shell Navigation Tabs: Crisp Dark-Rail Pill Contrast (>= 5.8:1 AA) */
+.mbx-unified-topbar .tab-btn,
+.ha-top-bar .ha-nav-tab,
+.ha-ws-tab {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  transition: background 0.16s var(--mlrs-ease-out), border-color 0.16s var(--mlrs-ease-out) !important;
+}
+.mbx-unified-topbar .tab-btn:hover,
+.ha-top-bar .ha-nav-tab:hover,
+.ha-ws-tab:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+}
+.mbx-unified-topbar .tab-btn.active,
+.mbx-unified-topbar .tab-btn.active #mbTabOvLbl,
+.ha-top-bar .ha-nav-tab.active,
+.ha-ws-tab.active {
+  background: #0369a1 !important;
+  border-color: #38bdf8 !important;
+  color: #ffffff !important;
+}
+/* Content-Area .tab-btn.active (e.g. HB Surface Tabs L1728): AA 5.9:1 white on #0369a1 */
+.tab-btn.active {
+  background: #0369a1 !important;
+  background-image: none !important;
+  border-color: #075985 !important;
+  color: #ffffff !important;
+}
+.mbx-unified-topbar #ovZonesCount,
+.mbx-unified-topbar .mbx-nav-badge {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #ffffff !important;
+}
+.mbx-unified-topbar .ha-stat-chip,
+.ha-top-bar .ha-stat-chip {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+/* 2. Section Headers — Generous Rhythm & Clear Typographic Hierarchy */
+.ha-sec-hdr,
+.hb-sec-hdr {
+  padding: 6px 2px 8px 2px !important;
+  margin-bottom: 6px !important;
+  border-bottom: 1px solid var(--mlrs-hairline-soft) !important;
+}
+.ha-sec-cap,
+.hb-sec-cap,
+#hbOvZonesTitle,
+#hbOvGroupsTitle,
+#hbOvLightRemsHdr,
+#haZonesSectionHdr,
+#haLightingRemsHdr {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+  color: #1e293b !important;
+}
+
+/* 3. Signature Move: Distilled Progressive-Disclosure Zone Light Cards
+      Default = Calm Luminance + Brightness Bar + Power + Tune button.
+      Expanded (.is-tune-open) = Full 2D Hue Coin, CCT Slider, RGB/CCT Mode & Preset Swatches */
+.ha-lt-card {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  box-shadow: var(--mlrs-elev-card) !important;
+  transition: border-color 0.18s var(--mlrs-ease-out), box-shadow 0.18s var(--mlrs-ease-out) !important;
+}
+.ha-lt-card.is-on {
+  border-color: #94a3b8 !important;
+}
+.ha-lt-hdr {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+}
+.ha-lt-title {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.01em !important;
+}
+.ha-lt-meta-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-top: 2px !important;
+}
+.ha-lt-card:not(.is-tune-open) .ha-mode-tag,
+.ha-lt-card:not(.is-tune-open) .js-sw-name {
+  display: none !important;
+}
+.ha-lt-card:not(.is-tune-open) .ha-hue-coin,
+.ha-lt-card:not(.is-tune-open) .ha-sliders-col .ha-sl-row:nth-of-type(2),
+.ha-lt-card:not(.is-tune-open) .ha-lt-foot {
+  display: none !important;
+}
+.ha-lt-card:not(.is-tune-open) .ha-coin-body {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.ha-lt-card.is-tune-open .ha-coin-body {
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid #f1f5f9 !important;
+}
+.ha-lt-card.is-tune-open .ha-lt-foot {
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid #f1f5f9 !important;
+}
+.mlrs-tune-btn {
+  appearance: none !important;
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 7px !important;
+  padding: 4px 9px !important;
+  min-height: 30px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+.mlrs-tune-btn:hover,
+.ha-lt-card.is-tune-open .mlrs-tune-btn {
+  background: #e0f2fe !important;
+  border-color: #7dd3fc !important;
+  color: #075985 !important;
+}
+.ha-pwr-pill {
+  min-height: 30px !important;
+  padding: 4px 11px !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+/* 4. Hardware-Hero Remote & Stencil Gallery Cards (.ha-hub-rcard) */
+.ha-hub-rcard {
+  border-radius: 12px !important;
+  border: 1px solid #cbd5e1 !important;
+  background: #ffffff !important;
+  box-shadow: var(--mlrs-elev-card) !important;
+  overflow: hidden !important;
+  transition: transform 0.15s var(--mlrs-ease-out), border-color 0.15s var(--mlrs-ease-out) !important;
+}
+.ha-hub-rcard:hover {
+  border-color: #94a3b8 !important;
+}
+.ha-hub-rcard.theme-stencil-virt .ha-rc-top,
+.ha-hub-rcard.theme-stencil-real .ha-rc-top {
+  background: var(--mlrs-virt-tint) !important;
+  border-bottom: 1px solid #dbeafe !important;
+}
+.ha-hub-rcard.theme-stencil-virt .ha-rc-role,
+.ha-hub-rcard.theme-stencil-real .ha-rc-role,
+#mlrsTwinHbBadge {
+  color: var(--mlrs-virt-slate) !important;
+  background: transparent !important;
+}
+.ha-hub-rcard .ha-rc-title {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.01em !important;
+}
+.ha-hub-rcard .ha-rc-foot {
+  background: #f8fafc !important;
+  border-top: 1px solid #f1f5f9 !important;
+  padding: 7px 11px !important;
+}
+.ha-act-chip {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 1px solid #0f172a !important;
+  border-radius: 7px !important;
+  font-weight: 600 !important;
+  min-height: 30px !important;
+  padding: 4px 11px !important;
+}
+.ha-act-chip:hover {
+  background: #0369a1 !important;
+  border-color: #0369a1 !important;
+}
+
+/* 5. Distilled Single-Rail Remotes Workbench (remote_studio.js) */
+.shwb-strip-card {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  box-shadow: var(--mlrs-elev-card) !important;
+  padding: 8px 12px !important;
+}
+.shwb-stage-card,
+.shwb-work-card {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 12px !important;
+  box-shadow: var(--mlrs-elev-card) !important;
+}
+.shwb-rchip.role-stencil_virt,
+.shwb-rchip.role-virt_pure,
+.shwb-btn.primary-virt,
+.shwb-btn.primary-indigo {
+  background-color: #1e40af !important;
+  border-color: #1e3a8a !important;
+  color: #ffffff !important;
+}
+.shwb-rchip.role-stencil_virt:not(.active),
+.shwb-rchip.role-virt_pure:not(.active) {
+  background-color: #eff6ff !important;
+  border-color: #bfdbfe !important;
+  color: #1e3a8a !important;
+}
+
+  `;
+
+  function promoteCssInto(rootNode) {
+    if (!rootNode) return;
+    const parent = rootNode.head || rootNode;
+    let st = rootNode.getElementById
+      ? rootNode.getElementById("mlrs-responsive-redesign-v10-css")
+      : rootNode.querySelector("#mlrs-responsive-redesign-v10-css");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "mlrs-responsive-redesign-v10-css";
+      st.textContent = V10_CSS;
+      parent.appendChild(st);
+    } else if (parent.lastElementChild !== st) {
+      /* Always keep V10 as the LAST stylesheet so dynamic modal <style> injections never override it! */
+      parent.appendChild(st);
+    }
+  }
+
+
+  const V15_ZH_STENCIL_MAP = [
+    ["Choose Remote", "选择遥控器"],
+    ["Edit Stencil", "编辑面板贴纸"],
+    ["Test Stencil", "测试面板"],
+    ["Glass Overlay", "玻璃面板贴纸"],
+    ["Draft Auto-Save: On", "草稿自动保存"],
+    ["Draft Auto-Save On", "草稿自动保存"],
+    ["Fullscreen", "全屏"],
+    ["× Close", "× 关闭"],
+    ["✕ Close", "✕ 关闭"],
+    ["Close", "关闭"],
+    ["← Prev", "← 上一项"],
+    ["Next →", "下一项 →"],
+    ["Selected Slot Inspector", "当前按键配置"],
+    ["Expand All", "全部展开"],
+    ["Collapse", "折叠"],
+    ["SELECTED BUTTON / BAR", "当前选中按键 / 滑条"],
+    ["Selected Button / Bar", "当前选中按键 / 滑条"],
+    ["Label & Icon", "标签与图标"],
+    ["Touch & Split", "触控与分段"],
+    ["Zones", "分区关联"],
+    ["Slot Function & Touch Behaviour", "按键功能与触控行为"],
+    ["Selected Slot", "选中按键"],
+    ["Print, SVG & QR Share", "打印 / SVG / 二维码"],
+    ["Next: Test Stencil", "下一步：测试"],
+    ["Save & Apply Stencil", "保存并应用"],
+    ["2.4 GHZ LIGHTING REMOTE CONFIGURATION & ZONE ASSIGNMENT", "2.4 GHz 照明遥控器配置与灯区分配"],
+    ["🩺 Pair / Unlink / Relay Doctor", "🩺 配对 / 解绑 / 射频转发诊断"],
+    ["Unassigned Bulb Zone", "未分配灯具分区"],
+    ["Not paired", "未配对"],
+    ["🔒 Master Locked", "🔒 主控锁定"],
+    ["Load a Showcase Template above or click any stencil slot on the panel to customise.", "在上方加载示例模板，或点击面板上任意按键进行自定义。"]
+  ];
+
+  function applyV15PolishPass(r, tier) {
+    const rawLang = String(
+      (document.documentElement && document.documentElement.getAttribute("lang")) ||
+      (window.MLRS_I18N && window.MLRS_I18N.lang) ||
+      localStorage.getItem("mlrs_lang") || "en"
+    ).toLowerCase();
+    const isZh = rawLang.startsWith("zh");
+    const isCompact = window.innerWidth <= 900 || window.innerHeight <= 540;
+
+    r.querySelectorAll("button.shwb-tab .shwb-tab-t").forEach((el) => {
+      if (!el.hasAttribute("data-v15-orig")) el.setAttribute("data-v15-orig", el.textContent || "");
+      const orig = el.getAttribute("data-v15-orig") || el.textContent || "";
+      const mNum = orig.trim().match(/^([1-4])\./);
+      if (isCompact && mNum) {
+        const idx = Number(mNum[1]);
+        const shortEn = { 1: "1. Hardware", 2: "2. Buttons", 3: "3. Stencil", 4: "4. Validate" };
+        const shortZh = { 1: "1. 硬件角色", 2: "2. 按键映射", 3: "3. 面板贴纸", 4: "4. 验证同步" };
+        const want = isZh ? shortZh[idx] : shortEn[idx];
+        if (want && el.textContent !== want) el.textContent = want;
+      } else if (!isCompact && isZh && mNum) {
+        const idx = Number(mNum[1]);
+        const fullZh = { 1: "1. 硬件与外壳", 2: "2. 按键与滑条映射", 3: "3. 面板贴纸设计", 4: "4. 验证与打印" };
+        if (fullZh[idx] && el.textContent !== fullZh[idx]) el.textContent = fullZh[idx];
+      }
+    });
+
+    if (isZh) {
+      r.querySelectorAll("button, a, span").forEach((el) => {
+        if (el.children.length === 0 && (el.textContent || "").trim() === "🏡 Overview") {
+          el.textContent = "🏡 网关总览";
+        }
+      });
+    }
+    const stBtn = r.querySelector("#wbStageStencilBtn");
+    if (stBtn && isCompact) {
+      const want = isZh ? "🎨 贴纸" : "🎨 Stencil";
+      if (stBtn.textContent !== want) stBtn.textContent = want;
+    }
+
+    r.querySelectorAll(".mlrs-modal").forEach((mod) => {
+      mod.querySelectorAll(".mlrs-head span, .mlrs-head div, .mlrs-head button, .mlrs-head label").forEach((el) => {
+        if (el.children.length === 0) {
+          const t = (el.textContent || "").trim();
+          if (/Glass Overlay|Auto-Save|Fullscreen|玻璃面板|自动保存|全屏/i.test(t)) {
+            el.classList.add("mlrs-v15-hide-mob");
+          }
+        }
+      });
+
+      if (isZh) {
+        if (window.MLRS_I18N && typeof window.MLRS_I18N.apply === "function") {
+          window.MLRS_I18N.apply(mod);
+        }
+        const walker = document.createTreeWalker(mod, NodeFilter.SHOW_TEXT, null);
+        const tNodes = [];
+        while (walker.nextNode()) tNodes.push(walker.currentNode);
+        tNodes.forEach((tn) => {
+          let v = tn.nodeValue;
+          if (!v || !/[A-Za-z]/.test(v)) return;
+          v = v.replace(/Slot\s+(\d+)\s+of\s+(\d+)/gi, "按键 $1 / $2");
+          for (let i = 0; i < V15_ZH_STENCIL_MAP.length; i++) {
+            const [enStr, zhStr] = V15_ZH_STENCIL_MAP[i];
+            if (v.includes(enStr)) v = v.split(enStr).join(zhStr);
+          }
+          if (v !== tn.nodeValue) tn.nodeValue = v;
+        });
+      }
+
+      if (window.innerWidth <= 480) {
+        mod.querySelectorAll(".mlrs-foot button").forEach((b) => {
+          const t = (b.textContent || "").trim();
+          if (/Print,\s*SVG|打印\s*\/\s*SVG/i.test(t)) b.textContent = isZh ? "🖨️ 导出/二维码" : "🖨️ SVG & QR";
+          else if (/Next:.*Test|下一步/i.test(t)) b.textContent = isZh ? "🧪 测试 →" : "🧪 Test →";
+          else if (/Save\s*&\s*Apply|保存并应用/i.test(t)) b.textContent = isZh ? "✅ 保存应用" : "✅ Save";
+        });
+      }
+    });
+  }
+
+  let busy = false;
+  function applyV10() {
+    if (busy) return;
+    busy = true;
+    try {
+      promoteCssInto(document);
+      const haHost = document.querySelector("milight-remote-studio-panel");
+      const haSr = haHost && haHost.shadowRoot;
+      if (haSr) promoteCssInto(haSr);
+
+      const tier = window.innerHeight <= 540 ? "short" : (window.innerWidth <= 1080 ? "tab" : "desk");
+
+      // 1. Clamp Stencil Designer & Workbench SVGs on short landscape so inline height:320px never overflows!
+      const allRoots = [document, haSr].filter(Boolean);
+      for (const r of allRoots) {
+        r.querySelectorAll("#mlrsCanvasStage svg").forEach((svg) => {
+          const tierKey = tier + ":" + window.innerWidth + "x" + window.innerHeight;
+          if (svg.getAttribute("data-v10-tier") !== tierKey) {
+            svg.setAttribute("data-v10-tier", tierKey);
+            svg.style.setProperty("max-width", "100%", "important");
+            svg.style.setProperty("width", "auto", "important");
+            if (tier === "short") {
+              const h = Math.max(180, window.innerHeight - 108);
+              svg.style.setProperty("height", h + "px", "important");
+              svg.style.setProperty("max-height", h + "px", "important");
+            } else if (tier === "tab") {
+              const h = window.innerWidth <= 680 ? 178 : 255;
+              svg.style.setProperty("height", h + "px", "important");
+              svg.style.setProperty("max-height", (h + 4) + "px", "important");
+            } else {
+              svg.style.removeProperty("height");
+              svg.style.removeProperty("max-height");
+            }
+          }
+        });
+        applyV15PolishPass(r, tier);
+        r.querySelectorAll(".shwb-strip-card button").forEach((b) => {
+          const txt = (b.textContent || "").trim().toLowerCase();
+          if (txt.includes("sample") || txt.includes("export") || txt.includes("import") || txt.includes("示例") || txt.includes("导出") || txt.includes("导入")) {
+            b.classList.add("mlrs-v12-hide-short");
+          }
+        });
+        r.querySelectorAll("#wbSvgMount svg").forEach((svg) => {
+          const isPortPhone = window.innerWidth <= 680 && window.innerHeight > 540;
+          const tierKey = tier + ":" + window.innerWidth + "x" + window.innerHeight;
+          if (svg.getAttribute("data-v10-tier") !== tierKey) {
+            svg.setAttribute("data-v10-tier", tierKey);
+            svg.style.setProperty("max-width", "100%", "important");
+            svg.style.setProperty("width", "auto", "important");
+            if (tier === "short") {
+              const mntRect = svg.closest('#wbSvgMount')?.getBoundingClientRect(); const avail = mntRect ? Math.min(mntRect.height - 4, window.innerHeight - mntRect.top - 10) : (window.innerHeight - 180); const wbH = Math.max(128, Math.floor(avail));
+              svg.style.setProperty("height", wbH + "px", "important");
+              svg.style.setProperty("max-height", wbH + "px", "important");
+            } else if (isPortPhone) {
+              svg.style.setProperty("height", "220px", "important");
+              svg.style.setProperty("max-height", "224px", "important");
+            } else {
+              svg.style.removeProperty("height");
+              svg.style.removeProperty("max-height");
+            }
+          }
+        });
+      }
+
+      const docModal = document.querySelector(".mlrs-doc-modal") || (haSr && haSr.querySelector(".mlrs-doc-modal"));
+      if (!docModal) return;
+
+      const isZh = String(localStorage.getItem("mlrs_ui_lang_v1") || document.documentElement.lang || "en").toLowerCase().startsWith("zh");
+      const isHa = Boolean(haHost || window.hass);
+      const isHb = !isHa && Boolean(window.homebridge || document.getElementById("miboxerLinkedBar"));
+      const isTwin = !isHa && !isHb && /twin/i.test(location.pathname || "");
+      const trueLabel = isHa
+        ? (isZh ? "Home Assistant 工作台" : "Home Assistant Studio")
+        : isHb
+          ? (isZh ? "Homebridge 工作台" : "Homebridge Studio")
+          : isTwin
+            ? (isZh ? "3D 智能空间" : "3D Smart Twin")
+            : (isZh ? "ESP32 独立网关" : "ESP32 Standalone Hub");
+
+      const badgeEl = docModal.querySelector(".mlrs-doc-hdr .mlrs-pill");
+      const stampKey = (isZh ? "zh:" : "en:") + trueLabel;
+      if (badgeEl && badgeEl.getAttribute("data-v10-stamp") !== stampKey) {
+        badgeEl.setAttribute("data-v10-stamp", stampKey);
+        badgeEl.textContent = trueLabel;
+      }
+
+      docModal.querySelectorAll(".mlrs-svg-host svg").forEach((svg) => {
+        const host = svg.closest(".mlrs-svg-host");
+        const hostH = host ? host.clientHeight : 0;
+        const isPortPhone = window.innerWidth <= 680 && window.innerHeight > 540;
+        const tierKey = tier + ":" + window.innerWidth + "x" + window.innerHeight + ":" + hostH;
+        if (svg.getAttribute("data-v10-tier") !== tierKey) {
+          svg.setAttribute("data-v10-tier", tierKey);
+          svg.style.setProperty("max-width", "100%", "important");
+          svg.style.setProperty("width", "auto", "important");
+          if (tier === "short") {
+            const fitH = hostH > 80 ? Math.max(130, hostH - 6) : Math.max(145, window.innerHeight - 184);
+            svg.style.setProperty("height", fitH + "px", "important");
+            svg.style.setProperty("max-height", fitH + "px", "important");
+          } else if (isPortPhone) {
+            svg.style.setProperty("height", "180px", "important");
+            svg.style.setProperty("max-height", "182px", "important");
+          } else if (tier === "tab") {
+            svg.style.setProperty("height", "245px", "important");
+            svg.style.setProperty("max-height", "250px", "important");
+          } else {
+            svg.style.removeProperty("height");
+            svg.style.removeProperty("max-height");
+          }
+        }
+      });
+
+      const cockpit = docModal.querySelector(".mlrs-dual-cockpit");
+      const docBody = docModal.querySelector(".mlrs-doc-body");
+      if (cockpit && docBody) {
+        const panes = cockpit.querySelectorAll(".mlrs-stage-pane");
+        if (panes[0] && !panes[0].classList.contains("mlrs-src-pane-v10")) panes[0].classList.add("mlrs-src-pane-v10");
+        if (panes[1] && !panes[1].classList.contains("mlrs-tgt-pane-v10")) panes[1].classList.add("mlrs-tgt-pane-v10");
+        if (!cockpit.getAttribute("data-mob-pane")) {
+          cockpit.setAttribute("data-mob-pane", window.__mlrsDocMobPane || "src");
+        }
+
+        const dots = Array.from(docModal.querySelectorAll(".mlrs-vrail .mlrs-vdot"));
+        const docTabs = docModal.querySelector(".mlrs-doc-tabs");
+        let mobBar = docModal.querySelector(".mlrs-doc-mob-bar");
+        if (!mobBar) {
+          mobBar = document.createElement("div");
+          mobBar.className = "mlrs-doc-mob-bar";
+        }
+        const wantParent = (tier === "short" && docTabs) ? docTabs : docBody;
+        if (mobBar.parentNode !== wantParent) {
+          if (wantParent === docTabs) {
+            const refBtn = docTabs.querySelector("button:last-child");
+            docTabs.insertBefore(mobBar, refBtn || null);
+          } else {
+            docBody.insertBefore(mobBar, cockpit);
+          }
+        }
+
+        const curPane = cockpit.getAttribute("data-mob-pane") || "src";
+        const zoneCount = docModal.querySelectorAll(".mlrs-doc-live-ztile").length;
+        const activeIdx = Math.max(0, dots.findIndex((d) => d.classList.contains("active")));
+        const sig = `${dots.length}:${activeIdx}:${curPane}:${zoneCount}:${isZh}`;
+
+        if (mobBar.getAttribute("data-sig") !== sig) {
+          mobBar.setAttribute("data-sig", sig);
+          const srcLbl = isZh ? "🎛️ 遥控面板" : "🎛️ Remote";
+          const tgtLbl = isZh ? (zoneCount ? `🎯 分区 (${zoneCount})` : "🎯 目标") : (zoneCount ? `🎯 Zones (${zoneCount})` : "🎯 Targets");
+          const optsHtml = dots.map((d, idx) => {
+            const title = (d.getAttribute("title") || d.textContent || `Remote ${idx + 1}`).trim().replace(/\s+/g, " ");
+            return `<option value="${idx}" ${idx === activeIdx ? "selected" : ""}>${idx + 1}/${dots.length}: ${title}</option>`;
+          }).join("");
+
+          mobBar.innerHTML = `
+            ${dots.length > 0 ? `<select class="mlrs-doc-mob-sel" aria-label="Select Source Remote">${optsHtml}</select>` : ""}
+            <div class="mlrs-doc-mob-seg">
+              <button type="button" class="mlrs-doc-mob-sbtn ${curPane === 'src' ? 'active' : ''}" data-mp="src">${srcLbl}</button>
+              <button type="button" class="mlrs-doc-mob-sbtn ${curPane === 'tgt' ? 'active' : ''}" data-mp="tgt">${tgtLbl}</button>
+            </div>
+          `;
+          const selEl = mobBar.querySelector("select");
+          if (selEl) {
+            selEl.onchange = () => {
+              const targetDot = docModal.querySelectorAll(".mlrs-vrail .mlrs-vdot")[Number(selEl.value)];
+              if (targetDot) targetDot.click();
+            };
+          }
+          mobBar.querySelectorAll(".mlrs-doc-mob-sbtn").forEach((b) => {
+            b.onclick = () => {
+              const mp = b.getAttribute("data-mp");
+              window.__mlrsDocMobPane = mp;
+              cockpit.setAttribute("data-mob-pane", mp);
+              mobBar.querySelectorAll(".mlrs-doc-mob-sbtn").forEach((x) => x.classList.toggle("active", x === b));
+            };
+          });
+        }
+      }
+    } finally {
+      busy = false;
+    }
+  }
+
+  let timer = null;
+  function scheduleV10() {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      applyV10();
+    }, 50);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => { promoteCssInto(document); scheduleV10(); });
+  } else {
+    promoteCssInto(document);
+    scheduleV10();
+  }
+
+  const attachObs = () => {
+    if (!document.body) return;
+    const mo = new MutationObserver((muts) => {
+      if (busy) return;
+      for (const m of muts) {
+        if (m.target && m.target.closest && m.target.closest(".mlrs-doc-mob-bar")) continue;
+        for (const n of m.addedNodes) {
+          if (n && n.nodeType === 1 && !n.classList?.contains("mlrs-doc-mob-bar") && n.id !== "mlrs-responsive-redesign-v10-css") {
+            scheduleV10();
+            return;
+          }
+        }
+      }
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
   };
-}
-function normDeg(d) { return ((Number(d) % 360) + 360) % 360; }
-
+  if (document.body) attachObs();
+  else window.addEventListener("DOMContentLoaded", attachObs);
+  window.addEventListener("resize", scheduleV10);
+  window.addEventListener("mlrs-lang-changed", scheduleV10);
+})();
 class MilightRemoteStudioPanel extends HTMLElement {
   constructor() {
     super();
@@ -16434,13 +19876,13 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const DICT = {
       en: {
         brand: "\uD83C\uDFE0 Smart Home Studio",
-        tab1: "\uD83D\uDCA1 1. Hub & Overview",
-        tab2: "\uD83C\uDF9B\uFE0F 2. Remote Workbench",
-        tab3: "🩺 3. Remote Doctor",
-        tab4: "🏠 4. 3D Virtual Rooms",
+        tab1: "💡 Overview",
+        tab2: "\uD83C\uDF9B\uFE0F Remotes",
+        tab3: "🩺 Remote Doctor",
+        tab4: "🏠 3D Home",
         toolsBtn: "🧰 Tools ▾",
         topDoc: "🩺 Remote Doctor",
-        stencilBtn: "🎨 Stencil Studio",
+        stencilBtn: "🎨 Stencils",
         allOn: "☀️ All ON",
         allWarm: "🕯️ Warm",
         allOff: "⚫ All OFF",
@@ -16462,14 +19904,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
         off: "OFF",
         bri: "Bri",
         cct: "CCT",
-        night: "�� Night",
+        night: "🌙 Night",
         modeRgb: "RGB+Sat",
-        modeCct: "White CCT",
-        studioBtn: "Studio →",
+        modeCct: "CCT",
+        studioBtn: "🏠 Configure →",
         doctorBtn: "🩺 Doctor",
         peelLbl: "Peel",
-        roleStencilReal: "● Stencil on Real {tgt}",
-        roleStencilVirt: "● Stencil on Virtual {tgt}",
+        roleStencilReal: "◈ Stencil on Real {tgt}",
+        roleStencilVirt: "◈ Stencil on Virtual {tgt}",
         roleRelay: "● RF Relay → {tgt}",
         roleMaster: "★ Zone Master ({n} Real Zones)",
         roleVirt: "● Virtual Smart Base",
@@ -16482,11 +19924,12 @@ class MilightRemoteStudioPanel extends HTMLElement {
       },
       zh: {
         brand: "MiBoxer 射频网关与工坊",
-        tab1: "💡 1. 网关与灯光总览",
-        tab2: "🎛️ 2. 遥控与贴膜工坊",
-        tab3: "🩺 3. 遥控器诊断",
-        tab4: "🏠 4. 3D 虚拟空间",
+        tab1: "💡 网关总览",
+        tab2: "🎛️ 遥控器工作台",
+        tab3: "🩺 遥控器诊断",
+        tab4: "🏠 3D 虚拟空间",
         toolsBtn: "🧰 工具箱 ▾",
+        stencilBtn: "🎨 贴膜工坊",
         topDoc: "🩺 遥控器诊断",
         stencilBtn: "🎨 贴膜设计器",
         allOn: "☀️ 全开",
@@ -16516,8 +19959,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
         studioBtn: "工坊 →",
         doctorBtn: "🩺 诊断",
         peelLbl: "揭膜",
-        roleStencilReal: "● 实体面板贴膜 ({tgt})",
-        roleStencilVirt: "● 虚拟底座贴膜 ({tgt})",
+        roleStencilReal: "◈ 实体面板贴膜 ({tgt})",
+        roleStencilVirt: "◈ 虚拟底座贴膜 ({tgt})",
         roleRelay: "● 硬件射频转发 → {tgt}",
         roleMaster: "★ 主控灯具遥控 ({n} 个实体分区)",
         roleVirt: "● 虚拟智能底座",
@@ -16714,7 +20157,805 @@ class MilightRemoteStudioPanel extends HTMLElement {
     coinEl.addEventListener("pointercancel", () => { dragging = false; });
   }
 
+  _syncHaEveningTheme() {
+    const isDark = Boolean(
+      (this._hass && this._hass.themes && this._hass.themes.darkMode) ||
+      document.documentElement.classList.contains("theme-evening") ||
+      document.documentElement.classList.contains("dark") ||
+      (document.body && document.body.classList.contains("dark")) ||
+      localStorage.getItem("mlrs_ha_theme_v1") === "evening"
+    );
+    this.classList.toggle("theme-evening", isDark);
+    const sh = this.querySelector(".app-shell");
+    if (sh) sh.classList.toggle("theme-evening", isDark);
+    const tBtn = this.querySelector("#haThemeToggleBtn");
+    if (tBtn) {
+      tBtn.textContent = isDark ? "☀️" : "🌙";
+      tBtn.title = isDark
+        ? (this._isZhLang() ? "切换日光玻璃主题" : "Switch to Daylight Glass")
+        : (this._isZhLang() ? "切换夜幕玻璃主题" : "Switch to Evening Slate Glass");
+    }
+  }
+
+  _openHaDimmerSheet(opts) {
+    const { title, aura, onToggle, onBri, onCctMireds, onHueSat, onNight } = opts;
+    const zh = this._isZhLang();
+    document.querySelectorAll(".ha-lg-sheet-backdrop").forEach((el) => el.remove());
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "ha-lg-sheet-backdrop" + (this.classList.contains("theme-evening") ? " theme-evening" : "");
+    let isOn = Boolean(aura.isOn);
+    let level = isOn ? Math.max(1, Number(aura.level || 80)) : 0;
+    let mireds = Number((aura.cct && aura.cct.mireds) || 250);
+    const miredToK = (m) => Math.round(6500 - ((m - 153) / (370 - 153)) * (6500 - 2700));
+
+    backdrop.innerHTML = `
+      <div class="ha-lg-sheet lg-sheet" role="dialog" aria-modal="true" aria-label="${String(title || "Light").replace(/"/g, "&quot;")}">
+        <div class="ha-sheet-grab" aria-hidden="true"><span></span></div>
+        <div class="ha-sheet-hdr">
+          <div>
+            <div class="ha-sheet-title">${title}</div>
+            <div class="ha-sheet-sub js-sh-sub">${isOn ? `${level}% · ${miredToK(mireds)}K` : (zh ? "已关闭" : "Off")}</div>
+          </div>
+          <button type="button" class="ha-sheet-close" aria-label="${zh ? "关闭" : "Close"}">✕</button>
+        </div>
+        <div class="ha-sheet-orb-wrap">
+          <button type="button" class="ha-sheet-orb bulb-orb ${isOn ? "is-on" : ""}" aria-label="${zh ? "开关电源" : "Toggle power"}">
+            <span class="ha-sheet-orb-ic">⏻</span>
+            <span class="ha-sheet-orb-lbl">${isOn ? (zh ? "已开启" : "ON") : (zh ? "已关闭" : "OFF")}</span>
+          </button>
+        </div>
+        <div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${zh ? "亮度" : "Brightness"}</span><strong class="js-sh-bri">${level}%</strong></div>
+          <input type="range" class="ha-sheet-range js-sh-bri-in" min="0" max="100" value="${level}" />
+        </div>
+        <div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${zh ? "色温 (CCT)" : "Color Temp (CCT)"}</span><strong class="js-sh-cct">${miredToK(mireds)}K</strong></div>
+          <input type="range" class="ha-sheet-range ha-sheet-cct-range js-sh-cct-in" min="153" max="370" value="${mireds}" />
+        </div>
+        <div class="ha-sheet-scenes">
+          <button type="button" class="ha-sheet-scene" data-sc="warm">🕯️ ${zh ? "暖光 2700K" : "Warm"}</button>
+          <button type="button" class="ha-sheet-scene" data-sc="day">☀️ ${zh ? "日光 6500K" : "Daylight"}</button>
+          <button type="button" class="ha-sheet-scene" data-sc="sky">🌊 ${zh ? "海蓝" : "Ocean Sky"}</button>
+          <button type="button" class="ha-sheet-scene" data-sc="night">🌙 ${zh ? "夜灯" : "Night"}</button>
+        </div>
+      </div>
+    `;
+
+    const sheet = backdrop.querySelector(".ha-lg-sheet");
+    const close = () => {
+      window.removeEventListener("keydown", onKey);
+      backdrop.remove();
+    };
+    const onKey = (ev) => { if (ev.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) close(); });
+    backdrop.querySelector(".ha-sheet-close").onclick = close;
+
+    // Swipe-down to dismiss sheet on touch
+    let swipeY0 = null;
+    sheet.addEventListener("pointerdown", (ev) => {
+      if (ev.target.closest("input, button")) return;
+      swipeY0 = ev.clientY;
+    });
+    sheet.addEventListener("pointermove", (ev) => {
+      if (swipeY0 === null) return;
+      const dy = Math.max(0, ev.clientY - swipeY0);
+      sheet.style.transform = `translateY(${dy}px)`;
+    });
+    sheet.addEventListener("pointerup", (ev) => {
+      if (swipeY0 === null) return;
+      const dy = ev.clientY - swipeY0;
+      swipeY0 = null;
+      if (dy > 72) close();
+      else sheet.style.transform = "";
+    });
+
+    const orb = backdrop.querySelector(".ha-sheet-orb");
+    const subEl = backdrop.querySelector(".js-sh-sub");
+    const briVal = backdrop.querySelector(".js-sh-bri");
+    const briIn = backdrop.querySelector(".js-sh-bri-in");
+    const cctVal = backdrop.querySelector(".js-sh-cct");
+    const cctIn = backdrop.querySelector(".js-sh-cct-in");
+    const syncReadout = () => {
+      orb.classList.toggle("is-on", isOn);
+      orb.querySelector(".ha-sheet-orb-lbl").textContent = isOn ? (zh ? "已开启" : "ON") : (zh ? "已关闭" : "OFF");
+      briVal.textContent = `${level}%`;
+      briIn.value = String(level);
+      cctVal.textContent = `${miredToK(mireds)}K`;
+      cctIn.value = String(mireds);
+      subEl.textContent = isOn ? `${level}% · ${miredToK(mireds)}K` : (zh ? "已关闭" : "Off");
+    };
+
+    orb.onclick = () => {
+      isOn = !isOn;
+      if (isOn && level === 0) level = 80;
+      syncReadout();
+      if (onToggle) onToggle();
+    };
+    briIn.oninput = (e) => { level = Number(e.target.value); isOn = level > 0; syncReadout(); };
+    briIn.onchange = (e) => { if (onBri) onBri(Number(e.target.value)); };
+    cctIn.oninput = (e) => { mireds = Number(e.target.value); isOn = true; syncReadout(); };
+    cctIn.onchange = (e) => { if (onCctMireds) onCctMireds(Number(e.target.value)); };
+
+    backdrop.querySelectorAll("[data-sc]").forEach((btn) => {
+      btn.onclick = () => {
+        const sc = btn.getAttribute("data-sc");
+        isOn = true;
+        if (sc === "warm") { mireds = 365; level = 75; syncReadout(); onCctMireds && onCctMireds(365); }
+        else if (sc === "day") { mireds = 155; level = 100; syncReadout(); onCctMireds && onCctMireds(155); }
+        else if (sc === "sky") { level = 85; syncReadout(); onHueSat && onHueSat(198, 86); }
+        else if (sc === "night") { level = 10; syncReadout(); onNight && onNight(); }
+      };
+    });
+
+    document.body.appendChild(backdrop);
+  }
+
   _applyOverviewStaticLabels() {
+
+    /* [MLRS_HA_POLISH_RUNTIME_V4_LIQUID_GLASS] */
+    const rootNode = this.getRootNode ? this.getRootNode() : document;
+    const styleHost = (rootNode && rootNode.head) ? rootNode.head : this;
+    if (styleHost && !this.querySelector("#mlrsHaPolishV3Style") && !(document.getElementById("mlrsHaPolishV3Style"))) {
+      const st = document.createElement("style");
+      st.id = "mlrsHaPolishV3Style";
+      st.textContent = `
+        /* Locked HA Cyan-Sky (#0284c7 / Dark #38bdf8) Apple Crystal Liquid Glass + Evening Slate Glass Parity */
+        milight-remote-studio-panel,
+        milight-remote-studio-panel .app-shell {
+          --hub-accent: #0284c7;
+          --mbx-red: #e60012;
+          --mbx-ink: #231815;
+          --lg-3d-bevel:
+            inset 0 2px 1.5px rgba(255, 255, 255, 0.96),
+            inset 1px 0 1px rgba(255, 255, 255, 0.65),
+            inset -1px 0 1px rgba(255, 255, 255, 0.65),
+            inset 0 -2.5px 4px rgba(14, 165, 233, 0.22),
+            inset 0 -1px 1px rgba(255, 255, 255, 0.74);
+          --lg-3d-elevation:
+            0 2px 0 rgba(148, 197, 230, 0.48),
+            0 8px 18px -4px rgba(15, 23, 42, 0.18),
+            0 3px 6px rgba(15, 23, 42, 0.10);
+          position: relative;
+          min-height: 100dvh !important;
+          background: linear-gradient(155deg, #d3ebfb 0%, #c6e2f6 48%, #daecfa 100%) !important;
+          background-color: #d3ebfb !important;
+          color: #0f172a;
+        }
+        milight-remote-studio-panel.theme-evening,
+        milight-remote-studio-panel .app-shell.theme-evening,
+        html.theme-evening milight-remote-studio-panel,
+        html.theme-evening milight-remote-studio-panel .app-shell,
+        html.dark milight-remote-studio-panel,
+        html.dark milight-remote-studio-panel .app-shell {
+          --hub-accent: #38bdf8;
+          --mbx-red: #ff2e3d;
+          --mbx-ink: #f8fafc;
+          --primary-background-color: #071322;
+          --card-background-color: rgba(15, 30, 50, 0.68);
+          --primary-text-color: #f8fafc;
+          --secondary-text-color: #cbd5e1;
+          --divider-color: rgba(125, 211, 252, 0.24);
+          background: linear-gradient(155deg, #071322 0%, #0c1d33 50%, #10243d 100%) !important;
+          background-color: #071322 !important;
+          color: #f8fafc !important;
+        }
+        /* Unmask HA Cyan-Sky Atmosphere & 90% Crystal House Watermark */
+        .app-shell #haOverviewWorkspace,
+        .app-shell .ha-ov-grid {
+          background: transparent !important;
+          background-color: transparent !important;
+          border-color: transparent !important;
+          box-shadow: none !important;
+        }
+        .ha-crystal-wm {
+          position: fixed !important;
+          inset: 0 !important;
+          pointer-events: none !important;
+          z-index: 0 !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          overflow: hidden !important;
+        }
+        .ha-crystal-wm svg {
+          width: min(1240px, 95vw);
+          height: min(880px, 88vh);
+          opacity: 0.18;
+          filter: drop-shadow(0 6px 14px rgba(2, 132, 199, 0.08));
+        }
+        .theme-evening .ha-crystal-wm svg {
+          opacity: 0.12;
+          filter: drop-shadow(0 6px 16px rgba(56, 189, 248, 0.12));
+        }
+        .app-shell > *:not(.ha-crystal-wm):not(.ha-mob-thumb-rail) { position: relative; z-index: 2; }
+
+        /* Frosted Layer-1 Surfaces (allow rear crystal emblem refraction!) */
+        .app-shell .ha-ws-bar {
+          backdrop-filter: blur(24px) saturate(200%) !important;
+          -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+          background: rgba(255, 255, 255, 0.66) !important;
+          border: 1px solid rgba(255, 255, 255, 0.86) !important;
+          border-radius: 18px !important;
+          box-shadow: var(--lg-3d-bevel), var(--lg-3d-elevation) !important;
+        }
+        .app-shell .ha-ov-col {
+          backdrop-filter: blur(18px) saturate(185%) !important;
+          -webkit-backdrop-filter: blur(18px) saturate(185%) !important;
+          background: rgba(255, 255, 255, 0.34) !important;
+          border: 1px solid rgba(255, 255, 255, 0.74) !important;
+          border-radius: 22px !important;
+          box-shadow: inset 0 2px 1.5px rgba(255, 255, 255, 0.75), 0 10px 26px -10px rgba(2, 132, 199, 0.14) !important;
+        }
+        .app-shell .ha-hub-rcard {
+          backdrop-filter: blur(22px) saturate(200%) !important;
+          -webkit-backdrop-filter: blur(22px) saturate(200%) !important;
+          background-color: rgba(255, 255, 255, 0.64) !important;
+          border-radius: 20px !important;
+        }
+        .app-shell .ha-lt-card {
+          position: relative !important;
+          overflow: hidden !important;
+          touch-action: pan-y !important;
+          border-radius: 20px !important;
+          backdrop-filter: blur(24px) saturate(210%) !important;
+          -webkit-backdrop-filter: blur(24px) saturate(210%) !important;
+          background-color: rgba(255, 255, 255, 0.64) !important;
+          border: 1px solid rgba(255, 255, 255, 0.84) !important;
+          box-shadow: inset 0 2px 1.5px rgba(255, 255, 255, 0.90), 0 10px 22px -8px rgba(15, 23, 42, 0.16) !important;
+        }
+        .app-shell .ha-lt-card:not(.is-on) {
+          background-color: rgba(255, 255, 255, 0.42) !important;
+        }
+        .app-shell .ha-lt-card .lg-scrub-fill {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          transform-origin: left center;
+          opacity: 1;
+          border-right: 1px solid rgba(255, 255, 255, 0.32);
+          box-shadow: inset -6px 0 12px -8px rgba(255, 255, 255, 0.22);
+          transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+          z-index: 0;
+        }
+        .app-shell .ha-lt-card:not(.is-on) .lg-scrub-fill { border-right: none; opacity: 0; }
+        .app-shell .ha-lt-card > *:not(.lg-scrub-fill) { position: relative; z-index: 2; }
+        /* Give Zone Card Titles Full Breathing Room (zero truncation across Tablet 2-col & PC) */
+        .app-shell .ha-lt-card .ha-lt-title-top {
+          font-size: 14px;
+          font-weight: 800;
+          line-height: 1.25;
+          letter-spacing: -0.015em;
+          color: #0f172a;
+          white-space: normal;
+          overflow: visible;
+          text-overflow: clip;
+          margin-bottom: 4px;
+        }
+        .app-shell.theme-evening .ha-lt-card .ha-lt-title-top,
+        .theme-evening .app-shell .ha-lt-card .ha-lt-title-top {
+          color: #f8fafc !important;
+        }
+        .app-shell .ha-lt-card .ha-lt-hdr {
+          align-items: center !important;
+          gap: 6px !important;
+        }
+        .app-shell.theme-evening .ha-sec-label,
+        .theme-evening .app-shell .ha-sec-label,
+        .app-shell.theme-evening .ha-sec-hdr,
+        .theme-evening .app-shell .ha-sec-hdr,
+        .app-shell.theme-evening #haZonesSectionHdr,
+        .app-shell.theme-evening #haLightingRemsHdr {
+          color: #cbd5e1 !important;
+          opacity: 1 !important;
+        }
+
+        /* Signature 3D Spherical Glowing .bulb-orb (44x44px) — beats legacy .is-on !important */
+        .app-shell .ha-lt-card button.ha-pwr-pill.bulb-orb,
+        .app-shell .ha-lt-card.is-on button.ha-pwr-pill.bulb-orb,
+        .app-shell .ha-lt-card:not(.is-on) button.ha-pwr-pill.bulb-orb,
+        .theme-evening .ha-lt-card.is-on button.ha-pwr-pill.bulb-orb,
+        .theme-evening .ha-lt-card:not(.is-on) button.ha-pwr-pill.bulb-orb {
+          width: 44px !important;
+          height: 44px !important;
+          min-width: 44px !important;
+          min-height: 44px !important;
+          padding: 0 !important;
+          border-radius: 999px !important;
+          background: var(--orb-bg) !important;
+          box-shadow: var(--orb-glow) !important;
+          border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          color: #0f172a !important;
+          transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 180ms ease !important;
+        }
+        .theme-evening .ha-lt-card:not(.is-on) button.ha-pwr-pill.bulb-orb {
+          color: #e2e8f0 !important;
+        }
+        .app-shell .ha-lt-card button.ha-pwr-pill.bulb-orb .orb-glyph {
+          font-size: 19px;
+          font-weight: 900;
+          line-height: 1;
+          text-shadow: 0 1px 2px rgba(255, 255, 255, 0.75);
+        }
+        .app-shell .ha-lt-card button.ha-pwr-pill.bulb-orb:active {
+          transform: translateY(2px) scaleX(1.04) scaleY(0.93) !important;
+        }
+
+        /* 3D Convex Dome Capsules (.lg-pill / .lg-btn) */
+        .app-shell button.mlrs-tune-btn,
+        .app-shell button.ha-area-pill,
+        .app-shell button.ha-ov-chip-btn,
+        .app-shell button.ha-act-chip,
+        .app-shell button#haToolsMenuBtn,
+        .app-shell button.mlrs-cg-btn,
+        .app-shell button.ha-ws-tab {
+          backdrop-filter: blur(16px) saturate(180%) !important;
+          -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+          border-radius: 999px !important;
+          background: linear-gradient(180deg, rgba(255,255,255,0.86) 0%, rgba(224,242,254,0.68) 100%) !important;
+          border: 1px solid rgba(255, 255, 255, 0.86) !important;
+          box-shadow: var(--lg-3d-bevel), 0 4px 10px -3px rgba(15, 23, 42, 0.14) !important;
+          color: #0f172a !important;
+          font-weight: 800 !important;
+        }
+        .app-shell button.mlrs-tune-btn {
+          min-width: 42px !important;
+          min-height: 42px !important;
+          padding: 0 11px !important;
+          font-size: 14px !important;
+          letter-spacing: 1px;
+        }
+        .app-shell button.ha-ws-tab.active,
+        .app-shell button.ha-area-pill.active {
+          background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+          color: #ffffff !important;
+          border-color: rgba(186, 230, 253, 0.88) !important;
+          box-shadow: inset 0 2px 1.5px rgba(255,255,255,0.55), 0 6px 16px -3px rgba(2, 132, 199, 0.45) !important;
+        }
+
+        .app-shell .mbx-logo-capsule {
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          padding: 0 10px !important;
+          height: 34px !important;
+          border-radius: 999px !important;
+          background: rgba(255, 255, 255, 0.84) !important;
+          border: 1px solid rgba(255, 255, 255, 0.90) !important;
+          box-shadow: var(--lg-3d-bevel), 0 4px 10px -3px rgba(15, 23, 42, 0.14) !important;
+          flex-shrink: 0 !important;
+        }
+        .app-shell.theme-evening .mbx-logo-capsule,
+        .theme-evening .app-shell .mbx-logo-capsule {
+          background: rgba(15, 31, 56, 0.82) !important;
+          border-color: rgba(125, 211, 252, 0.36) !important;
+          box-shadow: inset 0 1.5px 1px rgba(125, 211, 252, 0.24), 0 4px 12px -3px rgba(0, 0, 0, 0.48) !important;
+        }
+        /* Evening Slate Glass Surfaces & Contrast (WCAG AA >= 5.4:1 — Zero White Remote Cards or Light Pills) */
+        .app-shell.theme-evening .ha-ws-bar,
+        .theme-evening .app-shell .ha-ws-bar {
+          background: rgba(10, 24, 44, 0.80) !important;
+          border-color: rgba(125, 211, 252, 0.34) !important;
+          box-shadow: inset 0 1.5px 1px rgba(125, 211, 252, 0.28), 0 12px 28px -8px rgba(0, 0, 0, 0.58) !important;
+          color: #f8fafc !important;
+        }
+        .app-shell.theme-evening .ha-ov-col,
+        .theme-evening .app-shell .ha-ov-col {
+          background: rgba(10, 24, 44, 0.46) !important;
+          border-color: rgba(125, 211, 252, 0.26) !important;
+          box-shadow: inset 0 1.5px 1px rgba(125, 211, 252, 0.20), 0 12px 28px -8px rgba(0, 0, 0, 0.50) !important;
+          color: #f8fafc !important;
+        }
+        .app-shell.theme-evening .ha-hub-rcard,
+        .theme-evening .app-shell .ha-hub-rcard,
+        .app-shell.theme-evening .ha-lt-card,
+        .theme-evening .app-shell .ha-lt-card,
+        .app-shell.theme-evening .mlrs-cg-drawer,
+        .theme-evening .app-shell .mlrs-cg-drawer {
+          background-color: rgba(15, 29, 49, 0.72) !important;
+          border-color: rgba(125, 211, 252, 0.32) !important;
+          color: #f8fafc !important;
+          box-shadow: inset 0 1.5px 1px rgba(125, 211, 252, 0.24), 0 12px 28px -8px rgba(0, 0, 0, 0.55) !important;
+        }
+        /* Eliminate opaque #ffffff strips inside HA right-hand Remote / Workbench cards in Evening Glass */
+        .app-shell.theme-evening .ha-hub-rcard .ha-rc-top,
+        .theme-evening .app-shell .ha-hub-rcard .ha-rc-top,
+        .app-shell.theme-evening .ha-hub-rcard .ha-rc-body,
+        .theme-evening .app-shell .ha-hub-rcard .ha-rc-body,
+        .app-shell.theme-evening .ha-hub-rcard .ha-rc-foot,
+        .theme-evening .app-shell .ha-hub-rcard .ha-rc-foot,
+        .app-shell.theme-evening .ha-hub-rcard .ha-rc-role,
+        .theme-evening .app-shell .ha-hub-rcard .ha-rc-role,
+        .app-shell.theme-evening .ha-hub-rcard .mc-chip.mc-empty,
+        .theme-evening .app-shell .ha-hub-rcard .mc-chip.mc-empty {
+          background: rgba(14, 30, 54, 0.82) !important;
+          background-color: rgba(14, 30, 54, 0.82) !important;
+          border-color: rgba(125, 211, 252, 0.30) !important;
+          color: #e2e8f0 !important;
+        }
+        .app-shell.theme-evening .ha-hub-rcard button,
+        .theme-evening .app-shell .ha-hub-rcard button {
+          background: linear-gradient(180deg, rgba(28, 48, 76, 0.88) 0%, rgba(16, 32, 56, 0.88) 100%) !important;
+          color: #e2e8f0 !important;
+          border-color: rgba(125, 211, 252, 0.36) !important;
+        }
+        .app-shell.theme-evening .ha-ws-seg,
+        .theme-evening .app-shell .ha-ws-seg,
+        .app-shell.theme-evening .ha-lang-seg,
+        .theme-evening .app-shell .ha-lang-seg {
+          background: rgba(7, 19, 34, 0.80) !important;
+          border-color: rgba(125, 211, 252, 0.28) !important;
+        }
+        .app-shell.theme-evening button.ha-ws-tab,
+        .theme-evening .app-shell button.ha-ws-tab,
+        .app-shell.theme-evening button.ha-act-chip,
+        .theme-evening .app-shell button.ha-act-chip,
+        .app-shell.theme-evening button.mlrs-cg-btn,
+        .theme-evening .app-shell button.mlrs-cg-btn,
+        .app-shell.theme-evening button.ha-area-pill,
+        .theme-evening .app-shell button.ha-area-pill,
+        .app-shell.theme-evening button.ha-ov-chip-btn,
+        .theme-evening .app-shell button.ha-ov-chip-btn,
+        .app-shell.theme-evening button.ha-lang-btn,
+        .theme-evening .app-shell button.ha-lang-btn,
+        .app-shell.theme-evening button.mlrs-tune-btn,
+        .theme-evening .app-shell button.mlrs-tune-btn,
+        .app-shell.theme-evening button#haToolsMenuBtn,
+        .theme-evening .app-shell button#haToolsMenuBtn,
+        .app-shell.theme-evening button#haThemeToggleBtn,
+        .theme-evening .app-shell button#haThemeToggleBtn {
+          background: linear-gradient(180deg, rgba(28, 48, 76, 0.88) 0%, rgba(16, 32, 56, 0.88) 100%) !important;
+          color: #e2e8f0 !important;
+          border-color: rgba(125, 211, 252, 0.36) !important;
+          box-shadow: inset 0 1.5px 1px rgba(125, 211, 252, 0.22), 0 4px 12px -3px rgba(0, 0, 0, 0.45) !important;
+        }
+        .app-shell.theme-evening button.ha-ws-tab.active,
+        .theme-evening .app-shell button.ha-ws-tab.active,
+        .app-shell.theme-evening button.ha-area-pill.active,
+        .theme-evening .app-shell button.ha-area-pill.active,
+        .app-shell.theme-evening button.ha-lang-btn.active,
+        .theme-evening .app-shell button.ha-lang-btn.active {
+          background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important;
+          color: #ffffff !important;
+          border-color: #7dd3fc !important;
+        }
+        .theme-evening .ha-brand-crystal-pill {
+          background: rgba(2, 132, 199, 0.24) !important;
+          color: #e0f2fe !important;
+          border-color: rgba(56, 189, 248, 0.48) !important;
+        }
+        .theme-evening .ha-lt-title,
+        .theme-evening .ha-rc-title,
+        .theme-evening #haZonesSectionHdr,
+        .theme-evening #haOvRemotesTitle,
+        .theme-evening .ha-sl-val {
+          color: #f8fafc !important;
+        }
+        .theme-evening .ha-telem-txt,
+        .theme-evening .js-telem,
+        .theme-evening .js-sw-name,
+        .theme-evening .ha-sl-lbl,
+        .theme-evening .ha-addr-tag,
+        .theme-evening .ha-rc-spec,
+        .theme-evening .ha-rc-summary,
+        .theme-evening .mc-chip.mc-empty {
+          color: #cbd5e1 !important;
+        }
+        .theme-evening .ha-lt-card:not(.is-on) .ha-pwr-pill {
+          background: rgba(51, 65, 85, 0.9) !important;
+          color: #e2e8f0 !important;
+        }
+        .theme-evening .ha-lt-card.is-on .ha-pwr-pill {
+          background: #0284c7 !important;
+          color: #ffffff !important;
+          box-shadow: 0 0 16px rgba(56, 189, 248, 0.45) !important;
+        }
+        .theme-evening #haToolsDropdown.ha-tools-menu {
+          background: #0f1d31 !important;
+          border-color: rgba(125, 211, 252, 0.32) !important;
+          color: #f8fafc !important;
+        }
+        .theme-evening button.ha-tools-item { color: #e2e8f0 !important; }
+
+        /* Fix dashed empty-binding pill overflow on PC & Mobile */
+        .app-shell .mc-chip.mc-empty {
+          white-space: normal !important;
+          word-break: break-word !important;
+          height: auto !important;
+          min-height: 28px !important;
+          line-height: 1.35 !important;
+          padding: 5px 10px !important;
+          max-width: 100% !important;
+          display: inline-flex !important;
+          align-items: center !important;
+        }
+
+        /* Zero <34px Touch Targets Across ALL Viewports (>=36px desktop, >=44px mobile/tablet) */
+        .app-shell button,
+        .app-shell a[href],
+        .app-shell [role="tab"],
+        .app-shell select,
+        .app-shell input[type="range"] {
+          min-height: 36px !important;
+        }
+        .app-shell button.ha-ws-tab,
+        .app-shell button.ha-act-chip,
+        .app-shell button#haToolsMenuBtn,
+        .app-shell button.mlrs-cg-btn,
+        .app-shell button.ha-area-pill,
+        .app-shell button.ha-ov-chip-btn,
+        .app-shell button.ha-pwr-pill,
+        .app-shell button.mlrs-tune-btn,
+        .app-shell button#haThemeToggleBtn {
+          min-height: 38px !important;
+          min-width: 38px !important;
+          padding: 6px 12px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          white-space: nowrap !important;
+          cursor: pointer;
+        }
+        .app-shell button.ha-lang-btn,
+        .app-shell #haLangEnBtn,
+        .app-shell #haLangZhBtn {
+          height: 36px !important;
+          min-height: 36px !important;
+          min-width: 42px !important;
+          padding: 5px 10px !important;
+          font-size: 11.5px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          white-space: nowrap !important;
+        }
+        .app-shell button.ha-mode-tag,
+        .app-shell button.ha-night-chip {
+          min-height: 36px !important;
+          min-width: 40px !important;
+          padding: 4px 10px !important;
+          font-size: 11px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+        }
+        .app-shell button.ha-sw-dot {
+          width: 36px !important;
+          height: 36px !important;
+          min-width: 36px !important;
+          min-height: 36px !important;
+          padding: 0 !important;
+          border-radius: 999px !important;
+          border: 7px solid transparent !important;
+          background-clip: padding-box !important;
+          box-shadow: inset 0 0 0 1px rgba(15,23,42,0.28) !important;
+          flex-shrink: 0 !important;
+        }
+        .app-shell .ha-micro-swatches {
+          flex-wrap: wrap !important;
+          gap: 2px !important;
+        }
+        .app-shell button.ha-tools-item {
+          min-height: 40px !important;
+          padding: 8px 12px !important;
+          line-height: 1.25 !important;
+        }
+        .app-shell #haToolsDropdown.ha-tools-menu {
+          box-sizing: border-box !important;
+          overflow-y: auto !important;
+          overscroll-behavior: contain !important;
+          max-height: calc(100dvh - 80px) !important;
+        }
+
+        /* Mobile (<768px) Single-Row Top Chrome + Sticky Bottom Thumb Rail + >=44px Touch Targets */
+        .ha-mob-thumb-rail { display: none; }
+        @media (max-width: 860px) {
+          .app-shell button.ha-ws-tab,
+          .app-shell button.ha-act-chip,
+          .app-shell button#haToolsMenuBtn,
+          .app-shell button.ha-area-pill,
+          .app-shell button.ha-ov-chip-btn,
+          .app-shell button.ha-pwr-pill,
+          .app-shell button.mlrs-tune-btn,
+          .app-shell button.ha-lang-btn,
+          .app-shell button#haThemeToggleBtn {
+            min-height: 44px !important;
+            min-width: 44px !important;
+          }
+          .app-shell input.ha-track { min-height: 36px !important; }
+          .app-shell input, .app-shell select, .app-shell textarea { font-size: 16px !important; }
+        }
+        @media (max-width: 767px) {
+          .app-shell { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important; }
+          .app-shell .ha-ws-seg,
+          .app-shell #haTopGuideBtn,
+          .app-shell .ha-telem-strip { display: none !important; }
+          .app-shell .ha-ws-bar {
+            flex-wrap: nowrap !important;
+            padding: 6px 10px !important;
+            gap: 6px !important;
+          }
+          .app-shell .ha-brand-crystal-pill { display: none !important; }
+          .app-shell .ha-ws-right { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 6px !important; }
+          .app-shell #haAreaFilterBar {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            scrollbar-width: none !important;
+            gap: 6px !important;
+          }
+          .app-shell #haAreaFilterBar .ha-area-pill {
+            flex: 0 0 auto !important;
+          }
+          .ha-mob-thumb-rail {
+            display: grid !important;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            position: fixed !important;
+            left: 0 !important; right: 0 !important; bottom: 0 !important;
+            z-index: 9990 !important;
+            padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            background: rgba(248, 252, 255, 0.90);
+            border-top: 1px solid rgba(2, 132, 199, 0.24);
+            box-shadow: 0 -8px 24px -8px rgba(15, 23, 42, 0.16);
+          }
+          .theme-evening .ha-mob-thumb-rail {
+            background: rgba(7, 19, 34, 0.92) !important;
+            border-top-color: rgba(56, 189, 248, 0.26) !important;
+          }
+          .ha-mob-rail-btn {
+            min-height: 46px !important;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+          }
+          .theme-evening .ha-mob-rail-btn { color: #cbd5e1; }
+          .ha-mob-rail-btn.active {
+            background: rgba(2, 132, 199, 0.14);
+            border-color: rgba(2, 132, 199, 0.36);
+            color: #0369a1;
+          }
+          .theme-evening .ha-mob-rail-btn.active {
+            background: rgba(56, 189, 248, 0.20);
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #e0f2fe;
+          }
+        }
+
+        /* Focused .lg-sheet Dimmer Bottom Sheet (Alexa / Apple Glass Pattern) */
+        .ha-lg-sheet-backdrop {
+          position: fixed; inset: 0; z-index: 99980;
+          background: rgba(15, 23, 42, 0.42);
+          backdrop-filter: blur(6px);
+          display: flex; align-items: flex-end; justify-content: center;
+          padding: 12px;
+        }
+        .ha-lg-sheet {
+          width: min(460px, 100%);
+          background: rgba(255, 255, 255, 0.88);
+          border: 1px solid rgba(255, 255, 255, 0.9);
+          padding: 12px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+          color: #0f172a;
+          transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .ha-lg-sheet-backdrop.theme-evening .ha-lg-sheet {
+          background: rgba(15, 29, 49, 0.92);
+          border-color: rgba(125, 211, 252, 0.36);
+          color: #f8fafc;
+        }
+        .ha-sheet-grab { display: flex; justify-content: center; padding-bottom: 10px; }
+        .ha-sheet-grab span { width: 42px; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.55); }
+        .ha-sheet-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+        .ha-sheet-title { font-size: 16px; font-weight: 800; }
+        .ha-sheet-sub { font-size: 12px; color: #64748b; font-weight: 700; margin-top: 2px; }
+        .ha-lg-sheet-backdrop.theme-evening .ha-sheet-sub { color: #94a3b8; }
+        .ha-sheet-close {
+          min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(148,163,184,0.35);
+          background: rgba(226, 232, 240, 0.65); color: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+        }
+        .ha-lg-sheet-backdrop.theme-evening .ha-sheet-close { background: rgba(30, 48, 74, 0.85); }
+        .ha-sheet-orb-wrap { display: flex; justify-content: center; margin: 10px 0 18px; }
+        .ha-sheet-orb {
+          width: 88px; height: 88px; border-radius: 999px; border: 2px solid rgba(2, 132, 199, 0.35);
+          background: rgba(226, 232, 240, 0.8); color: #334155;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+          cursor: pointer; font-weight: 800; transition: transform 140ms ease, box-shadow 180ms ease;
+        }
+        .ha-sheet-orb.is-on {
+          background: radial-gradient(circle at 35% 28%, #38bdf8, #0284c7 72%);
+          color: #ffffff; border-color: rgba(186, 230, 253, 0.85);
+          box-shadow: 0 0 28px rgba(2, 132, 199, 0.55);
+        }
+        .ha-sheet-orb-ic { font-size: 26px; line-height: 1; }
+        .ha-sheet-orb-lbl { font-size: 11px; letter-spacing: 0.04em; }
+        .ha-sheet-ctrl { margin-bottom: 14px; }
+        .ha-sheet-row-lbl { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; }
+        .ha-sheet-range { width: 100%; height: 34px; accent-color: #0284c7; cursor: pointer; }
+        .ha-sheet-scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+        .ha-sheet-scene {
+          min-height: 44px; border-radius: 12px; border: 1px solid rgba(2, 132, 199, 0.28);
+          background: rgba(2, 132, 199, 0.10); color: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .app-shell *, .ha-lg-sheet { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
+      `;
+      this.appendChild(st);
+    }
+
+    // Layer 0: Inject Pinned Iconic 3D Crystal HA Pentagon House + 3-Node Routing Tree Rear Watermark (Zero Text)
+    const appShellEl = this.querySelector(".app-shell");
+    if (appShellEl && !appShellEl.querySelector(".ha-crystal-wm")) {
+      const wm = document.createElement("div");
+      wm.className = "ha-crystal-wm";
+      wm.setAttribute("aria-hidden", "true");
+      wm.innerHTML = `<svg viewBox="0 0 1200 840" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="haGlassFill" x1="280" y1="120" x2="920" y2="740" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+            <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.11"/>
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.17"/>
+          </linearGradient>
+          <linearGradient id="haGlassRim" x1="0" y1="0" x2="1200" y2="840" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.64"/>
+            <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.26"/>
+          </linearGradient>
+        </defs>
+        <path d="M270 290 C190 365, 190 505, 270 580" stroke="url(#haGlassRim)" stroke-width="14" stroke-linecap="round" opacity="0.52"/>
+        <path d="M190 225 C85 335, 85 535, 190 645" stroke="url(#haGlassRim)" stroke-width="10" stroke-linecap="round" opacity="0.34"/>
+        <path d="M930 290 C1010 365, 1010 505, 930 580" stroke="url(#haGlassRim)" stroke-width="14" stroke-linecap="round" opacity="0.52"/>
+        <path d="M1010 225 C1115 335, 1115 535, 1010 645" stroke="url(#haGlassRim)" stroke-width="10" stroke-linecap="round" opacity="0.34"/>
+        <polygon points="600,110 890,340 835,715 365,715 310,340" fill="url(#haGlassFill)" stroke="url(#haGlassRim)" stroke-width="4"/>
+        <polygon points="600,136 862,346 842,455 352,510 338,346" fill="#ffffff" opacity="0.08"/>
+        <line x1="600" y1="680" x2="600" y2="330" stroke="url(#haGlassRim)" stroke-width="14" stroke-linecap="round"/>
+        <line x1="600" y1="530" x2="470" y2="415" stroke="url(#haGlassRim)" stroke-width="12" stroke-linecap="round"/>
+        <line x1="600" y1="530" x2="730" y2="415" stroke="url(#haGlassRim)" stroke-width="12" stroke-linecap="round"/>
+        <circle cx="600" cy="300" r="34" fill="#38bdf8" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.52" stroke-width="4"/>
+        <circle cx="455" cy="400" r="28" fill="#0284c7" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.52" stroke-width="4"/>
+        <circle cx="745" cy="400" r="28" fill="#0284c7" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.52" stroke-width="4"/>
+      </svg>`;
+      appShellEl.insertBefore(wm, appShellEl.firstChild);
+    }
+
+    // Inject Sticky Mobile Bottom Thumb Rail (<768px) synced with top tabs
+    if (appShellEl && !appShellEl.querySelector("#haMobileThumbRail")) {
+      const rail = document.createElement("nav");
+      rail.id = "haMobileThumbRail";
+      rail.className = "ha-mob-thumb-rail";
+      rail.setAttribute("aria-label", "Mobile navigation");
+      rail.innerHTML = `
+        <button type="button" class="ha-mob-rail-btn active" data-proxy-tab="#haTabOverviewBtn"><span>💡</span><span class="js-rlbl" data-k="ov">Lights</span></button>
+        <button type="button" class="ha-mob-rail-btn" data-proxy-tab="#haTabStudioBtn"><span>🎛️</span><span class="js-rlbl" data-k="rem">Remotes</span></button>
+        <button type="button" class="ha-mob-rail-btn" data-proxy-tab="#haTopStencilBtn"><span>🎨</span><span class="js-rlbl" data-k="st">Stencils</span></button>
+        <button type="button" class="ha-mob-rail-btn" data-proxy-tab="#haTab3dRoomsBtn"><span>🏠</span><span class="js-rlbl" data-k="t3d">3D Home</span></button>
+      `;
+      rail.querySelectorAll("button[data-proxy-tab]").forEach((btn) => {
+        btn.onclick = () => {
+          const target = this.querySelector(btn.getAttribute("data-proxy-tab"));
+          if (target) target.click();
+          rail.querySelectorAll(".ha-mob-rail-btn").forEach((x) => x.classList.toggle("active", x === btn));
+        };
+      });
+      appShellEl.appendChild(rail);
+    }
+
     const zh = this._isZhLang();
     const setTxt = (sel, key) => {
       const el = this.querySelector(sel);
@@ -16726,6 +20967,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     setTxt("#haTabDoctorBtn", "tab3");
     setTxt("#haTab3dRoomsBtn", "tab4");
     setTxt("#haToolsMenuBtn", "toolsBtn");
+    setTxt("#haTopStencilBtn", "stencilBtn");
     setTxt("#openRemoteDoctorBtn", "topDoc");
     setTxt("#haDockOpenDoctorBtn", "topDoc");
     setTxt("#haQuickStencilBtn", "stencilBtn");
@@ -16736,13 +20978,105 @@ class MilightRemoteStudioPanel extends HTMLElement {
     setTxt("#haCustomGroupsHdr", "customGroupsHdr");
     setTxt("#haOvRemotesTitle", "remotesTitle");
 
+    const topGuideLbl = this.querySelector("#haTopGuideLbl");
+    if (topGuideLbl) topGuideLbl.textContent = zh ? "图例" : "Guide";
+    const mobRail = this.querySelector("#haMobileThumbRail");
+    if (mobRail) {
+      const mMap = zh ? { ov: "灯光", rem: "遥控", st: "贴膜", t3d: "3D空间" } : { ov: "Lights", rem: "Remotes", st: "Stencils", t3d: "3D Home" };
+      mobRail.querySelectorAll(".js-rlbl").forEach((sp) => {
+        const k = sp.getAttribute("data-k");
+        if (mMap[k]) sp.textContent = mMap[k];
+      });
+    }
+    const themeBtn = this.querySelector("#haThemeToggleBtn");
+    if (themeBtn && !themeBtn._boundTheme) {
+      themeBtn._boundTheme = true;
+      themeBtn.onclick = () => {
+        const nextEvening = !this.classList.contains("theme-evening");
+        try { localStorage.setItem("mlrs_ha_theme_v1", nextEvening ? "evening" : "daylight"); } catch (_) {}
+        document.documentElement.classList.toggle("theme-evening", nextEvening);
+        document.documentElement.classList.toggle("dark", nextEvening);
+        this._syncHaEveningTheme();
+      };
+    }
+    this._syncHaEveningTheme();
+
+    if (typeof this._renderHaColorGuide === "function") this._renderHaColorGuide();
     const enBtn = this.querySelector("#haLangEnBtn");
     const zhBtn = this.querySelector("#haLangZhBtn");
     if (enBtn) enBtn.classList.toggle("active", !zh);
     if (zhBtn) zhBtn.classList.toggle("active", zh);
   }
 
+  _renderHaColorGuide() {
+    const zh = this._isZhLang();
+    const open = Boolean(this._haCgOpen);
+    const btn = this.querySelector("#haColorGuideToggleBtn");
+    const lbl = this.querySelector("#haColorGuideBtnLbl");
+    const drw = this.querySelector("#haColorGuideDrawer");
+    if (btn) {
+      btn.classList.toggle("open", open);
+      if (!btn._cgBound) {
+        btn._cgBound = true;
+        btn.onclick = () => {
+          this._haCgOpen = !this._haCgOpen;
+          try { localStorage.setItem("mlrs_color_guide_open_v1", this._haCgOpen ? "1" : "0"); } catch (_) {}
+          this._renderHaColorGuide();
+        };
+      }
+    }
+    if (lbl) lbl.textContent = zh ? (open ? "颜色图例 ▴" : "颜色图例 ▾") : (open ? "Color Guide ▴" : "Color Guide ▾");
+    if (!drw) return;
+    drw.classList.toggle("open", open);
+    drw.innerHTML = zh ? `
+      <div class="mlrs-cg-grid">
+        <div class="mlrs-cg-col">
+          <div class="mlrs-cg-hdr"><span>1. 遥控器卡片角色配色</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-master">★ 主控网关</span><span>青色卡片 — 直接配对并控制实体 2.4 GHz 灯具分组。</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-sten-r">◈ 实体贴膜</span><span>靛紫卡片 — 贴有定制贴膜的物理触控面板（拖动 PEEL 滑块可透视原机）。</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-sten-v">⚡ 虚拟底座</span><span>洋红卡片 — 纯软件/桥接虚拟遥控面板，用于智能家居场景联动。</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-phys">📡 物理射频</span><span>天蓝卡片 — 实体手持或墙面射频遥控器，触发跨生态智能动作。</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-rfhot">射频脉冲</span><span>收到物理遥控 2.4 GHz 信号时，对应卡片边框会闪烁翠绿光环。</span></div>
+        </div>
+        <div class="mlrs-cg-col">
+          <div class="mlrs-cg-hdr"><span>2. 灯具光环、模式与色盘</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-aura">动态光环</span><span>卡片渐变背景与边框实时映射灯具当前颜色与亮度百分比。</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-cct">CCT</span><span>琥珀标签代表色温白光模式（2700K–6500K），点击可切换彩光。</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-rgb">RGB+Sat</span><span>紫色标签代表全彩模式；2D 色盘中心为纯白，边缘为高饱和彩光。</span></div>
+        </div>
+        <div class="mlrs-cg-col">
+          <div class="mlrs-cg-hdr"><span>3. 顶部遥测与信号状态点</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-master">● 网关 / MQTT</span><span>顶部绿点确认 ESP32 射频网关与 MQTT 消息总线实时在线。</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-rfhot">📡 2.4G / 💡 ON</span><span>实时显示双射频状态与当前全屋已开启的灯具分区数量。</span></div>
+        </div>
+      </div>` : `
+      <div class="mlrs-cg-grid">
+        <div class="mlrs-cg-col">
+          <div class="mlrs-cg-hdr"><span>1. Remote Card Color Themes</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-master">★ Zone Master</span><span>Cyan card — directly paired to real 2.4 GHz house light bulbs.</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-sten-r">◈ Real Stencil</span><span>Indigo card — custom stencil on a physical touch panel (drag PEEL to inspect hardware).</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-sten-v">⚡ Virtual Base</span><span>Fuchsia card — software / bridge virtual remote for smart-home automation.</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-phys">📡 Physical RF</span><span>Sky-blue card — physical handheld/wall RF remote or relay triggering smart actions.</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-rfhot">RF Live Pulse</span><span>Emerald green border glow flashes whenever a live 2.4 GHz RF packet hits that remote.</span></div>
+        </div>
+        <div class="mlrs-cg-col">
+          <div class="mlrs-cg-hdr"><span>2. Bulb Zone Auras & Controls</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-aura">Tile Glow</span><span>Card tint & border mirror the bulb's live color and brightness % (muted white when OFF).</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-cct">CCT</span><span>Warm-to-daylight white mode (2700K–6500K). Click pill to flip into RGB color mode.</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-rgb">RGB+Sat</span><span>Full color mode. On the 2D Color Coin, center = pure white, outer rim = 100% vivid color.</span></div>
+        </div>
+        <div class="mlrs-cg-col">
+          <div class="mlrs-cg-hdr"><span>3. Header Telemetry & Signal Dots</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-master">● Hub / MQTT</span><span>Emerald dots confirm live ESP32 RF Hub firmware & MQTT broker connectivity.</span></div>
+          <div class="mlrs-cg-row"><span class="mlrs-cg-sw c-rfhot">📡 2.4G / 💡 ON</span><span>Shows active 2.4 GHz transceiver mode and live count of powered-on bulb zones.</span></div>
+        </div>
+      </div>`;
+  }
+
   _initHubOverviewWorkspace() {
+    if (this._haCgOpen === undefined) {
+      try { this._haCgOpen = localStorage.getItem("mlrs_color_guide_open_v1") === "1"; } catch (_) { this._haCgOpen = false; }
+    }
     if (!this._haWorkspaceTab) this._haWorkspaceTab = "overview";
     if (!this._ovAreaFilter) this._ovAreaFilter = "all";
     if (!this._remPeelMap) this._remPeelMap = {};
@@ -16770,11 +21104,91 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (tabDoc) tabDoc.onclick = () => launchDoctor();
     const tab3d = this.querySelector("#haTab3dRoomsBtn");
     if (tab3d) tab3d.onclick = () => this._switchHaWorkspace("rooms3d");
+    const launchHaStencilModal = () => {
+      this._switchHaWorkspace("studio");
+      setTimeout(() => {
+        const sb = this.querySelector("#openHubStencilStudioBtn") || this.querySelector("#openHubStencilStudioBtn2") || this.querySelector("#openStudioBtn");
+        if (sb) { sb.click(); return; }
+        if (window.MiLightRemoteStudio && MiLightRemoteStudio.openFaciaDesigner && window.MiBoxerCatalog) {
+          const rem = (this._remotes && this._remotes[0]) || { hex: "0x125C", name: "Lounge B8 Wall Panel", model: "B8" };
+          const mod = MiBoxerCatalog.MODELS.find(m => m.id === (rem.visual_model || rem.model || "B8")) || MiBoxerCatalog.MODELS[0];
+          MiLightRemoteStudio.openFaciaDesigner({ platform: "ha", model: mod, hexId: rem.hex || "0x125C", remoteName: rem.name || "B8 Panel" });
+        }
+      }, 55);
+    };
+    const topSten = this.querySelector("#haTopStencilBtn");
+    if (topSten) topSten.onclick = () => launchHaStencilModal();
+    const addHzBtn = this.querySelector("#haToolsAddHubZoneBtn");
+    if (addHzBtn) addHzBtn.onclick = () => {
+      const tm = this.querySelector("#haToolsDropdown"); if (tm) tm.classList.remove("open");
+      if (window.openBigBrotherHubZoneModal) {
+        window.openBigBrotherHubZoneModal({
+          hubIp: this._hubIp || "192.168.7.121",
+          isZh: (this._uiLang || "").startsWith("zh"),
+          onSaved: () => { const rf = this.querySelector("#haRefreshLightsBtn"); if (rf) rf.click(); }
+        });
+      }
+    };
+    const addGrpTool = this.querySelector("#haToolsAddGroupBtn");
+    if (addGrpTool) addGrpTool.onclick = () => {
+      const tm = this.querySelector("#haToolsDropdown"); if (tm) tm.classList.remove("open");
+      this._switchHaWorkspace("overview");
+      setTimeout(() => { const cg = this.querySelector("#haComposeGroupBtn"); if (cg) cg.click(); }, 40);
+    };
+    const tabGrp = this.querySelector("#haTabGroupsBtn");
+    if (tabGrp) tabGrp.onclick = () => {
+      this._switchHaWorkspace("overview");
+      const sh = this.querySelector(".app-shell"); if (sh) sh.setAttribute("data-ov-sub", "groups");
+      const bOv = this.querySelector("#haTabOverviewBtn"); if (bOv) bOv.classList.remove("active");
+      tabGrp.classList.add("active");
+    };
+    const bOvOrig = this.querySelector("#haTabOverviewBtn");
+    if (bOvOrig) {
+      const _prevOv = bOvOrig.onclick;
+      bOvOrig.onclick = (ev) => {
+        const sh = this.querySelector(".app-shell"); if (sh) sh.setAttribute("data-ov-sub", "zones");
+        if (tabGrp) tabGrp.classList.remove("active");
+        if (typeof _prevOv === "function") _prevOv(ev);
+        else this._switchHaWorkspace("overview");
+      };
+    }
+    const shInit = this.querySelector(".app-shell");
+    if (shInit && !shInit.getAttribute("data-ov-sub")) shInit.setAttribute("data-ov-sub", "zones");
+    // [MLRS_HA_TECH_IDS_WIRE_V1]
+    this._applyHaTechIdsState = () => {
+      let on = false;
+      try { on = localStorage.getItem("mlrs_show_tech_ids_v1") === "1"; } catch (_) {}
+      const sh = this.querySelector(".app-shell");
+      if (sh) sh.setAttribute("data-show-hex", on ? "1" : "0");
+      const lbl = this.querySelector("#haHexStateLbl");
+      if (lbl) { lbl.textContent = on ? "ON" : "OFF"; lbl.style.color = on ? "#059669" : "#475569"; }
+      // Tag any dynamically rendered 0x... span/code badges & swap 💡 Configure → on pure lighting remotes dock!
+      this.querySelectorAll("#haOverviewWorkspace span, #haOverviewWorkspace code").forEach((el) => {
+        if (el.children.length === 0) {
+          const t = (el.textContent || "").trim();
+          if (/^0x[0-9A-Fa-f]{3,4}(\s+Z\d+|\.{2,})?$/.test(t) || /^0x[0-9A-Fa-f]{4}\s*·/.test(t)) {
+            el.setAttribute("data-hex-badge", "1");
+          }
+        }
+      });
+      this.querySelectorAll("#haLightingRemotesDock button, #haLightingRemotesDock span").forEach((b) => {
+        if ((b.textContent || "").trim() === "🏠 Configure →") b.textContent = "💡 Configure →";
+      });
+    };
+    this._toggleHaTechIds = () => {
+      let cur = false;
+      try { cur = localStorage.getItem("mlrs_show_tech_ids_v1") === "1"; } catch (_) {}
+      const next = !cur;
+      try { localStorage.setItem("mlrs_show_tech_ids_v1", next ? "1" : "0"); } catch (_) {}
+      this._applyHaTechIdsState();
+    };
+    this._applyHaTechIdsState();
+    /* [JITTER_FIX] Removed 800ms _haTechPoller setInterval — data-hex-badge is now stamped synchronously at render time! */
     this._wireHa3dWorkspaceControls();
     if (dockDoc) dockDoc.onclick = () => launchDoctor();
     if (topDoc) topDoc.onclick = () => launchDoctor();
     if (quickSten) quickSten.onclick = () => {
-      const sb = this.querySelector("#openStudioBtn");
+      const sb = this.querySelector("#openHubStencilStudioBtn") || this.querySelector("#openStudioBtn");
       if (sb) sb.click();
       else this._switchHaWorkspace("studio");
     };
@@ -16791,7 +21205,28 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (toolsBtn && toolsMenu) {
       toolsBtn.onclick = (e) => {
         e.stopPropagation();
-        toolsMenu.classList.toggle("open");
+        const isOpen = toolsMenu.classList.toggle("open");
+        if (isOpen) {
+          toolsMenu.style.position = "fixed";
+          toolsMenu.style.right = "auto";
+          toolsMenu.style.bottom = "auto";
+          const vw = window.innerWidth || 375;
+          const vh = window.innerHeight || 667;
+          const br = toolsBtn.getBoundingClientRect();
+          const menuW = Math.min(300, vw - 16);
+          toolsMenu.style.width = menuW + "px";
+          toolsMenu.style.minWidth = "0px";
+          let leftPx = Math.round(br.right - menuW);
+          if (leftPx < 8) leftPx = 8;
+          if (leftPx + menuW > vw - 8) leftPx = Math.max(8, vw - menuW - 8);
+          let topPx = Math.round(br.bottom + 6);
+          if (topPx < 8 || topPx > vh - 120) topPx = 56;
+          const maxH = Math.max(160, vh - topPx - 10);
+          toolsMenu.style.left = leftPx + "px";
+          toolsMenu.style.top = topPx + "px";
+          toolsMenu.style.maxHeight = maxH + "px";
+          toolsMenu.style.overflowY = "auto";
+        }
       };
       toolsMenu.querySelectorAll("[data-proxy-btn]").forEach((item) => {
         item.onclick = () => {
@@ -16872,7 +21307,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       } catch (_) {}
       const proto = (window.location && window.location.protocol) || "http:";
       const hx = encodeURIComponent(String(this._selHex || "").toUpperCase());
-      return `${proto}//${host}:${this._ha3dPort}/?${embed ? "embed=1&" : ""}src=ha${this._ha3dAllLabels ? "&labels=all" : ""}&hex=${hx}`;
+      return `${proto}//${host}:${this._ha3dPort}/?${embed ? "embed=1&" : ""}platform=ha&src=ha${this._ha3dAllLabels ? "&labels=all" : "&labels=smart"}&hex=${hx}`;
     };
     this._getHa3dUrl = buildSrc;
     ws.querySelectorAll(".ha3d-room-pill").forEach((b) => {
@@ -16960,26 +21395,52 @@ class MilightRemoteStudioPanel extends HTMLElement {
   }
 
   async _loadHubOverviewData(showToast) {
-    if (!this._hass) return;
+    if (!this._hass || this._ovFetchInFlight) return;
+    if (this._activePointerDragUntil && Date.now() < this._activePointerDragUntil && !showToast) return;
+    this._ovFetchInFlight = true;
     try {
-      const res = await this._hass.callApi("GET", "milight_remote_studio/hub_dashboard");
-      /* [MLRS_FETCH_REM_PARALLEL] */
-      try {
-        let rr = await this._hass.callApi("GET", "milight_remote_studio/remotes");
-        if (!rr || !Array.isArray(rr.remotes) || rr.remotes.length <= 1) {
-          const sr = await this._hass.callApi("POST", "milight_remote_studio/sync_remotes", {}).catch(() => null);
-          if (sr && Array.isArray(sr.remotes) && sr.remotes.length) rr = sr;
-        }
-        if (rr && Array.isArray(rr.remotes) && rr.remotes.length) {
-          this._remotes = rr.remotes.map((x, idx) => (typeof _normalizeRemoteRecord === "function" ? _normalizeRemoteRecord(x, idx) : x));
-        }
-      } catch (_) {}
+      const url = showToast ? "milight_remote_studio/hub_dashboard?force=1" : "milight_remote_studio/hub_dashboard";
+      const res = await this._hass.callApi("GET", url);
       if (res && typeof res === "object") {
+        const prev = this._hubDash || {};
+        if ((!Array.isArray(res.gateways) || res.gateways.length === 0) && Array.isArray(prev.gateways) && prev.gateways.length > 0) {
+          res.gateways = prev.gateways;
+        }
+        if ((!res.studio_meta || !Object.keys(res.studio_meta).length) && prev.studio_meta && Object.keys(prev.studio_meta).length) {
+          res.studio_meta = prev.studio_meta;
+        }
+        if (Array.isArray(res.hub_remotes) && res.hub_remotes.length > 0) {
+          this._remotes = res.hub_remotes.map((x, idx) => (typeof _normalizeRemoteRecord === "function" ? _normalizeRemoteRecord(x, idx) : x));
+        } else if (Array.isArray(prev.hub_remotes) && prev.hub_remotes.length > 0) {
+          res.hub_remotes = prev.hub_remotes;
+        }
+        const locks = this._optZoneLocks || {};
+        const nowTs = Date.now();
+        if (Array.isArray(res.gateways)) {
+          res.gateways.forEach((g) => {
+            const d = g && g.device;
+            if (!d) return;
+            const lk = locks[Number(d.device_id) + ":" + Number(d.group_id)];
+            if (lk && lk.until > nowTs && lk.statePatch) {
+              g.state = Object.assign({}, g.state || {}, lk.statePatch);
+            }
+          });
+        }
+        const elocks = this._optEntityLocks || {};
+        if (Array.isArray(res.external_lights)) {
+          res.external_lights.forEach((el) => {
+            if (!el || !el.member_key) return;
+            const elk = elocks[el.member_key];
+            if (elk && elk.until > nowTs && elk.statePatch) {
+              el.state = Object.assign({}, el.state || {}, elk.statePatch);
+            }
+          });
+        }
         this._hubDash = res;
         this._applyOverviewStaticLabels();
-        this._renderHubOverviewCards();
+        this._scheduleOverviewRender();
       }
-    } catch (_) {}
+    } catch (_) {} finally { this._ovFetchInFlight = false; }
   }
 
   _flashRemoteRfBorder(devIdNum) {
@@ -16996,6 +21457,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (!this._hass || !gwItem || !gwItem.device) return;
     const d = gwItem.device;
     gwItem.state = gwItem.state || {};
+    const prevOn = String(gwItem.state.state || "").toUpperCase() === "ON";
+    const prevRgb = gwItem.state.color_mode === "rgb" || gwItem.state.bulb_mode === "color";
     if (cmdObj.status) gwItem.state.state = cmdObj.status;
     if (cmdObj.level !== undefined) { gwItem.state.level = cmdObj.level; gwItem.state.state = cmdObj.level > 0 ? "ON" : "OFF"; }
     if (cmdObj.color) {
@@ -17017,7 +21480,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
       gwItem.state.state = "ON";
       gwItem.state.level = 5;
     }
-    this._renderHubOverviewCards();
+    if (optHsv && cmdObj.color) { cmdObj = Object.assign({}, cmdObj, { hue: Math.round(optHsv.h), saturation: Math.round(optHsv.s) }); }
+    this._lockZoneOptimistic(d.device_id, d.group_id, gwItem.state, 4500);
+    this._scheduleOverviewRender();
     this._flashRemoteRfBorder(d.device_id);
 
     try {
@@ -17026,6 +21491,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
         device_id: d.device_id,
         device_type: d.device_type || "fut089",
         group_id: d.group_id,
+        was_on: prevOn,
+        was_rgb: prevRgb,
         command: cmdObj
       });
     } catch (_) {}
@@ -17039,94 +21506,505 @@ class MilightRemoteStudioPanel extends HTMLElement {
     };
   }
 
+  _flattenNestedGroupKeys(cg, allGroups, visited) {
+    const seen = visited || new Set();
+    const gid = String((cg && cg.id) || (cg && cg.name) || "").toLowerCase();
+    if (gid) {
+      if (seen.has(gid)) return [];
+      seen.add(gid);
+    }
+    const out = [];
+    const added = new Set();
+    const rawKeys = (cg && Array.isArray(cg.member_keys)) ? cg.member_keys : [];
+    rawKeys.forEach((mk) => {
+      const s = String(mk || "").trim();
+      if (!s) return;
+      if (s.toLowerCase().startsWith("group:")) {
+        const refId = s.slice(6).trim().toLowerCase();
+        const child = (Array.isArray(allGroups) ? allGroups : []).find(
+          (g) => g && (String(g.id || "").toLowerCase() === refId || String(g.name || "").trim().toLowerCase() === refId)
+        );
+        if (child) {
+          this._flattenNestedGroupKeys(child, allGroups, new Set(seen)).forEach((ck) => {
+            if (!added.has(ck)) { added.add(ck); out.push(ck); }
+          });
+        }
+      } else if (!added.has(s)) {
+        added.add(s);
+        out.push(s);
+      }
+    });
+    return out;
+  }
+
+  _groupDependsOn(candidateGrp, targetIdLower, allGroups, visited) {
+    if (!candidateGrp || !targetIdLower) return false;
+    const cid = String(candidateGrp.id || candidateGrp.name || "").toLowerCase();
+    if (cid === targetIdLower) return true;
+    const seen = visited || new Set();
+    if (seen.has(cid)) return false;
+    seen.add(cid);
+    const keys = Array.isArray(candidateGrp.member_keys) ? candidateGrp.member_keys : [];
+    for (let i = 0; i < keys.length; i++) {
+      const s = String(keys[i] || "").trim().toLowerCase();
+      if (s.startsWith("group:")) {
+        const ref = s.slice(6).trim();
+        if (ref === targetIdLower) return true;
+        const child = (allGroups || []).find((g) => g && (String(g.id || "").toLowerCase() === ref || String(g.name || "").trim().toLowerCase() === ref));
+        if (child && this._groupDependsOn(child, targetIdLower, allGroups, new Set(seen))) return true;
+      }
+    }
+    return false;
+  }
+
+  _resolveMemberRecord(mk, gws, extLights) {
+    const s = String(mk || "").trim();
+    if (s.toLowerCase().startsWith("entity:")) {
+      const eid = s.slice(7).trim();
+      const found = (Array.isArray(extLights) ? extLights : []).find((x) => x && (x.entity_id === eid || x.member_key === s));
+      if (found) {
+        return {
+          kind: "entity",
+          member_key: "entity:" + found.entity_id,
+          entity_id: found.entity_id,
+          name: found.name || found.entity_id,
+          vendor: found.vendor || "HA Light",
+          vendor_rgb: found.vendor_rgb || "99, 102, 241",
+          state: found.state || { state: "OFF", level: 0 },
+          ref: found
+        };
+      }
+      const st = this._hass && this._hass.states ? this._hass.states[eid] : null;
+      if (st) {
+        const isOn = st.state === "on";
+        const bri = st.attributes && st.attributes.brightness != null ? Math.max(1, Math.round((Number(st.attributes.brightness) / 255) * 100)) : (isOn ? 100 : 0);
+        const rgbArr = st.attributes && st.attributes.rgb_color;
+        return {
+          kind: "entity",
+          member_key: "entity:" + eid,
+          entity_id: eid,
+          name: (st.attributes && st.attributes.friendly_name) || eid,
+          vendor: "HA Light",
+          vendor_rgb: "99, 102, 241",
+          state: {
+            state: isOn ? "ON" : "OFF",
+            level: bri,
+            color_mode: Array.isArray(rgbArr) ? "rgb" : "color_temp",
+            bulb_mode: Array.isArray(rgbArr) ? "color" : "white",
+            color: Array.isArray(rgbArr) ? { r: rgbArr[0], g: rgbArr[1], b: rgbArr[2] } : undefined,
+            color_temp: 250
+          },
+          ref: null
+        };
+      }
+      return null;
+    }
+    const p = s.split(":");
+    if (p.length === 3) {
+      const hit = (Array.isArray(gws) ? gws : []).find((g) => g.device && Number(g.device.device_id) === Number(p[1]) && Number(g.device.group_id) === Number(p[2]));
+      if (!hit) return null;
+      return {
+        kind: "rf",
+        member_key: s,
+        name: hit.device.alias || ("Z" + hit.device.group_id),
+        vendor: "2.4G",
+        vendor_rgb: "6, 182, 212",
+        state: hit.state || {},
+        ref: hit
+      };
+    }
+    return null;
+  }
+
   async _sendGroupLightCmd(memberKeys, cmdObj, optHsv) {
     if (!this._hass || !Array.isArray(memberKeys) || !memberKeys.length) return;
     const gws = (this._hubDash && this._hubDash.gateways) || [];
-    const payload = { ...cmdObj };
+    const extLights = (this._hubDash && this._hubDash.external_lights) || [];
+    const payload = Object.assign({}, cmdObj);
     if (payload.status && !payload.state) payload.state = payload.status;
     if (payload.state && !payload.status) payload.status = payload.state;
+    if (optHsv && payload.color) {
+      payload.hue = Math.round(Number(optHsv.h) || 0);
+      payload.saturation = Math.round(Number(optHsv.s) || 100);
+    }
 
-    const targets = memberKeys.map((mk) => {
-      const p = String(mk).split(":");
-      return p.length === 3 ? { device_type: p[0], device_id: Number(p[1]), group_id: Number(p[2]) } : null;
-    }).filter(Boolean);
+    this._grpPreStates = this._grpPreStates || {};
+    const grpKey = memberKeys.join("|");
+    const preMap = this._grpPreStates[grpKey] || {};
+
+    const targets = [];
+    const entityTargets = [];
+
+    memberKeys.forEach((mk) => {
+      const s = String(mk || "").trim();
+      if (s.toLowerCase().startsWith("entity:")) {
+        const eid = s.slice(7).trim();
+        if (eid) entityTargets.push(eid);
+        return;
+      }
+      const p = s.split(":");
+      if (p.length !== 3) return;
+      const did = Number(p[1]), gid = Number(p[2]);
+      const hit = gws.find((g) => g.device && Number(g.device.device_id) === did && Number(g.device.group_id) === gid);
+      const k = did + ":" + gid;
+      if (!preMap[k] && hit && hit.state) {
+        preMap[k] = {
+          was_on: String(hit.state.state || "").toUpperCase() === "ON",
+          was_rgb: hit.state.color_mode === "rgb" || hit.state.bulb_mode === "color" || Boolean(hit.state._optHsv)
+        };
+      }
+      const pre = preMap[k] || { was_on: false, was_rgb: true };
+      targets.push({ device_type: p[0], device_id: did, group_id: gid, was_on: pre.was_on, was_rgb: pre.was_rgb });
+    });
+    this._grpPreStates[grpKey] = preMap;
+
+    const byDev = {};
+    targets.forEach((t) => {
+      const dk = t.device_type + ":" + t.device_id;
+      if (!byDev[dk]) byDev[dk] = { device_type: t.device_type, device_id: t.device_id, count: 0, any_off: false, any_rgb: false };
+      byDev[dk].count += 1;
+      if (!t.was_on) byDev[dk].any_off = true;
+      if (t.was_rgb) byDev[dk].any_rgb = true;
+    });
+    const broadcastDevices = Object.values(byDev).filter((bd) => {
+      const rt = String(bd.device_type || "").toLowerCase();
+      const maxSlots = /fut089|b8/.test(rt) ? 8 : (/rgb_cct|fut092|fut096|cct|rgbw|b4|t4/.test(rt) ? 4 : 0);
+      if (maxSlots <= 0) return false;
+      const gids = new Set(targets.filter((t) => t.device_id === bd.device_id).map((t) => Number(t.group_id)));
+      for (let s = 1; s <= maxSlots; s++) {
+        if (!gids.has(s)) return false;
+      }
+      return true;
+    });
+
+    const applyMutState = (stObj) => {
+      if (payload.status) stObj.state = payload.status;
+      if (payload.level !== undefined) { stObj.level = payload.level; stObj.state = payload.level > 0 ? "ON" : "OFF"; }
+      if (payload.color) {
+        stObj.color = payload.color;
+        stObj.hue = payload.hue;
+        stObj.saturation = payload.saturation;
+        stObj.color_mode = "rgb";
+        stObj.bulb_mode = "color";
+        stObj.state = "ON";
+        if (optHsv) stObj._optHsv = optHsv;
+      }
+      if (payload.command === "set_white" || payload.color_temp !== undefined) {
+        stObj.color_mode = "color_temp";
+        stObj.bulb_mode = "white";
+        stObj.state = "ON";
+        delete stObj.color;
+        delete stObj._optHsv;
+        if (payload.color_temp !== undefined) stObj.color_temp = payload.color_temp;
+      }
+      if (payload.command === "night_mode") { stObj.bulb_mode = "night"; stObj.state = "ON"; stObj.level = 2; }
+    };
 
     targets.forEach((t) => {
       this._flashRemoteRfBorder(t.device_id);
       const hit = gws.find((g) => g.device && Number(g.device.device_id) === t.device_id && Number(g.device.group_id) === t.group_id);
       if (hit) {
         hit.state = hit.state || {};
-        if (payload.status) hit.state.state = payload.status;
-        if (payload.level !== undefined) { hit.state.level = payload.level; hit.state.state = payload.level > 0 ? "ON" : "OFF"; }
-        if (payload.color) {
-          hit.state.color = payload.color;
-          hit.state.color_mode = "rgb";
-          hit.state.bulb_mode = "color";
-          hit.state.state = "ON";
-          if (optHsv) hit.state._optHsv = optHsv;
-        }
-        if (payload.command === "set_white" || payload.color_temp !== undefined) {
-          hit.state.color_mode = "color_temp";
-          hit.state.bulb_mode = "white";
-          hit.state.state = "ON";
-          delete hit.state._optHsv;
-          if (payload.color_temp !== undefined) hit.state.color_temp = payload.color_temp;
-        }
-        if (payload.command === "night_mode") { hit.state.state = "ON"; hit.state.level = 1; }
-        this._lockZoneOptimistic(t.device_id, t.group_id, hit.state, 4200);
+        applyMutState(hit.state);
+        this._lockZoneOptimistic(t.device_id, t.group_id, hit.state, 6200);
       }
     });
-    this._renderHubOverviewCards();
 
-    // Group targets by (device_id, device_type) for instant Group-0 master broadcast + paced sequential per-zone sync!
-    const byRem = new Map();
-    targets.forEach((t) => {
-      const rk = `${t.device_id}:${t.device_type}`;
-      if (!byRem.has(rk)) byRem.set(rk, []);
-      byRem.get(rk).push(t);
+    this._optEntityLocks = this._optEntityLocks || {};
+    entityTargets.forEach((eid) => {
+      const mk = "entity:" + eid;
+      const elHit = extLights.find((x) => x && (x.entity_id === eid || x.member_key === mk));
+      if (elHit) {
+        elHit.state = elHit.state || {};
+        applyMutState(elHit.state);
+        this._optEntityLocks[mk] = { until: Date.now() + 6200, statePatch: Object.assign({}, elHit.state) };
+      }
     });
 
-    for (const [rk, remTargets] of byRem.entries()) {
-      const [devIdStr, devType] = rk.split(":");
-      const devIdNum = Number(devIdStr);
-      const totalForRem = gws.filter((g) => g.device && Number(g.device.device_id) === devIdNum && String(g.device.device_type) === devType).length;
+    this._scheduleOverviewRender();
 
-      if (totalForRem >= 4 && remTargets.length === totalForRem) {
-        try {
-          await this._hass.callApi("POST", "milight_remote_studio/hub_command", {
-            device_id: devIdNum,
-            remote_type: devType,
-            group_id: 0,
-            command: payload
-          });
-          await new Promise((r) => setTimeout(r, 65));
-        } catch (_) {}
-      }
-
-      for (let i = 0; i < remTargets.length; i++) {
-        const t = remTargets[i];
-        try {
-          await this._hass.callApi("POST", "milight_remote_studio/hub_command", {
-            device_id: t.device_id,
-            remote_type: t.device_type,
-            group_id: t.group_id,
-            command: payload
-          });
-        } catch (_) {}
-        if (i < remTargets.length - 1) {
-          await new Promise((r) => setTimeout(r, 55));
+    this._grpCmdTimers = this._grpCmdTimers || {};
+    if (this._grpCmdTimers[grpKey]) clearTimeout(this._grpCmdTimers[grpKey]);
+    this._grpCmdTimers[grpKey] = setTimeout(async () => {
+      delete this._grpPreStates[grpKey];
+      try {
+        await this._hass.callApi("POST", "milight_remote_studio/hub_dashboard", {
+          op: "group_cmd",
+          targets: targets,
+          entity_targets: entityTargets,
+          broadcast_devices: broadcastDevices,
+          command: payload
+        });
+      } catch (_) {}
+      setTimeout(() => {
+        if (typeof this._loadHubOverviewData === "function") {
+          try { this._loadHubOverviewData(false); } catch (_) {}
         }
-      }
+      }, 950);
+    }, 65);
+  }
+
+  _getCurrentCustomGroupsList() {
+    const dash = this._hubDash || {};
+    const gws = Array.isArray(dash.gateways) ? dash.gateways : [];
+    const meta = dash.studio_meta || {};
+    const house = meta._house_org || {};
+    const raw = Array.isArray(house.custom_groups) ? house.custom_groups.slice() : [];
+    const names = new Set(raw.map((g) => String((g && g.name) || "").trim().toLowerCase()));
+    if (gws.length >= 2) {
+      const outRe = /fence|garden|outdoor|patio|yard|deck|garage|balcony|gate|pool/i;
+      const sorted = gws.slice().sort((a, b) => {
+        const da = (a && a.device) || {}, db = (b && b.device) || {};
+        return (Number(da.device_id || 0) - Number(db.device_id || 0)) || (Number(da.group_id || 0) - Number(db.group_id || 0));
+      });
+      const allMks = [], indoorMks = [];
+      sorted.forEach((g) => {
+        const d = (g && g.device) || {};
+        const did = Number(d.device_id || 0), gid = Number(d.group_id || 0);
+        const rt = String(d.device_type || d.remote_type || "fut089").toLowerCase();
+        if (did > 0 && gid > 0) {
+          const mk = rt + ":" + did + ":" + gid;
+          allMks.push(mk);
+          if (!outRe.test(String(d.alias || ""))) indoorMks.push(mk);
+        }
+      });
+      if (allMks.length >= 2 && !names.has("all lights")) raw.unshift({ id: "sync_all_lights", name: "All Lights", icon: "✨", member_keys: allMks });
+      if (indoorMks.length >= 2 && !names.has("indoor lights")) raw.unshift({ id: "sync_indoor_lights", name: "Indoor Lights", icon: "🏠", member_keys: indoorMks });
     }
+    return raw;
   }
 
-  async _sendBulkOverviewLightCmd(cmdObj) {
-    const gws = this._getFilteredGateways();
-    if (!gws.length) return;
-    const keys = gws.map((g) => `${g.device.device_type || "fut089"}:${g.device.device_id}:${g.device.group_id}`);
-    await this._sendGroupLightCmd(keys, cmdObj);
-  }
+  _openGroupComposerModal(editGrp) {
+    const zh = this._isZhLang();
+    const dash = this._hubDash || {};
+    const gws = Array.isArray(dash.gateways) ? dash.gateways : [];
+    const extLights = Array.isArray(dash.external_lights) ? dash.external_lights : [];
+    const allGroups = this._getCurrentCustomGroupsList();
 
+    const prevModal = document.querySelector(".mlrs-gcm-backdrop");
+    if (prevModal) prevModal.remove();
+
+    const isEdit = Boolean(editGrp && editGrp.id);
+    const grpId = isEdit ? String(editGrp.id) : ("grp_" + Date.now().toString(36));
+    const initName = isEdit ? String(editGrp.name || "") : "";
+    const initIcon = (editGrp && editGrp.icon) ? String(editGrp.icon) : "🏠";
+    const selected = new Set(Array.isArray(editGrp && editGrp.member_keys) ? editGrp.member_keys.map(String) : []);
+
+    const backdrop = document.createElement("div");
+    backdrop.className = "mlrs-gcm-backdrop";
+
+    const modal = document.createElement("div");
+    modal.className = "mlrs-gcm-modal";
+    modal.style.cssText = "width:min(700px,96vw);max-height:88vh;display:flex;flex-direction:column;background:var(--card-background-color,#ffffff);color:var(--primary-text-color,#0f172a);border-radius:16px;border:1px solid rgba(148,163,184,0.35);box-shadow:0 24px 50px rgba(15,23,42,0.35);overflow:hidden;";
+    backdrop.appendChild(modal);
+
+    const icons = ["🏠", "✨", "🛋️", "🛏️", "🍽️", "🌿", "🎬", "🌙", "💡", "🏢"];
+    let curIcon = initIcon;
+
+    const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    modal.innerHTML =
+      '<div class="mlrs-gcm-hdr">' +
+        '<div>' +
+          '<div style="font-size:15px;font-weight:800;">' + (isEdit ? (zh ? "✎ 编辑混合 / 嵌套灯光组" : "✎ Edit Hybrid / Nested Lighting Group") : (zh ? "✨ 新建混合 / 嵌套灯光组" : "✨ Compose Hybrid / Nested Lighting Group")) + '</div>' +
+          '<div style="font-size:11.5px;color:#475569;margin-top:2px;">' + (zh ? "支持子分组嵌套（如楼下+楼上）及跨品牌智能灯具（MiBoxer 2.4G + WiZ + Tuya + Zigbee）同步控制" : "Combine nested sub-groups (e.g. Downstairs + Upstairs), MiBoxer 2.4 GHz zones, and HA lights (WiZ, Tuya, Zigbee, Matter)") + '</div>' +
+        '</div>' +
+        '<button type="button" id="gcmCloseTopBtn" style="border:none;background:rgba(148,163,184,0.18);border-radius:999px;width:28px;height:28px;cursor:pointer;font-weight:800;">✕</button>' +
+      '</div>' +
+      '<div class="mlrs-gcm-body">' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">' +
+          '<div style="flex:1;min-width:210px;">' +
+            '<div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">' + (zh ? "分组名称" : "Group Name") + '</div>' +
+            '<input type="text" id="gcmNameInput" value="' + esc(initName) + '" placeholder="' + (zh ? "例如：楼下灯光 / 客厅混合灯组" : "e.g. Downstairs Lights, Upstairs, Living Hybrid") + '" style="width:100%;box-sizing:border-box;padding:7px 11px;border-radius:9px;border:1px solid #cbd5e1;font-size:13px;font-weight:600;" />' +
+          '</div>' +
+          '<div>' +
+            '<div style="font-size:11px;font-weight:700;color:#475569;margin-bottom:4px;">' + (zh ? "图标" : "Icon") + '</div>' +
+            '<div id="gcmIconBar" style="display:flex;gap:4px;flex-wrap:wrap;"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mlrs-gcm-sec">' +
+          '<div class="mlrs-gcm-sec-t"><span>1. ' + (zh ? "嵌套子分组 (Group-in-Group)" : "Nested Sub-Groups (Group-in-Group)") + '</span><span style="font-weight:600;color:#2563eb;">' + (zh ? "自动防循环保护" : "Cycle-Safe DAG") + '</span></div>' +
+          '<div class="mlrs-gcm-grid" id="gcmSubGroupsGrid"></div>' +
+        '</div>' +
+        '<div class="mlrs-gcm-sec">' +
+          '<div class="mlrs-gcm-sec-t"><span>2. ' + (zh ? "MiBoxer 2.4 GHz 射频灯具分区" : "MiBoxer 2.4 GHz Paired RF Zones") + ' (' + gws.length + ')</span><span id="gcmQuickRfBtns" style="display:flex;gap:5px;"></span></div>' +
+          '<div class="mlrs-gcm-grid" id="gcmRfZonesGrid"></div>' +
+        '</div>' +
+        '<div class="mlrs-gcm-sec">' +
+          '<div class="mlrs-gcm-sec-t"><span>3. ' + (zh ? "跨品牌智能家居灯具 (WiZ / Tuya / Zigbee / Matter)" : "External Smart Home Lights (WiZ · Tuya · Zigbee · Matter · WLED)") + ' (' + extLights.length + ')</span></div>' +
+          '<div class="mlrs-gcm-grid" id="gcmExtLightsGrid"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="mlrs-gcm-ftr">' +
+        '<div id="gcmSummaryTxt" style="font-size:11.5px;font-weight:600;color:#334155;"></div>' +
+        '<div style="display:flex;gap:7px;align-items:center;">' +
+          (isEdit ? '<button type="button" id="gcmDeleteBtn" style="padding:6px 12px;border-radius:999px;border:1px solid rgba(239,68,68,0.45);background:rgba(254,226,226,0.7);color:#b91c1c;font-weight:700;font-size:12px;cursor:pointer;">' + (zh ? "删除分组" : "Delete") + '</button>' : '') +
+          '<button type="button" id="gcmCancelBtn" style="padding:6px 13px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:600;font-size:12px;cursor:pointer;">' + (zh ? "取消" : "Cancel") + '</button>' +
+          '<button type="button" id="gcmSaveBtn" style="padding:6px 16px;border-radius:999px;border:1px solid rgba(30, 64, 175,0.55);background:linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%);color:#1e3a8a;font-weight:800;font-size:12px;cursor:pointer;">' + (zh ? "💾 保存至网关" : "💾 Save Group") + '</button>' +
+        '</div>' +
+      '</div>';
+
+    (this.shadowRoot || this).appendChild(backdrop);
+
+    const iconBar = modal.querySelector("#gcmIconBar");
+    const renderIcons = () => {
+      iconBar.innerHTML = "";
+      icons.forEach((ic) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = ic;
+        b.style.cssText = "width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px;border:1px solid " + (curIcon === ic ? "#1d4ed8;background:#eff6ff;" : "#cbd5e1;background:#fff;");
+        b.onclick = () => { curIcon = ic; renderIcons(); };
+        iconBar.appendChild(b);
+      });
+    };
+    renderIcons();
+
+    const updateSummary = () => {
+      const tempGrp = { id: grpId, name: "tmp", member_keys: Array.from(selected) };
+      const flat = this._flattenNestedGroupKeys(tempGrp, allGroups);
+      const subCnt = Array.from(selected).filter((k) => k.startsWith("group:")).length;
+      const rfCnt = flat.filter((k) => !k.startsWith("entity:")).length;
+      const extCnt = flat.filter((k) => k.startsWith("entity:")).length;
+      const sumEl = modal.querySelector("#gcmSummaryTxt");
+      sumEl.textContent = (zh ? "已解析唯一灯具: " : "Flattened unique lights: ") + flat.length +
+        " (" + rfCnt + " MiBoxer 2.4G" + (extCnt ? (" + " + extCnt + (zh ? " 智能家居灯" : " Smart Home")) : "") +
+        (subCnt ? (" · " + subCnt + (zh ? " 个子组" : " nested sub-group(s)")) : "") + ")";
+    };
+
+    const makeToggleRow = (key, labelHtml, badgeHtml, disabledReason) => {
+      const row = document.createElement("div");
+      row.className = "mlrs-gcm-item" + (selected.has(key) ? " checked" : "") + (disabledReason ? " disabled" : "");
+      if (disabledReason) row.title = disabledReason;
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = selected.has(key);
+      cb.disabled = Boolean(disabledReason);
+      cb.style.pointerEvents = "none";
+      const content = document.createElement("div");
+      content.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1;min-width:0;";
+      content.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;">' + labelHtml + '</span>' + badgeHtml;
+      row.appendChild(cb);
+      row.appendChild(content);
+      if (!disabledReason) {
+        row.onclick = () => {
+          if (selected.has(key)) selected.delete(key); else selected.add(key);
+          cb.checked = selected.has(key);
+          row.classList.toggle("checked", selected.has(key));
+          updateSummary();
+        };
+      }
+      return row;
+    };
+
+    // 1. Populate Nested Sub-Groups
+    const sgGrid = modal.querySelector("#gcmSubGroupsGrid");
+    const otherGroups = allGroups.filter((g) => g && String(g.id || "") !== grpId);
+    if (!otherGroups.length) {
+      sgGrid.innerHTML = '<div style="font-size:11.5px;color:#475569;">' + (zh ? "暂无其他分组可嵌套" : "Create sub-groups (e.g. Downstairs, Upstairs) first to nest them.") + '</div>';
+    } else {
+      otherGroups.forEach((g) => {
+        const cid = String(g.id || g.name);
+        const key = "group:" + cid;
+        const causesCycle = isEdit && this._groupDependsOn(g, grpId.toLowerCase(), allGroups);
+        const leafCnt = this._flattenNestedGroupKeys(g, allGroups).length;
+        const badge = '<span class="mlrs-vchip is-subgrp" style="padding:1px 6px;font-size:11.5px;">' + (causesCycle ? (zh ? "⊘ 循环引用" : "⊘ Cycle") : ("↳ " + leafCnt + (zh ? " 盏灯" : " lights"))) + '</span>';
+        sgGrid.appendChild(makeToggleRow(key, esc((g.icon || "✨") + " " + g.name), badge, causesCycle ? (zh ? "无法嵌套：该分组已包含当前正在编辑的分组" : "Cannot nest: this group already includes the group being edited") : ""));
+      });
+    }
+
+    // 2. Populate MiBoxer 2.4 GHz Zones
+    const rfGrid = modal.querySelector("#gcmRfZonesGrid");
+    const sortedGws = gws.slice().sort((a, b) => ((Number(a.device.device_id) - Number(b.device.device_id)) || (Number(a.device.group_id) - Number(b.device.group_id))));
+    const renderRfRows = () => {
+      rfGrid.innerHTML = "";
+      sortedGws.forEach((g) => {
+        const d = g.device || {};
+        const rt = String(d.device_type || d.remote_type || "fut089").toLowerCase();
+        const mk = rt + ":" + d.device_id + ":" + d.group_id;
+        const hx = "0x" + Number(d.device_id || 0).toString(16).toUpperCase().padStart(4, "0");
+        const badge = '<span class="mlrs-vchip" style="--v-rgb:6, 182, 212;padding:1px 6px;font-size:11.5px;">2.4G · ' + hx + ' Z' + d.group_id + '</span>';
+        rfGrid.appendChild(makeToggleRow(mk, esc(d.alias || ("Zone " + d.group_id)), badge, ""));
+      });
+    };
+    renderRfRows();
+
+    const qBtns = modal.querySelector("#gcmQuickRfBtns");
+    const btnAllRf = document.createElement("button");
+    btnAllRf.type = "button";
+    btnAllRf.textContent = zh ? "全选 2.4G" : "All 2.4G";
+    btnAllRf.style.cssText = "border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;cursor:pointer;";
+    btnAllRf.onclick = () => {
+      sortedGws.forEach((g) => { const d = g.device; selected.add(String(d.device_type || "fut089").toLowerCase() + ":" + d.device_id + ":" + d.group_id); });
+      renderRfRows(); updateSummary();
+    };
+    const btnClrRf = document.createElement("button");
+    btnClrRf.type = "button";
+    btnClrRf.textContent = zh ? "清空" : "Clear";
+    btnClrRf.style.cssText = "border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:700;cursor:pointer;";
+    btnClrRf.onclick = () => {
+      sortedGws.forEach((g) => { const d = g.device; selected.delete(String(d.device_type || "fut089").toLowerCase() + ":" + d.device_id + ":" + d.group_id); });
+      renderRfRows(); updateSummary();
+    };
+    qBtns.appendChild(btnAllRf);
+    qBtns.appendChild(btnClrRf);
+
+    // 3. Populate External HA Lights (WiZ / Tuya / Zigbee / WLED / Matter)
+    const extGrid = modal.querySelector("#gcmExtLightsGrid");
+    if (!extLights.length) {
+      extGrid.innerHTML = '<div style="font-size:11.5px;color:#475569;">' + (zh ? "当前 Home Assistant 中未检测到其他品牌的 light.* 实体（添加 WiZ / Tuya / Zigbee 灯具后将自动彩色归类显示在此处）" : "No external non-MiBoxer light.* entities detected in Home Assistant yet — WiZ, Tuya, Hue/Zigbee, WLED & Matter lights appear here automatically with vendor badges.") + '</div>';
+    } else {
+      extLights.forEach((el) => {
+        const badge = '<span class="mlrs-vchip" style="--v-rgb:' + esc(el.vendor_rgb || "99, 102, 241") + ';padding:1px 6px;font-size:11.5px;">' + esc(el.vendor || "HA") + '</span>';
+        extGrid.appendChild(makeToggleRow(el.member_key, esc(el.name || el.entity_id), badge, ""));
+      });
+    }
+
+    updateSummary();
+
+    const close = () => backdrop.remove();
+    modal.querySelector("#gcmCloseTopBtn").onclick = close;
+    modal.querySelector("#gcmCancelBtn").onclick = close;
+    backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
+
+    const persistGroups = async (nextList) => {
+      if (!this._hubDash.studio_meta) this._hubDash.studio_meta = {};
+      if (!this._hubDash.studio_meta._house_org) this._hubDash.studio_meta._house_org = {};
+      this._hubDash.studio_meta._house_org.custom_groups = nextList;
+      this._renderHubOverviewCards();
+      await this._hass.callApi("POST", "milight_remote_studio/hub_dashboard", {
+        op: "save_custom_groups",
+        custom_groups: nextList
+      });
+      await this._loadHubOverviewData(false);
+    };
+
+    const delBtn = modal.querySelector("#gcmDeleteBtn");
+    if (delBtn) {
+      delBtn.onclick = async () => {
+        const nextList = allGroups
+          .filter((g) => g && String(g.id) !== grpId)
+          .map((g) => Object.assign({}, g, {
+            member_keys: (Array.isArray(g.member_keys) ? g.member_keys : []).filter((k) => String(k).toLowerCase() !== ("group:" + grpId.toLowerCase()))
+          }));
+        close();
+        await persistGroups(nextList);
+      };
+    }
+
+    modal.querySelector("#gcmSaveBtn").onclick = async () => {
+      const nm = String(modal.querySelector("#gcmNameInput").value || "").trim();
+      if (!nm) { modal.querySelector("#gcmNameInput").focus(); return; }
+      const mks = Array.from(selected);
+      if (!mks.length) return;
+      const newObj = { id: grpId, name: nm, icon: curIcon, member_keys: mks };
+      const idx = allGroups.findIndex((g) => g && String(g.id) === grpId);
+      const nextList = allGroups.slice();
+      if (idx >= 0) nextList[idx] = newObj; else nextList.push(newObj);
+      close();
+      await persistGroups(nextList);
+    };
+  }
   _getFilteredGateways() {
     const dash = this._hubDash || {};
     const gws = Array.isArray(dash.gateways) ? dash.gateways : [];
@@ -17148,12 +22026,18 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const effFacia = (remObj && remObj.facia && remObj.facia.enabled !== false) ? remObj.facia : null;
       const effTz = (remObj && remObj.touch_zones) || modObj.touchZones || null;
       const uid = "ovpeel_" + (uidSuffix || Math.random().toString(36).slice(2, 8));
+      const isLumPrev = Boolean(remObj && remObj.luminousPreview);
+      const LP = window.MlrsLayeredPeel;
+      const finalFacia = (isLumPrev && effFacia && LP && LP.ensureLuminousFaciaForNight)
+        ? LP.ensureLuminousFaciaForNight(effFacia)
+        : effFacia;
       const out = C.renderModelSvg(modObj, {
         size: "thumb",
         activeZone: 1,
         uid: uid,
-        facia: effFacia,
-        touchZones: effFacia ? effTz : null
+        facia: finalFacia,
+        touchZones: finalFacia ? effTz : null,
+        luminousPreview: isLumPrev
       });
       if (!out) return null;
       if (typeof out === "string") {
@@ -17185,20 +22069,35 @@ class MilightRemoteStudioPanel extends HTMLElement {
       ? `linear-gradient(90deg, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.28) 0%, ${solidRgb} ${aura.level}%, rgba(148,163,184,0.22) ${aura.level}%)`
       : `rgba(148,163,184,0.22)`;
 
+    const initPct = aura.isOn ? Math.max(0.04, (Number(aura.level || 0) / 100)) : 0;
+    const orbBg = aura.isOn
+      ? `radial-gradient(circle at 34% 26%, rgba(255,255,255,0.94) 0%, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.92) 48%, rgba(${Math.max(0,aura.rgb.r-45)},${Math.max(0,aura.rgb.g-45)},${Math.max(0,aura.rgb.b-35)},0.98) 100%)`
+      : `radial-gradient(circle at 34% 26%, rgba(255,255,255,0.62) 0%, rgba(148,163,184,0.34) 60%, rgba(71,85,105,0.48) 100%)`;
+    const orbGlow = aura.isOn
+      ? `0 0 22px rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.62), inset 0 2px 3px rgba(255,255,255,0.92), inset 0 -3px 6px rgba(15,23,42,0.28)`
+      : `inset 0 2px 2px rgba(255,255,255,0.65), 0 3px 8px rgba(15,23,42,0.16)`;
+    const meniscusGrad = aura.isOn
+      ? `linear-gradient(90deg, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.10) 0%, rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.26) 100%)`
+      : `transparent`;
+
     card.innerHTML = `
+      <div class="lg-scrub-fill" aria-hidden="true" style="transform:scaleX(${initPct});background:${meniscusGrad};"></div>
+      <div class="ha-lt-title ha-lt-title-top" title="${title}">${title}</div>
       <div class="ha-lt-hdr">
         <div class="ha-lt-title-wrap">
-          <div class="ha-lt-title" title="${title}">${title}</div>
           <div class="ha-lt-meta-row">
             <span class="ha-swatch-pill">
-              <span class="ha-swatch-sq" style="background:${aura.isOn ? solidRgb : "#94a3b8"};${aura.isOn ? `box-shadow:0 0 7px rgba(${aura.rgb.r},${aura.rgb.g},${aura.rgb.b},0.75);` : ""}"></span>
+              <span class="ha-swatch-sq" style="background:${aura.isOn ? solidRgb : "#94a3b8"};${aura.isOn ? `box-shadow:0 1px 2px rgba(15,23,42,0.08);` : ""}"></span>
               <span class="js-sw-name">${aura.swatchName}</span>
             </span>
             <span class="ha-telem-txt js-telem">${aura.telem}</span>
             <button type="button" class="ha-mode-tag ${aura.isRgb ? "rgb" : "cct"}">${this._ovText(aura.isRgb ? "modeRgb" : "modeCct")}</button>
           </div>
         </div>
-        <button type="button" class="ha-pwr-pill">${this._ovText(aura.isOn ? "on" : "off")}</button>
+        <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0">
+          <button type="button" class="mlrs-tune-btn lg-pill js-tune-toggle" title="${this._isZhLang() ? "色温、彩光与快捷场景" : "Color, Kelvin & Presets"}">•••</button>
+          <button type="button" class="ha-pwr-pill bulb-orb ${aura.isOn ? "is-on" : ""}" aria-label="${this._ovText(aura.isOn ? "on" : "off")}" title="${this._ovText(aura.isOn ? "on" : "off")}" style="--orb-bg:${orbBg};--orb-glow:${orbGlow};"><span class="orb-glyph">⏻</span></button>
+        </div>
       </div>
 
       <div class="ha-coin-body">
@@ -17226,11 +22125,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
           <button type="button" class="ha-sw-dot" data-mired="155" style="background:#cceeff;" title="6500K Daylight"></button>
           <button type="button" class="ha-sw-dot" data-hs="28,92" style="background:#ff7b1c;" title="Sunset Amber"></button>
           <button type="button" class="ha-sw-dot" data-hs="192,88" style="background:#14b8e4;" title="Ocean Cyan"></button>
-          <button type="button" class="ha-sw-dot" data-hs="276,84" style="background:#a855f7;" title="Lounge Violet"></button>
+          <button type="button" class="ha-sw-dot" data-hs="276,84" style="background:#1e40af;" title="Lounge Violet"></button>
           <button type="button" class="ha-sw-dot" data-hs="142,82" style="background:#22c55e;" title="Emerald"></button>
           ${onNight ? `<button type="button" class="ha-night-chip">${this._ovText("night")}</button>` : ""}
         </div>
-        <span class="ha-addr-tag" title="${addrText}">${addrText}</span>
+        <span class="ha-addr-tag" data-hex-badge="1" title="${addrText}">${addrText}</span>
       </div>
     `;
 
@@ -17280,7 +22179,79 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const nb = card.querySelector(".ha-night-chip");
       if (nb) nb.onclick = onNight;
     }
+
+    // Wire focused .lg-sheet Dimmer Drawer on Tune button
+    const tuneBtn = card.querySelector(".js-tune-toggle");
+    if (tuneBtn) {
+      tuneBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        this._openHaDimmerSheet(opts);
+      };
+    }
+
+    // Scroll-Safe Horizontal Brightness Scrub (pan-y -> 10px hysteresis |dx|>|dy| -> GPU scaleX)
+    const scrubFill = card.querySelector(".lg-scrub-fill");
+    let scStart = null;
+    let scAxis = "none";
+    let scVal = aura.isOn ? Number(aura.level || 0) : 0;
+    card.addEventListener("pointerdown", (ev) => {
+      if (ev.target.closest("button, input, select, .ha-hue-coin")) return;
+      scStart = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+      scAxis = "none";
+    });
+    card.addEventListener("pointermove", (ev) => {
+      if (!scStart || scAxis === "vert") return;
+      const dx = ev.clientX - scStart.x;
+      const dy = ev.clientY - scStart.y;
+      if (scAxis === "none") {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (Math.abs(dy) >= Math.abs(dx)) { scAxis = "vert"; scStart = null; return; }
+        scAxis = "horiz";
+        card.classList.add("is-scrubbing");
+        try { card.setPointerCapture(ev.pointerId); } catch (_) {}
+      }
+      if (scAxis === "horiz") {
+        const rect = card.getBoundingClientRect();
+        const ratio = Math.max(0.01, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+        scVal = Math.round(ratio * 100);
+        if (scrubFill) scrubFill.style.transform = `scaleX(${scVal / 100})`;
+        if (briValEl) briValEl.textContent = `${scVal}%`;
+        if (briInput) briInput.value = String(scVal);
+      }
+    });
+    const endScrub = (ev) => {
+      if (scAxis === "horiz") {
+        card.classList.remove("is-scrubbing");
+        try { card.releasePointerCapture(ev.pointerId); } catch (_) {}
+        if (onBri) onBri(scVal);
+      }
+      scStart = null;
+      scAxis = "none";
+    };
+    card.addEventListener("pointerup", endScrub);
+    card.addEventListener("pointercancel", () => {
+      card.classList.remove("is-scrubbing");
+      scStart = null;
+      scAxis = "none";
+    });
+
     return card;
+  }
+
+  _scheduleOverviewRender(delayMs = 16) {
+    if (this._ovRenderRaf) cancelAnimationFrame(this._ovRenderRaf);
+    if (this._ovRenderTimer) clearTimeout(this._ovRenderTimer);
+    if (delayMs <= 16 && typeof requestAnimationFrame === "function") {
+      this._ovRenderRaf = requestAnimationFrame(() => {
+        this._ovRenderRaf = null;
+        this._renderHubOverviewCards();
+      });
+    } else {
+      this._ovRenderTimer = setTimeout(() => {
+        this._ovRenderTimer = null;
+        this._renderHubOverviewCards();
+      }, delayMs);
+    }
   }
 
   _renderHubOverviewCards() {
@@ -17293,7 +22264,33 @@ class MilightRemoteStudioPanel extends HTMLElement {
       Object.keys(meta).forEach((k) => { metaUpper[String(k).toUpperCase()] = meta[k]; });
     const house = meta._house_org || {};
     const areas = Array.isArray(house.areas) ? house.areas : [];
-    const customGroups = Array.isArray(house.custom_groups) ? house.custom_groups : [];
+    const rawCustomGroups = Array.isArray(house.custom_groups) ? house.custom_groups.slice() : [];
+    const cgNames = new Set(rawCustomGroups.map((g) => String((g && g.name) || "").trim().toLowerCase()));
+    if (gws.length >= 2) {
+      const outRe = /fence|garden|outdoor|patio|yard|deck|garage|balcony|gate|pool/i;
+      const sortedGws = gws.slice().sort((a, b) => {
+        const da = (a && a.device) || {}, db = (b && b.device) || {};
+        return (Number(da.device_id || 0) - Number(db.device_id || 0)) || (Number(da.group_id || 0) - Number(db.group_id || 0));
+      });
+      const allMks = [], indoorMks = [];
+      sortedGws.forEach((g) => {
+        const d = (g && g.device) || {};
+        const did = Number(d.device_id || 0), gid = Number(d.group_id || 0);
+        const rt = String(d.device_type || d.remote_type || "fut089").toLowerCase();
+        if (did > 0 && gid > 0) {
+          const mk = rt + ":" + did + ":" + gid;
+          allMks.push(mk);
+          if (!outRe.test(String(d.alias || ""))) indoorMks.push(mk);
+        }
+      });
+      if (allMks.length >= 2 && !cgNames.has("all lights")) {
+        rawCustomGroups.unshift({ id: "sync_all_lights", name: "All Lights", icon: "✨", member_keys: allMks });
+      }
+      if (indoorMks.length >= 2 && !cgNames.has("indoor lights")) {
+        rawCustomGroups.unshift({ id: "sync_indoor_lights", name: "Indoor Lights", icon: "🏠", member_keys: indoorMks });
+      }
+    }
+    const customGroups = rawCustomGroups;
     const profiles = house.zone_profiles || {};
     const rawRemPool = [
         ...(Array.isArray(dash.hub_remotes) ? dash.hub_remotes : []),
@@ -17327,20 +22324,26 @@ class MilightRemoteStudioPanel extends HTMLElement {
       `;
     }
 
-    // 2. Area Filter Pills
+    // 2. Area Filter Pills (including dedicated `✨ Groups & Hybrid` lighting tab)
     const areaBar = this.querySelector("#haAreaFilterBar");
     if (areaBar) {
-      const pills = [{ id: "all", name: this._ovText("allAreas", { n: gws.length }) }];
+      const grpTabName = this._isZhLang()
+        ? ("✨ 灯光组与混合组 (" + customGroups.length + ")")
+        : ("✨ Groups & Hybrid (" + customGroups.length + ")");
+      const pills = [
+        { id: "all", name: (this._isZhLang() ? ("💡 单灯分区 (" + gws.length + ")") : ("💡 Zone Lights (" + gws.length + ")")), isGrpTab: false },
+        { id: "__groups__", name: grpTabName, isGrpTab: true }
+      ];
       areas.forEach((a) => {
         const cnt = gws.filter((g) => (profiles[`${g.device.device_id}:${g.device.group_id}`] || {}).area_id === a.id).length;
         const ic = String(a.id || "").includes("outdoor") ? "🌿" : "🏠";
-        pills.push({ id: a.id, name: `${ic} ${this._translateAreaName(a.name, a.id)} (${cnt})` });
+        pills.push({ id: a.id, name: `${ic} ${this._translateAreaName(a.name, a.id)} (${cnt})`, isGrpTab: false });
       });
       areaBar.innerHTML = "";
       pills.forEach((p) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "ha-area-pill" + ((this._ovAreaFilter || "all") === p.id ? " active" : "");
+        b.className = "ha-area-pill" + (p.isGrpTab ? " grp-tab-pill" : "") + ((this._ovAreaFilter || "all") === p.id ? " active" : "");
         b.textContent = p.name;
         b.onclick = () => { this._ovAreaFilter = p.id; this._renderHubOverviewCards(); };
         areaBar.appendChild(b);
@@ -17349,7 +22352,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
     // 3. TOP SECTION: Individual Paired Bulb Zone Tiles (All 8 visible above the fold!)
     const lightGrid = this.querySelector("#haLightZonesGrid");
-    if (lightGrid) {
+    if (lightGrid && lightGrid.parentElement) {
+      lightGrid.parentElement.style.display = (this._ovAreaFilter === "__groups__") ? "none" : "";
+    }
+    if (lightGrid && this._ovAreaFilter !== "__groups__") {
       const visibleGws = this._getFilteredGateways();
       if (!visibleGws.length) {
         lightGrid.innerHTML = `<div style="padding:14px;color:var(--secondary-text-color);font-size:12px;">${this._ovText(gws.length ? "noZonesInArea" : "loadingLights")}</div>`;
@@ -17394,30 +22400,131 @@ class MilightRemoteStudioPanel extends HTMLElement {
       }
     }
 
-    // 4. BOTTOM SECTION: Custom Multi-Zone Groups (e.g. "Downstairs Lights") with identical 2D Hue/Sat Coin + BRI/CCT Sliders!
+    // 4. BOTTOM SECTION: Hybrid & Nested Multi-Zone Groups (Pure 2.4G RF Cyan vs Smart Mixed Violet + Tinted Fixture SVGs)
+
+  const MLRS_FIXTURE_SPECS = {
+    downlight: {
+      labelEn: "Downlight", labelPluralEn: "Downlights", labelZh: "筒灯",
+      svg: '<svg viewBox="0 0 20 20" fill="none"><ellipse cx="10" cy="5.5" rx="6.8" ry="2.3" stroke="currentColor" stroke-width="1.6"/><path class="fx-fill" d="M4.2 6.3L2.2 16.5h15.6L15.8 6.3H4.2Z" fill="currentColor" fill-opacity="0.34"/><path d="M6.2 10.5l-1.3 5M10 10.2v5.5M13.8 10.5l1.3 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+    },
+    lamp: {
+      labelEn: "Lamp", labelPluralEn: "Lamps", labelZh: "台灯/落地灯",
+      svg: '<svg viewBox="0 0 20 20" fill="none"><path class="fx-fill" d="M5.5 3.2h9l2.3 7.3H3.2L5.5 3.2Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 10.5v6.2M6.5 16.8h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+    },
+    spot: {
+      labelEn: "Spot", labelPluralEn: "Spots", labelZh: "射灯",
+      svg: '<svg viewBox="0 0 20 20" fill="none"><path d="M4 3.5h6M7 3.5v2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect class="fx-fill" x="5.2" y="6" width="6.5" height="5.2" rx="1.6" transform="rotate(-22 5.2 6)" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.5"/><path d="M12.2 11.2l4.8 4.8M9.6 13.2l4.4 4.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+    },
+    sconce: {
+      labelEn: "Outdoor/Wall", labelPluralEn: "Outdoor/Wall", labelZh: "壁灯/庭院灯",
+      svg: '<svg viewBox="0 0 20 20" fill="none"><path d="M4 3v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="fx-fill" d="M7 6.5h6.5l1.5 3.5-1.5 3.5H7V6.5Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10.5 3.2l2-1.5M10.5 16.8l2 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>'
+    },
+    strip: {
+      labelEn: "Strip", labelPluralEn: "Strips", labelZh: "灯带",
+      svg: '<svg viewBox="0 0 20 20" fill="none"><path class="fx-fill" d="M2.5 12.5c3-5 6-5 9 0s5 5 6-1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="5.5" cy="10.2" r="1.3" fill="currentColor"/><circle cx="10" cy="11.2" r="1.3" fill="currentColor"/><circle cx="14.5" cy="13.2" r="1.3" fill="currentColor"/></svg>'
+    },
+    bulb: {
+      labelEn: "Bulb", labelPluralEn: "Bulbs", labelZh: "球泡灯",
+      svg: '<svg viewBox="0 0 20 20" fill="none"><path class="fx-fill" d="M10 2.6a5.4 5.4 0 0 0-3.4 9.6c.6.5 1 1.2 1.1 2h4.6c.1-.8.5-1.5 1.1-2A5.4 5.4 0 0 0 10 2.6Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.5"/><path d="M8 16.5h4M8.6 18.3h2.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+    }
+  };
+
+  function resolveMlrsFixtureKind(nameStr) {
+    const s = String(nameStr || "").toLowerCase();
+    if (/downlight|recess|ceiling|can/.test(s)) return "downlight";
+    if (/spot|track|gimbal|beam|accent/.test(s)) return "spot";
+    if (/strip|tape|cove|neon|wled|bar|ribbon/.test(s)) return "strip";
+    if (/lamp|bedside|budha|buddha|table|desk|floor|shade/.test(s)) return "lamp";
+    if (/fence|sconce|wall|outdoor|garden|patio|porch|yard|gate|bollard/.test(s)) return "sconce";
+    return "bulb";
+  }
+
+  function buildTintedFixtureIconHtml(kind, rgbObj, isOn) {
+    const spec = MLRS_FIXTURE_SPECS[kind] || MLRS_FIXTURE_SPECS.bulb;
+    let strokeCol = "#94a3b8";
+    let glowCss = "none";
+    if (isOn && rgbObj) {
+      const r = Math.max(0, Math.min(255, Math.round(rgbObj.r || 255)));
+      const g = Math.max(0, Math.min(255, Math.round(rgbObj.g || 190)));
+      const b = Math.max(0, Math.min(255, Math.round(rgbObj.b || 110)));
+      // Deepen bright pastel/white strokes slightly so the tinted SVG pops crisply on light cards
+      const dr = Math.round(r * 0.76), dg = Math.round(g * 0.72), db = Math.round(b * 0.76);
+      strokeCol = "rgb(" + dr + "," + dg + "," + db + ")";
+      glowCss = "drop-shadow(0 0 3.5px rgba(" + r + "," + g + "," + b + ",0.72))";
+    }
+    return '<span class="mlrs-fx-icon" style="color:' + strokeCol + ';filter:' + glowCss + ';">' + spec.svg + '</span>';
+  }
+
+    const grpHdrEl = this.querySelector("#haCustomGroupsHdr");
+    if (grpHdrEl) grpHdrEl.textContent = this._isZhLang() ? "✨ 智能与多分区灯光组" : "✨ Smart & Multi-Zone Lighting Groups";
+    const composeBtn = this.querySelector("#haComposeGroupBtn");
+    const composeLbl = this.querySelector("#haComposeGroupLbl");
+    if (composeLbl) composeLbl.textContent = this._isZhLang() ? "+ 新建混合 / 嵌套灯组" : "+ Compose Hybrid / Nested Group";
+    if (composeBtn) composeBtn.onclick = (ev) => { if (ev) { ev.preventDefault(); ev.stopPropagation(); } this._openGroupComposerModal(null); };
+
+    const extLights = Array.isArray(dash.external_lights) ? dash.external_lights : [];
     const grpSec = this.querySelector("#haCustomGroupsSection");
     const grpGrid = this.querySelector("#haCustomGroupsGrid");
+    const activeAreaFilter = this._ovAreaFilter || "all";
     if (grpSec && grpGrid) {
-      if (customGroups.length > 0) {
-        grpSec.style.display = "";
-        grpGrid.innerHTML = "";
+      const showGroupsSec = (activeAreaFilter === "__groups__");
+      grpSec.style.display = showGroupsSec ? "" : "none";
+      grpSec.style.borderTop = (activeAreaFilter === "__groups__") ? "none" : "1px solid var(--divider-color,#e2e8f0)";
+      grpGrid.innerHTML = "";
+
+      if (showGroupsSec) {
         customGroups.forEach((cg) => {
-          const mKeys = Array.isArray(cg.member_keys) ? cg.member_keys : [];
-          const members = mKeys.map((mk) => {
-            const p = String(mk).split(":");
-            return gws.find((g) => g.device && Number(g.device.device_id) === Number(p[1]) && Number(g.device.group_id) === Number(p[2]));
-          }).filter(Boolean);
-          const anyOn = (members.length > 0 && members.every((m) => m.state && String(m.state.state).toUpperCase() === "ON"));
-          const avgBri = members.length
-            ? Math.round(members.reduce((acc, m) => acc + Number((m.state && m.state.level) ?? 75), 0) / members.length)
-            : 75;
-          const refState = (members.find((m) => m.state && String(m.state.state).toUpperCase() === "ON") || members[0] || {}).state || {};
-          const synthAura = this._computeTileAura({ ...refState, state: anyOn ? "ON" : "OFF", level: avgBri });
-          const memberNames = members.map((m) => m.device.alias || `Z${m.device.group_id}`).join(" · ") || this._ovText("zonesUnit", { n: mKeys.length });
+          const rawDirectKeys = Array.isArray(cg.member_keys) ? cg.member_keys : [];
+          const directSubGroups = rawDirectKeys
+            .filter((k) => String(k || "").toLowerCase().startsWith("group:"))
+            .map((k) => {
+              const ref = String(k).slice(6).trim().toLowerCase();
+              return customGroups.find((g) => g && (String(g.id || "").toLowerCase() === ref || String(g.name || "").trim().toLowerCase() === ref));
+            })
+            .filter(Boolean);
+
+          const mKeys = this._flattenNestedGroupKeys(cg, customGroups);
+          const resolved = mKeys.map((mk) => this._resolveMemberRecord(mk, gws, extLights)).filter(Boolean);
+          if (!resolved.length) return;
+
+          const hasExternalSmart = resolved.some((m) => m.kind !== "rf");
+          const isPureRfGroup = !hasExternalSmart;
+
+          const anyOn = resolved.every((m) => m.state && String(m.state.state).toUpperCase() === "ON");
+          const onCnt = resolved.filter((m) => m.state && String(m.state.state).toUpperCase() === "ON").length;
+          const avgBri = Math.round(resolved.reduce((acc, m) => acc + Number((m.state && m.state.level) ?? 75), 0) / resolved.length);
+
+          const mAuras = resolved.map((m) => this._computeTileAura(m.state || {}));
+          const firstAura = mAuras[0] || this._computeTileAura({});
+          const allSameMode = mAuras.length > 0 && mAuras.every((a) => Boolean(a.isRgb) === Boolean(firstAura.isRgb));
+          const allSynced = anyOn && allSameMode && mAuras.every((a) => {
+            if (firstAura.isRgb) {
+              const dh = Math.abs(((a.hsv && a.hsv.h) || 0) - ((firstAura.hsv && firstAura.hsv.h) || 0));
+              return Math.min(dh, 360 - dh) <= 18 && Math.abs(((a.hsv && a.hsv.s) || 0) - ((firstAura.hsv && firstAura.hsv.s) || 0)) <= 22;
+            }
+            return Math.abs(((a.cct && a.cct.mireds) || 250) - ((firstAura.cct && firstAura.cct.mireds) || 250)) <= 35;
+          });
+
+          const refState = allSynced
+            ? (resolved[0].state || {})
+            : { state: anyOn ? "ON" : "OFF", color_mode: "color_temp", bulb_mode: "white", color_temp: 250, level: avgBri };
+          const synthAura = this._computeTileAura(Object.assign({}, refState, { state: anyOn ? "ON" : "OFF", level: avgBri }));
+          if (!allSynced) {
+            synthAura.swatchName = anyOn
+              ? (this._isZhLang() ? "混合颜色/色温" : "Mixed Colors")
+              : (this._isZhLang() ? ("未全开 (" + onCnt + "/" + resolved.length + ")") : ("Not All On (" + onCnt + "/" + resolved.length + ")"));
+            synthAura.telem = anyOn
+              ? (avgBri + "% · " + (this._isZhLang() ? "点选统一全组" : "Unsynced"))
+              : (onCnt + "/" + resolved.length + " ON");
+          }
+
+          const vendorCounts = {};
+          resolved.forEach((m) => { vendorCounts[m.vendor] = (vendorCounts[m.vendor] || 0) + 1; });
+          const vendorSummary = Object.keys(vendorCounts).map((v) => vendorCounts[v] + " " + v).join(" + ");
 
           const gCard = this._buildRichLightTile({
-            title: `✨ ${cg.name || "Group"}`,
-            addrText: memberNames,
+            title: ((cg.icon ? cg.icon : (isPureRfGroup ? "📡" : "🔀")) + " " + (cg.name || "Group")),
+            addrText: vendorSummary,
             aura: synthAura,
             onToggle: () => this._sendGroupLightCmd(mKeys, { status: anyOn ? "OFF" : "ON" }),
             onBri: (v) => this._sendGroupLightCmd(mKeys, v > 0 ? { status: "ON", level: v } : { status: "OFF", level: 0 }),
@@ -17440,202 +22547,578 @@ class MilightRemoteStudioPanel extends HTMLElement {
             },
             onNight: () => this._sendGroupLightCmd(mKeys, { command: "night_mode" })
           });
+
+          // Apply distinct Pure 2.4G RF (Cyan) vs Smart Mixed (Violet-Indigo) card styling & header badge
+          gCard.classList.add(isPureRfGroup ? "mlrs-grp-pure-rf" : "mlrs-grp-mixed-smart");
+          const titleEl = gCard.querySelector(".ha-lt-title");
+          if (titleEl) {
+            const kindBadge = document.createElement("span");
+            kindBadge.className = "mlrs-gkind-badge " + (isPureRfGroup ? "pure-rf" : "mixed-smart");
+            if (isPureRfGroup) {
+              kindBadge.textContent = directSubGroups.length
+                ? (this._isZhLang() ? "2.4G 嵌套组" : "2.4G Nested RF")
+                : (this._isZhLang() ? "纯 2.4G 射频组" : "2.4G RF Group");
+            } else {
+              kindBadge.textContent = this._isZhLang() ? "跨品牌智能混合组" : "Smart Mixed Group";
+            }
+            titleEl.appendChild(kindBadge);
+          }
+
+          // Edit `✎` button right beside power pill
+          const pwrBtn = gCard.querySelector(".ha-pwr-pill");
+          if (pwrBtn && pwrBtn.parentNode) {
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "display:inline-flex;align-items:center;gap:4px;";
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "mlrs-gedit-btn";
+            editBtn.textContent = "✎";
+            editBtn.title = this._isZhLang() ? "编辑此分组 / 嵌套与跨品牌成员" : "Edit group members, nested sub-groups & external lights";
+            editBtn.onclick = (ev) => { ev.stopPropagation(); this._openGroupComposerModal(cg); };
+            pwrBtn.parentNode.insertBefore(wrap, pwrBtn);
+            wrap.appendChild(editBtn);
+            wrap.appendChild(pwrBtn);
+          }
+
+          // Row A: Color-Tinted Fixture Type & Count Summary Bar (e.g. [Downlight x3] [Lamp x3] [Spot x1]) + Nested Sub-Groups
+          const fxCounts = {};
+          const fxSampleRgb = {};
+          const fxAnyOn = {};
+          resolved.forEach((m, idx) => {
+            const fk = resolveMlrsFixtureKind(m.name);
+            fxCounts[fk] = (fxCounts[fk] || 0) + 1;
+            const isMOn = m.state && String(m.state.state).toUpperCase() === "ON";
+            if (isMOn) {
+              fxAnyOn[fk] = true;
+              if (!fxSampleRgb[fk]) fxSampleRgb[fk] = mAuras[idx].rgb;
+            } else if (!fxSampleRgb[fk]) {
+              fxSampleRgb[fk] = synthAura.rgb;
+            }
+          });
+
+          const fxBar = document.createElement("div");
+          fxBar.className = "mlrs-fx-summary";
+          directSubGroups.forEach((sg) => {
+            const sgChip = document.createElement("span");
+            sgChip.className = "mlrs-vchip is-subgrp";
+            const sgCnt = this._flattenNestedGroupKeys(sg, customGroups).length;
+            sgChip.textContent = "↳ " + (sg.icon || "🏠") + " " + sg.name + " (" + sgCnt + ")";
+            sgChip.title = (this._isZhLang() ? "点击编辑嵌套子分组：" : "Click to edit nested sub-group: ") + sg.name;
+            sgChip.onclick = () => this._openGroupComposerModal(sg);
+            fxBar.appendChild(sgChip);
+          });
+          Object.keys(fxCounts).forEach((fk) => {
+            const cnt = fxCounts[fk];
+            const spec = MLRS_FIXTURE_SPECS[fk] || MLRS_FIXTURE_SPECS.bulb;
+            const lbl = this._isZhLang() ? spec.labelZh : (cnt > 1 ? spec.labelPluralEn : spec.labelEn);
+            const fp = document.createElement("span");
+            fp.className = "mlrs-fx-pill";
+            fp.innerHTML = buildTintedFixtureIconHtml(fk, fxSampleRgb[fk], Boolean(fxAnyOn[fk])) +
+              '<span>' + cnt + " " + lbl + '</span>';
+            fxBar.appendChild(fp);
+          });
+          gCard.appendChild(fxBar);
+
+          // Row B: ALL Group Member Lights (Zero truncation!) with Live Color-Tinted Fixture Icons
+          const vStrip = document.createElement("div");
+          vStrip.className = "mlrs-vstrip full-members";
+          resolved.forEach((m, idx) => {
+            const ma = mAuras[idx];
+            const isMOn = m.state && String(m.state.state).toUpperCase() === "ON";
+            const fk = resolveMlrsFixtureKind(m.name);
+            const chip = document.createElement("span");
+            chip.className = "mlrs-vchip member-full" + (isMOn ? "" : " is-off");
+            chip.style.setProperty("--v-rgb", m.vendor_rgb || "6, 182, 212");
+            chip.title = "[" + m.vendor + "] " + m.name + " · " + (isMOn ? (ma.swatchName + " " + ma.level + "%") : "OFF");
+
+            let inner = buildTintedFixtureIconHtml(fk, ma.rgb, isMOn);
+            // Only show per-chip vendor tag on Smart Mixed Groups so pure 2.4G groups stay clean and uncluttered
+            if (!isPureRfGroup) {
+              inner += '<span class="mlrs-vtag" style="color:rgb(' + (m.vendor_rgb || "6,182,212") + ');">' + m.vendor + '</span>';
+            }
+            const safeNm = String(m.name || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            inner += '<span>' + safeNm + '</span>';
+            chip.innerHTML = inner;
+            vStrip.appendChild(chip);
+          });
+          gCard.appendChild(vStrip);
           grpGrid.appendChild(gCard);
         });
-      } else {
-        grpSec.style.display = "none";
       }
     }
 
-    // 5. RIGHT COLUMN: Hub-Grade Semantic Color-Coded Remote Cards with Live Peel-Back Slider!
-    const dockEl = this.querySelector("#haOverviewRemotesDock");
-    if (dockEl) {
-      dockEl.innerHTML = "";
-      if (!realRemotes.length) {
-        dockEl.innerHTML = `<div style="padding:14px;color:var(--secondary-text-color);font-size:12px;">${this._ovText("syncingRemotes")}</div>`;
-      } else {
-        const bridges = (dash.settings && Array.isArray(dash.settings.zone_bridges)) ? dash.settings.zone_bridges : [];
-        const remAreaMap = house.remote_area_list || {};
-        realRemotes.forEach((r, idx) => {
-          try {
-          const hx = String(r.hex || r.hex_id || "").toUpperCase().replace(/^0X/, "0x");
-          const m = metaUpper[hx.toUpperCase()] || meta[hx] || {};
-          const modName = r.visual_model || r.model || "FUT089";
-          const effFacia = (r.facia && r.facia.enabled !== false) ? r.facia : ((m.facia && m.facia.enabled !== false) ? m.facia : null);
-          const isStencil = String(modName).toUpperCase().startsWith("CUST_") || Boolean(effFacia || m.linked_hex_id);
-          const isVirt = Boolean(r.is_virtual || m.is_virtual || hx.startsWith("0x4B"));
-          const devInt = parseInt(hx.slice(2), 16) || 0;
-          const bTgt = bridges.find((b) => Number(b.source_device_id) === devInt && Number(b.target_device_id) !== devInt);
-          const pairedZoneCnt = gws.filter((g) => g.device && Number(g.device.device_id) === devInt).length;
+    // 5. Split Pure 2.4 GHz Lighting Remotes (Left Panel) vs Smart Home Remotes with Animated 3D Crystal Chips (Right Panel)
+    
+  // === Shared Kinetic 3D Crystal Micro-Badge Resolver (from twin3d.html) ===
+  const MC_SVGS = {
+    bulb: '<svg viewBox="0 0 24 24" fill="none"><g class="k-rays" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 1.4v2.2M4.2 4.5l1.5 1.5M19.8 4.5l-1.5 1.5M1.8 11.2h2.1M20.1 11.2h2.1"/></g><path d="M9.2 18h5.6M10 21h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 4.2a6.2 6.2 0 0 0-3.8 11.1c.6.5.9 1.1.9 1.9h5.8c0-.8.3-1.4.9-1.9A6.2 6.2 0 0 0 12 4.2Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.75"/></svg>',
+    fan: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-opacity="0.26" stroke-width="1.2"/><g class="k-fan-blades"><path d="M12 10.2c-1.5-4.3.7-7.1 3.5-6.5 2.1.5 2.1 3.4-.9 6.1Z" fill="currentColor" fill-opacity="0.52" stroke="currentColor" stroke-width="1.2"/><path d="M13.8 12c4.3-1.5 7.1.7 6.5 3.5-.5 2.1-3.4 2.1-6.1-.9Z" fill="currentColor" fill-opacity="0.52" stroke="currentColor" stroke-width="1.2"/><path d="M12 13.8c1.5 4.3-.7 7.1-3.5 6.5-2.1-.5-2.1-3.4.9-6.1Z" fill="currentColor" fill-opacity="0.52" stroke="currentColor" stroke-width="1.2"/><path d="M10.2 12c-4.3 1.5-7.1-.7-6.5-3.5.5-2.1 3.4-2.1 6.1.9Z" fill="currentColor" fill-opacity="0.52" stroke="currentColor" stroke-width="1.2"/></g><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>',
+    ac: '<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="3.5" width="19" height="7.5" rx="2.2" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.8h14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path class="k-cool-w1" d="M6.5 13.2c-.8 1.6.8 2.8 0 4.5M12 13.2c-.8 1.6.8 2.8 0 4.5M17.5 13.2c-.8 1.6.8 2.8 0 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    heat: '<svg viewBox="0 0 24 24" fill="none"><path class="k-heat-w1" d="M7.5 8c-.8-1.5.8-2.6 0-4.2M12 8c-.8-1.5.8-2.6 0-4.2M16.5 8c-.8-1.5.8-2.6 0-4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="3.5" y="9.5" width="17" height="10.5" rx="2" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 9.5v10.5M12 9.5v10.5M16.5 9.5v10.5" stroke="currentColor" stroke-width="1.3"/></svg>',
+    curtain: '<svg viewBox="0 0 24 24" fill="none"><path d="M2.5 4.5h19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g class="k-curt-l"><path d="M4.2 4.8h6.2v14.8H4.2V4.8Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.4"/></g><g class="k-curt-r"><path d="M13.6 4.8h6.2v14.8h-6.2V4.8Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.4"/></g></svg>',
+    blind: '<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="2.8" rx="1" fill="currentColor" fill-opacity="0.45" stroke="currentColor" stroke-width="1.4"/><g class="k-blind-stack"><path d="M5 8.5h14M5 11.5h14M5 14.5h14" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><rect x="4.6" y="17.2" width="14.8" height="1.8" rx="0.8" fill="currentColor"/></g></svg>',
+    garage: '<svg viewBox="0 0 24 24" fill="none"><path d="M3 10L12 3.5 21 10v10.5H3V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><rect x="6" y="11.2" width="12" height="8.8" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.4"/><path d="M6 14.2h12M6 17.2h12" stroke="currentColor" stroke-width="1.2"/></svg>',
+    sprinkler: '<svg viewBox="0 0 24 24" fill="none"><path d="M9.5 20.5h5M12 13.5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="9.5" y="12" width="5" height="2.6" rx="1" fill="currentColor"/><path class="k-heat-w1" d="M12 12C10 6.5 5.8 5.5 3.2 9.5M12 12c2-5.5 6.2-6.5 8.8-2.5M12 12V4.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>',
+    mist: '<svg viewBox="0 0 24 24" fill="none"><path class="k-heat-w1" d="M9.5 8c-.8-1.5.8-2.6 0-4.2M14.5 8c-.8-1.5.8-2.6 0-4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 8.8c-3.2 3.6-5.2 6-5.2 8.6a5.2 5.2 0 0 0 10.4 0c0-2.6-2-5-5.2-8.6Z" fill="currentColor" fill-opacity="0.36" stroke="currentColor" stroke-width="1.6"/></svg>',
+    tv: '<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="13" rx="2.2" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.65"/><path d="M8.5 20.2h7M12 17v3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line class="k-eq-1" x1="9" y1="14.5" x2="9" y2="7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line class="k-eq-2" x1="12" y1="14.5" x2="12" y2="7.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line class="k-eq-3" x1="15" y1="14.5" x2="15" y2="8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.8" width="14" height="10" rx="2.2" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 10.8V7.2a3.8 3.8 0 0 1 7.6 0v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.8" r="1.5" fill="currentColor"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2.6 4.5 6v5.8c0 5 3.2 8.9 7.5 10.2 4.3-1.3 7.5-5.2 7.5-10.2V6L12 2.6Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="1.7"/><path d="m9.2 12.2 2 2 3.8-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    plug: '<svg viewBox="0 0 24 24" fill="none"><path d="M9 3.2v4.3M15 3.2v4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6.8 7.5h10.4v3.2a5.2 5.2 0 0 1-5.2 5.2v4.8M12 15.9a5.2 5.2 0 0 1-5.2-5.2V7.5Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="1.7"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none"><g class="k-rays"><path d="m12 2.8 2.4 6.2 6.2 2.4-6.2 2.4-2.4 6.2-2.4-6.2-6.2-2.4 6.2-2.4L12 2.8Z" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></g></svg>'
+  };
 
-          let themeCls = "theme-phys";
-          let roleTxt = this._ovText("rolePhys");
-          let summaryTxt = this._ovText("sumSmart");
+  function resolveMiniCrystalSpec(kindOrEnt, labelHint) {
+    const raw = (String(kindOrEnt || "") + " " + String(labelHint || "")).toLowerCase();
+    if (/curtain|drape/.test(raw)) return { svg: MC_SVGS.curtain, rgb: "99, 102, 241" };
+    if (/garage|gate/.test(raw))   return { svg: MC_SVGS.garage,  rgb: "245, 158, 11" };
+    if (/cover|blind|shade|shutter|window/.test(raw)) return { svg: MC_SVGS.blind, rgb: "124, 58, 237" };
+    if (/fan|purifier|vent/.test(raw)) return { svg: MC_SVGS.fan, rgb: "13, 148, 136" };
+    if (/heat|radiator|boiler|warm/.test(raw)) return { svg: MC_SVGS.heat, rgb: "234, 88, 12" };
+    if (/climate|thermostat|ac\b|aircon|cool|hvac/.test(raw)) return { svg: MC_SVGS.ac, rgb: "2, 132, 199" };
+    if (/humid|mist|dehumid/.test(raw)) return { svg: MC_SVGS.mist, rgb: "6, 182, 212" };
+    if (/valve|sprinkler|irrig|tap|water/.test(raw)) return { svg: MC_SVGS.sprinkler, rgb: "16, 185, 129" };
+    if (/lock|deadbolt/.test(raw)) return { svg: MC_SVGS.lock, rgb: "5, 150, 105" };
+    if (/alarm|security|shield|siren/.test(raw)) return { svg: MC_SVGS.shield, rgb: "220, 38, 38" };
+    if (/media|tv|television|speaker|sonos|audio|amp/.test(raw)) return { svg: MC_SVGS.tv, rgb: "217, 70, 239" };
+    if (/scene|script|autom/.test(raw)) return { svg: MC_SVGS.spark, rgb: "168, 85, 247" };
+    if (/light|bulb|lamp|strip|sconce|downlight|spot/.test(raw)) return { svg: MC_SVGS.bulb, rgb: "245, 158, 11" };
+    return { svg: MC_SVGS.plug, rgb: "59, 130, 246" };
+  }
 
-          if (hx === "0x125C" || pairedZoneCnt > 0) {
-            themeCls = "theme-master";
-            roleTxt = this._ovText("roleMaster", { n: pairedZoneCnt || 8 });
-            summaryTxt = this._ovText("sumMaster");
-          } else if (isStencil) {
-            const linkedHx = m.linked_hex_id || r.linked_hex_id || "";
-            const isTargetVirt = linkedHx.toUpperCase().startsWith("0X4B") || isVirt;
-            themeCls = isTargetVirt ? "theme-stencil-virt" : "theme-stencil-real";
-            const baseShell = m.base_model || (String(modName).includes("B0") ? "B0" : String(modName).includes("B4") ? "B4" : "B8");
-            roleTxt = this._ovText(isTargetVirt ? "roleStencilVirt" : "roleStencilReal", { tgt: linkedHx ? `${baseShell} ${linkedHx}` : baseShell });
-            summaryTxt = this._ovText("sumStencil");
-          } else if (bTgt) {
-            themeCls = "theme-master";
-            const tgtHx = "0x" + Number(bTgt.target_device_id).toString(16).toUpperCase().padStart(4, "0");
-            roleTxt = this._ovText("roleRelay", { tgt: tgtHx });
-            summaryTxt = this._ovText("sumRelay");
-          } else if (isVirt) {
-            themeCls = "theme-stencil-virt";
-            roleTxt = this._ovText("roleVirt");
-          }
+  function extractRemoteCrystalBindings(rem, metaEntry, rulesList, emptyText, precomputedSummary) {
+    const hx = String((rem && (rem.hex || rem.hex_id)) || "").toUpperCase();
+    const sumEntry = precomputedSummary && (precomputedSummary[hx] || precomputedSummary[hx.replace(/^0X/, "0x")]);
+    const items = [];
+    const seen = new Set();
 
-          // Resolve base & stencil SVG artwork for live Peel-Back slider
-          const baseId = m.base_model || (String(modName).startsWith("CUST_")
-            ? (modName.includes("B0") ? "B0" : modName.includes("B4") ? "B4" : "B8")
-            : modName);
-          const C = window.MiBoxerCatalog;
-          const catModels = (C && Array.isArray(C.MODELS)) ? C.MODELS : [];
-          const gBase = m.base_model || (String(modName).toUpperCase().includes("B0") ? "B0" : String(modName).toUpperCase().includes("B4") ? "B4" : String(modName).toUpperCase().includes("B8") ? "B8" : modName);
-          const overMod = (typeof this._resolveModel === "function" ? this._resolveModel(r) : null) || catModels.find((x) => x.id === modName) || catModels[0];
-          const baseMod = catModels.find((x) => x.id === gBase && !x.isCustom) || (C && typeof C.resolveBaseModel === "function" ? C.resolveBaseModel(overMod) : null) || overMod || catModels[0];
-          const bareThumbUrl = `/api/milight_remote_studio/thumb/${encodeURIComponent(baseId)}.svg`;
+    const pushTarget = (key, name, kind, statusTxt, isActive, detail) => {
+      const cleanName = String(name || key || "Device")
+        .replace(/^\[(ASH|GSH|Virtual|HA|HB|Alexa)\]\s*/i, "")
+        .replace(/^(light|fan|climate|cover|switch|lock|media_player|humidifier|valve|scene|script)\./i, "")
+        .replace(/_/g, " ")
+        .trim();
+      const dedupeKey = String(key || cleanName).toLowerCase();
+      if (!cleanName || seen.has(dedupeKey)) return;
+      seen.add(dedupeKey);
+      const spec = resolveMiniCrystalSpec(kind || key, cleanName);
+      items.push({
+        name: cleanName,
+        status: statusTxt || "",
+        active: isActive !== false,
+        detail: detail || `${cleanName}${statusTxt ? " (" + statusTxt + ")" : ""}`,
+        svg: spec.svg,
+        rgb: spec.rgb
+      });
+    };
 
-          const peelVal = this._remPeelMap[hx] ?? 0;
-          const dispName = this._translateRemoteDisplayName(r.name || hx);
-          const zCnt = r.zones || r.num_zones || 8;
-          const zTxt = this._isZhLang() ? `${zCnt}分区` : `${zCnt}Z`;
+    if (sumEntry && Array.isArray(sumEntry.devices) && sumEntry.devices.length) {
+      sumEntry.devices.forEach((dv) => {
+        pushTarget(dv.id || dv.name, dv.name, dv.kind, dv.status, dv.active, `Z${dv.zone || 1} ${dv.name}${dv.status ? " · " + dv.status : ""}`);
+      });
+    } else {
+      (Array.isArray(rulesList) ? rulesList : []).forEach((ru) => {
+        if (!ru || ru.enabled === false) return;
+        if (String(ru.remoteHex || ru.remote_hex || "").toUpperCase() !== hx) return;
+        const spec = ru.ruleSpec || ru.smartBind || {};
+        const hap = ru.hapTarget || spec.hapTarget || {};
+        const ent = ru.entity_id || spec.entity_id || spec.targetKey || hap.key || hap.aid || "";
+        const devName = spec.deviceName || hap.serviceName || hap.name || ru.deviceName || ent;
+        const kind = spec.kind || hap.kind || hap.serviceType || (String(ent).includes(".") ? String(ent).split(".")[0] : "");
+        pushTarget(ent || devName, devName, kind, "", true, devName);
+      });
+    }
 
-          // Area chips for remote
-          const assignedAreas = Array.isArray(remAreaMap[String(devInt)]) ? remAreaMap[String(devInt)] : (hx === "0x125C" ? areas.map((a) => a.id) : []);
-          const areaBadgesHtml = assignedAreas.map((aid) => {
-            const ao = areas.find((a) => a.id === aid);
-            return ao ? `<span class="ha-rc-area">🏠 ${this._translateAreaName(ao.name, ao.id)}</span>` : "";
+    if (!items.length) {
+      return `<div class="mc-strip"><span class="mc-chip mc-empty">${emptyText}</span></div>`;
+    }
+    const maxShow = 5;
+    const shown = items.slice(0, maxShow);
+    const rest = items.slice(maxShow);
+    const chipsHtml = shown.map((it) => {
+      const safeTitle = String(it.detail || it.name).replace(/"/g, "&quot;");
+      const safeLbl = String(it.name).replace(/</g, "&lt;");
+      const stHtml = it.status ? `<span class="mc-st">${String(it.status).replace(/</g, "&lt;")}</span>` : "";
+      const offCls = it.active ? "" : " is-off";
+      return `<span class="mc-chip${offCls}" style="--mc-rgb:${it.rgb}" title="${safeTitle}"><span class="mc-ico">${it.svg}</span><span class="mc-lbl">${safeLbl}</span>${stHtml}</span>`;
+    }).join("");
+    const moreHtml = rest.length
+      ? `<span class="mc-chip mc-more" title="${rest.map((x) => String(x.detail || x.name).replace(/"/g, "&quot;")).join(" • ")}">+${rest.length}</span>`
+      : "";
+    return `<div class="mc-strip">${chipsHtml}${moreHtml}</div>`;
+  }
+
+    const zhUi = this._isZhLang();
+    const lHdr = this.querySelector("#haLightingRemsHdr");
+    if (lHdr) lHdr.textContent = zhUi ? "📡 已配对 2.4 GHZ 照明主控遥控" : "📡 PAIRED 2.4 GHZ LIGHTING REMOTES";
+    const lWbLbl = this.querySelector("#haLightingWbLbl");
+    if (lWbLbl) lWbLbl.textContent = zhUi ? "照明遥控工作台 →" : "Lighting Remote Setup →";
+    const sWbLbl = this.querySelector("#haSmartHomeWbLbl");
+    if (sWbLbl) sWbLbl.textContent = zhUi ? "智能家居遥控工作台 →" : "Smart Home Remote Setup →";
+
+    const dockEl  = this.querySelector("#haOverviewRemotesDock");
+    const lSecEl  = this.querySelector("#haLightingRemotesSection");
+    const lDockEl = this.querySelector("#haLightingRemotesDock");
+    const haRules = Array.isArray(this._haSmartRules) ? this._haSmartRules : [];
+    const bridges = [...((dash.settings && Array.isArray(dash.settings.zone_bridges)) ? dash.settings.zone_bridges : []), ...((dash.settings && Array.isArray(dash.settings.remote_bridges)) ? dash.settings.remote_bridges : []), ...(Array.isArray(dash.remote_bridges) ? dash.remote_bridges : [])];
+    const remAreaMap = house.remote_area_list || {};
+
+    const lightingEntries = [];
+    const smartEntries = [];
+    this._hiddenUnmappedRemotes = [];
+
+    realRemotes.forEach((r) => {
+      const hx = String(r.hex || r.hex_id || "").toUpperCase().replace(/^0X/, "0x");
+      const m = metaUpper[hx.toUpperCase()] || meta[hx] || {};
+      const tierMeta = (meta._tier_stencils && meta._tier_stencils.ha && meta._tier_stencils.ha[hx.toUpperCase()]) || {};
+      const effMeta = Object.assign({}, m, tierMeta);
+      const hasLocalHaRulesForRem = haRules.some((ru) => ru && ru.enabled !== false && String(ru.remoteHex || "").toUpperCase() === hx.toUpperCase());
+      if (window.MlrsLayeredPeel && window.MlrsLayeredPeel.isRemoteVisibleOnPlatform) {
+        if (!window.MlrsLayeredPeel.isRemoteVisibleOnPlatform(r, effMeta, "homeassistant", { hasLocalHaRules: hasLocalHaRulesForRem })) {
+          return; // Strictly hide Homebridge-exclusive Smart-Home remotes & stencils in HA
+        }
+      }
+      const modName = r.visual_model || r.model || "FUT089";
+      const effFacia = (r.facia && r.facia.enabled !== false) ? r.facia : ((m.facia && m.facia.enabled !== false) ? m.facia : null);
+      const isStencil = String(modName).toUpperCase().startsWith("CUST_") || Boolean(effFacia || m.linked_hex_id);
+      const isVirt = Boolean(r.is_virtual || m.is_virtual || hx.toUpperCase().startsWith("0X4B"));
+      const devInt = parseInt(hx.slice(2), 16) || 0;
+      const bTgt = bridges.find((b) => Number(b.source_device_id) === devInt && Number(b.target_device_id) !== devInt);
+      const pairedZoneCnt = gws.filter((g) => g.device && Number(g.device.device_id) === devInt).length;
+      const hasHaRules = haRules.some((ru) => ru && ru.enabled !== false && String(ru.remoteHex || "").toUpperCase() === hx.toUpperCase());
+
+      const bindSumMap = dash.remote_bindings_summary || {};
+      const rSum = bindSumMap[hx.toUpperCase()] || null;
+      const isVirtCarrier = rSum ? Boolean(rSum.is_virtual_carrier) : (isVirt || hx.toUpperCase().startsWith("0X3DB") || Boolean(r.gestures && (r.gestures.double || r.gestures.triple)) || !(m.linked_hex_id || r.linked_hex_id));
+      const isPureLighting = rSum ? Boolean(rSum.is_pure_lighting) : (!isStencil && !isVirtCarrier && !hasHaRules && (hx.toUpperCase() === "0X125C" || pairedZoneCnt > 0 || Boolean(bTgt)));
+      const padMap = Object.assign({}, (m && m.facia && m.facia.pads) || {}, (r && r.facia && r.facia.pads) || {});
+      const hasPadSmartBind = Object.values(padMap).some((p) => p && typeof p === "object" && ((p.smartBind && (p.smartBind.entity_id || p.smartBind.targetKey || p.smartBind.deviceName)) || p.hb_accessory || p.entity_id));
+      const hasMappedDevices = Boolean(hasHaRules || hasPadSmartBind || (rSum && Number(rSum.total_devices || 0) > 0));
+      const isActiveSmartOrStencil = Boolean(isStencil || hasMappedDevices);
+      const item = { r, hx, m, modName, effFacia, isStencil, isVirt: isVirtCarrier, devInt, bTgt, pairedZoneCnt, isPureLighting, rSum, isActiveSmartOrStencil };
+      if (isPureLighting) lightingEntries.push(item);
+      else if (isActiveSmartOrStencil) smartEntries.push(item);
+      else {
+        this._hiddenUnmappedRemotes = this._hiddenUnmappedRemotes || [];
+        this._hiddenUnmappedRemotes.push(item);
+      }
+    });
+
+    const openRemInStudio = (targetHex) => {
+      const normHx = String(targetHex || "").toUpperCase();
+      if (normHx) this._selHex = normHx;
+      window.__MLRS_INITIAL_REMOTE_HEX = normHx;
+      this._switchHaWorkspace("studio");
+      const applySel = () => {
+        if (this._wbInstance && typeof this._wbInstance.selectRemote === "function" && normHx) {
+          this._wbInstance.selectRemote(normHx, true);
+          return true;
+        }
+        const host = this.querySelector("#haSmartWorkbenchHost");
+        if (!host) return false;
+        const btn = host.querySelector(`[data-wb-rem="${normHx}"], [data-remote-hex="${normHx}"]`);
+        if (btn) { try { btn.click(); return true; } catch (_) {} }
+        return false;
+      };
+      setTimeout(() => { if (!applySel()) setTimeout(applySel, 180); }, 60);
+    };
+
+    const lWbBtn = this.querySelector("#haLightingWbBtn");
+    if (lWbBtn) lWbBtn.onclick = () => openRemInStudio(lightingEntries[0] ? lightingEntries[0].hx : (realRemotes[0] && realRemotes[0].hex));
+    const sWbBtn = this.querySelector("#haSmartHomeWbBtn");
+    if (sWbBtn) sWbBtn.onclick = () => openRemInStudio(smartEntries[0] ? smartEntries[0].hx : (realRemotes[0] && realRemotes[0].hex));
+
+    if (window.MlrsLayeredPeel && window.MlrsLayeredPeel.installLayeredPeelCardCss) {
+      window.MlrsLayeredPeel.installLayeredPeelCardCss(this);
+    }
+
+    // Index physical remotes & linked children so base X-ray resolves real bulbs / relay chains cleanly
+    const remByHex = {};
+    const stencilChildByBaseHex = {};
+    realRemotes.forEach((rr) => {
+      const rhx = String(rr.hex || rr.hex_id || "").toUpperCase();
+      if (!rhx) return;
+      remByHex[rhx] = rr;
+      const rm = metaUpper[rhx] || meta[rr.hex] || {};
+      const lhx = String(rm.linked_hex_id || rr.linked_hex_id || "").toUpperCase();
+      if (lhx && lhx !== rhx) stencilChildByBaseHex[lhx] = rr;
+    });
+
+    const buildHaRemoteCard = (entry, uidSuffix) => {
+      const { r, hx, m, modName, isVirt, bTgt, pairedZoneCnt, isPureLighting } = entry;
+      const LP = window.MlrsLayeredPeel || (window.MiLightRemoteStudio || {});
+      const Cat = window.MiBoxerCatalog;
+      const spec = (LP && LP.resolveLayeredRemoteSpec)
+        ? LP.resolveLayeredRemoteSpec(r, m, Cat)
+        : { baseId: modName, baseMod: null, overlayMod: null, effFacia: entry.effFacia, effTz: r.touch_zones || m.touch_zones, hasDistinctStencil: entry.isStencil };
+
+      const baseMod = spec.baseMod;
+      const overMod = spec.overlayMod || baseMod;
+      const baseId = spec.baseId || "FUT089";
+      const effFacia = spec.effFacia;
+      const effTz = spec.effTz;
+
+      // Resolve linked underlying base remote (disallow stencil-on-stencil!)
+      const rawLinkedHx = String(m.linked_hex_id || r.linked_hex_id || "").toUpperCase();
+      const linkedBaseRem = (rawLinkedHx && rawLinkedHx !== hx.toUpperCase()) ? remByHex[rawLinkedHx] : null;
+      const linkedBaseMeta = linkedBaseRem ? (metaUpper[rawLinkedHx] || {}) : null;
+      const validPhysLink = (linkedBaseRem && LP.isRemoteAlreadyStencilOrVirtual && !LP.isRemoteAlreadyStencilOrVirtual(linkedBaseRem, linkedBaseMeta))
+        ? linkedBaseRem
+        : null;
+
+      // Only treat as peelable stencil when there is a real distinct stencil layer (blocks bare factory-on-factory!)
+      const isStencil = Boolean(spec.hasDistinctStencil);
+
+      // Inspect underlying substrate: physical_direct | physical_relay | virtual
+      const subDevInt = validPhysLink
+        ? (parseInt(String(validPhysLink.hex || validPhysLink.hex_id || "0").replace(/^0x/i, ""), 16) || 0)
+        : (parseInt(hx.slice(2), 16) || 0);
+      const subRelay = bridges.find((b) => Number(b.source_device_id) === subDevInt && Number(b.target_device_id) !== subDevInt) || bTgt;
+      const relayMasterInt = subRelay ? Number(subRelay.target_device_id) : 0;
+      const effectiveBulbDevInt = relayMasterInt || subDevInt;
+      const subBulbZones = gws.filter((g) => g.device && Number(g.device.device_id) === effectiveBulbDevInt);
+      const isTgtVirt = !validPhysLink && (entry.rSum ? Boolean(entry.rSum.is_virtual_carrier) : (isVirt || !pairedZoneCnt && !subRelay && hx.toUpperCase() !== "0X125C"));
+
+      const baseKind = isTgtVirt ? "base-virt" : (subRelay ? "base-relay" : "base-phys");
+      const baseMiniTag = isTgtVirt ? (zhUi ? "虚拟底座" : "VIRT BASE") : (subRelay ? (zhUi ? "射频转发" : "RF RELAY") : (zhUi ? "实体底座" : "REAL RF"));
+
+      let themeCls = "theme-phys";
+      let roleTxt = this._ovText("rolePhys");
+      let summaryTxt = this._ovText("sumSmart");
+
+      if (!isStencil && (hx.toUpperCase() === "0X125C" || pairedZoneCnt > 0)) {
+        themeCls = "theme-master";
+        roleTxt = this._ovText("roleMaster", { n: pairedZoneCnt || 8 });
+        summaryTxt = this._ovText("sumMaster");
+      } else if (isStencil) {
+        themeCls = isTgtVirt ? "theme-stencil-virt" : "theme-stencil-real";
+        const tgtLabel = validPhysLink
+          ? `${baseId} (${validPhysLink.hex || validPhysLink.hex_id})`
+          : (subRelay ? `${baseId} → 0x${relayMasterInt.toString(16).toUpperCase().padStart(4, "0")}` : baseId);
+        roleTxt = this._ovText(isTgtVirt ? "roleStencilVirt" : "roleStencilReal", { tgt: tgtLabel });
+        summaryTxt = zhUi
+          ? (isTgtVirt ? "点击遥控右上折角，查看底层虚拟 Mi-Light 载波面板" : "点击遥控右上折角，透视底层实体遥控与关联灯区")
+          : (isTgtVirt ? "Click corner fold on remote to X-ray virtual 2.4 GHz base" : "Click corner fold on remote to X-ray physical RF base & zones");
+      } else if (bTgt) {
+        themeCls = "theme-master";
+        const tgtHx = "0x" + Number(bTgt.target_device_id).toString(16).toUpperCase().padStart(4, "0");
+        roleTxt = this._ovText("roleRelay", { tgt: tgtHx });
+        summaryTxt = this._ovText("sumRelay");
+      } else if (isVirt) {
+        themeCls = "theme-stencil-virt";
+        roleTxt = this._ovText("roleVirt");
+      }
+
+      // If this physical lighting remote has a Smart-Home stencil mounted on top of it, show cross-link badge
+      const mountedChild = stencilChildByBaseHex[hx.toUpperCase()];
+      const mountedBadgeHtml = (!isStencil && mountedChild)
+        ? `<div style="margin-top:3px;font-size:11.5px;font-weight:700;color:#1e40af;background:rgba(30, 64, 175,0.12);border:1px solid rgba(30, 64, 175,0.35);padding:2px 6px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;">🩹 ${zhUi ? "已挂载定制贴膜：" : "Mounted Stencil: "}${mountedChild.name || mountedChild.hex}</div>`
+        : "";
+
+      const dispName = r.name || m.alias || `${baseId} (${hx})`;
+      const zCnt = r.num_zones || (baseMod && baseMod.zones) || 8;
+      const zTxt = `${zCnt}Z`;
+      const peelVal = isStencil && (this._remPeelMap && this._remPeelMap[hx] !== undefined) ? this._remPeelMap[hx] : 0;
+      const peelGeom = (LP && LP.computeDogEarPeelStyle) ? LP.computeDogEarPeelStyle(peelVal) : { clipPath: `inset(0 0 ${peelVal}% 0)`, flapSizePx: 14, isPeeled: peelVal >= 45 };
+      const bareThumbUrl = `/milight_remote_studio_static/thumbs/${String(baseId).toLowerCase()}.svg`;
+      const emptyMsg = zhUi ? "点击工作台绑定 HA 智能实体" : "Click Workbench → to map HA entities";
+      const buildLightingZoneStrip = (zList) => {
+        if (!Array.isArray(zList) || !zList.length) return "";
+        const sorted = zList.slice().sort((a, b) => Number((a.device && a.device.group_id) || 0) - Number((b.device && a.device && a.device.group_id ? b.device.group_id : (b.device && b.device.group_id) || 0)));
+        const shown = sorted.slice(0, 5);
+        const rest = sorted.slice(5);
+        const bulbSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>';
+        const chips = shown.map((g) => {
+          const gd = g.device || {};
+          const st = g.state || {};
+          const zid = Number(gd.group_id || 0);
+          const nm = String(gd.alias || ("Zone " + zid)).replace(/</g, "&lt;");
+          const isOn = String(st.status || st.state || "OFF").toUpperCase() === "ON";
+          const bri = st.level !== undefined ? Number(st.level) : (st.brightness !== undefined ? Math.round((Number(st.brightness) / 255) * 100) : null);
+          const stTxt = isOn ? (bri !== null ? `${bri}%` : (zhUi ? "开" : "ON")) : (zhUi ? "关" : "OFF");
+          const rgb = isOn ? "245, 158, 11" : "100, 116, 139";
+          return `<span class="mc-chip${isOn ? "" : " is-off"}" style="--mc-rgb:${rgb}" title="Z${zid} ${nm} (${stTxt})"><span class="mc-ico">${bulbSvg}</span><span class="mc-lbl">Z${zid} ${nm}</span><span class="mc-st">${stTxt}</span></span>`;
+        }).join("");
+        const more = rest.length
+          ? `<span class="mc-chip mc-more" title="${rest.map((g) => "Z" + ((g.device && g.device.group_id) || "") + " " + String((g.device && g.device.alias) || "").replace(/"/g, "&quot;")).join(" • ")}">+${rest.length}</span>`
+          : "";
+        return `<div class="mc-strip">${chips}${more}</div>`;
+      };
+      const crystalStripHtml = !isPureLighting
+        ? extractRemoteCrystalBindings(r, m, haRules, emptyMsg, dash.remote_bindings_summary)
+        : buildLightingZoneStrip(subBulbZones);
+
+      // Build Underlying Base X-Ray box shown when peeled >= 45%
+      let xrayHtml = "";
+      if (isStencil) {
+        if (isTgtVirt) {
+          xrayHtml = `
+            <div class="mlrs-xray-box base-virt">
+              <div style="font-weight:800;">⚡ ${zhUi ? `底层虚拟 ${baseId} 载波 (${hx})` : `Underlying Virtual ${baseId} Base (${hx})`}</div>
+              <div style="opacity:0.92;">${zhUi ? "纯智能家居 / 3D 专用虚拟射频通道 — 底层未配对实体 Mi-Light 灯具（无底层贴膜）。" : "Dedicated Virtual 2.4 GHz RF carrier for Smart-Home / 3D — no physical Mi-Light bulbs paired underneath."}</div>
+            </div>`;
+        } else {
+          const baseHexDisp = validPhysLink ? (validPhysLink.hex || validPhysLink.hex_id) : hx;
+          const relayNote = subRelay
+            ? ` → ${zhUi ? "射频转发至" : "RF Relay →"} 0x${relayMasterInt.toString(16).toUpperCase().padStart(4, "0")}`
+            : "";
+          const zonePills = subBulbZones.slice(0, 4).map((g) => {
+            const gd = g.device || {};
+            return `<span style="background:rgba(255,255,255,0.85);border:1px solid rgba(14,116,144,0.3);border-radius:5px;padding:1px 5px;font-weight:700;font-size:11.5px;">Z${gd.group_id}: ${gd.alias || ("Zone " + gd.group_id)}</span>`;
           }).join("");
+          const moreCnt = subBulbZones.length > 4 ? `<span style="font-size:11.5px;font-weight:700;">+${subBulbZones.length - 4}</span>` : "";
+          xrayHtml = `
+            <div class="mlrs-xray-box ${baseKind}">
+              <div style="font-weight:800;">📡 ${zhUi ? `底层实体 ${baseId} (${baseHexDisp})` : `Underlying Real ${baseId} (${baseHexDisp})`}${relayNote}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:3px;">${zonePills || `<span style="opacity:0.85;">${zhUi ? "原厂标准 Mi-Light 触控层" : "Factory Mi-Light 2.4 GHz hardware substrate"}</span>`}${moreCnt}</div>
+            </div>`;
+        }
+      }
 
-          const rCard = document.createElement("div");
-          rCard.className = `ha-hub-rcard ${themeCls}`;
-          rCard.setAttribute("data-dock-hex", hx.toUpperCase());
-          rCard.innerHTML = `
-            <div class="ha-rc-top">
-              <span class="ha-rc-role">${roleTxt}</span>
-              <div style="display:inline-flex;align-items:center;gap:5px;">
-                ${isStencil ? `
-                  <label class="ha-rc-peel-pill" title="Peel back custom stencil overlay to see bare physical touch plate">
-                    <span>${this._ovText("peelLbl")}</span>
-                    <input type="range" min="0" max="100" value="${peelVal}" class="js-peel-slider" />
-                  </label>
-                ` : ""}
-                <span class="ha-stat-chip" style="padding:1px 6px;font-size:10px;">${hx}</span>
-              </div>
-            </div>
+      const rAreaIds = remAreaMap[hx] || remAreaMap[hx.toUpperCase()] || [];
+      const areaBadgesHtml = Array.isArray(rAreaIds)
+        ? rAreaIds.map((aid) => {
+            const ao = areas.find((a) => a.id === aid);
+            return ao ? `<span class="ha-stat-chip" style="font-size:11.5px;padding:1px 6px;">${this._translateAreaName(ao.name, ao.id)}</span>` : "";
+          }).join("")
+        : "";
 
-            <div class="ha-rc-body">
+      const rCard = document.createElement("div");
+      rCard.className = `ha-hub-rcard ${themeCls}${peelGeom.isPeeled ? " is-peeled-xray" : ""}`;
+      rCard.setAttribute("data-dock-hex", hx.toUpperCase());
+      rCard.innerHTML = `
+        <div class="ha-rc-top">
+          <span class="ha-rc-role">${roleTxt}</span>
+          <div style="display:inline-flex;align-items:center;gap:5px;">
+            ${isStencil ? `
+              <span role="button" tabindex="0" class="mlrs-night-pill js-night-btn${(this._remNightMap && this._remNightMap[hx]) ? " is-night" : ""}" title="${zhUi ? "切换夜光贴膜暗室发光预览" : "Toggle Night View (glow-in-the-dark luminous stencil preview)"}">
+                🌙 <span class="js-night-lbl">${zhUi ? "夜光" : "Night"}</span>
+              </span>
+            ` : ""}
+            <span class="ha-stat-chip" data-hex-badge="1" style="padding:1px 6px;font-size:11.5px;">${hx}</span>
+          </div>
+        </div>
+        <div class="ha-rc-body">
+          ${isStencil ? `
+            <div class="mlrs-stack-art-wrap${peelGeom.isPeeled ? " is-peeled" : ""}${(this._remNightMap && this._remNightMap[hx]) ? " is-night-glow" : ""}">
+              <div class="mlrs-stack-backing ${baseKind}"></div>
               <div class="ha-rc-art">
                 <div class="ha-rc-art-layer js-bare-layer">
                   <img src="${bareThumbUrl}" alt="${baseId}" onerror="this.style.display='none'" />
                 </div>
-                ${isStencil ? `<div class="ha-rc-art-layer js-stencil-layer" style="-webkit-clip-path:inset(0 0 ${peelVal}% 0);clip-path:inset(0 0 ${peelVal}% 0);"></div>` : ""}
+                <div class="ha-rc-art-layer js-stencil-layer" style="-webkit-clip-path:${peelGeom.clipPath};clip-path:${peelGeom.clipPath};background:var(--secondary-background-color,#f8fafc);"></div>
+                <div class="mlrs-dogear-flap js-dogear-flap" style="width:${peelGeom.flapSizePx}px;height:${peelGeom.flapSizePx}px;opacity:${peelVal >= 96 ? 0 : 1};"></div>
               </div>
-              <div class="ha-rc-info">
-                <div class="ha-rc-name" title="${dispName}">${dispName}</div>
-                <div class="ha-rc-spec">${baseId} · ${r.remote_type || r.type || "fut089"} · ${zTxt}</div>
-                ${areaBadgesHtml ? `<div class="ha-rc-badges">${areaBadgesHtml}</div>` : ""}
+              <button type="button" class="mlrs-dogear-btn js-dogear-btn" title="${zhUi ? "点击揭开 / 盖回贴膜" : "Click folded corner to peel back / restore stencil"}"></button>
+              <span class="mlrs-base-tag-mini ${baseKind}">${baseMiniTag}</span>
+            </div>
+          ` : `
+            <div class="ha-rc-art">
+              <div class="ha-rc-art-layer js-bare-layer">
+                <img src="${bareThumbUrl}" alt="${baseId}" onerror="this.style.display='none'" />
               </div>
             </div>
+          `}
+          <div class="ha-rc-info">
+            <div class="ha-rc-name" title="${dispName}">${dispName}</div>
+            <div class="ha-rc-spec">${baseId} · ${r.remote_type || r.type || "fut089"} · ${zTxt}</div>
+            ${isStencil ? `<div class="mlrs-info-layer-stack"><div class="js-top-stencil-bindings">${crystalStripHtml}</div>${xrayHtml}</div>` : `<div class="js-top-stencil-bindings">${crystalStripHtml}</div>`}
+            ${mountedBadgeHtml}
+            ${areaBadgesHtml ? `<div class="ha-rc-badges">${areaBadgesHtml}</div>` : ""}
+          </div>
+        </div>
+        <div class="ha-rc-foot">
+          <span class="ha-rc-summary" title="${summaryTxt}">${summaryTxt}</span>
+          <div style="display:inline-flex;gap:5px;flex-shrink:0;">
+            <button type="button" class="ha-act-chip" data-open-studio="${hx}" style="padding:3px 9px !important;font-size:11.5px !important;">${isPureLighting ? (zhUi ? "💡 配置 →" : "💡 Configure →") : this._ovText("studioBtn")}</button>
+          </div>
+        </div>
+      `;
 
-            <div class="ha-rc-foot">
-              <span class="ha-rc-summary" title="${summaryTxt}">${summaryTxt}</span>
-              <div style="display:inline-flex;gap:5px;flex-shrink:0;">
-                <button type="button" class="ha-act-chip" data-open-doc="${hx}" style="padding:3px 8px !important;font-size:10.5px !important;color:#0f766e !important;border-color:rgba(13,148,136,0.4) !important;">${this._ovText("doctorBtn")}</button>
-                <button type="button" class="ha-act-chip" data-open-studio="${hx}" style="padding:3px 8px !important;font-size:10.5px !important;">${this._ovText("studioBtn")}</button>
-              </div>
-            </div>
-          `;
+      const bareLayer = rCard.querySelector(".js-bare-layer");
+      const bareSvg = this._renderSvgPreviewForRemote(baseMod, { facia: null }, `bare_${uidSuffix}`);
+      if (bareSvg && bareLayer) { bareLayer.innerHTML = ""; bareLayer.appendChild(bareSvg); }
 
-          // Populate live SVG artwork layers (bare hardware underneath + custom stencil overlay on top!)
-          const bareLayer = rCard.querySelector(".js-bare-layer");
-          const bareSvg = this._renderSvgPreviewForRemote(baseMod, { facia: null }, `bare_${idx}`);
-          if (bareSvg && bareLayer) {
-            bareLayer.innerHTML = "";
-            bareLayer.appendChild(bareSvg);
+      if (isStencil) {
+        const stenLayer = rCard.querySelector(".js-stencil-layer");
+        const flapEl = rCard.querySelector(".js-dogear-flap");
+        const wrapEl = rCard.querySelector(".mlrs-stack-art-wrap");
+        const dogBtn = rCard.querySelector(".js-dogear-btn");
+        const nightBtn = rCard.querySelector(".js-night-btn");
+
+        const renderStenSvg = () => {
+          const nightOn = Boolean(this._remNightMap && this._remNightMap[hx]);
+          const stenSvg = this._renderSvgPreviewForRemote(overMod || baseMod, { facia: effFacia, touch_zones: effTz, luminousPreview: nightOn }, `sten_${uidSuffix}_${nightOn ? "N" : "D"}`);
+          if (stenSvg && stenLayer) { stenLayer.innerHTML = ""; stenLayer.appendChild(stenSvg); }
+          if (wrapEl) wrapEl.classList.toggle("is-night-glow", nightOn);
+          if (nightBtn) nightBtn.classList.toggle("is-night", nightOn);
+        };
+        renderStenSvg();
+
+        const applyPeelVal = (val) => {
+          const pv = Math.max(0, Math.min(100, Number(val) || 0));
+          this._remPeelMap = this._remPeelMap || {};
+          this._remPeelMap[hx] = pv;
+          const g = (LP && LP.computeDogEarPeelStyle) ? LP.computeDogEarPeelStyle(pv) : { clipPath: `inset(0 0 ${pv}% 0)`, flapSizePx: 14, isPeeled: pv >= 45 };
+          if (stenLayer) {
+            stenLayer.style.webkitClipPath = g.clipPath;
+            stenLayer.style.clipPath = g.clipPath;
           }
-          if (isStencil) {
-            const stenLayer = rCard.querySelector(".js-stencil-layer");
-            const stenSvg = this._renderSvgPreviewForRemote(baseMod || overMod, {
-              facia: effFacia,
-              touch_zones: r.touch_zones || m.touch_zones
-            }, `sten_${idx}`);
-            if (stenSvg && stenLayer) {
-              stenLayer.innerHTML = "";
-              stenLayer.appendChild(stenSvg);
+          if (flapEl) {
+            flapEl.style.width = g.flapSizePx + "px";
+            flapEl.style.height = g.flapSizePx + "px";
+            flapEl.style.opacity = pv >= 96 ? "0" : "1";
+          }
+          rCard.classList.toggle("is-peeled-xray", g.isPeeled);
+          if (wrapEl) wrapEl.classList.toggle("is-peeled", g.isPeeled);
+        };
+
+        const togglePeel = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const cur = (this._remPeelMap && this._remPeelMap[hx]) || 0;
+          applyPeelVal(cur >= 45 ? 0 : 82);
+        };
+        if (dogBtn) dogBtn.addEventListener("click", togglePeel);
+        if (nightBtn) {
+          nightBtn.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this._remNightMap = this._remNightMap || {};
+            this._remNightMap[hx] = !this._remNightMap[hx];
+            if (this._remNightMap[hx] && this._remPeelMap && this._remPeelMap[hx] >= 45) {
+              applyPeelVal(0);
             }
-            const peelInput = rCard.querySelector(".js-peel-slider");
-            if (peelInput && stenLayer) {
-              peelInput.addEventListener("input", (ev) => {
-                ev.stopPropagation();
-                const pv = Math.max(0, Math.min(100, Number(ev.target.value) || 0));
-                this._remPeelMap[hx] = pv;
-                const cp = `inset(0 0 ${pv}% 0)`;
-                stenLayer.style.webkitClipPath = cp;
-                stenLayer.style.clipPath = cp;
-              });
-            }
-          }
+            renderStenSvg();
+          });
+        }
+      }
 
-          const docBtn = rCard.querySelector("[data-open-doc]");
-          if (docBtn) {
-            docBtn.onclick = (ev) => {
-              ev.stopPropagation();
-              const fn = window.openRemoteDoctorWizard || (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openRemoteDoctorWizard);
-              if (typeof fn === "function") {
-                fn({
-                  hass: this._hass,
-                  preloadedDash: this._hubDash,
-                  preloadedRemotes: realRemotes,
-                  hubUrl: (this._hubDash && this._hubDash.hub_url) || "",
-                  initialHex: hx,
-                  onChanged: () => this._fetchHubOverviewData()
-                });
-              }
-            };
-          }
-          const stuBtn = rCard.querySelector("[data-open-studio]");
-          if (stuBtn) {
-            stuBtn.onclick = (ev) => {
-              ev.stopPropagation();
-              this._selectRemoteInStudio(hx);
-            };
-          }
+      const stuBtn = rCard.querySelector("[data-open-studio]");
+      if (stuBtn) {
+        stuBtn.onclick = (ev) => { ev.stopPropagation(); openRemInStudio(hx); };
+      }
+      return rCard;
+    };
 
-          dockEl.appendChild(rCard);
-          } catch (cardErr) {
-            console.error("[MLRS] Overview remote card render error:", r, cardErr);
-          }
-        });
+    if (lSecEl && lDockEl) {
+      if (lightingEntries.length) {
+        lSecEl.style.display = "";
+        lDockEl.innerHTML = "";
+        lightingEntries.forEach((entry, i) => lDockEl.appendChild(buildHaRemoteCard(entry, "L" + i)));
+      } else {
+        lSecEl.style.display = "none";
+      }
+    }
+
+    if (dockEl) {
+      dockEl.innerHTML = "";
+      if (!smartEntries.length) {
+        dockEl.innerHTML = `<div style="padding:14px;color:var(--secondary-text-color);font-size:12px;">${this._ovText("syncingRemotes")}</div>`;
+      } else {
+        smartEntries.forEach((entry, i) => dockEl.appendChild(buildHaRemoteCard(entry, "S" + i)));
       }
     }
   }
-  /* === MLRS_HA_HUB_OVERVIEW_METHODS_END === */
-
-  disconnectedCallback() {
-    if (this._ovPollTimer) { clearInterval(this._ovPollTimer); this._ovPollTimer = null; }
-    if (this._wsUnsub) {
-      Promise.resolve(this._wsUnsub).then((fn) => typeof fn === "function" && fn()).catch(() => {});
-      this._wsUnsub = null;
-    }
-  }
-  set hass(hass) {
-    this._hass = hass;
-    if (!this._rendered) this._init();
-    else if (!this._entitiesPopulated) this._populateEntities();
-    this._ensureWsSubscription();
-  }
-  set panel(panel) { this._panel = panel; }
-
   _normalizeRemoteRecord(r, idx = 0) {
     if (!r || typeof r !== "object") return null;
     let hx = String(r.hex || r.hex_id || r.id_hex || "").trim();
@@ -17800,6 +23283,78 @@ return false;
     }
     this._renderCalBanner();
     this._refreshStudioView();
+  }
+
+  set panel(panel) {
+    this._panel = panel;
+    if (this._hass && !this._rendered) {
+      this._init();
+    }
+  }
+
+  set hass(hass) {
+    const firstHass = !this._hass && Boolean(hass);
+    this._hass = hass;
+    if (!this._rendered && (this.isConnected || this._panel)) {
+      this._init();
+      return;
+    }
+    if (this._rendered && hass) {
+      this._syncHaEveningTheme();
+      this._ensureWsSubscription();
+      if (!this._entitiesPopulated) {
+        this._populateEntities();
+      }
+      if (firstHass) {
+        this._loadHubOverviewData(false);
+        this._loadRemotes();
+      }
+    }
+  }
+
+  get hass() {
+    return this._hass;
+  }
+
+  connectedCallback() {
+    if (!this._rendered && (this._hass || this._panel)) {
+      this._init();
+    } else if (this._rendered) {
+      this._ensureWsSubscription();
+      if (this._hass && (!this._hubDash || !Array.isArray(this._hubDash.gateways) || !this._hubDash.gateways.length)) {
+        this._loadHubOverviewData(false);
+      }
+      if (!this._ovPollTimer) {
+        this._ovPollTimer = setInterval(() => {
+          if (this.isConnected && this._haWorkspaceTab === "overview") {
+            this._loadHubOverviewData(false);
+          }
+        }, 6500);
+      }
+    }
+  }
+
+  disconnectedCallback() {
+    if (typeof this._wsUnsub === "function") {
+      try { this._wsUnsub(); } catch (_) {}
+    }
+    this._wsUnsub = null;
+    if (this._ovPollTimer) {
+      clearInterval(this._ovPollTimer);
+      this._ovPollTimer = null;
+    }
+    if (this._hubPollTimer) {
+      clearInterval(this._hubPollTimer);
+      this._hubPollTimer = null;
+    }
+    if (this._ovRenderRaf) {
+      cancelAnimationFrame(this._ovRenderRaf);
+      this._ovRenderRaf = null;
+    }
+    if (this._ovRenderTimer) {
+      clearTimeout(this._ovRenderTimer);
+      this._ovRenderTimer = null;
+    }
   }
 
   _init() {
@@ -18209,7 +23764,7 @@ return false;
       if (linkedHere.length) {
         const cObj = linkedHere[0];
         box.innerHTML = `
-          <div style="padding:10px 12px;border-radius:10px;border:1px solid #0284c7;background:rgba(2,132,199,0.09);font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;">
+          <div style="padding:10px 12px;border-radius:10px;border:1px solid #0369a1;background:rgba(2,132,199,0.09);font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;">
             <div>
               <div style="font-weight:700;">🔗 Linked Custom Stencil: ${cObj.name || cObj.hex}</div>
               <div style="font-size:11px;color:var(--secondary-text-color);">Physical presses on ${cur.hex} mirror live onto ${cObj.hex}.</div>
@@ -18381,7 +23936,7 @@ return null;
         guide.setAttribute("cy", tp.y.toFixed(1));
         guide.setAttribute("r", "11");
         guide.setAttribute("fill", "rgba(56,189,248,0.28)");
-        guide.setAttribute("stroke", "#0284c7");
+        guide.setAttribute("stroke", "#0369a1");
         guide.setAttribute("stroke-width", "2.8");
         guide.setAttribute("stroke-dasharray", "3 2");
         layer.appendChild(guide);
@@ -18778,7 +24333,7 @@ if (!w || w.hex !== hx) {
 }
 
 const doneTxt = (w.doneSliders && w.doneSliders.length) ? `<div style="color:#16a34a;font-weight:700;margin-bottom:4px;">✓ Saved: ${w.doneSliders.join(", ")}</div>` : "";
-const liveTxt = w.liveVal !== null && w.liveVal !== undefined ? `<div style="margin-top:4px;font-family:monospace;color:#0284c7;font-weight:700;">Live RF Value: ${w.liveVal}</div>` : "";
+const liveTxt = w.liveVal !== null && w.liveVal !== undefined ? `<div style="margin-top:4px;font-family:monospace;color:#0369a1;font-weight:700;">Live RF Value: ${w.liveVal}</div>` : "";
 const prompts = {
   1: "Step 1: Touch & release <b>12 o'clock (Top)</b> on your physical Color Wheel...",
   2: "Step 2: Touch & release <b>3 o'clock (Right)</b> on your physical Color Wheel...",
@@ -18962,18 +24517,18 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           cursor: pointer; font-weight: 700; font-size: 12px;
         }
         .app-shell button.sec, .app-shell .pill { background: var(--secondary-background-color); color: var(--primary-text-color); }
-        .app-shell .pill.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+        .app-shell .pill.active { background: #0369a1; color: #fff; border-color: #0369a1; }
 
         .app-shell .mlrs-tour-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 9px 14px; border-radius: 11px; border: 1px solid rgba(2,132,199,0.38); background: linear-gradient(135deg, rgba(2,132,199,0.10), rgba(15,23,42,0.03)); margin-bottom: 8px; font-size: 12px; }
         .app-shell .mlrs-tour-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
-        .app-shell .mlrs-tour-icon { width: 32px; height: 32px; border-radius: 8px; background: #0284c7; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
-        .app-shell .mlrs-tour-step-badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: rgba(2,132,199,0.16); color: #0284c7; font-weight: 800; font-size: 10.5px; text-transform: uppercase; margin-right: 6px; }
+        .app-shell .mlrs-tour-icon { width: 32px; height: 32px; border-radius: 8px; background: #0369a1; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+        .app-shell .mlrs-tour-step-badge { display: inline-flex; padding: 2px 8px; border-radius: 999px; background: rgba(2,132,199,0.16); color: #0369a1; font-weight: 800; font-size:11.5px; text-transform: uppercase; margin-right: 6px; }
         .app-shell .mlrs-tour-dots { display: inline-flex; gap: 4px; align-items: center; margin-left: 8px; }
         .app-shell .mlrs-tour-dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(100,116,139,0.35); }
-        .app-shell .mlrs-tour-dot.on { width: 15px; background: #0284c7; }
+        .app-shell .mlrs-tour-dot.on { width: 15px; background: #0369a1; }
         .app-shell .mlrs-tour-nav { display: flex; gap: 6px; align-items: center; }
         .app-shell button.mlrs-tour-btn { padding: 5px 10px; border-radius: 7px; border: 1px solid var(--divider-color); background: var(--card-background-color); color: var(--primary-text-color); font-weight: 700; font-size: 11.5px; }
-        .app-shell button.mlrs-tour-btn.demo { background: #0284c7; border-color: #0284c7; color: #fff; }
+        .app-shell button.mlrs-tour-btn.demo { background: #0369a1; border-color: #0369a1; color: #fff; }
 
         .status-line { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--secondary-text-color); margin-bottom: 8px; flex-shrink: 0; }
 
@@ -18995,14 +24550,14 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         .rem-strip { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; padding-right: 2px; }
         .rem-card { display: flex; align-items: center; gap: 10px; background: var(--card-background-color); border: 1.5px solid var(--divider-color); border-radius: 11px; padding: 8px 10px; cursor: pointer; transition: border-color .14s, box-shadow .14s; }
         .rem-card:hover { border-color: #38bdf8; }
-        .rem-card.selected { border-color: #0284c7; box-shadow: 0 0 0 2px rgba(2,132,199,.20); }
+        .rem-card.selected { border-color: #0369a1; box-shadow: 0 0 0 2px rgba(2,132,199,.20); }
         .rem-thumb { width: 42px; height: 64px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .rem-thumb svg { max-width: 40px; max-height: 62px; width: auto; height: auto; pointer-events: none; }
         .rem-card h3 { margin: 0 0 2px; font-size: 13px; font-weight: 700; }
         .meta { font-size: 11.5px; color: var(--secondary-text-color); line-height: 1.35; }
-        .telem-foot { margin-top: 3px; font-family: monospace; font-size: 10.5px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .telem-foot { margin-top: 3px; font-family: monospace; font-size:11.5px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .src-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; border: 1px solid var(--divider-color); }
+        .src-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size:11.5px; font-weight: 800; border: 1px solid var(--divider-color); }
         .src-pill.rf { background: #dcfce7; color: #166534; border-color: #86efac; }
         .src-pill.ui { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
 
@@ -19014,7 +24569,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         .mbx-selected:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > rect,
         .mbx-selected:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > circle,
         rect.mbx-selected:not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]),
-        circle.mbx-selected:not([data-act="hue"]) { stroke: #0284c7 !important; stroke-width: 2.4px !important; }
+        circle.mbx-selected:not([data-act="hue"]) { stroke: #0369a1 !important; stroke-width: 2.4px !important; }
         .mbx-hit.fire-rf:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > rect,
         .mbx-hit.fire-rf:not([data-act="hue"]):not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]) > circle,
         rect.mbx-hit.fire-rf:not([data-act="kelvin"]):not([data-act="color_temp"]):not([data-act="saturation"]):not([data-act="brightness"]),
@@ -19034,19 +24589,19 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         /* Right Frame: Clean Tabbed Inspector */
         .insp-tabs { display: flex; gap: 5px; flex-wrap: wrap; background: var(--card-background-color); padding: 4px; border-radius: 10px; border: 1px solid var(--divider-color); margin-bottom: 12px; flex-shrink: 0; }
         .insp-tab { flex: 1; min-width: 115px; padding: 7px 10px !important; border-radius: 7px !important; border: none !important; background: transparent !important; color: var(--secondary-text-color) !important; font-size: 12px !important; font-weight: 800 !important; text-align: center; cursor: pointer; }
-        .insp-tab.active { background: #0284c7 !important; color: #ffffff !important; box-shadow: 0 2px 6px rgba(2,132,199,0.25); }
+        .insp-tab.active { background: #0369a1 !important; color: #ffffff !important; box-shadow: 0 2px 6px rgba(2,132,199,0.25); }
         .insp-pane { background: var(--card-background-color); border: 1px solid var(--divider-color); border-radius: 11px; padding: 14px; flex: 1; overflow-y: auto; }
 
         .vis-ctrl-hero { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; border: 1.5px solid rgba(56,189,248,0.45); background: rgba(2,132,199,0.07); margin-bottom: 12px; }
-        .vis-keycap { width: 54px; height: 54px; border-radius: 11px; background: var(--card-background-color); border: 2px solid #0284c7; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; color: var(--primary-text-color); }
+        .vis-keycap { width: 54px; height: 54px; border-radius: 11px; background: var(--card-background-color); border: 2px solid #0369a1; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; color: var(--primary-text-color); }
         .gest-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 6px 0 12px; }
         .gest-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 9px; border: 1.5px solid var(--divider-color); background: var(--secondary-background-color); cursor: pointer; }
-        .gest-card.active, .app-shell .gest-card.pill.active { border-color: #0284c7 !important; background: #0284c7 !important; color: #ffffff !important; box-shadow: 0 3px 10px rgba(2,132,199,0.25); }
+        .gest-card.active, .app-shell .gest-card.pill.active { border-color: #0369a1 !important; background: #0369a1 !important; color: #ffffff !important; box-shadow: 0 3px 10px rgba(2,132,199,0.25); }
         .gest-card.active .meta, .app-shell .gest-card.pill.active .meta { color: #e0f2fe !important; font-weight: 600; }
         .gest-test-btn { padding: 4px 8px !important; font-size: 11px !important; border-radius: 6px !important; background: var(--card-background-color) !important; color: var(--primary-text-color) !important; border: 1px solid var(--divider-color) !important; }
         .dom-chips { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0 8px; }
         .dom-chip { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--divider-color); background: var(--secondary-background-color); color: var(--primary-text-color); cursor: pointer; }
-        .dom-chip.active { background: #0284c7; color: #fff; border-color: #0284c7; }
+        .dom-chip.active { background: #0369a1; color: #fff; border-color: #0369a1; }
         .act-tiles { display: grid; grid-template-columns: repeat(5, minmax(75px, 1fr)); gap: 6px; margin-top: 8px; }
         @media (max-width: 900px) { .act-tiles { grid-template-columns: repeat(2, 1fr); } }
         .act-tile { padding: 7px 6px; border-radius: 8px; border: 1.5px solid var(--divider-color); background: var(--secondary-background-color); color: var(--primary-text-color); font-size: 11.5px; font-weight: 700; text-align: center; cursor: pointer; }
@@ -19055,9 +24610,9 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         .saved-bind-item { padding: 6px 10px; border-radius: 8px; background: rgba(22,163,74,0.09); border: 1px solid rgba(22,163,74,0.35); font-size: 11.5px; }
 
         .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin: 10px 0; }
-        label { display: block; font-size: 10.5px; font-weight: 700; color: var(--secondary-text-color); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
+        label { display: block; font-size:11.5px; font-weight: 700; color: var(--secondary-text-color); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .04em; }
         select, input[type="text"] { width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--secondary-background-color); color: var(--primary-text-color); font-size: 12.5px; }
-        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #0284c7; color: #ffffff; font-weight: 800; font-size: 11px; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #0369a1; color: #ffffff; font-weight: 800; font-size: 11px; }
         pre { background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 8px; padding: 10px; overflow-x: auto; font-size: 11.5px; margin: 8px 0 0; }
       
       button, .btn, .pill-btn, [id*="Sync"], [id*="refreshBtn"], [id*="Stencil"] {
@@ -19080,10 +24635,10 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             <label style="display:inline-flex;align-items:center;gap:5px;margin:0;text-transform:none;font-size:12px;cursor:pointer;">
               <input id="liveSendChk" type="checkbox" checked /> Live Dispatch
             </label>
-            <button id="openSampleCatalogTopBtn" type="button" style="background:#0284c7;border-color:#0284c7;color:#fff;font-weight:700">🧩 Sample Remotes &amp; Stencils</button>
-            <button id="openRecommenderWizBtn" type="button" style="background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700">🪄 Recommend Remote</button>
+            <button id="openSampleCatalogTopBtn" type="button" style="background:#0369a1;border-color:#0369a1;color:#fff;font-weight:700">🧩 Sample Remotes &amp; Stencils</button>
+            <button id="openRecommenderWizBtn" type="button" style="background:#1e40af;border-color:#1e40af;color:#fff;font-weight:700">🪄 Recommend Remote</button>
             <button id="openRemoteDoctorBtn" type="button" style="background:#0f766e;color:#fff;border-color:#0d9488;font-weight:800;">🩺 Remote Doctor</button>
-          <button id="openHubStencilStudioBtn" type="button" style="background:#0f172a;color:#fff;">🎨 Stencil Studio</button>
+          <button id="openHubStencilStudioBtn" type="button" style="background:#0f172a;color:#fff;">🎨 Stencils</button>
             <button id="refreshBtn" type="button">🔄 Sync Remotes</button>
             <a href="${hubUrl}/#/remotes" target="_blank" rel="noreferrer" style="text-decoration:none;"><button class="sec" type="button">Hub #/remotes ↗</button></a>
             <button id="openTwinBtn" class="sec" type="button">🏠 3D Twin ↗</button>
@@ -19142,7 +24697,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     border-right: 1px solid var(--divider-color, #cbd5e1);
   }
   .app-shell .ha-brand-tag {
-    background: #e11d48; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 6px;
+    background: #e11d48; color: #fff; font-size:11.5px; font-weight: 600; padding: 2px 6px;
     border-radius: 5px; letter-spacing: 0.05em; font-family: var(--mlrs-mono);
   }
   .app-shell .ha-ws-seg {
@@ -19160,7 +24715,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     background: var(--secondary-background-color, #f1f5f9) !important;
   }
   .app-shell button.ha-ws-tab.active {
-    background: var(--primary-color, #0284c7) !important; color: #ffffff !important;
+    background: var(--primary-color, #0369a1) !important; color: #ffffff !important;
     box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
   }
   .app-shell button.ha-ws-tab.doctor-cta {
@@ -19174,9 +24729,9 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
   .app-shell .ha-stat-chip {
     display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
     background: var(--card-background-color, #ffffff); border: 1px solid var(--divider-color, #e2e8f0);
-    color: var(--primary-text-color, #0f172a); font-weight: 500; font-size: 10.5px; font-family: var(--mlrs-mono);
+    color: var(--primary-text-color, #0f172a); font-weight: 500; font-size:11.5px; font-family: var(--mlrs-mono);
   }
-  .app-shell .ha-dot-ok { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 5px rgba(34,197,94,0.7); }
+  .app-shell .ha-dot-ok { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow:0 1px 2px rgba(15,23,42,0.08); }
   .app-shell .ha-dot-warn { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; display: inline-block; }
 
   .app-shell .ha-lang-seg {
@@ -19184,11 +24739,11 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     background: var(--card-background-color, #fff); padding: 2px; gap: 2px;
   }
   .app-shell button.ha-lang-btn {
-    padding: 3px 8px !important; border-radius: 999px !important; font-size: 10.5px !important; font-weight: 500 !important;
+    padding: 3px 8px !important; border-radius: 999px !important; font-size:11.5px !important; font-weight: 500 !important;
     border: none !important; background: transparent !important; color: var(--secondary-text-color, #475569) !important; cursor: pointer;
   }
   .app-shell button.ha-lang-btn.active {
-    background: #0284c7 !important; color: #fff !important;
+    background: #0369a1 !important; color: #fff !important;
   }
 
   /* Compact Tools Popover Menu */
@@ -19208,6 +24763,23 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
   .app-shell button.ha-tools-item:hover { background: var(--secondary-background-color, #f1f5f9) !important; }
 
   /* Two-Column Split Overview Grid — Sized to fit all 8 Light Tiles above the fold at 100% zoom */
+  
+/* [MLRS_MOBILE_TABLET_RESPONSIVE_V1] */
+@media (max-width: 768px) {
+  .mbx-unified-nav, .ha-ws-header {
+    flex-wrap: wrap !important; height: auto !important; padding: 8px 10px !important; gap: 6px !important;
+  }
+  .mbx-nav-tabs, .ha-ws-tabs {
+    order: 3; width: 100% !important; overflow-x: auto !important;
+    justify-content: flex-start !important; padding-bottom: 2px !important;
+  }
+  .hb-ov-grid-parity, .hb-ov-grid, .app-shell .ha-ov-grid {
+    grid-template-columns: 1fr !important; gap: 10px !important;
+  }
+  .grid-2, .grid-3 { grid-template-columns: 1fr !important; }
+  button, .ha-ws-tab, .mbx-tab-btn { min-height: 36px; }
+}
+
   .app-shell .ha-ov-grid {
     display: grid; grid-template-columns: minmax(560px, 1.55fr) minmax(380px, 1.05fr);
     gap: 12px; flex: 1; min-height: 0; overflow: hidden;
@@ -19238,7 +24810,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     background: var(--card-background-color, #ffffff) !important; color: var(--primary-text-color, #0f172a) !important;
     border: 1px solid var(--divider-color, #cbd5e1) !important;
   }
-  .app-shell button.ha-act-chip:hover { border-color: var(--primary-color, #0284c7) !important; }
+  .app-shell button.ha-act-chip:hover { border-color: var(--primary-color, #0369a1) !important; }
 
   /* Dense 3-Column Light Tile Grid (8 zones = 3 rows x ~126px = ~400px -> 100% visible without scrolling!) */
   .app-shell .ha-light-grid {
@@ -19248,7 +24820,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 9px;
   }
   .app-shell .ha-sec-label {
-    font-size: 10.5px; font-weight: 600; color: var(--secondary-text-color, #64748b);
+    font-size:11.5px; font-weight: 600; color: var(--secondary-text-color, #475569);
     text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 5px; display: flex; align-items: center; gap: 6px;
   }
 
@@ -19272,29 +24844,29 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
   .app-shell .ha-swatch-pill {
     display: inline-flex; align-items: center; gap: 4px; padding: 1.5px 6px; border-radius: 5px;
     border: 1px solid rgba(15,23,42,0.14); background: rgba(255,255,255,0.86);
-    font-size: 10px; font-weight: 600; color: #0f172a; line-height: 1.2;
+    font-size:11.5px; font-weight: 600; color: #0f172a; line-height: 1.2;
   }
   .app-shell .ha-swatch-sq {
     width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0;
   }
   .app-shell .ha-telem-txt {
-    font-family: var(--mlrs-mono); font-size: 10px; font-weight: 500;
+    font-family: var(--mlrs-mono); font-size:11.5px; font-weight: 500;
     color: var(--secondary-text-color, #475569);
   }
   .app-shell button.ha-mode-tag {
-    padding: 1px 5px !important; border-radius: 4px !important; font-size: 9.5px !important;
+    padding: 1px 5px !important; border-radius: 4px !important; font-size:11.5px !important;
     font-weight: 500 !important; cursor: pointer; line-height: 1.3;
   }
   .app-shell button.ha-mode-tag.rgb {
-    background: rgba(217, 70, 239, 0.16) !important; color: #86198f !important; border: 1px solid rgba(217, 70, 239, 0.4) !important;
+    background: rgba(30, 64, 175, 0.16) !important; color: #1e3a8a !important; border: 1px solid rgba(30, 64, 175, 0.4) !important;
   }
   .app-shell button.ha-mode-tag.cct {
     background: rgba(245, 158, 11, 0.18) !important; color: #92400e !important; border: 1px solid rgba(245, 158, 11, 0.45) !important;
   }
   .app-shell button.ha-pwr-pill {
-    padding: 3px 9px !important; border-radius: 999px !important; font-size: 10px !important; font-weight: 600 !important;
+    padding: 3px 9px !important; border-radius: 999px !important; font-size:11.5px !important; font-weight: 600 !important;
     font-family: var(--mlrs-mono); background: var(--secondary-background-color, #f1f5f9) !important;
-    color: var(--secondary-text-color, #64748b) !important; border: 1px solid var(--divider-color, #cbd5e1) !important;
+    color: var(--secondary-text-color, #475569) !important; border: 1px solid var(--divider-color, #cbd5e1) !important;
     min-width: 42px; flex-shrink: 0;
   }
   .app-shell .ha-lt-card.is-on button.ha-pwr-pill {
@@ -19326,11 +24898,11 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     display: flex; align-items: center; gap: 6px;
   }
   .app-shell .ha-sl-lbl {
-    font-size: 9.5px; font-weight: 600; color: var(--secondary-text-color, #64748b);
+    font-size:11.5px; font-weight: 600; color: var(--secondary-text-color, #475569);
     width: 24px; flex-shrink: 0; text-transform: uppercase;
   }
   .app-shell .ha-sl-val {
-    font-family: var(--mlrs-mono); font-size: 10px; font-weight: 600;
+    font-family: var(--mlrs-mono); font-size:11.5px; font-weight: 600;
     color: var(--primary-text-color, #0f172a); width: 35px; text-align: right; flex-shrink: 0;
   }
   .app-shell input.ha-track {
@@ -19359,16 +24931,144 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
   }
   .app-shell button.ha-sw-dot:hover { transform: scale(1.22); }
   .app-shell button.ha-night-chip {
-    padding: 1px 5px !important; border-radius: 5px !important; font-size: 9.5px !important; font-weight: 500 !important;
+    padding: 1px 5px !important; border-radius: 5px !important; font-size:11.5px !important; font-weight: 500 !important;
     background: var(--secondary-background-color, #f1f5f9) !important; color: var(--secondary-text-color, #475569) !important;
     border: 1px solid var(--divider-color, #cbd5e1) !important;
   }
   .app-shell .ha-addr-tag {
-    font-family: var(--mlrs-mono); font-size: 9.5px; color: var(--secondary-text-color, #64748b);
+    font-family: var(--mlrs-mono); font-size:11.5px; color: var(--secondary-text-color, #475569);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   /* Right Column: Hub-Grade Color-Coded Peel-Back Remote Tiles */
+
+  /* === Click-to-Expand Visual Color Guide Legend === */
+  .mlrs-cg-btn {
+    appearance: none; display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: #ffffff; color: #334155; border: 1px solid rgba(148,163,184,0.42);
+    cursor: pointer; transition: all 0.14s ease; box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+  }
+  .mlrs-cg-btn:hover, .mlrs-cg-btn.open {
+    border-color: #2563eb; color: #1e40af; background: #eff6ff;
+  }
+  .mlrs-cg-dots {
+    display: inline-flex; align-items: center; gap: 2px;
+  }
+  .mlrs-cg-dots i {
+    width: 7px; height: 7px; border-radius: 50%; display: inline-block;
+  }
+  .mlrs-cg-drawer {
+    display: none; margin: 0 0 12px 0; padding: 11px 14px; border-radius: 13px;
+    background: #ffffff; border: 1px solid rgba(30, 64, 175,0.32);
+    box-shadow: 0 8px 22px -10px rgba(15,23,42,0.12);
+  }
+  .mlrs-cg-drawer.open { display: block; }
+  .mlrs-cg-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+  }
+  .mlrs-cg-col {
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 8px 10px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0;
+  }
+  .mlrs-cg-hdr {
+    font-size:11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+    color: #475569; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .mlrs-cg-row {
+    display: flex; align-items: flex-start; gap: 8px; font-size: 11px; line-height: 1.35; color: #334155;
+  }
+  .mlrs-cg-sw {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    min-width: 68px; padding: 1.5px 7px; border-radius: 999px; font-size:11.5px; font-weight: 700;
+    border: 1px solid transparent; text-align: center; margin-top: 1px;
+  }
+  .mlrs-cg-sw.c-master { background: rgba(6,182,212,0.16); color: #0e7490; border-color: rgba(6,182,212,0.45); }
+  .mlrs-cg-sw.c-sten-r { background: rgba(30, 64, 175,0.16); color: #1e40af; border-color: rgba(30, 64, 175,0.45); }
+  .mlrs-cg-sw.c-sten-v { background: rgba(30, 64, 175,0.16); color: #1e40af; border-color: rgba(30, 64, 175,0.45); }
+  .mlrs-cg-sw.c-phys   { background: rgba(14,165,233,0.16); color: #0369a1; border-color: rgba(14,165,233,0.45); }
+  .mlrs-cg-sw.c-rfhot  { background: rgba(34,197,94,0.16); color: #15803d; border: 1.5px solid #22c55e; }
+  .mlrs-cg-sw.c-cct    { background: #fffbeb; color: #b45309; border-color: #fcd34d; }
+  .mlrs-cg-sw.c-rgb    { background: #eff6ff; color: #1e40af; border-color: #93c5fd; }
+  .mlrs-cg-sw.c-aura   { background: linear-gradient(90deg, rgba(251,113,133,0.22), rgba(56,189,248,0.22)); color: #0f172a; border-color: #94a3b8; }
+
+
+  /* === Miniature Animated 3D Crystal Smart-Device Chips (from twin3d.html Kinetic Engine v2) === */
+  @keyframes mcFanSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes mcBulbRays { 0%, 100% { opacity: 0.42; transform: scale(0.93); } 50% { opacity: 1; transform: scale(1.09); } }
+  @keyframes mcAirDown { 0% { transform: translateY(-1.6px); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translateY(2.4px); opacity: 0.15; } }
+  @keyframes mcHeatUp { 0% { transform: translateY(2px); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translateY(-2.4px); opacity: 0.15; } }
+  @keyframes mcCurtL { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(-2.1px); } }
+  @keyframes mcCurtR { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(2.1px); } }
+  @keyframes mcBlind { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2.5px); } }
+  @keyframes mcEq1 { 0%, 100% { transform: scaleY(0.38); } 50% { transform: scaleY(1); } }
+  @keyframes mcEq2 { 0%, 100% { transform: scaleY(0.96); } 45% { transform: scaleY(0.32); } }
+  @keyframes mcEq3 { 0%, 100% { transform: scaleY(0.5); } 60% { transform: scaleY(1); } }
+  @keyframes mcRadar { 0% { transform: scale(0.68); opacity: 0.95; } 100% { transform: scale(1.25); opacity: 0; } }
+
+  .mc-strip {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-height: 22px; margin-top: 2px;
+  }
+  .mc-chip {
+    display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 7px 0 4px;
+    border-radius: 7px; font-size:11.5px; font-weight: 700; line-height: 1;
+    background: linear-gradient(135deg, rgba(var(--mc-rgb, 14,165,233), 0.16) 0%, rgba(255,255,255,0.88) 100%);
+    border: 1px solid rgba(var(--mc-rgb, 14,165,233), 0.42);
+    color: #0f172a; box-shadow: inset 0 1px 0 rgba(255,255,255,0.85), 0 1px 3px rgba(15,23,42,0.06);
+    backdrop-filter: blur(4px); max-width: 128px;
+  }
+  .mc-chip .mc-ico {
+    width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center;
+    color: rgb(var(--mc-rgb, 14,165,233)); flex-shrink: 0;
+  }
+  .mc-chip .mc-ico svg { width: 14px !important; height: 14px !important; display: block; overflow: visible; }
+  .mc-chip .mc-lbl {
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1e293b;
+  }
+  .mc-chip.mc-more {
+    padding: 0 6px; background: #f1f5f9; border-color: #cbd5e1; color: #475569; font-family: ui-monospace, Consolas, monospace;
+  }
+  .mc-chip.is-off {
+    opacity: 0.66; background: rgba(248,250,252,0.82); border-color: rgba(148,163,184,0.38);
+  }
+  .mc-chip .mc-st {
+    font-size:11.5px; font-weight: 800; padding: 1px 4px; border-radius: 4px;
+    background: rgba(var(--mc-rgb, 14,165,233), 0.15); color: rgb(var(--mc-rgb, 14,165,233));
+    font-family: ui-monospace, Consolas, monospace;
+  }
+  .mc-chip.is-off .mc-st { background: #e2e8f0; color: #475569; }
+  .mc-chip.mc-empty {
+    background: rgba(241,245,249,0.75); border: 1px dashed #cbd5e1; color: #475569; font-weight: 600; padding: 0 8px;
+  }
+  .mc-ico .k-fan-blades { transform-origin: 12px 12px; animation: mcFanSpin 2.6s linear infinite; }
+  .mc-ico .k-rays { transform-origin: 12px 11px; animation: mcBulbRays 2.4s ease-in-out infinite; }
+  .mc-ico .k-cool-w1, .mc-ico .k-cool-w2 { animation: mcAirDown 2.1s ease-in-out infinite; }
+  .mc-ico .k-heat-w1, .mc-ico .k-heat-w2 { animation: mcHeatUp 2.1s ease-in-out infinite; }
+  .mc-ico .k-curt-l { animation: mcCurtL 3.4s ease-in-out infinite; }
+  .mc-ico .k-curt-r { animation: mcCurtR 3.4s ease-in-out infinite; }
+  .mc-ico .k-blind-stack { animation: mcBlind 3.4s ease-in-out infinite; }
+  .mc-ico .k-eq-1 { transform-origin: 9px 14.5px; animation: mcEq1 1.1s ease-in-out infinite; }
+  .mc-ico .k-eq-2 { transform-origin: 12px 14.5px; animation: mcEq2 0.9s ease-in-out infinite; }
+  .mc-ico .k-eq-3 { transform-origin: 15px 14.5px; animation: mcEq3 1.25s ease-in-out infinite; }
+  .mc-ico .k-radar-1 { transform-origin: 12px 12px; animation: mcRadar 2.2s ease-out infinite; }
+
+  .wb-jump-btn {
+    appearance: none; display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer;
+    transition: all 0.14s ease; white-space: nowrap;
+  }
+  .wb-jump-btn.lighting {
+    background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+    color: #0e7490; border: 1px solid rgba(6,182,212,0.48);
+  }
+  .wb-jump-btn.lighting:hover { background: #a5f3fc; border-color: #0891b2; }
+  .wb-jump-btn.smarthome {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    color: #1e40af; border: 1px solid rgba(30, 64, 175,0.48);
+  }
+  .wb-jump-btn.smarthome:hover { background: #bfdbfe; border-color: #1d4ed8; }
+
   .app-shell .ha-rem-grid {
     display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 9px;
   }
@@ -19377,17 +25077,266 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     background: var(--card-background-color, #ffffff); border: 1.5px solid var(--divider-color, #cbd5e1);
     transition: box-shadow .16s, border-color .16s;
   }
+.app-shell button.mlrs-cg-btn {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+    color: #334155 !important;
+    border: 1px solid rgba(148,163,184,0.45) !important;
+    border-radius: 999px !important;
+    padding: 4px 11px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.05) !important;
+  }
+  .app-shell button.mlrs-cg-btn:hover,
+  .app-shell button.mlrs-cg-btn.open {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+    color: #1e40af !important;
+    border-color: rgba(30, 64, 175,0.5) !important;
+  }
+  .app-shell button.wb-jump-btn {
+    border-radius: 999px !important;
+    padding: 4px 12px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.05) !important;
+  }
+  .app-shell button.wb-jump-btn.lighting {
+    background: linear-gradient(135deg, rgba(236,254,255,0.95) 0%, rgba(207,250,254,0.85) 100%) !important;
+    color: #0e7490 !important;
+    border: 1px solid rgba(6,182,212,0.45) !important;
+  }
+  .app-shell button.wb-jump-btn.lighting:hover {
+    background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%) !important;
+    border-color: #0891b2 !important;
+    color: #155e75 !important;
+  }
+  .app-shell button.wb-jump-btn.smarthome {
+    background: linear-gradient(135deg, rgba(238,242,255,0.95) 0%, rgba(224,231,255,0.85) 100%) !important;
+    color: #1e40af !important;
+    border: 1px solid rgba(30, 64, 175,0.45) !important;
+  }
+  .app-shell button.wb-jump-btn.smarthome:hover {
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%) !important;
+    border-color: #1d4ed8 !important;
+    color: #1e3a8a !important;
+  }
+  .app-shell .ha-area-pills button.active,
+  .app-shell button.ha-area-pill.active {
+    background: rgba(15,23,42,0.08) !important;
+    color: var(--primary-text-color, #0f172a) !important;
+    border: 1px solid rgba(15,23,42,0.28) !important;
+    font-weight: 700 !important;
+  }
+
+
+  /* === Frosted Crystal Pill Overrides (Defeats base .app-shell button solid cyan rule) === */
+  .app-shell .ha-brand-crystal-pill {
+    background: linear-gradient(135deg, rgba(14,165,233,0.12) 0%, rgba(30, 64, 175,0.12) 100%) !important;
+    color: #0369a1 !important;
+    border: 1px solid rgba(14,165,233,0.34) !important;
+    padding: 3px 11px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    backdrop-filter: blur(6px);
+  }
+  .app-shell button.ha-ws-tab.active {
+    background: linear-gradient(135deg, rgba(14,165,233,0.14) 0%, rgba(56,189,248,0.08) 100%) !important;
+    color: #0369a1 !important;
+    border: 1px solid rgba(14,165,233,0.42) !important;
+    box-shadow: 0 1px 3px rgba(2,132,199,0.10) !important;
+    font-weight: 700 !important;
+  }
+  .app-shell button.mlrs-cg-btn {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+    color: #334155 !important;
+    border: 1px solid rgba(148,163,184,0.45) !important;
+    border-radius: 999px !important;
+    padding: 4px 11px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.05) !important;
+  }
+  .app-shell button.mlrs-cg-btn:hover,
+  .app-shell button.mlrs-cg-btn.open {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+    color: #1e40af !important;
+    border-color: rgba(30, 64, 175,0.5) !important;
+  }
+  .app-shell button.wb-jump-btn {
+    border-radius: 999px !important;
+    padding: 4px 12px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.05) !important;
+  }
+  .app-shell button.wb-jump-btn.lighting {
+    background: linear-gradient(135deg, rgba(236,254,255,0.95) 0%, rgba(207,250,254,0.85) 100%) !important;
+    color: #0e7490 !important;
+    border: 1px solid rgba(6,182,212,0.45) !important;
+  }
+  .app-shell button.wb-jump-btn.lighting:hover {
+    background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%) !important;
+    border-color: #0891b2 !important;
+    color: #155e75 !important;
+  }
+  .app-shell button.wb-jump-btn.smarthome {
+    background: linear-gradient(135deg, rgba(238,242,255,0.95) 0%, rgba(224,231,255,0.85) 100%) !important;
+    color: #1e40af !important;
+    border: 1px solid rgba(30, 64, 175,0.45) !important;
+  }
+  .app-shell button.wb-jump-btn.smarthome:hover {
+    background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%) !important;
+    border-color: #1d4ed8 !important;
+    color: #1e3a8a !important;
+  }
+  .app-shell .ha-area-pills button.active,
+  .app-shell button.ha-area-pill.active {
+    background: rgba(15,23,42,0.08) !important;
+    color: var(--primary-text-color, #0f172a) !important;
+    border: 1px solid rgba(15,23,42,0.28) !important;
+    font-weight: 700 !important;
+  }
+
+
+  /* === Pure 2.4G RF vs Smart Mixed Group Color-Coding + Tinted Fixture SVGs === */
+  .app-shell .ha-lt-card.mlrs-grp-pure-rf {
+    border-top: 3.5px solid #0891b2 !important;
+    box-shadow: 0 5px 16px -6px rgba(8, 145, 178, 0.24);
+  }
+  .app-shell .ha-lt-card.mlrs-grp-mixed-smart {
+    border-top: 3.5px solid #1e40af !important;
+    box-shadow: 0 6px 18px -6px rgba(30, 64, 175, 0.28);
+  }
+  .app-shell .mlrs-gkind-badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 1.5px 7px; border-radius: 999px;
+    font-size:11.5px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+    margin-left: 6px; vertical-align: middle;
+  }
+  .app-shell .mlrs-gkind-badge.pure-rf {
+    background: rgba(6, 182, 212, 0.13); color: #0e7490; border: 1px solid rgba(6, 182, 212, 0.42);
+  }
+  .app-shell .mlrs-gkind-badge.mixed-smart {
+    background: linear-gradient(135deg, rgba(30, 64, 175, 0.16) 0%, rgba(30, 64, 175, 0.16) 100%);
+    color: #1e40af; border: 1px solid rgba(30, 64, 175, 0.48);
+  }
+  .app-shell .mlrs-fx-summary {
+    display: flex; flex-wrap: wrap; gap: 5px; align-items: center;
+    padding: 5px 0 3px 0; margin-top: 4px; border-top: 1px dashed rgba(148, 163, 184, 0.28);
+  }
+  .app-shell .mlrs-fx-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 1.5px 7px; border-radius: 7px;
+    font-size:11.5px; font-weight: 700; background: rgba(241, 245, 249, 0.85);
+    color: #334155; border: 1px solid rgba(148, 163, 184, 0.34);
+  }
+  .app-shell .mlrs-fx-icon {
+    width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .app-shell .mlrs-fx-icon svg { width: 14px; height: 14px; display: block; overflow: visible; }
+  .app-shell .mlrs-vstrip.full-members {
+    border-top: none; margin-top: 0; padding-top: 2px; gap: 4px;
+  }
+  .app-shell .mlrs-vchip.member-full {
+    max-width: none !important; padding: 2.5px 8px 2.5px 6px; font-size:11.5px; color: #1e293b;
+    background: rgba(255, 255, 255, 0.82); border: 1px solid rgba(var(--v-rgb, 6, 182, 212), 0.38);
+  }
+  .app-shell .ha-area-pill.grp-tab-pill {
+    border-color: rgba(30, 64, 175, 0.42);
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.09) 0%, rgba(30, 64, 175, 0.11) 100%);
+    color: #1e3a8a; font-weight: 700;
+  }
+  .app-shell .ha-area-pill.grp-tab-pill.active {
+    background: linear-gradient(135deg, #0369a1 0%, #2563eb 100%) !important;
+    color: #ffffff !important; border-color: transparent !important;
+  }
+  .app-shell .mlrs-hidden-rems-note {
+    grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 7px 12px; border-radius: 10px; font-size: 11px; color: #475569;
+    background: rgba(241, 245, 249, 0.72); border: 1px dashed rgba(148, 163, 184, 0.45); margin-top: 2px;
+  }
+
+  /* === Hybrid Vendor Chips, Nested Sub-Group Badges & Group Composer Modal === */
+  .app-shell .mlrs-vstrip {
+    display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+    padding: 4px 0 1px 0; border-top: 1px dashed rgba(148,163,184,0.28); margin-top: 3px;
+  }
+  .app-shell .mlrs-vchip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+    font-size:11.5px; font-weight: 600; line-height: 1.3;
+    background: rgba(var(--v-rgb, 6, 182, 212), 0.10);
+    color: rgb(var(--v-rgb, 6, 182, 212));
+    border: 1px solid rgba(var(--v-rgb, 6, 182, 212), 0.34);
+    max-width: 175px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .app-shell .mlrs-vchip.is-off { opacity: 0.52; filter: grayscale(0.35); }
+  .app-shell .mlrs-vchip.is-subgrp {
+    background: linear-gradient(135deg, rgba(30, 64, 175,0.14) 0%, rgba(30, 64, 175,0.12) 100%);
+    color: #1e40af; border-color: rgba(30, 64, 175,0.42); font-weight: 700; cursor: pointer;
+  }
+  .app-shell .mlrs-vdot {
+    width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+    border: 1px solid rgba(15,23,42,0.18);
+  }
+  .app-shell .mlrs-vtag {
+    font-size:11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em;
+    padding: 0 4px; border-radius: 4px; background: rgba(var(--v-rgb, 6, 182, 212), 0.15);
+  }
+  .app-shell button.mlrs-gedit-btn {
+    padding: 2px 7px !important; border-radius: 999px !important; font-size:11.5px !important;
+    font-weight: 700 !important; background: rgba(148,163,184,0.14) !important;
+    color: var(--secondary-text-color, #475569) !important;
+    border: 1px solid rgba(148,163,184,0.35) !important; margin-right: 5px; cursor: pointer;
+  }
+  .app-shell button.mlrs-gedit-btn:hover {
+    background: rgba(30, 64, 175,0.14) !important; color: #1e40af !important; border-color: rgba(30, 64, 175,0.45) !important;
+  }
+  .mlrs-gcm-backdrop {
+    position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.48);
+    backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .mlrs-gcm-modal {
+    background: var(--card-background-color, #ffffff); color: var(--primary-text-color, #0f172a);
+    width: min(760px, 96vw); max-height: 88vh; border-radius: 16px;
+    border: 1px solid rgba(148,163,184,0.38); box-shadow: 0 22px 50px rgba(15,23,42,0.28);
+    display: flex; flex-direction: column; overflow: hidden; font-family: system-ui, -apple-system, sans-serif;
+  }
+  .mlrs-gcm-hdr {
+    padding: 13px 18px; border-bottom: 1px solid rgba(148,163,184,0.25);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: linear-gradient(135deg, rgba(14,165,233,0.07) 0%, rgba(30, 64, 175,0.07) 100%);
+  }
+  .mlrs-gcm-body { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 13px; }
+  .mlrs-gcm-sec {
+    border: 1px solid rgba(148,163,184,0.28); border-radius: 11px; padding: 10px 12px;
+    background: rgba(248,250,252,0.65);
+  }
+  .mlrs-gcm-sec-t { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #475569; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+  .mlrs-gcm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; }
+  .mlrs-gcm-item {
+    display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 9px;
+    border: 1px solid rgba(148,163,184,0.32); background: #ffffff; cursor: pointer;
+    font-size: 11.5px; transition: all 0.12s ease; user-select: none;
+  }
+  .mlrs-gcm-item.checked {
+    border-color: rgba(30, 64, 175,0.62); background: rgba(238,242,255,0.85); box-shadow: 0 1px 4px rgba(30, 64, 175,0.12);
+  }
+  .mlrs-gcm-item.disabled { opacity: 0.45; cursor: not-allowed; }
+  .mlrs-gcm-ftr {
+    padding: 11px 18px; border-top: 1px solid rgba(148,163,184,0.25);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: rgba(248,250,252,0.9);
+  }
   .app-shell .ha-hub-rcard.theme-master {
     border-color: rgba(6, 182, 212, 0.52);
     background: linear-gradient(135deg, rgba(6,182,212,0.07) 0%, var(--card-background-color,#fff) 55%);
   }
   .app-shell .ha-hub-rcard.theme-stencil-real {
-    border-color: rgba(99, 102, 241, 0.52);
-    background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, var(--card-background-color,#fff) 55%);
+    border-color: rgba(30, 64, 175, 0.52);
+    background: linear-gradient(135deg, rgba(30, 64, 175,0.08) 0%, var(--card-background-color,#fff) 55%);
   }
   .app-shell .ha-hub-rcard.theme-stencil-virt {
-    border-color: rgba(217, 70, 239, 0.50);
-    background: linear-gradient(135deg, rgba(217,70,239,0.07) 0%, var(--card-background-color,#fff) 55%);
+    border-color: rgba(30, 64, 175, 0.50);
+    background: linear-gradient(135deg, rgba(30, 64, 175,0.07) 0%, var(--card-background-color,#fff) 55%);
   }
   .app-shell .ha-hub-rcard.theme-phys {
     border-color: rgba(14, 165, 233, 0.48);
@@ -19402,20 +25351,20 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
   }
   .app-shell .ha-rc-role {
     display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
-    font-size: 10px; font-weight: 600; border: 1px solid transparent;
+    font-size:11.5px; font-weight: 600; border: 1px solid transparent;
   }
   .theme-master .ha-rc-role { background: rgba(6,182,212,0.15); color: #0e7490; border-color: rgba(6,182,212,0.38); }
-  .theme-stencil-real .ha-rc-role { background: rgba(99,102,241,0.15); color: #4338ca; border-color: rgba(99,102,241,0.38); }
-  .theme-stencil-virt .ha-rc-role { background: rgba(217,70,239,0.15); color: #a21caf; border-color: rgba(217,70,239,0.38); }
+  .theme-stencil-real .ha-rc-role { background: rgba(30, 64, 175,0.15); color: #1e40af; border-color: rgba(30, 64, 175,0.38); }
+  .theme-stencil-virt .ha-rc-role { background: rgba(30, 64, 175,0.15); color: #1e40af; border-color: rgba(30, 64, 175,0.38); }
   .theme-phys .ha-rc-role { background: rgba(14,165,233,0.15); color: #0369a1; border-color: rgba(14,165,233,0.38); }
 
   .app-shell .ha-rc-peel-pill {
     display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 999px;
-    background: rgba(168, 85, 247, 0.10); border: 1px solid rgba(168, 85, 247, 0.32);
-    font-size: 9.5px; font-weight: 600; color: #7e22ce;
+    background: rgba(30, 64, 175, 0.10); border: 1px solid rgba(30, 64, 175, 0.32);
+    font-size:11.5px; font-weight: 600; color: #1e40af;
   }
   .app-shell .ha-rc-peel-pill input[type="range"] {
-    width: 46px; height: 4px; accent-color: #9333ea; cursor: pointer; margin: 0;
+    width: 46px; height: 4px; accent-color: #1e40af; cursor: pointer; margin: 0;
   }
   .app-shell .ha-rc-body { display: flex; align-items: center; gap: 10px; }
   .app-shell .ha-rc-art {
@@ -19445,51 +25394,121 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .app-shell .ha-rc-spec {
-    font-family: var(--mlrs-mono); font-size: 10.5px; color: var(--secondary-text-color, #64748b);
+    font-family: var(--mlrs-mono); font-size:11.5px; color: var(--secondary-text-color, #475569);
   }
   .app-shell .ha-rc-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 1px; }
   .app-shell .ha-rc-area {
-    padding: 1px 6px; border-radius: 5px; font-size: 9.5px; font-weight: 600;
+    padding: 1px 6px; border-radius: 5px; font-size:11.5px; font-weight: 600;
     background: rgba(16, 185, 129, 0.12); color: #047857; border: 1px solid rgba(16, 185, 129, 0.32);
   }
   .app-shell .ha-rc-foot {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.22); font-size: 10.5px;
+    padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.22); font-size:11.5px;
   }
   .app-shell .ha-rc-summary {
-    color: var(--secondary-text-color, #64748b); font-size: 10.5px; font-weight: 600;
+    color: var(--secondary-text-color, #475569); font-size:11.5px; font-weight: 600;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+
+  .app-shell .ha-ws-bar { position: sticky; top: 0; z-index: 5000 !important; overflow: visible !important; }
+  .app-shell .ha-tools-menu { z-index: 9999 !important; }
+  .app-shell #haSmartHomeWbBtn, .app-shell #haLightingWbBtn { display: none !important; }
+
+  .app-shell #haColorGuideToggleBtn, .app-shell #haRefreshLightsBtn { display: none !important; }
+  .app-shell .ha-light-grid { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)) !important; gap: 8px !important; }
+
+  /* [MLRS_HA_CLEAN_TOP_AND_CARD_HDR_V1] Hide cluttered telemetry pills from top rail & pin Night+Hex top-right! */
+  .app-shell #haHubTelemStrip { display: none !important; }
+  .app-shell .ha-rc-top {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+  }
+  .app-shell .ha-rc-top > :first-child {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    flex-shrink: 1 !important;
+  }
+  .app-shell .ha-rc-top > :last-child {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+    white-space: nowrap !important;
+  }
+
+
+  /* [MLRS_HA_SIMPLE_DETAIL_TOGGLE_V1] Hide hex badges on Light & Remote tiles unless data-show-hex="1"! */
+  .app-shell:not([data-show-hex="1"]) .ha-rc-hex,
+  .app-shell:not([data-show-hex="1"]) .ha-lz-hex,
+  .app-shell:not([data-show-hex="1"]) [data-hex-badge],
+  .app-shell:not([data-show-hex="1"]) .mlrs-hex-chip {
+    display: none !important;
+  }
+
 </style>
 <!-- === MLRS_HA_WORKSPACE_NAV_START === -->
           <div class="ha-ws-bar" data-mlrs-no-frag="1">
             <div class="ha-ws-left">
               <div class="ha-brand-badge">
-                <span class="ha-brand-tag">MIBOXER</span>
-                <span id="haBrandTitle" style="background:#0284c7;color:#fff;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800">🏠 Smart Home Studio</span>
+                <span class="mbx-logo-capsule" aria-label="MiBOXER">
+                  <svg viewBox="0 0 136 30" style="height:18px;width:auto;display:block;" role="img" aria-label="MiBOXER®">
+                    <path d="M4 23 V7 H8.2 L13 15.6 L17.8 7 H22 V23 H18.4 V12.6 L14.1 20 H11.9 L7.6 12.6 V23 Z" fill="var(--mbx-red,#e60012)"/>
+                    <rect x="25.2" y="7" width="5.2" height="2.7" rx="0.5" fill="var(--mbx-red,#e60012)"/>
+                    <rect x="26" y="11.4" width="3.6" height="11.6" rx="0.4" fill="var(--mbx-red,#e60012)"/>
+                    <path fill-rule="evenodd" d="M34 7 H43.6 C47 7 49 8.7 49 11.4 C49 13.3 47.9 14.5 46.2 14.9 C48.2 15.3 49.5 16.8 49.5 19.1 C49.5 21.6 47.4 23 44 23 H34 Z M37.6 10.1 V13.6 H43.1 C44.6 13.6 45.4 12.9 45.4 11.8 C45.4 10.7 44.6 10.1 43.1 10.1 Z M37.6 16.3 V19.9 H43.5 C45.1 19.9 45.9 19.2 45.9 18.1 C45.9 16.9 45.1 16.3 43.5 16.3 Z" fill="var(--mbx-ink,#231815)"/>
+                    <path fill-rule="evenodd" d="M61 6.7 C66.2 6.7 69.6 10.1 69.6 15 C69.6 19.9 66.2 23.3 61 23.3 C55.8 23.3 52.4 19.9 52.4 15 C52.4 10.1 55.8 6.7 61 6.7 Z M61 10 C57.9 10 56.1 12 56.1 15 C56.1 18 57.9 20 61 20 C64.1 20 65.9 18 65.9 15 C65.9 12 64.1 10 61 10 Z" fill="var(--mbx-ink,#231815)"/>
+                    <path d="M73.2 23 L84.8 7 H89 L77.4 23 Z" fill="var(--mbx-ink,#231815)"/>
+                    <path d="M72.4 3.4 L77.6 3.4 L81.5 12.8 L84.2 11.7 L89.6 27.2 L80.2 16.6 L77.6 17.7 Z" fill="var(--mbx-red,#e60012)"/>
+                    <path d="M92.5 7 H106.8 L105.4 10.2 H96.1 V13.4 H104.8 L103.5 16.5 H96.1 V19.8 H106.8 L105.4 23 H92.5 Z" fill="var(--mbx-ink,#231815)"/>
+                    <path fill-rule="evenodd" d="M109.5 7 H119.4 C123.1 7 125.2 8.9 125.2 12.1 C125.2 14.5 123.8 16.2 121.3 16.8 L127.4 23 H122.4 L117.4 17.2 H113.1 V23 H109.5 Z M113.1 10.1 H118.9 C120.7 10.1 121.6 10.9 121.6 12.1 C121.6 13.4 120.7 14.2 118.9 14.2 H113.1 Z" fill="var(--mbx-ink,#231815)"/>
+                    <circle cx="131" cy="9.2" r="3.2" fill="none" stroke="var(--mbx-ink,#231815)" stroke-width="0.9"/>
+                    <text x="131" y="11.1" text-anchor="middle" font-size="5.2" font-weight="800" fill="var(--mbx-ink,#231815)">R</text>
+                  </svg>
+                </span>
+                <span id="haBrandTitle" class="ha-brand-crystal-pill">🏠 Smart Home Studio</span>
               </div>
               <div class="ha-ws-seg">
-                <button type="button" class="ha-ws-tab active" id="haTabOverviewBtn">💡 1. Hub &amp; Overview</button>
-                <button type="button" class="ha-ws-tab" id="haTabStudioBtn">🎛️ 2. Remote Workbench</button>
-                <button type="button" class="ha-ws-tab doctor-cta" id="haTabDoctorBtn">🩺 3. Remote Doctor</button>
-                <button type="button" class="ha-ws-tab" id="haTab3dRoomsBtn">🏠 4. 3D Virtual Rooms</button>
+                <button type="button" class="ha-ws-tab active" id="haTabOverviewBtn">💡 Overview</button>
+                <button type="button" class="ha-ws-tab" id="haTabStudioBtn">🎛️ Remotes</button>
+                <button type="button" class="ha-ws-tab" id="haTopStencilBtn">🎨 Stencils</button>
+                <button type="button" class="ha-ws-tab" id="haTab3dRoomsBtn">🏠 3D Home</button>
               </div>
             </div>
             <div class="ha-ws-right">
               <div class="ha-telem-strip" id="haHubTelemStrip"></div>
+              <button type="button" class="mlrs-cg-btn" id="haTopGuideBtn" onclick="const d=this.getRootNode().querySelector('#haColorGuideDrawer');if(d)d.classList.toggle('open');" style="height:30px;padding:0 11px;border-radius:999px;font-size:11.5px;font-weight:700;cursor:pointer;"><span class="mlrs-cg-dots"><i style="background:#06b6d4"></i><i style="background:#2563eb"></i><i style="background:#0284c7"></i><i style="background:#f59e0b"></i></span> <span id="haTopGuideLbl">Guide</span></button>
+              <button type="button" class="ha-act-chip" id="haThemeToggleBtn" aria-label="Toggle Evening Slate Glass" style="font-weight:800;padding:0 10px;">🌙</button>
+              <div class="ha-tools-wrap" style="position:relative;z-index:6000;">
+                <button type="button" class="ha-act-chip" id="haToolsMenuBtn" style="font-weight:800;">🧰 Tools ▾</button>
+                <div class="ha-tools-menu" id="haToolsDropdown" style="z-index:9999;min-width:250px;">
+                  <div style="padding:4px 10px 2px;font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">Hub Lighting &amp; Zones</div>
+                  <button type="button" class="ha-tools-item" id="haToolsAddHubZoneBtn">➕ Add &amp; Pair 2.4 GHz Bulb Zone</button>
+                  <button type="button" class="ha-tools-item" id="haToolsAddGroupBtn">✨ Compose Multi-Zone Light Group</button>
+                  <div style="margin:4px 0;border-top:1px solid #e2e8f0;"></div>
+                  <div style="padding:4px 10px 2px;font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">Remotes, Stencils &amp; RF</div>
+                  <button type="button" class="ha-tools-item" data-proxy-btn="openCatalogBtn">🧩 Sample Remotes &amp; Stencils</button>
+                  <button type="button" class="ha-tools-item" data-proxy-btn="openRecommendBtn">🪄 Recommend Remote Wizard</button>
+                  <button type="button" class="ha-tools-item" id="haTabDoctorBtn">🩺 RF Packet Sniffer &amp; Doctor</button>
+                  <div style="margin:4px 0;border-top:1px solid #e2e8f0;"></div>
+                  <div style="padding:4px 10px 2px;font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">Sync &amp; Hardware</div>
+                  <button type="button" class="ha-tools-item" id="haToolsToggleHexBtn" onclick="const r=this.getRootNode().host; if(r&&r._toggleHaTechIds)r._toggleHaTechIds(); event.stopPropagation();">🔍 Detailed View (Hex &amp; IDs): <strong id="haHexStateLbl" style="margin-left:4px;color:#475569;">OFF</strong></button>
+                  <button type="button" class="ha-tools-item" id="haToolsRefreshLightsBtn" onclick="const r=this.getRootNode().host; if(r&&typeof r._loadOverviewLights==='function')r._loadOverviewLights(); this.closest('.ha-tools-menu').classList.remove('open');">🔄 Refresh Live Bulb States</button>
+                  <button type="button" class="ha-tools-item" data-proxy-btn="syncBtn">🔄 Sync Remotes &amp; Zones from Hub</button>
+                  <button type="button" class="ha-tools-item" id="haToolsAboutStatusBtn" onclick="const r=this.getRootNode().host; if(window.openStudioAboutStatusModal)window.openStudioAboutStatusModal({platformName:'Home Assistant — Smart Home Studio',hubIp:(r&&r._hubIp)||'192.168.7.121'}); this.closest('.ha-tools-menu').classList.remove('open');">ℹ️ About &amp; Hub Connection Status</button>
+                  <button type="button" class="ha-tools-item" id="haOpenHubExtBtn">⚙️ Open Standalone Hub Console ↗</button>
+                </div>
+              </div>
               <div class="ha-lang-seg">
                 <button type="button" class="ha-lang-btn" id="haLangEnBtn">EN</button>
                 <button type="button" class="ha-lang-btn" id="haLangZhBtn">简体中文</button>
-              </div>
-              <div class="ha-tools-wrap">
-                <button type="button" class="ha-act-chip" id="haToolsMenuBtn">🧰 Tools ▾</button>
-                <div class="ha-tools-menu" id="haToolsDropdown">
-                  <button type="button" class="ha-tools-item" data-proxy-btn="openCatalogBtn">🧩 Sample Remotes &amp; Stencils</button>
-                  <button type="button" class="ha-tools-item" data-proxy-btn="openRecommendBtn">🪄 Recommend Remote</button>
-                  <button type="button" class="ha-tools-item" data-proxy-btn="openStudioBtn">🎨 Stencil Studio Designer</button>
-                  <button type="button" class="ha-tools-item" data-proxy-btn="syncBtn">🔄 Sync Remotes from Hub</button>
-                  <button type="button" class="ha-tools-item" id="haOpenHubExtBtn">↗ Open ESP32 Hub UI</button>
-                </div>
               </div>
             </div>
           </div>
@@ -19514,6 +25533,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
 <!-- === MLRS_HA_3D_WORKSPACE_PANE_END === -->
 <!-- === MLRS_HA_OVERVIEW_PANE_START === -->
           <div class="ha-ov-grid" id="haOverviewWorkspace" data-mlrs-no-frag="1">
+            <div class="mlrs-cg-drawer" id="haColorGuideDrawer" style="grid-column:1/-1;margin-bottom:4px;"></div>
             <div class="ha-ov-col">
               <div class="ha-ov-toolbar">
                 <div class="ha-area-pills" id="haAreaFilterBar"></div>
@@ -19521,7 +25541,6 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                   <button type="button" class="ha-act-chip" id="haMasterAllOnBtn">☀️ All ON</button>
                   <button type="button" class="ha-act-chip" id="haMasterWarmBtn">🕯️ Warm</button>
                   <button type="button" class="ha-act-chip" id="haMasterOffBtn">⚫ All OFF</button>
-                  <button type="button" class="ha-act-chip" id="haRefreshLightsBtn">🔄</button>
                 </div>
               </div>
 
@@ -19530,20 +25549,30 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                 <div class="ha-light-grid" id="haLightZonesGrid"></div>
               </div>
 
-              <div id="haCustomGroupsSection" style="display:none;padding-top:4px;border-top:1px solid var(--divider-color,#e2e8f0);">
-                <div class="ha-sec-label" id="haCustomGroupsHdr">✨ Custom Multi-Zone Groups</div>
+              <div id="haCustomGroupsSection" style="padding-top:6px;border-top:1px solid var(--divider-color,#e2e8f0);">
+                <div class="ha-ov-toolbar" style="margin-bottom:6px;">
+                  <div class="ha-sec-label" id="haCustomGroupsHdr" style="margin:0;">✨ Smart &amp; Multi-Zone Lighting Groups</div>
+                  <button type="button" class="wb-jump-btn smarthome" id="haComposeGroupBtn">✨ <span id="haComposeGroupLbl">+ Compose Hybrid / Nested Group</span></button>
+                </div>
                 <div class="ha-grp-grid" id="haCustomGroupsGrid"></div>
+              </div>
+
+              <div id="haLightingRemotesSection" style="display:none;padding-top:8px;border-top:1px solid var(--divider-color,#cbd5e1);">
+                <div class="ha-ov-toolbar" style="margin-bottom:6px;">
+                  <div class="ha-sec-label" id="haLightingRemsHdr" style="margin:0;">📡 Paired 2.4 GHz Lighting Remotes</div>
+                  <button type="button" class="wb-jump-btn lighting" id="haLightingWbBtn">💡 <span id="haLightingWbLbl">Lighting Remote Setup →</span></button>
+                </div>
+                <div class="ha-rem-grid" id="haLightingRemotesDock"></div>
               </div>
             </div>
 
             <div class="ha-ov-col">
               <div class="ha-ov-toolbar">
                 <div>
-                  <div style="font-size:14px;font-weight:500;" id="haOvRemotesTitle">🎛️ Active Remotes &amp; Stencil Panels</div>
+                  <div style="font-size:14px;font-weight:700;" id="haOvRemotesTitle">🎛️ Smart Home Remotes &amp; Stencil Panels</div>
                 </div>
                 <div style="display:flex;gap:5px;align-items:center;">
-                  <button type="button" class="ha-act-chip" id="haQuickStencilBtn">🎨 Stencil Studio</button>
-                  <button type="button" class="ha-act-chip" id="haDockOpenDoctorBtn" style="background:#0f766e !important;color:#fff !important;border-color:#0d9488 !important;">🩺 Remote Doctor</button>
+                  <button type="button" class="wb-jump-btn smarthome" id="haSmartHomeWbBtn">🎛️ <span id="haSmartHomeWbLbl">Smart Home Remote Setup →</span></button>
                 </div>
               </div>
               <div class="ha-rem-grid" id="haOverviewRemotesDock"></div>
@@ -19556,12 +25585,12 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             <div class="sub-frame-hdr" style="flex-direction:column;align-items:stretch;gap:6px;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <h3 class="sub-frame-title">1. Remotes &amp; Stencils</h3>
-                <button type="button" id="openSampleLabSideBtn" style="padding:3px 8px;font-size:10.5px;background:#0284c7;border-color:#0284c7;color:#fff;">🧩 All Samples</button>
+                <button type="button" id="openSampleLabSideBtn" style="padding:3px 8px;font-size:11.5px;background:#0369a1;border-color:#0369a1;color:#fff;">🧩 All Samples</button>
               </div>
               <div id="remFilterTabs" style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:4px;">
-                <button type="button" class="sec pill active" data-rfilt="all" style="padding:3px 5px;font-size:10.5px;">All</button>
-                <button type="button" class="sec pill" data-rfilt="hub" style="padding:3px 5px;font-size:10.5px;">My Hub</button>
-                <button type="button" class="sec pill" data-rfilt="samples" style="padding:3px 5px;font-size:10.5px;">✨ Samples</button>
+                <button type="button" class="sec pill active" data-rfilt="all" style="padding:3px 5px;font-size:11.5px;">All</button>
+                <button type="button" class="sec pill" data-rfilt="hub" style="padding:3px 5px;font-size:11.5px;">My Hub</button>
+                <button type="button" class="sec pill" data-rfilt="samples" style="padding:3px 5px;font-size:11.5px;">✨ Samples</button>
               </div>
             </div>
             <div id="remStrip" class="rem-strip"></div>
@@ -19611,29 +25640,29 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
               <label>Step A — Choose Gesture &amp; Click ▶ Test to Simulate Live</label>
               <div class="gest-grid" id="tapPills">
                 <div class="gest-card active pill" data-tap="single">
-                  <div><div style="font-weight:800;font-size:12px;">👆 Single Tap (1×)</div><div class="meta" style="font-size:10.5px;">Instant press</div></div>
+                  <div><div style="font-weight:800;font-size:12px;">👆 Single Tap (1×)</div><div class="meta" style="font-size:11.5px;">Instant press</div></div>
                   <button type="button" class="gest-test-btn" data-test-tap="single">▶ Test</button>
                 </div>
                 <div class="gest-card pill" data-tap="double">
-                  <div><div style="font-weight:800;font-size:12px;">✌️ Double Tap (2×)</div><div class="meta" style="font-size:10.5px;">Quick 2-press</div></div>
+                  <div><div style="font-weight:800;font-size:12px;">✌️ Double Tap (2×)</div><div class="meta" style="font-size:11.5px;">Quick 2-press</div></div>
                   <button type="button" class="gest-test-btn" data-test-tap="double">▶ Test</button>
                 </div>
                 <div class="gest-card pill" data-tap="triple">
-                  <div><div style="font-weight:800;font-size:12px;">🤟 Triple Tap (3×)</div><div class="meta" style="font-size:10.5px;">3-press scene</div></div>
+                  <div><div style="font-weight:800;font-size:12px;">🤟 Triple Tap (3×)</div><div class="meta" style="font-size:11.5px;">3-press scene</div></div>
                   <button type="button" class="gest-test-btn" data-test-tap="triple">▶ Test</button>
                 </div>
                 <div class="gest-card pill" data-tap="long">
-                  <div><div style="font-weight:800;font-size:12px;">⏱️ Long Hold</div><div class="meta" style="font-size:10.5px;">Hold ~0.7s</div></div>
+                  <div><div style="font-weight:800;font-size:12px;">⏱️ Long Hold</div><div class="meta" style="font-size:11.5px;">Hold ~0.7s</div></div>
                   <button type="button" class="gest-test-btn" data-test-tap="long">▶ Test</button>
                 </div>
               </div>
 
-              <div id="haVirtualOnlyGateBanner" style="display:none;margin:6px 0 10px;padding:8px 11px;border-radius:9px;background:#fdf4ff;border:1.5px solid #d946ef;color:#86198f;font-size:11.5px;font-weight:700;line-height:1.38">
+              <div id="haVirtualOnlyGateBanner" style="display:none;margin:6px 0 10px;padding:8px 11px;border-radius:9px;background:#fdf4ff;border:1.5px solid #1e40af;color:#1e3a8a;font-size:11.5px;font-weight:700;line-height:1.38">
                 🟣 <b>Virtual-Only Remote Gesture Selected:</b> Physical 2.4 GHz MiBoxer panels only support <b>Single Tap</b> &amp; <b>Analog Sliders</b>. Saving Double/Triple/Long-Hold automatically color-codes and restricts this custom remote to <b>Web / Phone QR Virtual Remote</b> mode!
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
                 <label style="margin:0">Step B — Target Smart Home Device &amp; Guided Control</label>
-                <button type="button" id="haOpenCrystalMapperBtn" style="background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(2,132,199,0.25)">
+                <button type="button" id="haOpenCrystalMapperBtn" style="background:linear-gradient(135deg,#0369a1,#2563eb);color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:11.5px;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(2,132,199,0.25)">
                   💎 Open Crystal-Tile Device &amp; Control Picker
                 </button>
               </div>
@@ -20120,7 +26149,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             const sbBox = this.querySelector("#savedBindList");
             if (sbBox) {
               sbBox.innerHTML = this._savedSessionBinds.slice(-5).reverse().map((b) =>
-                '<div class="saved-bind-item" style="' + (b.virtualOnly ? 'border-left:3px solid #d946ef;background:#fdf4ff' : '') + '"><span>' + (b.virtualOnly ? '\u{1F7E3} [VIRTUAL ONLY]' : '\u2705') + ' <b>' + b.hex + ' Z' + b.zone + ' \u00B7 ' + b.action + '</b> &rarr; <code>' + b.entity_id + '</code> (' + b.alias + ')</span></div>'
+                '<div class="saved-bind-item" style="' + (b.virtualOnly ? 'border-left:3px solid #1e40af;background:#fdf4ff' : '') + '"><span>' + (b.virtualOnly ? '\u{1F7E3} [VIRTUAL ONLY]' : '\u2705') + ' <b>' + b.hex + ' Z' + b.zone + ' \u00B7 ' + b.action + '</b> &rarr; <code>' + b.entity_id + '</code> (' + b.alias + ')</span></div>'
               ).join("");
               if (window.MLRS_I18N && window.MLRS_I18N.apply) window.MLRS_I18N.apply(sbBox);
             }
@@ -20256,7 +26285,89 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
         .ruler{display:inline-flex;align-items:center;gap:8px;border:1px dashed #444;padding:8px 12px;margin-bottom:16px;font-size:12px}
         .sq10{width:10mm;height:10mm;border:1.5px solid #000;background:#f3f4f6}
         @media print{.noprint{display:none}}
-      </style></head><body>
+      
+  /* [MLRS_HA_MOBILE_TABLET_POLISH_V2] */
+  .app-shell button.ha-ws-tab,
+  .app-shell button.ha-act-chip,
+  .app-shell button.mlrs-cg-btn,
+  .app-shell button.ha-area-pill,
+  .app-shell button.ha-ov-chip-btn {
+    min-height: 36px !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    white-space: nowrap !important;
+  }
+  .app-shell button.ha-lang-btn {
+    min-height: 32px !important;
+    min-width: 38px !important;
+    padding: 5px 10px !important;
+    font-size: 11.5px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+  .app-shell button.ha-mode-tag,
+  .app-shell button.ha-night-chip {
+    min-height: 30px !important;
+    min-width: 38px !important;
+    padding: 4px 8px !important;
+    font-size:11.5px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .app-shell button.ha-sw-dot {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    border-radius: 999px !important;
+    border: 6px solid transparent !important;
+    background-clip: padding-box !important;
+    box-shadow: inset 0 0 0 1px rgba(15,23,42,0.25) !important;
+  }
+  .app-shell button.ha-tools-item {
+    min-height: 38px !important;
+    padding: 8px 12px !important;
+  }
+  .app-shell .ha-tools-menu {
+    max-height: calc(100dvh - 84px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  /* Prevent #haToolsDropdown from bleeding off left edge or bottom of Phone Portrait/Landscape & Small Tablets! */
+  @media (max-width: 1023px) {
+    .app-shell .ha-tools-menu.open {
+      position: fixed !important;
+      left: 12px !important;
+      right: 12px !important;
+      top: 64px !important;
+      width: auto !important;
+      max-width: 440px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      max-height: calc(100dvh - 76px) !important;
+      overflow-y: auto !important;
+      z-index: 99995 !important;
+    }
+    .app-shell .ha-ov-grid {
+      grid-template-columns: 1fr !important;
+      overflow: visible !important;
+    }
+  }
+  /* 2-Column Hue Compact Zone Cards on Mobile Phones (<640px) inside HA Overview */
+  @media (max-width: 639px) {
+    .app-shell .ha-light-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    .app-shell .ha-micro-swatches { display: none !important; }
+  }
+
+</style></head><body>
         <div class="noprint"><button onclick="window.print()">Print / Save PDF (Set Scale = 100%)</button></div>
         <h2>${rem.name || mod.name} (${rem.hex}) — ${dims.width_mm} × ${dims.height_mm} mm (1:1 Scale)</h2>
         <div class="ruler"><div class="sq10"></div><span>10 mm × 10 mm Scale Check Box (Measure with ruler before cutting)</span></div>
@@ -20318,15 +26429,38 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
         platform: "ha",
         getRemotes: () => self._remotes || [],
         getRules: () => self._haSmartRules || [],
+        getInitialHex: () => self._selHex || window.__MLRS_INITIAL_REMOTE_HEX || "",
+        onOpenRemoteDoctor: (rem) => {
+          const fn = (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openRemoteDoctorWizard) || window.openRemoteDoctorWizard;
+          if (fn) fn({ platform: "ha", initialHex: rem && rem.hex });
+        },
         getTopology: () => {
           const aliasCountByDev = {};
           const dash = self._hubDash || {};
+          const gws = Array.isArray(dash.gateways) ? dash.gateways : [];
+          const bulbZones = [];
+          for (const g of gws) {
+            const gd = g && g.device;
+            if (!gd) continue;
+            const did = Number(gd.device_id || 0), gid = Number(gd.group_id || 0);
+            if (did > 0 && gid > 0) {
+              aliasCountByDev[did] = (aliasCountByDev[did] || 0) + 1;
+              const st = g.state || {};
+              const isOn = String(st.status || st.state || "OFF").toUpperCase() === "ON";
+              const level = st.level !== undefined ? Number(st.level) : (st.brightness !== undefined ? Math.round((Number(st.brightness) / 255) * 100) : null);
+              bulbZones.push({ device_id: did, group_id: gid, alias: gd.alias || ("Zone " + gid), isOn, level });
+            }
+          }
           for (const a of (dash.aliases || [])) {
             const did = Number(a.device_id || 0);
-            if (did > 0) aliasCountByDev[did] = (aliasCountByDev[did] || 0) + 1;
+            if (did > 0 && !bulbZones.some((z) => z.device_id === did)) aliasCountByDev[did] = (aliasCountByDev[did] || 0) + 1;
           }
-          const bridges = (dash.settings && dash.settings.remote_bridges) || dash.remote_bridges || [];
-          return { aliasCountByDev, bridges };
+          const bridges = [
+            ...((dash.settings && Array.isArray(dash.settings.zone_bridges)) ? dash.settings.zone_bridges : []),
+            ...((dash.settings && Array.isArray(dash.settings.remote_bridges)) ? dash.settings.remote_bridges : []),
+            ...(Array.isArray(dash.remote_bridges) ? dash.remote_bridges : [])
+          ];
+          return { aliasCountByDev, bridges, bulbZones };
         },
         onSelectRemote: (r) => { if (r && r.hex) self._selHex = r.hex; },
         fetchTargets: async () => {
@@ -20445,14 +26579,14 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
         const childChildren = this._remotes.filter((c) => String(c.linked_hex_id || "").toUpperCase() === hx);
 
         const capBadge = linkedParent
-          ? `<span style="font-size:9.5px;padding:1px 6px;border-radius:4px;background:#dcfce7;color:#166534;border:1px solid #86efac;font-weight:800;">↳ Linked Overlay &rarr; ${linkedParent.name || lHx} (${lHx})</span>`
+          ? `<span style="font-size:11.5px;padding:1px 6px;border-radius:4px;background:#dcfce7;color:#166534;border:1px solid #86efac;font-weight:800;">↳ Linked Overlay &rarr; ${linkedParent.name || lHx} (${lHx})</span>`
           : (isChild && parentRem
-            ? `<span style="font-size:9.5px;padding:1px 6px;border-radius:4px;background:#eef2ff;color:#4338ca;font-weight:700;">↳ Stencil for ${parentRem.hex}</span>`
+            ? `<span style="font-size:11.5px;padding:1px 6px;border-radius:4px;background:#eff6ff;color:#1e40af;font-weight:700;">↳ Stencil for ${parentRem.hex}</span>`
             : (childChildren.length
-              ? `<span style="font-size:9.5px;padding:1px 6px;border-radius:4px;background:#e0f2fe;color:#0369a1;font-weight:800;">📡 Base Hardware (${childChildren.length} Linked Stencil)</span>`
+              ? `<span style="font-size:11.5px;padding:1px 6px;border-radius:4px;background:#e0f2fe;color:#0369a1;font-weight:800;">📡 Base Hardware (${childChildren.length} Linked Stencil)</span>`
               : (canStencil
-                ? `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-weight:700;">Capacitive Panel</span>`
-                : `<span style="font-size:9.5px;padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#64748b;font-weight:600;">Handheld RF</span>`)));
+                ? `<span style="font-size:11.5px;padding:1px 5px;border-radius:4px;background:#ecfdf5;color:#047857;font-weight:700;">Capacitive Panel</span>`
+                : `<span style="font-size:11.5px;padding:1px 5px;border-radius:4px;background:#f1f5f9;color:#475569;font-weight:600;">Handheld RF</span>`)));
 
         const cardStyle = isChild
           ? "margin-left:14px;border-left:3px solid #16a34a;background:rgba(22,163,74,0.05);"
@@ -20604,7 +26738,7 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
             <button type="button" id="haPeelBtn" class="${peelPct >= 50 ? '' : 'sec'}" style="padding:4px 10px;font-size:11.5px;">
               ${peelPct >= 85 ? '🩹 Re-Apply Stencil' : (peelPct > 10 ? '🩹 Peel Fully (100%)' : '🩹 Peel Back Stencil')}
             </button>
-            <input id="haPeelSlider" type="range" min="0" max="100" value="${peelPct}" style="width:110px;cursor:pointer;accent-color:#0284c7;" title="Peel back custom stencil to see original remote underneath" />
+            <input id="haPeelSlider" type="range" min="0" max="100" value="${peelPct}" style="width:110px;cursor:pointer;accent-color:#0369a1;" title="Peel back custom stencil to see original remote underneath" />
             <span id="haPeelReadout" style="font-weight:700;min-width:110px;">${peelPct === 0 ? 'Stencil On (0%)' : (peelPct >= 98 ? `Bare ${physMod.id}` : `Peeled ${Math.round(peelPct)}%`)}</span>
             <button type="button" id="haOpenQrLiveBtn" style="padding:4px 10px;font-size:11.5px;background:#059669;border-color:#059669;color:#fff;">📱 Phone QR &amp; Live 3D</button>
             <button type="button" id="haOpenFsGlowBtn" style="padding:4px 10px;font-size:11.5px;background:#0f172a;border-color:#334155;color:#6ee7b7;">🌙 Fullscreen + Glow</button>
@@ -20892,7 +27026,7 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
         }
         setHaPeel(peelPct, true);
       } else if (pair && modeTabs) {
-        if (pTag) pTag.innerHTML = `<span style="color:#0284c7">📡 Bare Factory Hardware <code>${rem.hex}</code> &middot; Linked Stencil: <b>${pair.custom.name || pair.custom.hex}</b></span>`;
+        if (pTag) pTag.innerHTML = `<span style="color:#0369a1">📡 Bare Factory Hardware <code>${rem.hex}</code> &middot; Linked Stencil: <b>${pair.custom.name || pair.custom.hex}</b></span>`;
         modeTabs.innerHTML = `<div style="display:flex;justify-content:center;gap:8px;margin-bottom:4px;"><button type="button" id="haJumpOverlayBtn" style="padding:4px 12px;font-size:11.5px;background:#16a34a;border-color:#15803d;color:#fff;">🎨 Switch to Linked Stencil (${pair.custom.name || pair.custom.hex}) &rarr;</button></div>`;
         const jb = modeTabs.querySelector("#haJumpOverlayBtn");
         if (jb) jb.onclick = () => { this._selHex = pair.custom.hex; this._peelPct = 0; this._refreshStudioView(); };
@@ -21140,8 +27274,8 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
       const icoObj = padCfg.icon && window.MiBoxerCatalog.FACIA_ICONS ? window.MiBoxerCatalog.FACIA_ICONS[padCfg.icon] : null;
       const customLbl = (this._labelMapForHex(this._selHex)[this._baseAct]) || padCfg.label || this._baseAct.toUpperCase();
       kcBox.innerHTML = (icoObj && icoObj.svg)
-        ? `<svg viewBox="0 0 24 24" width="24" height="24">${icoObj.svg}</svg><span style="font-size:9.5px;font-weight:800;margin-top:2px;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${customLbl}</span>`
-        : `<span style="font-size:12px;font-weight:800;">${customLbl.slice(0, 6)}</span><span style="font-size:9.5px;opacity:0.75;">Z${zone}</span>`;
+        ? `<svg viewBox="0 0 24 24" width="24" height="24">${icoObj.svg}</svg><span style="font-size:11.5px;font-weight:800;margin-top:2px;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${customLbl}</span>`
+        : `<span style="font-size:12px;font-weight:800;">${customLbl.slice(0, 6)}</span><span style="font-size:11.5px;opacity:0.75;">Z${zone}</span>`;
       vcTitle.textContent = `${curRem ? (curRem.name || curRem.hex) : hex.toUpperCase()} · Zone ${zone === 0 ? 'All' : zone} · ${customLbl} (${action})`;
       if (vcHint) {
         const mf = padCfg.multifunc && padCfg.multifunc.enabled ? ` · Multi-Function Step 1→${padCfg.multifunc.steps} + Hold OFF active` : '';
@@ -21195,10 +27329,7 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
       if (window.MiBoxerCatalog && window.MiBoxerCatalog.getSamplePresetsForModel) {
         const C = window.MiBoxerCatalog;
         const sampleSpecs = [
-          { hex: "0xSK61", base: "K6", idx: 0, name: "[Sample] K6 Whole-Home Dial", zones: 1 },
-          { hex: "0xSK62", base: "K6", idx: 2, name: "[Sample] K6 Sunflower Ring", zones: 1 },
-          { hex: "0xSK63", base: "K6", idx: 1, name: "[Sample] K6 Accessible Care", zones: 1 },
-          { hex: "0xSB81", base: "B8", idx: 0, name: "[Sample] B8 Hybrid Sliders", zones: 8 },
+                                        { hex: "0xSB81", base: "B8", idx: 0, name: "[Sample] B8 Hybrid Sliders", zones: 8 },
           { hex: "0xSB82", base: "B8", idx: 1, name: "[Sample] B8 8-Room Control", zones: 8 },
           { hex: "0xSB01", base: "B0", idx: 0, name: "[Sample] B0 Master Suite", zones: 1 },
           { hex: "0xSB41", base: "B4", idx: 1, name: "[Sample] B4 Apartment Suite", zones: 4 },
@@ -21286,4 +27417,34 @@ if (!customElements.get("milight-remote-studio-panel")) customElements.define("m
     attachRecBtn();
   }
   setInterval(attachRecBtn, 1200);
+})();
+;(function mlrsHaShadowSwatchV7() {
+  if (typeof customElements === "undefined") return;
+  const cssTxt = "\n  /* [MLRS_SWATCH_SINGLE_ROW_AND_CARD_GRID_V8]\n     - 31x31px touch targets (>=30px audit rule) with crisp 21px inner color circles\n     - Full-width swatch row + clean Night chip alignment so Night NEVER collides on 1024x768!\n     - Roomy 2-column zone grid up to 1140px so tablet cards never feel squeezed */\n  .ha-lt-foot {\n    display: flex !important;\n    flex-direction: row !important;\n    flex-wrap: wrap !important;\n    align-items: center !important;\n    justify-content: space-between !important;\n    gap: 6px 8px !important;\n    margin-top: 6px !important;\n  }\n  .ha-micro-swatches {\n    display: flex !important;\n    flex-direction: row !important;\n    flex-wrap: nowrap !important;\n    align-items: center !important;\n    justify-content: flex-start !important;\n    gap: 2px !important;\n    max-width: 100% !important;\n    flex: 0 0 auto !important;\n  }\n  button.ha-sw-dot, .ha-sw-dot {\n    position: relative !important;\n    width: 31px !important;\n    height: 31px !important;\n    min-width: 31px !important;\n    min-height: 31px !important;\n    max-width: 31px !important;\n    max-height: 31px !important;\n    padding: 4.5px !important;\n    margin: 0 !important;\n    border-radius: 999px !important;\n    background-clip: content-box !important;\n    flex: 0 0 31px !important;\n    box-sizing: border-box !important;\n  }\n  button.ha-night-chip, .ha-night-chip {\n    position: static !important;\n    margin-left: auto !important;\n    min-height: 31px !important;\n    flex-shrink: 0 !important;\n  }\n  @media (min-width: 640px) and (max-width: 1140px) {\n    #hbLightZonesGrid, .ha-lights-grid, .ha-zone-grid {\n      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;\n    }\n  }\n  @media (max-width: 639px) {\n    #hbLightZonesGrid, .ha-lights-grid, .ha-zone-grid {\n      grid-template-columns: 1fr !important;\n    }\n  }\n";
+  setInterval(() => {
+    const host = document.querySelector("milight-remote-studio-panel");
+    const sr = (host && host.shadowRoot) || host;
+    if (sr && !sr.querySelector("#mlrs-ha-shadow-swatch-v8")) {
+      const old = sr.querySelector("#mlrs-ha-shadow-swatch-v7"); if (old) old.remove();
+      const st = document.createElement("style");
+      st.id = "mlrs-ha-shadow-swatch-v8";
+      st.textContent = cssTxt;
+      sr.appendChild(st);
+    }
+  }, 250);
+})();
+
+;(function mlrsHaLandscapeTopbarV10() {
+  if (typeof customElements === 'undefined') return;
+  const cssTxt = "\n  /* [MLRS_HA_LANDSCAPE_TOPBAR_AND_SHWB_V10]\n     Single-row 44px HA Workspace Nav on short landscape (<=540px height) + ShadowRoot V10 workbench! */\n  @media (max-height: 540px) {\n    .ha-ws-bar {\n      display: flex !important;\n      flex-direction: row !important;\n      flex-wrap: nowrap !important;\n      align-items: center !important;\n      justify-content: space-between !important;\n      padding: 4px 10px !important;\n      gap: 6px !important;\n      margin-bottom: 6px !important;\n    }\n    .ha-ws-left, .ha-ws-right {\n      display: inline-flex !important;\n      flex-wrap: nowrap !important;\n      align-items: center !important;\n      gap: 6px !important;\n      width: auto !important;\n    }\n    #haBrandTitle, #haTopGuideBtn, #haHubTelemStrip {\n      display: none !important;\n    }\n    .ha-ws-seg {\n      display: inline-flex !important;\n      flex-wrap: nowrap !important;\n      padding: 2px !important;\n      gap: 2px !important;\n    }\n    .ha-ws-tab {\n      min-height: 32px !important;\n      padding: 3px 9px !important;\n      font-size: 11.5px !important;\n      white-space: nowrap !important;\n    }\n  }\n";
+  setInterval(() => {
+    const host = document.querySelector('milight-remote-studio-panel');
+    const sr = (host && host.shadowRoot) || host;
+    if (sr && !(sr.querySelector && sr.querySelector('#mlrs-ha-landscape-v10'))) {
+      const st = document.createElement('style');
+      st.id = 'mlrs-ha-landscape-v10';
+      st.textContent = cssTxt;
+      sr.appendChild(st);
+    }
+  }, 250);
 })();

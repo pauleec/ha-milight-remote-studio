@@ -1,8 +1,9 @@
+from __future__ import annotations
 from .smart_home_bridge import MilightStudioBrandIconView
 # Copyright (C) 2025-2026 Paul Craton (You-Automate)
 # SPDX-License-Identifier: GPL-3.0-or-later
-from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -30,6 +31,7 @@ from .smart_home_bridge import (
     mount_folded_entity_state,
 )
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.network import get_url
 
 from .const import (
@@ -179,6 +181,59 @@ async def _publish_remote_discovery(hass: HomeAssistant, remote: dict[str, Any],
             },
         }
         await mqtt.async_publish(hass, disc_topic, json.dumps(payload), retain=True)
+
+
+
+def _is_hb_exclusive_remote(r: dict[str, Any], studio_meta: dict[str, Any]) -> bool:
+    hx_q = str(r.get('hex_id') or r.get('hex') or '').upper()
+    vm_q = str(r.get('visual_model') or r.get('model') or '').upper()
+    if hx_q in ('0X8A10', '0X8A12') or vm_q in ('K6', 'K6-B'):
+        return True
+    if not isinstance(r, dict):
+        return False
+    hx_u = str(r.get("hex") or r.get("hex_id") or "").strip().upper()
+    if hx_u and not hx_u.startswith("0X"):
+        hx_u = "0X" + hx_u
+    meta_up = {str(k).upper(): v for k, v in (studio_meta or {}).items() if isinstance(v, dict)}
+    m = meta_up.get(hx_u) or {}
+    f = r.get("facia") if isinstance(r.get("facia"), dict) else (m.get("facia") if isinstance(m.get("facia"), dict) else {})
+    plat = str(r.get("managed_platform") or m.get("managed_platform") or f.get("managed_platform") or "").lower().strip()
+    if plat in ("homebridge", "hb"):
+        return True
+    if hx_u.startswith("0X4B"):
+        return True
+    pads = f.get("pads") if isinstance(f.get("pads"), dict) else {}
+    for p in pads.values():
+        if isinstance(p, dict) and (p.get("hb_accessory") or p.get("hb_aid")):
+            return True
+    return False
+
+
+def _stamp_ha_smart_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        return payload
+    out = dict(payload)
+    f = dict(out["facia"]) if isinstance(out.get("facia"), dict) else None
+    hx_u = str(out.get("hex") or out.get("hex_id") or "").strip().upper()
+    has_sh = bool(out.get("is_virtual") or (hx_u and hx_u.startswith("0X3D")))
+    if f:
+        pads = f.get("pads") if isinstance(f.get("pads"), dict) else {}
+        for p in pads.values():
+            if isinstance(p, dict) and (p.get("entity_id") or p.get("smartBind") or p.get("multifunc")):
+                has_sh = True
+                break
+        if f.get("managed_by") == "smarthome" or f.get("has_non_milight_bindings"):
+            has_sh = True
+    if out.get("managed_by") == "smarthome" or out.get("has_non_milight_bindings"):
+        has_sh = True
+    if has_sh:
+        out["managed_by"] = "smarthome"
+        out["managed_platform"] = "homeassistant"
+        if f is not None:
+            f["managed_by"] = "smarthome"
+            f["managed_platform"] = "homeassistant"
+            out["facia"] = f
+    return out
 
 
 def _norm_rem_dual(r: dict[str, Any]) -> dict[str, Any]:
@@ -373,7 +428,7 @@ class MilightPlumbingDoctorView(HomeAssistantView):
                     "surface": "homeassistant",
                     "smartHomeAvailable": True,
                     "hub_url": hub_url,
-                    "remotes": remotes if isinstance(remotes, list) else [],
+                    "remotes": [r for r in (remotes if isinstance(remotes, list) else []) if not _is_hb_exclusive_remote(r, studio_meta if isinstance(studio_meta, dict) else {})],
                     "studio_meta": studio_meta if isinstance(studio_meta, dict) else {},
                     "settings": settings if isinstance(settings, dict) else {},
                     "about": about if isinstance(about, dict) else {},
@@ -383,10 +438,10 @@ class MilightPlumbingDoctorView(HomeAssistantView):
             if op == "sniff":
                 return self.json({"about": await hget("/about"), "last_seen": await hget("/api/remotes/last_seen")})
             if op == "save_remote":
-                res = await hsend("/api/remotes", "POST", body.get("remote") or {})
+                res = await hsend("/api/remotes", "POST", _stamp_ha_smart_payload(body.get("remote") or {}))
                 return self.json(res)
             if op == "save_meta":
-                res = await hsend("/api/remotes/studio_meta", "POST", body.get("meta") or {})
+                res = await hsend("/api/remotes/studio_meta", "POST", _stamp_ha_smart_payload(body.get("meta") or {}))
                 return self.json(res)
             if op == "save_settings":
                 res = await hsend("/settings", "PUT", body.get("settings") or {})
@@ -412,6 +467,453 @@ def _ensure_rem_hex(rem: dict[str, Any], fallback_idx: int = 0) -> dict[str, Any
     rem["hex_id"] = rem.get("hex_id") or hx
     return rem
 
+
+def _build_ha_remote_bindings_summary(
+    hass: HomeAssistant,
+    remotes_list: list[dict[str, Any]],
+    studio_meta: dict[str, Any],
+    settings: dict[str, Any],
+    gateways: list[dict[str, Any]],
+    twin_state: dict[str, Any],
+) -> dict[str, Any]:
+    meta = studio_meta if isinstance(studio_meta, dict) else {}
+    meta_up = {str(k).upper(): v for k, v in meta.items() if isinstance(v, dict)}
+    bridges = settings.get("zone_bridges") if isinstance(settings, dict) and isinstance(settings.get("zone_bridges"), list) else []
+    ha_rules = hass.data.get(DOMAIN, {}).get("_smart_rules") or []
+
+    twin_devs = twin_state.get("devices") if isinstance(twin_state, dict) and isinstance(twin_state.get("devices"), list) else []
+    twin_by_id = {str(d.get("id")): d for d in twin_devs if isinstance(d, dict) and d.get("id")}
+
+    def _fmt_twin(tid: str, z_num: int = 1) -> dict[str, Any]:
+        td = twin_by_id.get(tid) or {}
+        raw_nm = str(td.get("name") or tid)
+        clean_nm = re.sub(r"^\[Virtual\]\s*", "", raw_nm, flags=re.I)
+        clean_nm = re.sub(r"^Z\d+\s+", "", clean_nm, flags=re.I).strip()
+        k = str(td.get("kind") or tid).lower()
+        active = False
+        status = "Off"
+        if any(w in k for w in ("curtain", "blind", "garage", "gate")):
+            pos = int(td.get("position") if td.get("position") is not None else (100 if td.get("open") else 0))
+            active = bool(td.get("open") or pos > 3)
+            status = ("Open" if pos >= 98 else f"{pos}%") if active else "Shut"
+        elif any(w in k for w in ("ac", "radiator", "thermostat", "heat")):
+            mode = str(td.get("hvacMode") or td.get("mode") or "").lower()
+            active = bool(td.get("active")) and mode != "off"
+            temp = td.get("targetTemp") or td.get("temp")
+            status = (f"{temp}°C" if temp else "On") if active else "Off"
+        elif "fan" in k:
+            spd = int(td.get("speed") or 0)
+            active = bool(td.get("active") or spd > 0)
+            status = (f"{spd}%" if spd else "On") if active else "Off"
+        elif any(w in k for w in ("sprinkler", "valve")):
+            flw = int(td.get("flowPct") or 0)
+            active = bool(td.get("active") or flw > 0)
+            status = (f"{flw}%" if flw else "On") if active else "Off"
+        else:
+            bri = int(td.get("bri") or td.get("brightness") or 100)
+            active = bool(td.get("on") or td.get("active"))
+            status = f"{bri}%" if active else "Off"
+        return {"id": tid, "name": clean_nm, "kind": k, "active": active, "status": status, "zone": z_num, "source": "twin_3d"}
+
+    def _fmt_ha_entity(eid: str, fallback_name: str, fallback_kind: str, z_num: int = 1) -> dict[str, Any]:
+        st = hass.states.get(eid) if eid else None
+        dom = eid.split(".")[0].lower() if "." in str(eid) else str(fallback_kind or "switch").lower()
+        nm = str((st.attributes.get("friendly_name") if st else "") or fallback_name or eid)
+        nm = re.sub(r"^\[(ASH|GSH|Virtual|HA|Alexa)\]\s*", "", nm, flags=re.I).strip()
+        active = False
+        status = ""
+        if st:
+            s_val = str(st.state or "").lower()
+            active = s_val not in ("off", "closed", "locked", "unavailable", "unknown", "idle", "standby")
+            if dom == "cover":
+                pos = st.attributes.get("current_position")
+                active = s_val == "open" or (isinstance(pos, (int, float)) and pos > 3)
+                status = f"{int(pos)}%" if isinstance(pos, (int, float)) and active else ("Open" if active else "Closed")
+            elif dom == "climate":
+                active = s_val not in ("off", "unavailable", "unknown")
+                t = st.attributes.get("temperature") or st.attributes.get("current_temperature")
+                status = f"{t}°C" if (active and t is not None) else (s_val.title() if active else "Off")
+            elif dom == "fan":
+                pct = st.attributes.get("percentage")
+                status = f"{int(pct)}%" if (active and isinstance(pct, (int, float)) and pct > 0) else ("On" if active else "Off")
+            elif dom == "light":
+                bri = st.attributes.get("brightness")
+                status = f"{max(1, round(int(bri) * 100 / 255))}%" if (active and isinstance(bri, (int, float))) else ("On" if active else "Off")
+            else:
+                status = "On" if active else "Off"
+        return {"id": eid or nm, "name": nm, "kind": dom, "active": active, "status": status, "zone": z_num, "source": "ha_state"}
+
+    showcase_map = {
+        "0X3DB8": ["z1_curtains", "z2_blinds", "z3_ac", "z4_fan", "z5_radiator", "z8_sprinklers", "z7_gate", "z6_garage"],
+        "0X3DB0": ["z4_fan", "z1_curtains", "z2_blinds", "z3_ac", "z5_radiator", "z0_driveway", "z6_garage", "z7_gate", "z8_sprinklers"],
+        "0X3DB4": ["z4_fan", "z1_curtains", "z2_blinds", "z3_ac"],
+    }
+
+    def _is_virt(hx_u: str, r_obj: dict[str, Any], m_obj: dict[str, Any]) -> bool:
+        pfx = str(r_obj.get("topic_prefix") or r_obj.get("prefix") or "").lower()
+        gest = r_obj.get("gestures") if isinstance(r_obj.get("gestures"), dict) else {}
+        f_virt = bool((isinstance(r_obj.get("facia"), dict) and r_obj["facia"].get("virtual_only")) or (isinstance(m_obj.get("facia"), dict) and m_obj["facia"].get("virtual_only")))
+        if bool(r_obj.get("is_virtual") or r_obj.get("virtual_only") or m_obj.get("is_virtual") or m_obj.get("virtual_only") or f_virt):
+            return True
+        if hx_u.startswith("0X3DB") or hx_u.startswith("0X4B") or "virt_" in pfx or "showcase_" in pfx:
+            return True
+        if bool(gest.get("double") or gest.get("triple")):
+            return True
+        return False
+
+    rem_by_hx: dict[str, tuple[dict[str, Any], int, dict[str, Any]]] = {}
+    for r in (remotes_list or []):
+        if not isinstance(r, dict):
+            continue
+        did = int(r.get("device_id") or r.get("id") or 0)
+        if not did and r.get("hex_id"):
+            try:
+                did = int(str(r["hex_id"]).replace("0x", "").replace("0X", ""), 16)
+            except ValueError:
+                did = 0
+        if not did:
+            continue
+        hx_u = f"0X{did:04X}"
+        rem_by_hx[hx_u] = (r, did, meta_up.get(hx_u) or {})
+
+    gws = gateways if isinstance(gateways, list) else []
+    summary: dict[str, Any] = {}
+
+    for hx_u, (r, did, m) in rem_by_hx.items():
+        if _is_hb_exclusive_remote(r, meta):
+            continue
+        mod_name = str(r.get("visual_model") or r.get("model") or "FUT089")
+        r_facia = r.get("facia") if isinstance(r.get("facia"), dict) and r["facia"].get("enabled") is not False else None
+        m_facia = m.get("facia") if isinstance(m.get("facia"), dict) and m["facia"].get("enabled") is not False else None
+        has_cust = mod_name.upper().startswith("CUST_") or bool(r_facia or m_facia)
+
+        l_raw = str(m.get("linked_hex_id") or r.get("linked_hex_id") or "").strip()
+        l_up = ("0X" + l_raw.lower().replace("0x", "").upper().zfill(4)) if l_raw else ""
+        l_entry = rem_by_hx.get(l_up) if l_up else None
+        self_virt = _is_virt(hx_u, r, m)
+        linked_is_real = bool(l_up and (not l_entry or not _is_virt(l_up, l_entry[0], l_entry[2])) and not l_up.startswith("0X4B") and not l_up.startswith("0X3DB"))
+
+        paired_cnt = sum(1 for g in gws if isinstance(g, dict) and isinstance(g.get("device"), dict) and int(g["device"].get("device_id") or 0) == did)
+        b_tgt = next((b for b in bridges if isinstance(b, dict) and int(b.get("source_device_id") or 0) == did and int(b.get("target_device_id") or 0) != did), None)
+
+        devs: list[dict[str, Any]] = []
+        seen: set[str] = set()
+
+        def _push(d_item: dict[str, Any]) -> None:
+            k_id = str(d_item.get("id") or d_item.get("name") or "").lower()
+            if not k_id or k_id in seen:
+                return
+            seen.add(k_id)
+            devs.append(d_item)
+
+        for ru in ha_rules:
+            if not isinstance(ru, dict) or ru.get("enabled") is False:
+                continue
+            if str(ru.get("remoteHex") or "").upper() == hx_u:
+                spec = ru.get("ruleSpec") if isinstance(ru.get("ruleSpec"), dict) else {}
+                eid = str(ru.get("entity_id") or spec.get("entity_id") or spec.get("targetKey") or "")
+                _push(_fmt_ha_entity(eid, str(spec.get("deviceName") or ru.get("deviceName") or eid), str(spec.get("kind") or ""), int(ru.get("zone") or 1)))
+
+        pads = {}
+        if m_facia and isinstance(m_facia.get("pads"), dict):
+            pads.update(m_facia["pads"])
+        if r_facia and isinstance(r_facia.get("pads"), dict):
+            pads.update(r_facia["pads"])
+        for _, pad in pads.items():
+            if isinstance(pad, dict) and isinstance(pad.get("smartBind"), dict):
+                sb = pad["smartBind"]
+                eid = str(sb.get("entity_id") or sb.get("targetKey") or "")
+                if eid or sb.get("deviceName"):
+                    _push(_fmt_ha_entity(eid, str(sb.get("deviceName") or pad.get("label") or eid), str(sb.get("kind") or pad.get("icon") or ""), 1))
+
+        if hx_u in showcase_map:
+            for tid in showcase_map[hx_u]:
+                _push(_fmt_twin(tid, 1))
+
+        carrier_kind = "physical_smart"
+        is_pure_lighting = False
+        if not has_cust and not self_virt and not devs and (did == 0x125C or paired_cnt > 0):
+            carrier_kind = "master_lighting"
+            is_pure_lighting = True
+        elif not has_cust and not self_virt and not devs and b_tgt:
+            carrier_kind = "rf_relay"
+            is_pure_lighting = True
+        elif has_cust:
+            carrier_kind = "stencil_on_physical" if linked_is_real else "stencil_on_virtual"
+        elif self_virt:
+            carrier_kind = "virtual_smart"
+
+        by_zone: dict[str, list[dict[str, Any]]] = {}
+        for dv in devs:
+            zk = str(dv.get("zone") or 1)
+            by_zone.setdefault(zk, []).append(dv)
+
+        summary[hx_u] = {
+            "hex": "0x" + hx_u[2:],
+            "carrier_kind": carrier_kind,
+            "is_virtual_carrier": carrier_kind in ("stencil_on_virtual", "virtual_smart"),
+            "is_pure_lighting": is_pure_lighting,
+            "linked_physical_hex": ("0x" + l_up[2:]) if linked_is_real else None,
+            "paired_bulb_zones": paired_cnt,
+            "relay_target_hex": f"0x{int(b_tgt['target_device_id']):04X}" if b_tgt else None,
+            "total_devices": len(devs),
+            "active_devices": sum(1 for x in devs if x.get("active")),
+            "devices": devs,
+            "zones": by_zone,
+        }
+    return summary
+
+
+
+OUTDOOR_GRP_RE = re.compile(r"fence|garden|outdoor|patio|yard|deck|garage|balcony|gate|pool", re.I)
+
+
+
+VENDOR_STYLE_MAP: list[tuple[re.Pattern[str], str, str, str]] = [
+    (re.compile(r"wiz", re.I), "wiz", "WiZ", "13, 148, 136"),
+    (re.compile(r"tuya|smartlife|localtuya|tuya_local", re.I), "tuya", "Tuya", "234, 88, 12"),
+    (re.compile(r"hue|signify|philips|zha|zigbee|deconz|mqtt_zigbee|z2m", re.I), "zigbee", "Zigbee/Hue", "217, 119, 6"),
+    (re.compile(r"wled", re.I), "wled", "WLED", "217, 70, 239"),
+    (re.compile(r"matter|thread", re.I), "matter", "Matter", "124, 58, 237"),
+    (re.compile(r"lifx", re.I), "lifx", "LIFX", "16, 185, 129"),
+    (re.compile(r"shelly", re.I), "shelly", "Shelly", "37, 99, 235"),
+    (re.compile(r"govee", re.I), "govee", "Govee", "236, 72, 153"),
+    (re.compile(r"nanoleaf", re.I), "nanoleaf", "Nanoleaf", "5, 150, 105"),
+    (re.compile(r"esphome", re.I), "esphome", "ESPHome", "2, 132, 199"),
+]
+
+
+def _classify_ha_light_vendor(platform: str, manufacturer: str, entity_id: str) -> tuple[str, str, str]:
+    blob = f"{platform} {manufacturer} {entity_id}"
+    for pat, slug, label, rgb in VENDOR_STYLE_MAP:
+        if pat.search(blob):
+            return slug, label, rgb
+    clean_plat = (manufacturer or platform or "HA Light").replace("_", " ").strip()
+    if len(clean_plat) > 12:
+        clean_plat = clean_plat[:12].strip()
+    return "ha", clean_plat.title() if clean_plat else "HA Light", "99, 102, 241"
+
+
+def _discover_ha_external_lights(hass: HomeAssistant) -> list[dict[str, Any]]:
+    """Discover non-MiBoxer HA light.* entities with vendor badges and normalized gateway-compatible state."""
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+    ent_reg = er.async_get(hass)
+    dev_reg = dr.async_get(hass)
+    out: list[dict[str, Any]] = []
+
+    for st in hass.states.async_all("light"):
+        eid = st.entity_id
+        if st.state in ("unavailable", "unknown"):
+            pass
+        reg_entry = ent_reg.async_get(eid)
+        platform = str(reg_entry.platform if reg_entry else (st.attributes.get("platform") or "")).lower()
+        if platform == DOMAIN or eid in ("light.indoor_lights", "light.all_lights"):
+            continue
+        # Skip native MiBoxer MQTT entities exposed directly from the same 2.4G hub to avoid duplicate tiles
+        if "milight" in eid.lower() or "miboxer" in eid.lower():
+            continue
+        # Skip HA group helpers that only wrap other lights unless user wants them; skip if entity_id list is pure milight
+        attr_members = st.attributes.get("entity_id")
+        if isinstance(attr_members, (list, tuple)) and attr_members and all("milight" in str(x).lower() for x in attr_members):
+            continue
+
+        manufacturer = ""
+        if reg_entry and reg_entry.device_id:
+            dev_entry = dev_reg.async_get(reg_entry.device_id)
+            if dev_entry and dev_entry.manufacturer:
+                manufacturer = str(dev_entry.manufacturer)
+
+        v_slug, v_label, v_rgb = _classify_ha_light_vendor(platform, manufacturer, eid)
+        is_on = st.state == "on"
+        bri_255 = st.attributes.get("brightness")
+        level = max(1, min(100, int(round((float(bri_255) / 255.0) * 100.0)))) if (is_on and bri_255 is not None) else (100 if is_on else 0)
+
+        cmode_raw = str(st.attributes.get("color_mode") or "").lower()
+        rgb_tuple = st.attributes.get("rgb_color")
+        hs_tuple = st.attributes.get("hs_color")
+        kelvin = st.attributes.get("color_temp_kelvin")
+        mireds_attr = st.attributes.get("color_temp")
+        if kelvin:
+            mireds = max(153, min(370, int(round(1000000.0 / float(kelvin)))))
+        elif mireds_attr:
+            mireds = max(153, min(370, int(round(float(mireds_attr)))))
+        else:
+            mireds = 250
+
+        is_rgb_mode = cmode_raw in ("hs", "rgb", "rgbw", "rgbww", "xy") and (rgb_tuple is not None or hs_tuple is not None)
+        norm_state: dict[str, Any] = {
+            "state": "ON" if is_on else "OFF",
+            "level": level,
+            "color_mode": "rgb" if is_rgb_mode else "color_temp",
+            "bulb_mode": "color" if is_rgb_mode else "white",
+            "color_temp": mireds,
+        }
+        if isinstance(rgb_tuple, (list, tuple)) and len(rgb_tuple) >= 3:
+            norm_state["color"] = {"r": int(rgb_tuple[0]), "g": int(rgb_tuple[1]), "b": int(rgb_tuple[2])}
+        if isinstance(hs_tuple, (list, tuple)) and len(hs_tuple) >= 2:
+            norm_state["hue"] = int(round(float(hs_tuple[0]))) % 360
+            norm_state["saturation"] = int(round(float(hs_tuple[1])))
+
+        sup_modes = [str(m).lower() for m in (st.attributes.get("supported_color_modes") or [])]
+        fname = str(st.attributes.get("friendly_name") or eid.split(".", 1)[-1].replace("_", " ").title())
+        out.append({
+            "member_key": f"entity:{eid}",
+            "entity_id": eid,
+            "name": fname,
+            "platform": platform or "ha",
+            "vendor_id": v_slug,
+            "vendor": v_label,
+            "vendor_rgb": v_rgb,
+            "available": st.state not in ("unavailable", "unknown"),
+            "supported_color_modes": sup_modes,
+            "state": norm_state,
+        })
+
+    out.sort(key=lambda x: (x["vendor"].lower(), x["name"].lower()))
+    return out
+
+
+async def _dispatch_ha_external_lights(hass: HomeAssistant, entity_ids: list[str], cmd: dict[str, Any]) -> list[dict[str, Any]]:
+    """Capability-clamped parallel dispatch to non-MiBoxer Home Assistant light.* entities."""
+    clean_ids = [str(e).replace("entity:", "").strip() for e in (entity_ids or []) if str(e).strip()]
+    clean_ids = [e for e in clean_ids if e.startswith("light.")]
+    if not clean_ids:
+        return []
+
+    payload = dict(cmd or {})
+    state_str = str(payload.get("state") or payload.get("status") or "ON").upper()
+
+    async def _call_one(eid: str) -> dict[str, Any]:
+        try:
+            if state_str == "OFF" or (payload.get("level") is not None and int(payload.get("level")) <= 0):
+                await hass.services.async_call("light", "turn_off", {"entity_id": eid}, blocking=True)
+                return {"key": f"entity:{eid}", "ok": True}
+
+            st = hass.states.get(eid)
+            sup = {str(m).lower() for m in ((st.attributes.get("supported_color_modes") if st else None) or [])}
+            supports_color = bool(sup & {"hs", "rgb", "rgbw", "rgbww", "xy"})
+            supports_cct = "color_temp" in sup
+            supports_bri = bool(sup - {"onoff"}) or (not sup)
+
+            svc_data: dict[str, Any] = {"entity_id": eid}
+            if payload.get("command") == "night_mode":
+                if supports_bri:
+                    svc_data["brightness_pct"] = 2
+                if supports_cct:
+                    svc_data["color_temp_kelvin"] = 2700
+            else:
+                if payload.get("level") is not None and supports_bri:
+                    svc_data["brightness_pct"] = max(1, min(100, int(round(float(payload["level"])))))
+
+                if payload.get("command") == "set_white" or "color_temp" in payload:
+                    mireds = float(payload.get("color_temp") or 250)
+                    kelvin = max(2000, min(6500, int(round(1000000.0 / max(153.0, min(370.0, mireds))))))
+                    if supports_cct:
+                        svc_data["color_temp_kelvin"] = kelvin
+                    elif supports_color:
+                        svc_data["hs_color"] = [30.0, 12.0] if kelvin < 3500 else [210.0, 8.0]
+                elif "hue" in payload and "saturation" in payload:
+                    if supports_color:
+                        svc_data["hs_color"] = [float(payload["hue"]) % 360.0, max(0.0, min(100.0, float(payload["saturation"])))]
+                elif isinstance(payload.get("color"), dict):
+                    c = payload["color"]
+                    if supports_color:
+                        svc_data["rgb_color"] = [int(c.get("r", 255)), int(c.get("g", 255)), int(c.get("b", 255))]
+
+            await hass.services.async_call("light", "turn_on", svc_data, blocking=True)
+            return {"key": f"entity:{eid}", "ok": True}
+        except Exception as err:
+            return {"key": f"entity:{eid}", "ok": False, "error": str(err)}
+
+    return list(await asyncio.gather(*(_call_one(e) for e in clean_ids)))
+
+
+def _inject_auto_hub_groups(studio_meta: dict[str, Any], gateways: list[dict[str, Any]]) -> dict[str, Any]:
+    """Ensure Hub-derived All Lights & Indoor Lights synchronized groups appear in Studio Dashboard custom_groups."""
+    if not isinstance(studio_meta, dict):
+        studio_meta = {}
+    house = studio_meta.get("_house_org")
+    if not isinstance(house, dict):
+        house = {}
+        studio_meta["_house_org"] = house
+    existing = house.get("custom_groups")
+    cgroups = list(existing) if isinstance(existing, list) else []
+    existing_ids = {str(g.get("id") or "").lower() for g in cgroups if isinstance(g, dict)}
+    existing_names = {str(g.get("name") or "").strip().lower() for g in cgroups if isinstance(g, dict)}
+
+    all_keys: list[str] = []
+    indoor_keys: list[str] = []
+    sorted_gws = sorted(
+        [g for g in (gateways or []) if isinstance(g, dict) and isinstance(g.get("device"), dict)],
+        key=lambda g: (int(g["device"].get("device_id") or 0), int(g["device"].get("group_id") or 0)),
+    )
+    for g in sorted_gws:
+        dev = g["device"]
+        did = int(dev.get("device_id") or 0)
+        gid = int(dev.get("group_id") or 0)
+        rtype = str(dev.get("device_type") or dev.get("remote_type") or "fut089").lower()
+        alias = str(dev.get("alias") or f"Zone {gid}")
+        if did <= 0 or gid <= 0:
+            continue
+        mk = f"{rtype}:{did}:{gid}"
+        all_keys.append(mk)
+        if not OUTDOOR_GRP_RE.search(alias):
+            indoor_keys.append(mk)
+
+    prepend: list[dict[str, Any]] = []
+    if len(indoor_keys) >= 2 and "sync_indoor_lights" not in existing_ids and "indoor lights" not in existing_names:
+        prepend.append({
+            "id": "sync_indoor_lights",
+            "name": "Indoor Lights",
+            "icon": "🏠",
+            "ha_entity_id": "light.indoor_lights",
+            "member_keys": indoor_keys,
+        })
+    if len(all_keys) >= 2 and "sync_all_lights" not in existing_ids and "all lights" not in existing_names:
+        prepend.append({
+            "id": "sync_all_lights",
+            "name": "All Lights",
+            "icon": "✨",
+            "ha_entity_id": "light.all_lights",
+            "member_keys": all_keys,
+        })
+    if prepend:
+        house["custom_groups"] = prepend + cgroups
+    return studio_meta
+
+
+_THUMB_SVG_CACHE: dict[str, str] | None = None
+
+
+def _load_thumb_svg_cache_sync() -> dict[str, str]:
+    cache: dict[str, str] = {}
+    thumbs_dir = Path(__file__).parent / "frontend" / "thumbs"
+    if thumbs_dir.is_dir():
+        for cand in thumbs_dir.iterdir():
+            if cand.is_file() and cand.suffix.lower() == ".svg":
+                cache[cand.name.lower()] = cand.read_text("utf-8")
+    return cache
+
+
+class MilightStaticThumbView(HomeAssistantView):
+    """Non-blocking case-insensitive SVG thumbnail server for /milight_remote_studio_static/thumbs/{filename}."""
+    url = f"/{DOMAIN}_static/thumbs/{{filename}}"
+    name = f"{DOMAIN}:static_thumb"
+    requires_auth = False
+
+    async def get(self, request: web.Request, filename: str) -> web.Response:
+        global _THUMB_SVG_CACHE
+        hass: HomeAssistant = request.app["hass"]
+        if _THUMB_SVG_CACHE is None:
+            _THUMB_SVG_CACHE = await hass.async_add_executor_job(_load_thumb_svg_cache_sync)
+        safe = re.sub(r"[^a-zA-Z0-9._-]", "", str(filename or "")).lower()
+        svg = (_THUMB_SVG_CACHE or {}).get(safe)
+        if svg is not None:
+            return web.Response(text=svg, content_type="image/svg+xml")
+        return web.Response(status=404, text="Thumb not found")
+
+
 class MilightHubDashboardView(HomeAssistantView):
     url = f"/api/{DOMAIN}/hub_dashboard"
     name = f"api:{DOMAIN}:hub_dashboard"
@@ -422,96 +924,381 @@ class MilightHubDashboardView(HomeAssistantView):
         active = next((v for k, v in domain_store.items() if not k.startswith("_") and isinstance(v, dict) and "config" in v), None)
         return str((active or {}).get("config", {}).get(CONF_HUB_URL) or DEFAULT_HUB_URL).rstrip("/")
 
+    _hub_poll_lock: asyncio.Lock | None = None
+    _hub_mem_cache: dict[str, Any] = {}
+    _hub_last_full_ts: float = 0.0
+
     async def get(self, request: web.Request) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
         hub_url = self._resolve_hub_url(hass)
-        timeout = aiohttp.ClientTimeout(total=4.0)
-        out: dict[str, Any] = {"hub_url": hub_url, "gateways": [], "about": {}, "studio_meta": {}, "settings": {}, "hub_remotes": []}
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            for key, path in (
-                ("gateways", "/gateways"),
-                ("about", "/about"),
-                ("studio_meta", "/api/remotes/studio_meta"),
-                ("settings", "/settings"),
-                ("hub_remotes", "/api/remotes"),
-            ):
-                try:
-                    async with session.get(f"{hub_url}{path}") as resp:
-                        if resp.status < 400:
-                            out[key] = await resp.json(content_type=None)
-                except Exception as err:
-                    out[f"{key}_error"] = str(err)
+        if MilightHubDashboardView._hub_poll_lock is None:
+            MilightHubDashboardView._hub_poll_lock = asyncio.Lock()
+        cache = MilightHubDashboardView._hub_mem_cache
+        force = request.query.get("force") == "1"
+
+        out: dict[str, Any] = {
+            "hub_url": hub_url,
+            "gateways": cache.get("gateways", []),
+            "about": cache.get("about", {}),
+            "studio_meta": cache.get("studio_meta", {}),
+            "settings": cache.get("settings", {}),
+            "hub_remotes": cache.get("hub_remotes", []),
+        }
+
+        # Coalesce bursts within 1.2s; refresh heavy static metadata (/settings, /about, /studio_meta) every 18s unless forced
+        now_m = time.monotonic()
+        need_meta = force or (now_m - MilightHubDashboardView._hub_last_full_ts > 18.0) or not cache.get("hub_remotes")
+
+        if not MilightHubDashboardView._hub_poll_lock.locked() or force or not out["gateways"]:
+            async with MilightHubDashboardView._hub_poll_lock:
+                endpoints: list[tuple[str, str]] = [("gateways", "/gateways")]
+                if need_meta:
+                    endpoints.extend([
+                        ("studio_meta", "/api/remotes/studio_meta"),
+                        ("hub_remotes", "/api/remotes"),
+                        ("about", "/about"),
+                        ("settings", "/settings"),
+                    ])
+                timeout = aiohttp.ClientTimeout(total=1.9)
+                async with aiohttp.ClientSession(timeout=timeout, headers={"Connection": "close"}) as session:
+                    for key, path in endpoints:
+                        try:
+                            async with session.get(f"{hub_url}{path}") as resp:
+                                if resp.status < 400:
+                                    val = await resp.json(content_type=None)
+                                    if key == "gateways":
+                                        gw_arr = val if isinstance(val, list) else (val.get("gateways") if isinstance(val, dict) else [])
+                                        if isinstance(gw_arr, list) and len(gw_arr) > 0:
+                                            cache["gateways"] = gw_arr
+                                            out["gateways"] = gw_arr
+                                    elif val is not None and (not isinstance(val, (dict, list)) or len(val) > 0):
+                                        cache[key] = val
+                                        out[key] = val
+                        except Exception as err:
+                            out[f"{key}_error"] = str(err)
+                if need_meta and cache.get("hub_remotes"):
+                    MilightHubDashboardView._hub_last_full_ts = time.monotonic()
+        domain_store = hass.data.get(DOMAIN, {})
+        active_cfg = next((v.get("config", {}) for k, v in domain_store.items() if not k.startswith("_") and isinstance(v, dict) and "config" in v), {})
+        twin_url = str(active_cfg.get(CONF_TWIN_URL) or DEFAULT_TWIN_URL).rstrip("/")
+        twin_state: dict[str, Any] = {}
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=1.2)) as tsess:
+                async with tsess.get(f"{twin_url}/api/state") as tresp:
+                    if tresp.status < 400:
+                        twin_state = await tresp.json(content_type=None)
+        except Exception:
+            pass
+        out["external_lights"] = _discover_ha_external_lights(hass)
+        out["remote_bindings_summary"] = _build_ha_remote_bindings_summary(
+            hass,
+            out.get("hub_remotes") if isinstance(out.get("hub_remotes"), list) else [],
+            out.get("studio_meta") if isinstance(out.get("studio_meta"), dict) else {},
+            out.get("settings") if isinstance(out.get("settings"), dict) else {},
+            out.get("gateways") if isinstance(out.get("gateways"), list) else [],
+            twin_state,
+        )
         return self.json(out)
+
+    @staticmethod
+    def _fmt_hex(dev_id: Any) -> str:
+        s = str(dev_id or "").strip()
+        if s.lower().startswith("0x"):
+            return "0x" + s[2:].upper().zfill(4)
+        try:
+            return f"0x{int(s):04X}"
+        except Exception:
+            return s
+
+    @staticmethod
+    async def _publish_or_put(
+        hass: HomeAssistant,
+        session: aiohttp.ClientSession,
+        hub_url: str,
+        hx: str,
+        rtype: str,
+        grp_id: int,
+        payload: dict[str, Any],
+        use_mqtt: bool,
+    ) -> bool:
+        if use_mqtt:
+            try:
+                topic = f"milight/commands/{hx}/{rtype}/{grp_id}"
+                await mqtt.async_publish(hass, topic, json.dumps(payload), qos=0, retain=False)
+                return True
+            except Exception:
+                pass
+        async with session.put(f"{hub_url}/gateways/{hx}/{rtype}/{grp_id}", json=payload) as resp:
+            await resp.read()
+            return resp.status < 400
+
+    @staticmethod
+    def _build_zone_steps(cmd: dict[str, Any], was_on: bool = False, was_rgb: bool = True) -> list[tuple[dict[str, Any], float]]:
+        """Build minimal RF packet steps for a zone, skipping redundant ON or set_white bursts."""
+        payload = dict(cmd)
+        if "status" in payload and "state" not in payload:
+            payload["state"] = payload.pop("status")
+        else:
+            payload.pop("status", None)
+
+        # Turn OFF fast-path
+        if str(payload.get("state") or "").upper() == "OFF":
+            return [({"state": "OFF"}, 0.0)]
+
+        # CCT / White transition: only send set_white if zone was previously in RGB mode (or explicit set_white with no ct)
+        if payload.get("command") == "set_white" or "color_temp" in payload:
+            ct = payload.get("color_temp")
+            steps: list[tuple[dict[str, Any], float]] = []
+            need_white = was_rgb or (ct is None)
+            if need_white:
+                w_cmd: dict[str, Any] = {"command": "set_white"}
+                if not was_on:
+                    w_cmd["state"] = "ON"
+                if "level" in payload:
+                    w_cmd["level"] = payload["level"]
+                steps.append((w_cmd, 0.15 if ct is not None else 0.0))
+                was_on = True
+            if ct is not None:
+                ct_clamped = max(153, min(370, int(round(float(ct)))))
+                ct_cmd: dict[str, Any] = {"color_temp": ct_clamped}
+                if not was_on:
+                    ct_cmd["state"] = "ON"
+                if "level" in payload and not need_white:
+                    ct_cmd["level"] = payload["level"]
+                steps.append((ct_cmd, 0.0))
+            return steps
+
+        # Hue + Saturation wheel command: omit redundant state:ON when bulb is already ON (-33% RF packets!)
+        if "hue" in payload and "saturation" in payload:
+            hs_cmd: dict[str, Any] = {
+                "hue": int(round(float(payload["hue"]))) % 360,
+                "saturation": max(0, min(100, int(round(float(payload["saturation"]))))),
+            }
+            if not was_on:
+                hs_cmd["state"] = "ON"
+            if "level" in payload:
+                hs_cmd["level"] = payload["level"]
+            return [(hs_cmd, 0.0)]
+
+        # Brightness-only or Night mode: omit redundant state:ON if already ON and level > 0
+        if "level" in payload and was_on and str(payload.get("state") or "").upper() == "ON" and len(payload) == 2:
+            return [({"level": payload["level"]}, 0.0)]
+
+        return [(payload, 0.0)]
 
     async def post(self, request: web.Request) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
         hub_url = self._resolve_hub_url(hass)
         body = await request.json()
         op = str(body.get("op") or "light_cmd")
-        timeout = aiohttp.ClientTimeout(total=4.0)
+        domain_store = hass.data.setdefault(DOMAIN, {})
+        rf_lock: asyncio.Lock = domain_store.setdefault("_dash_rf_lock", asyncio.Lock())
+        seq_map: dict[str, int] = domain_store.setdefault("_dash_grp_seq", {})
+        use_mqtt = "mqtt" in hass.config.components
+        step_gap = 0.045 if use_mqtt else 0.055
 
+        timeout = aiohttp.ClientTimeout(total=15.0)
         async with aiohttp.ClientSession(timeout=timeout) as session:
             if op == "light_cmd":
-                dev_id = body.get("device_id")
+                hx = self._fmt_hex(body.get("device_id"))
                 rtype = str(body.get("device_type") or body.get("remote_type") or "fut089")
                 grp_id = int(body.get("group_id", 1))
                 cmd = body.get("command") or {}
-                url = f"{hub_url}/gateways/{dev_id}/{rtype}/{grp_id}"
+                was_on = bool(body.get("was_on", False))
+                was_rgb = bool(body.get("was_rgb", True))
                 try:
-                    async with session.put(url, json=cmd) as resp:
-                        txt = await resp.text()
-                        try:
-                            res = json.loads(txt)
-                        except Exception:
-                            res = {"ok": resp.status < 400, "raw": txt}
-                        return self.json({"ok": resp.status < 400, "result": res})
+                    async with rf_lock:
+                        ok = True
+                        for step_payload, post_wait in self._build_zone_steps(cmd, was_on=was_on, was_rgb=was_rgb):
+                            ok = await self._publish_or_put(hass, session, hub_url, hx, rtype, grp_id, step_payload, use_mqtt) and ok
+                            if post_wait > 0:
+                                await asyncio.sleep(post_wait)
+                    return self.json({"ok": ok, "transport": "mqtt" if use_mqtt else "http"})
+                except Exception as err:
+                    return self.json({"ok": False, "error": str(err)}, status_code=502)
+
+            if op == "save_custom_groups":
+                cgroups = body.get("custom_groups")
+                if not isinstance(cgroups, list):
+                    return self.json({"ok": False, "error": "custom_groups must be a list"}, status_code=400)
+                cur_meta: dict[str, Any] = {}
+                try:
+                    async with session.get(f"{hub_url}/api/remotes/studio_meta") as mr:
+                        if mr.status < 400:
+                            cur_meta = await mr.json(content_type=None) or {}
+                except Exception:
+                    cur_meta = {}
+                house = cur_meta.get("_house_org") if isinstance(cur_meta.get("_house_org"), dict) else {}
+                house["custom_groups"] = cgroups
+                try:
+                    async with session.post(f"{hub_url}/api/remotes/studio_meta", json={"_house_org": house}) as pr:
+                        await pr.read()
+                        ok_save = pr.status < 400
+                        if ok_save:
+                            if isinstance(MilightHubDashboardView._hub_mem_cache.get("studio_meta"), dict):
+                                MilightHubDashboardView._hub_mem_cache["studio_meta"]["_house_org"] = house
+                            MilightHubDashboardView._hub_last_full_ts = 0.0
+                            async_dispatcher_send(hass, f"{DOMAIN}_custom_groups_updated", cgroups)
+                            if use_mqtt:
+                                try:
+                                    await mqtt.async_publish(hass, "milight/studio/groups_sync", json.dumps({"ts": int(time.time())}), qos=0, retain=False)
+                                except Exception:
+                                    pass
+                        return self.json({"ok": ok_save, "custom_groups": cgroups})
                 except Exception as err:
                     return self.json({"ok": False, "error": str(err)}, status_code=502)
 
             if op == "group_cmd":
                 targets = body.get("targets") or []
+                entity_targets = body.get("entity_targets") or []
                 cmd = body.get("command") or {}
-                results = []
-                for t in targets:
-                    dev_id = t.get("device_id")
-                    rtype = str(t.get("device_type") or "fut089")
-                    grp_id = int(t.get("group_id", 1))
-                    try:
-                        async with session.put(f"{hub_url}/gateways/{dev_id}/{rtype}/{grp_id}", json=cmd) as resp:
-                            results.append({"key": f"{rtype}:{dev_id}:{grp_id}", "ok": resp.status < 400})
-                    except Exception as err:
-                        results.append({"key": f"{rtype}:{dev_id}:{grp_id}", "ok": False, "error": str(err)})
-                return self.json({"ok": True, "results": results})
+                broadcast_devs = body.get("broadcast_devices") or []
+                ext_task = asyncio.create_task(_dispatch_ha_external_lights(hass, entity_targets, cmd)) if entity_targets else None
+                if not targets and ext_task is not None:
+                    ext_res = await ext_task
+                    return self.json({"ok": True, "transport": "ha_services", "results": ext_res})
+                grp_sig = ",".join(f"{t.get('device_id')}:{t.get('group_id')}" for t in targets)
+                my_seq = seq_map.get(grp_sig, 0) + 1
+                seq_map[grp_sig] = my_seq
+
+                async with rf_lock:
+                    if seq_map.get(grp_sig) != my_seq:
+                        return self.json({"ok": True, "coalesced": True, "results": []})
+
+                    # 1. INSTANT HARDWARE BROADCAST (Group 0): If group covers ALL zones of a remote (e.g. All Lights = 8/8),
+                    #    fire Master Group 0 FIRST so all physical bulbs snap simultaneously in <90ms!
+                    for bdev in broadcast_devs:
+                        if seq_map.get(grp_sig) != my_seq:
+                            break
+                        bdid = int(bdev.get("device_id") or 0)
+                        brt = str(bdev.get("device_type") or "fut089").lower()
+                        req_slots = 8 if ("fut089" in brt or "b8" in brt) else (4 if any(x in brt for x in ("rgb_cct", "fut092", "fut096", "cct", "rgbw", "b4", "t4")) else 99)
+                        targeted_gids = {int(t.get("group_id") or 0) for t in targets if int(t.get("device_id") or 0) == bdid and int(t.get("group_id") or 0) > 0}
+                        # HARD SAFETY GUARD: Never transmit Group 0 unless EVERY hardware slot (1..8 on fut089) is explicitly in targets!
+                        if len(targeted_gids) < req_slots or any(slot not in targeted_gids for slot in range(1, req_slots + 1)):
+                            continue
+                        bhx = self._fmt_hex(bdid)
+                        any_off = bool(bdev.get("any_off", True))
+                        any_rgb = bool(bdev.get("any_rgb", True))
+                        for step_payload, post_wait in self._build_zone_steps(cmd, was_on=(not any_off), was_rgb=any_rgb):
+                            await self._publish_or_put(hass, session, hub_url, bhx, brt, 0, step_payload, use_mqtt)
+                            if post_wait > 0:
+                                await asyncio.sleep(post_wait)
+                        await asyncio.sleep(0.04)
+
+                    # 2. DELTA-FILTERED PER-ZONE FAST SWEEP (45ms MQTT cadence hits Hub's <180ms repeat-throttle sweet spot
+                    #    and guarantees every individual zone's /gateways state record stays 100% synchronized!)
+                    results = []
+                    is_cct_flip = (cmd.get("command") == "set_white" or "color_temp" in cmd)
+                    if is_cct_flip:
+                        ct = cmd.get("color_temp")
+                        rgb_targets = [t for t in targets if bool(t.get("was_rgb", True)) or ct is None]
+                        for idx, t in enumerate(rgb_targets):
+                            if seq_map.get(grp_sig) != my_seq:
+                                break
+                            hx = self._fmt_hex(t.get("device_id"))
+                            rt = str(t.get("device_type") or "fut089")
+                            gid = int(t.get("group_id", 1))
+                            if gid <= 0:
+                                continue
+                            w_cmd: dict[str, Any] = {"command": "set_white"}
+                            if not bool(t.get("was_on", False)):
+                                w_cmd["state"] = "ON"
+                            if "level" in cmd:
+                                w_cmd["level"] = cmd["level"]
+                            await self._publish_or_put(hass, session, hub_url, hx, rt, gid, w_cmd, use_mqtt)
+                            if idx < len(rgb_targets) - 1:
+                                await asyncio.sleep(step_gap)
+                        if ct is not None and seq_map.get(grp_sig) == my_seq:
+                            if rgb_targets:
+                                await asyncio.sleep(0.14)
+                            ct_clamped = max(153, min(370, int(round(float(ct)))))
+                            for idx, t in enumerate(targets):
+                                if seq_map.get(grp_sig) != my_seq:
+                                    break
+                                hx = self._fmt_hex(t.get("device_id"))
+                                rt = str(t.get("device_type") or "fut089")
+                                gid = int(t.get("group_id", 1))
+                                if gid <= 0:
+                                    continue
+                                already_woke = bool(t.get("was_on", False)) or bool(t.get("was_rgb", True))
+                                ct_cmd: dict[str, Any] = {"color_temp": ct_clamped}
+                                if not already_woke:
+                                    ct_cmd["state"] = "ON"
+                                ok = await self._publish_or_put(hass, session, hub_url, hx, rt, gid, ct_cmd, use_mqtt)
+                                results.append({"key": f"{rt}:{hx}:{gid}", "ok": ok})
+                                if idx < len(targets) - 1:
+                                    await asyncio.sleep(step_gap)
+                        if ext_task is not None:
+                            results.extend(await ext_task)
+                        return self.json({"ok": True, "transport": "mqtt" if use_mqtt else "http", "results": results})
+
+                    for idx, t in enumerate(targets):
+                        if seq_map.get(grp_sig) != my_seq:
+                            break
+                        hx = self._fmt_hex(t.get("device_id"))
+                        rt = str(t.get("device_type") or "fut089")
+                        gid = int(t.get("group_id", 1))
+                        if gid <= 0:
+                            continue
+                        was_on = bool(t.get("was_on", False))
+                        was_rgb = bool(t.get("was_rgb", True))
+                        ok = True
+                        for step_payload, post_wait in self._build_zone_steps(cmd, was_on=was_on, was_rgb=was_rgb):
+                            ok = await self._publish_or_put(hass, session, hub_url, hx, rt, gid, step_payload, use_mqtt) and ok
+                            if post_wait > 0:
+                                await asyncio.sleep(post_wait)
+                        results.append({"key": f"{rt}:{hx}:{gid}", "ok": ok})
+                        if idx < len(targets) - 1:
+                            await asyncio.sleep(step_gap)
+                    if ext_task is not None:
+                        results.extend(await ext_task)
+                    return self.json({"ok": True, "transport": "mqtt" if use_mqtt else "http", "results": results})
 
         return self.json({"ok": False, "error": f"Unsupported op: {op}"}, status_code=400)
-
 
 class MilightStudioMetaView(HomeAssistantView):
     url = f"/api/{DOMAIN}/studio_meta"
     name = f"api:{DOMAIN}:studio_meta"
     requires_auth = True
 
+    def _resolve_hub_url(self, hass: HomeAssistant) -> str:
+        domain_store = hass.data.get(DOMAIN, {})
+        active = next((v for k, v in domain_store.items() if not str(k).startswith("_") and isinstance(v, dict) and "config" in v), None)
+        url = str((active or {}).get("config", {}).get(CONF_HUB_URL) or "").rstrip("/")
+        if not url:
+            entries = hass.config_entries.async_entries(DOMAIN)
+            if entries:
+                e0 = entries[0]
+                url = str(e0.options.get(CONF_HUB_URL) or e0.data.get(CONF_HUB_URL) or "").rstrip("/")
+        return url or "http://192.168.7.121"
+
     async def get(self, request: web.Request) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
-        domain_store = hass.data.get(DOMAIN, {})
-        active = next((v for k, v in domain_store.items() if isinstance(v, dict) and "config" in v), None)
-        hub_url = str((active or {}).get("config", {}).get("hub_url") or DEFAULT_HUB_URL).rstrip("/")
-        try:
-            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
+        hub_url = self._resolve_hub_url(hass)
+        meta: dict[str, Any] = {}
+        cmodels: list[Any] = []
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
+            try:
                 async with session.get(f"{hub_url}/api/remotes/studio_meta") as resp:
-                    meta = await resp.json(content_type=None)
+                    if resp.status < 400:
+                        meta = await resp.json(content_type=None)
+            except Exception:
+                pass
+            try:
                 async with session.get(f"{hub_url}/api/remotes/custom_models") as cresp:
-                    cmodels = await cresp.json(content_type=None)
-            return self.json({"studio_meta": meta, "custom_models": cmodels, "hub_url": hub_url})
-        except Exception as err:
-            return self.json({"error": str(err), "hub_url": hub_url}, status_code=502)
+                    if cresp.status < 400:
+                        cmodels = await cresp.json(content_type=None)
+            except Exception:
+                pass
+        return self.json({"studio_meta": meta, "custom_models": cmodels, "hub_url": hub_url})
 
     async def post(self, request: web.Request) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
         body = await request.json()
         domain_store = hass.data.get(DOMAIN, {})
-        active = next((v for k, v in domain_store.items() if isinstance(v, dict) and "config" in v), None)
-        hub_url = str((active or {}).get("config", {}).get("hub_url") or DEFAULT_HUB_URL).rstrip("/")
+        active = next((v for k, v in domain_store.items() if not str(k).startswith("_") and isinstance(v, dict) and "config" in v), None)
+        hub_url = self._resolve_hub_url(hass)
         try:
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
                 async with session.post(f"{hub_url}/api/remotes/studio_meta", json=body) as resp:
@@ -1133,7 +1920,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     domain_store = hass.data.setdefault(DOMAIN, {})
     if not domain_store.get("_views_registered"):
         hass.http.register_view(MilightStudioBrandIconView())
-    hass.http.register_view(MilightThumbSvgView())
+        hass.http.register_view(MilightThumbSvgView())
         hass.http.register_view(MilightRemotesApiView())
         hass.http.register_view(MilightCreateAutomationView())
         hass.http.register_view(MilightSmartTargetsView())
@@ -1144,6 +1931,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightCalibrationView())
         hass.http.register_view(MilightStudioMetaView())
         hass.http.register_view(MilightHubDashboardView())
+        hass.http.register_view(MilightStaticThumbView())
         hass.http.register_view(MilightPlumbingDoctorView())
         hass.http.register_view(MilightDownloadStageView())
         hass.http.register_view(MilightDownloadFetchView())
@@ -1154,14 +1942,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             StaticPathConfig(f"/{DOMAIN}_static/miboxer_logo.svg", str(fe_dir / "miboxer_logo.svg"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/brand_icon.js", str(fe_dir / "brand_icon.js"), cache_headers=False),
         ])
-        ver = 1795268156
+        ver = 1797293013
         await panel_custom.async_register_panel(
             hass=hass,
             webcomponent_name="milight-remote-studio-panel",
             frontend_url_path=DOMAIN,
             sidebar_title="MiBoxer Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=0.2.7.{int(time.time())}",
+            module_url=f"/{DOMAIN}_static/panel.js?v=1797410707{ver}",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
