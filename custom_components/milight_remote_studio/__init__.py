@@ -951,7 +951,7 @@ class MilightHubDashboardView(HomeAssistantView):
 
         if not MilightHubDashboardView._hub_poll_lock.locked() or force or not out["gateways"]:
             async with MilightHubDashboardView._hub_poll_lock:
-                endpoints: list[tuple[str, str]] = [("gateways", "/gateways")]
+                endpoints: list[tuple[str, str]] = [("gateways", "/gateways"), ("aliases", "/aliases")]
                 if need_meta:
                     endpoints.extend([
                         ("studio_meta", "/api/remotes/studio_meta"),
@@ -959,7 +959,7 @@ class MilightHubDashboardView(HomeAssistantView):
                         ("about", "/about"),
                         ("settings", "/settings"),
                     ])
-                timeout = aiohttp.ClientTimeout(total=1.9)
+                timeout = aiohttp.ClientTimeout(total=2.2)
                 async with aiohttp.ClientSession(timeout=timeout, headers={"Connection": "close"}) as session:
                     for key, path in endpoints:
                         try:
@@ -978,6 +978,76 @@ class MilightHubDashboardView(HomeAssistantView):
                             out[f"{key}_error"] = str(err)
                 if need_meta and cache.get("hub_remotes"):
                     MilightHubDashboardView._hub_last_full_ts = time.monotonic()
+
+        # D1: Merge canonical ESP32 /aliases + settings.group_id_aliases into gateways server-side (never "${remote} Zx")
+        aliases_raw = out.get("aliases") or cache.get("aliases") or {}
+        alias_list = aliases_raw if isinstance(aliases_raw, list) else (aliases_raw.get("aliases") if isinstance(aliases_raw, dict) else [])
+        alias_by_key: dict[str, str] = {}
+        settings_obj = out.get("settings") if isinstance(out.get("settings"), dict) else {}
+        g_aliases = dict(settings_obj.get("group_id_aliases") or {}) if isinstance(settings_obj.get("group_id_aliases"), dict) else {}
+        for a in (alias_list or []):
+            if not isinstance(a, dict):
+                continue
+            nm = str(a.get("alias") or "").strip()
+            try:
+                raw_did = a.get("device_id")
+                did = int(str(raw_did), 16) if isinstance(raw_did, str) and str(raw_did).lower().startswith("0x") else int(raw_did or 0)
+                gid = int(a.get("group_id") or 0)
+            except Exception:
+                did, gid = 0, 0
+            dt = str(a.get("device_type") or a.get("remote_type") or "fut089").lower()
+            if nm and did > 0 and gid > 0:
+                alias_by_key[f"{dt}:{did}:{gid}"] = nm
+                alias_by_key.setdefault(f"{did}:{gid}", nm)
+                g_aliases[nm] = [dt, did, gid]
+        for aname, info in list(g_aliases.items()):
+            if isinstance(info, list) and len(info) >= 3:
+                try:
+                    dt = str(info[0] or "fut089").lower()
+                    did = int(str(info[1]), 16) if isinstance(info[1], str) and str(info[1]).lower().startswith("0x") else int(info[1] or 0)
+                    gid = int(info[2] or 0)
+                except Exception:
+                    did, gid, dt = 0, 0, "fut089"
+                if did > 0 and gid > 0:
+                    alias_by_key.setdefault(f"{dt}:{did}:{gid}", str(aname).strip())
+                    alias_by_key.setdefault(f"{did}:{gid}", str(aname).strip())
+        if g_aliases:
+            settings_obj = dict(settings_obj)
+            settings_obj["group_id_aliases"] = g_aliases
+            out["settings"] = settings_obj
+
+        gw_list = out.get("gateways") if isinstance(out.get("gateways"), list) else []
+        if not gw_list and alias_list:
+            gw_list = [
+                {
+                    "device": {
+                        "alias": str(a.get("alias") or f"Zone {a.get('group_id', 1)}").strip(),
+                        "device_id": int(a.get("device_id") or 0),
+                        "group_id": int(a.get("group_id") or 1),
+                        "device_type": str(a.get("device_type") or "fut089").lower(),
+                    },
+                    "state": {"state": "ON", "level": 80},
+                }
+                for a in alias_list if isinstance(a, dict) and a.get("device_id") and a.get("group_id")
+            ]
+        for gw in gw_list:
+            if not isinstance(gw, dict):
+                continue
+            dev = gw.get("device") if isinstance(gw.get("device"), dict) else gw
+            try:
+                did = int(dev.get("device_id") or 0)
+                gid = int(dev.get("group_id") or 0)
+            except Exception:
+                did, gid = 0, 0
+            dt = str(dev.get("device_type") or dev.get("remote_type") or "fut089").lower()
+            canon = alias_by_key.get(f"{dt}:{did}:{gid}") or alias_by_key.get(f"{did}:{gid}")
+            cur_nm = str(dev.get("alias") or "").strip()
+            if canon:
+                dev["alias"] = canon
+            elif not cur_nm or re.search(r"remote\s*[-·]?\s*z(?:one)?\s*\d+$", cur_nm, re.I):
+                dev["alias"] = f"Zone {gid or 1}"
+        out["gateways"] = gw_list
+        out["aliases"] = alias_list
         domain_store = hass.data.get(DOMAIN, {})
         active_cfg = next((v.get("config", {}) for k, v in domain_store.items() if not k.startswith("_") and isinstance(v, dict) and "config" in v), {})
         twin_url = str(active_cfg.get(CONF_TWIN_URL) or DEFAULT_TWIN_URL).rstrip("/")
@@ -1805,37 +1875,65 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.bus.async_fire(f"{DOMAIN}_event", _ev_data)
         hass.bus.async_fire("milight_remote_event", _ev_data)
         _schedule_zone_light_event(_ev_data)
+        _dispatch_matching_smart_rules(_ev_data, is_ui, gesture_action, data)
+
+    def _dispatch_matching_smart_rules(ev_data: dict[str, Any], is_ui: bool, raw_action: str = "", raw_data: dict[str, Any] | None = None) -> None:
         # Real-time Smart Home Studio rule dispatch (Physical RF = single/analog only; Web Virtual = single/double/triple/long!)
         _srules = hass.data.get(DOMAIN, {}).get("_smart_rules") or []
-        if _srules:
-            _rmem = hass.data.setdefault(DOMAIN, {}).setdefault("_smart_runtime_mem", {})
-            _ev_hx = str(_ev_data.get("hex") or "").upper()
-            _ev_z = int(_ev_data.get("zone") or 0)
-            _ev_act = str(_ev_data.get("action") or "").lower()
-            _ev_base = str(_ev_data.get("base_action") or _ev_act).lower()
-            _ev_gest = "long" if (_ev_act.endswith("_hold") or data.get("gesture") in ("long", "long_hold", "hold")) else ("double" if _ev_act.endswith("_double") else ("triple" if _ev_act.endswith("_triple") else "single"))
-            if not is_ui and _ev_gest != "single":
-                pass  # Physical 2.4 GHz hardware executes single-tap & analog tracks only!
+        if not _srules:
+            return
+        _rmem = hass.data.setdefault(DOMAIN, {}).setdefault("_smart_runtime_mem", {})
+        _ev_hx = str(ev_data.get("hex") or "").upper()
+        _ev_z = int(ev_data.get("zone") or 0)
+        _ev_act = str(ev_data.get("action") or "").lower()
+        _ev_base = str(ev_data.get("base_action") or _ev_act).lower()
+        _rd = raw_data or {}
+        _ev_gest = "long" if (_ev_act.endswith("_hold") or _rd.get("gesture") in ("long", "long_hold", "hold")) else ("double" if _ev_act.endswith("_double") else ("triple" if _ev_act.endswith("_triple") else "single"))
+        if not is_ui and _ev_gest != "single":
+            return  # Physical 2.4 GHz hardware executes single-tap & analog tracks only!
+        _ev_val = ev_data.get("value")
+        _ev_pct: float | None = None
+        if isinstance(_ev_val, (int, float)):
+            fv = float(_ev_val)
+            # Normalize hue (0..360 deg -> 0..100%) and mired/kelvin color_temp -> 0..100%
+            if _ev_act == "hue" or _ev_base == "hue":
+                _ev_pct = max(0.0, min(100.0, ((360.0 if fv == 360.0 else (fv % 360.0)) / 360.0) * 100.0))
+            elif _ev_act in ("kelvin", "color_temp") and fv > 100.0:
+                if fv > 1000.0:
+                    _ev_pct = max(0.0, min(100.0, (fv - 2700.0) / (6500.0 - 2700.0) * 100.0))
+                else:
+                    _ev_pct = max(0.0, min(100.0, (370.0 - fv) / (370.0 - 153.0) * 100.0))
             else:
-                _ev_val = _ev_data.get("value")
-                _ev_pct = float(_ev_val) if isinstance(_ev_val, (int, float)) else None
-                for _sr in _srules:
-                    if _sr.get("enabled") is False:
-                        continue
-                    if not is_ui and _sr.get("virtualOnly"):
-                        continue
-                    _rhx = str(_sr.get("remoteHex") or "*").upper()
-                    if _rhx != "*" and _rhx != _ev_hx:
-                        continue
-                    _rz = _sr.get("zone", "*")
-                    if _rz != "*" and int(_rz) != _ev_z:
-                        continue
-                    _rg = str(_sr.get("gesture") or "single")
-                    if _rg != _ev_gest:
-                        continue
-                    _rc = str(_sr.get("control") or "*").lower()
-                    if _rc in ("*", _ev_act, _ev_base):
-                        hass.async_create_task(execute_ha_smart_rule(hass, http_session, _sr, _rmem, _ev_pct))
+                _ev_pct = max(0.0, min(100.0, fv))
+        _act_aliases = {_ev_act, _ev_base}
+        if _ev_act in ("kelvin", "color_temp") or _ev_base in ("kelvin", "color_temp"):
+            _act_aliases.update(("kelvin", "color_temp"))
+        for _sr in _srules:
+            if _sr.get("enabled") is False:
+                continue
+            if not is_ui and _sr.get("virtualOnly"):
+                continue
+            _rhx = str(_sr.get("remoteHex") or "*").upper()
+            if _rhx != "*" and _rhx != _ev_hx:
+                continue
+            # Mode A: zoneAgnostic matches incoming group_id 0..8
+            _rz = _sr.get("zone", "*")
+            _is_za = bool(_sr.get("zoneAgnostic") or (_sr.get("ruleSpec") or {}).get("zoneAgnostic"))
+            if not _is_za and _rz != "*":
+                if int(_rz) != _ev_z:
+                    continue
+            # Mode B: skip unused silent zones above activeRoomCount
+            _arc = int(_sr.get("activeRoomCount") or 0)
+            if _arc >= 2 and str(_sr.get("panelMode") or "") == "room_switcher" and _ev_z > _arc:
+                continue
+            _rg = str(_sr.get("gesture") or "single")
+            if _rg != _ev_gest:
+                continue
+            _rc = str(_sr.get("control") or "*").lower()
+            _is_dual_left = bool(_sr.get("dualSlider") or (_sr.get("ruleSpec") or {}).get("dualSlider"))
+            _dual_match = _is_dual_left and _rc in ("kelvin", "color_temp", "saturation", "sat_bar", "left_slider") and bool(_act_aliases & {"kelvin", "color_temp", "saturation"})
+            if _rc == "*" or _rc in _act_aliases or _dual_match:
+                hass.async_create_task(execute_ha_smart_rule(hass, http_session, _sr, _rmem, _ev_pct))
 
     _recent_rf_sig: dict[str, float] = {}
 
@@ -1908,6 +2006,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             })
         hass.bus.async_fire("milight_remote_event", _u_data)
         _schedule_zone_light_event(_u_data)
+        _dispatch_matching_smart_rules(_u_data, False, act, data)
         if act not in ("hue", "brightness", "kelvin", "color_temp", "saturation"):
             pfx_u = str((remotes_cache.get(hx.upper()) or {}).get("prefix") or f"milight/actions/rem_{hx[2:].lower()}").strip("/")
             await mqtt.async_publish(hass, f"{pfx_u}/zone/{zone}/ha_event", json.dumps({"event_type": act}), retain=False)
@@ -1941,15 +2040,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             StaticPathConfig(f"/{DOMAIN}_static/icon.png", str(fe_dir / "icon.png"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/miboxer_logo.svg", str(fe_dir / "miboxer_logo.svg"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/brand_icon.js", str(fe_dir / "brand_icon.js"), cache_headers=False),
+            StaticPathConfig(f"/{DOMAIN}_static/smart-twin", str(fe_dir / "smart-twin"), cache_headers=False),
         ])
-        ver = 1797650007
+        ver = 1797750013
         await panel_custom.async_register_panel(
             hass=hass,
             webcomponent_name="milight-remote-studio-panel",
             frontend_url_path=DOMAIN,
             sidebar_title="MiBoxer Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=wave10_3_{ver}",
+            module_url=f"/{DOMAIN}_static/panel.js?v=wave14_0_{ver}",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},

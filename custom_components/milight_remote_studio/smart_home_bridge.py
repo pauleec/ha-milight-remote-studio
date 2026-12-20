@@ -28,6 +28,7 @@ FOLDED_PLATFORMS = ["climate", "fan", "light", "switch", "cover", "lock", "humid
 CONTROLLABLE_DOMAINS = {
     "light", "fan", "climate", "cover", "switch", "lock",
     "media_player", "humidifier", "valve", "water_heater", "vacuum", "scene", "script",
+    "select", "number",
 }
 
 ALEXA_GRAPHQL_QUERY = """
@@ -124,12 +125,47 @@ def _build_controls_for_state(domain: str, st: State) -> list[dict[str, Any]]:
     attrs = st.attributes or {}
     ctrls: list[dict[str, Any]] = []
     if domain == "fan":
-        pct_step = float(attrs.get("percentage_step") or 16.67)
-        def_steps = max(2, min(12, int(round(100.0 / pct_step)))) if pct_step > 0 else 6
-        ctrls.append({"id": "speed", "label": f"Fan Speed ({def_steps}-Speed / %)", "type": "range", "min": 0, "max": 100, "step": max(1, int(round(pct_step))), "unit": "%", "defaultSteps": def_steps, "defaultPreset": 50})
-        if "oscillating" in attrs or (attrs.get("supported_features", 0) & 2):
+        sf = int(attrs.get("supported_features") or 0)
+        sup_pct = bool(sf & 1)
+        sup_preset = bool(sf & 8)
+        raw_presets = list(attrs.get("preset_modes") or [])
+        pct_step = float(attrs.get("percentage_step") or 0)
+        if pct_step > 0:
+            def_steps = max(2, min(12, int(round(100.0 / pct_step))))
+        elif raw_presets:
+            def_steps = max(2, min(12, len(raw_presets)))
+        else:
+            def_steps = 6
+        speed_lbl = f"Fan Speed ({def_steps}-Speed{' %' if sup_pct else ' Preset' if sup_preset else ''})"
+        ctrls.append({
+            "id": "speed",
+            "label": speed_lbl,
+            "type": "range",
+            "min": 0,
+            "max": 100,
+            "step": max(1, int(round(100.0 / def_steps))),
+            "unit": "%",
+            "defaultSteps": def_steps,
+            "defaultPreset": 50,
+            "supports_set_percentage": sup_pct,
+            "supports_preset_mode": sup_preset,
+            "preset_modes": raw_presets,
+        })
+        if "oscillating" in attrs or (sf & 2):
             ctrls.append({"id": "oscillate", "label": "Oscillation Toggle", "type": "binary", "actions": ["toggle"]})
         ctrls.append({"id": "power", "label": "Power On / Off", "type": "binary", "actions": ["toggle", "on", "off"]})
+    elif domain == "select":
+        opts = list(attrs.get("options") or [])
+        if opts:
+            ctrls.append({"id": "select_option", "label": "Option / Speed Step", "type": "enum", "options": opts})
+        ctrls.append({"id": "power", "label": "Cycle Option", "type": "enum", "options": opts or ["low", "medium", "high"]})
+    elif domain == "number":
+        n_min = float(attrs.get("min") if attrs.get("min") is not None else 0)
+        n_max = float(attrs.get("max") if attrs.get("max") is not None else 100)
+        n_step = float(attrs.get("step") if attrs.get("step") is not None else 1)
+        n_unit = str(attrs.get("unit_of_measurement") or "")
+        n_steps = max(2, min(12, int(round((n_max - n_min) / n_step)) if n_step > 0 else 6))
+        ctrls.append({"id": "number_value", "label": "Numeric Level / Speed", "type": "range", "min": n_min, "max": n_max, "step": n_step, "unit": n_unit, "defaultSteps": n_steps, "defaultPreset": round((n_min + n_max) / 2, 1)})
     elif domain == "climate":
         min_t = int(attrs.get("min_temp") or 16)
         max_t = int(attrs.get("max_temp") or 30)
@@ -138,9 +174,21 @@ def _build_controls_for_state(domain: str, st: State) -> list[dict[str, Any]]:
         ctrls.append({"id": "hvac_mode", "label": "HVAC Mode Cycle", "type": "enum", "options": list(modes)})
         ctrls.append({"id": "power", "label": "Power On / Off", "type": "binary", "actions": ["toggle", "on", "off"]})
     elif domain == "cover":
-        sup_pos = bool(attrs.get("supported_features", 0) & 4) or "current_position" in attrs
-        if sup_pos:
-            ctrls.append({"id": "position", "label": "Open Position", "type": "range", "min": 0, "max": 100, "step": 25, "unit": "%", "defaultSteps": 4, "defaultPreset": 50})
+        sup_feat = int(attrs.get("supported_features") or 0)
+        sup_pos = bool(sup_feat & 4)
+        # Always offer Open Position (0..100%) — timed Broadlink RF covers emulate position!
+        ctrls.append({
+            "id": "position",
+            "label": "Open Position" if sup_pos else "Open Position (Timed RF)",
+            "type": "range",
+            "min": 0,
+            "max": 100,
+            "step": 25,
+            "unit": "%",
+            "defaultSteps": 4,
+            "defaultPreset": 50,
+            "emulated": not sup_pos,
+        })
         ctrls.append({"id": "cover_toggle", "label": "Open / Close / Stop", "type": "binary", "actions": ["toggle", "open", "close"]})
     elif domain == "humidifier":
         min_h = int(attrs.get("min_humidity") or 30)
@@ -180,6 +228,12 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         if domain not in CONTROLLABLE_DOMAINS:
             continue
         eid = st.entity_id
+        friendly_pre = str(st.attributes.get("friendly_name") or eid)
+        is_fan_helper = False
+        if domain in ("select", "number"):
+            if not re.search(r"fan|speed|breeze|airflow|vent|purifier", f"{eid} {friendly_pre}", re.I):
+                continue
+            is_fan_helper = True
         e_entry = ent_reg.async_get(eid)
         platform = e_entry.platform if e_entry else str(st.attributes.get("platform") or "")
         uid = e_entry.unique_id if e_entry else ""
@@ -192,7 +246,7 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         room_name = area_obj.name if area_obj else str(st.attributes.get("room") or "Whole Home")
 
         source, badge = _classify_ha_ecosystem(platform, eid, st.attributes, uid)
-        cat, rgb = _classify_category_and_rgb(domain, domain)
+        cat, rgb = ("climate_air", "20, 184, 166") if is_fan_helper else _classify_category_and_rgb(domain, domain)
         friendly = str(st.attributes.get("friendly_name") or eid)
 
         s_val = st.state
@@ -207,7 +261,23 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             pos = st.attributes.get("current_position")
             badge_state = f"{pos}%" if pos is not None else s_val.capitalize()
 
-        out.append({
+        sup_feat = int(st.attributes.get("supported_features") or 0)
+        supports_set_pos = bool(sup_feat & 4) if domain == "cover" else False
+        fan_sup_pct = bool(sup_feat & 1) if domain == "fan" else False
+        fan_sup_preset = bool(sup_feat & 8) if domain == "fan" else False
+        fan_presets = list(st.attributes.get("preset_modes") or []) if domain == "fan" else []
+        fan_pct_step = float(st.attributes.get("percentage_step") or 0) if domain == "fan" else 0.0
+        fan_speed_count = (
+            max(2, min(12, int(round(100.0 / fan_pct_step)))) if fan_pct_step > 0
+            else (len(fan_presets) if fan_presets else 6)
+        ) if domain == "fan" else None
+        is_virt_3d = bool(
+            eid.startswith(("cover.miboxer_3d_", "cover.twincraft_", "light.miboxer_3d_", "light.twincraft_", "fan.miboxer_3d_", "fan.twincraft_", "climate.miboxer_3d_", "climate.twincraft_", "switch.miboxer_3d_", "switch.twincraft_", "lock.miboxer_3d_", "lock.twincraft_"))
+            or source in ("alexa_sh", "google_sh")
+            or re.search(r"^\[(Virtual|TwinCraft|ASH|GSH)\]", friendly, re.I)
+            or re.search(r"^(light|cover|fan|climate|switch|lock|humidifier)\.(ash|gsh)_", eid, re.I)
+        )
+        t_rec: dict[str, Any] = {
             "key": eid,
             "entity_id": eid,
             "name": friendly,
@@ -219,10 +289,42 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "sourceBadge": badge,
             "state": s_val,
             "statusBadge": badge_state,
+            "supported_features": sup_feat,
+            "supports_set_position": supports_set_pos,
+            "is_timed_rf_default": (domain == "cover" and not supports_set_pos),
+            "isVirtual3d": is_virt_3d,
             "controls": _build_controls_for_state(domain, st),
-        })
+        }
+        if domain == "fan":
+            t_rec["supports_set_percentage"] = fan_sup_pct
+            t_rec["supports_preset_mode"] = fan_sup_preset
+            t_rec["percentage_step"] = fan_pct_step or round(100.0 / (fan_speed_count or 6), 2)
+            t_rec["speed_count"] = fan_speed_count
+            t_rec["preset_modes"] = fan_presets
+        elif domain == "select":
+            opts = list(st.attributes.get("options") or [])
+            t_rec["options"] = opts
+            t_rec["isFanHelper"] = is_fan_helper
+            t_rec["speed_count"] = max(2, len(opts)) if opts else 6
+            t_rec["supports_preset_mode"] = True
+            t_rec["preset_modes"] = opts
+        elif domain == "number":
+            n_min = float(st.attributes.get("min") if st.attributes.get("min") is not None else 0)
+            n_max = float(st.attributes.get("max") if st.attributes.get("max") is not None else 100)
+            n_step = float(st.attributes.get("step") if st.attributes.get("step") is not None else 1)
+            t_rec["min"] = n_min
+            t_rec["max"] = n_max
+            t_rec["step"] = n_step
+            t_rec["isFanHelper"] = is_fan_helper
+            t_rec["speed_count"] = max(2, min(12, int(round((n_max - n_min) / n_step)) if n_step > 0 else 6))
+        out.append(t_rec)
 
-    out.sort(key=lambda x: (0 if x["source"] in ("alexa_sh", "google_sh") else 1, x["room"], x["name"]))
+    out.sort(key=lambda x: (
+        1 if x.get("isVirtual3d") else 0,
+        1 if str(x.get("state") or "").lower() in ("unavailable", "unknown") else 0,
+        str(x.get("room") or ""),
+        str(x.get("name") or ""),
+    ))
     return out
 
 
@@ -1308,12 +1410,258 @@ async def execute_folded_external_command(
     return True
 
 
+def _update_in_flight_cover_pos(store: dict[str, Any], eid: str) -> float | None:
+    """Estimate current % from an active timed travel entry and freeze it."""
+    pos_map: dict[str, dict[str, Any]] = store.setdefault("_timed_cover_pos", {})
+    rec = pos_map.get(eid)
+    if not rec:
+        return None
+    if rec.get("moving"):
+        elapsed = max(0.0, time.monotonic() - float(rec.get("started_at") or time.monotonic()))
+        est = float(rec.get("start_pos") or 0.0) + float(rec.get("dir") or 0.0) * float(rec.get("rate") or 0.0) * elapsed
+        est = max(0.0, min(100.0, est))
+        rec["pos"] = est
+        rec["moving"] = False
+        return est
+    return float(rec.get("pos") or 0.0)
+
+
+async def _execute_ha_cover_action(
+    hass: HomeAssistant,
+    eid: str,
+    cur_st: State | None,
+    spec: dict[str, Any],
+    ctrl_id: str,
+    turn_off: bool,
+    target_val: float | int | str | None,
+    blocking: bool = True,
+) -> dict[str, Any]:
+    """Execute direct UP/STOP/DOWN or Timed Broadlink RF position-slider emulation for covers."""
+    store = hass.data.setdefault(DOMAIN, {})
+    tasks: dict[str, asyncio.Task] = store.setdefault("_timed_cover_tasks", {})
+    pos_map: dict[str, dict[str, Any]] = store.setdefault("_timed_cover_pos", {})
+
+    # Cancel any in-flight timed travel cleanly while recording estimated position
+    est_before = _update_in_flight_cover_pos(store, eid)
+    prev_task = tasks.pop(eid, None)
+    if prev_task and not prev_task.done():
+        prev_task.cancel()
+
+    direct_cmd = str(spec.get("blindDirectCmd") or "").lower().strip()
+    try:
+        if direct_cmd in ("up", "open"):
+            await hass.services.async_call("cover", "open_cover", {"entity_id": eid}, blocking=blocking)
+            pos_map[eid] = {"pos": 100.0, "moving": False}
+            return {"ok": True, "entity_id": eid, "service": f"cover.open_cover \u2192 {eid}", "position": 100}
+        if direct_cmd in ("down", "close"):
+            await hass.services.async_call("cover", "close_cover", {"entity_id": eid}, blocking=blocking)
+            pos_map[eid] = {"pos": 0.0, "moving": False}
+            return {"ok": True, "entity_id": eid, "service": f"cover.close_cover \u2192 {eid}", "position": 0}
+        if direct_cmd == "stop":
+            await hass.services.async_call("cover", "stop_cover", {"entity_id": eid}, blocking=blocking)
+            return {"ok": True, "entity_id": eid, "service": f"cover.stop_cover \u2192 {eid}", "position": int(round(est_before)) if est_before is not None else None}
+        if direct_cmd == "tilt_open":
+            await hass.services.async_call("cover", "stop_cover", {"entity_id": eid}, blocking=blocking)
+            return {"ok": True, "entity_id": eid, "service": f"cover.stop_cover (tilt 50%) \u2192 {eid}"}
+
+        if turn_off:
+            await hass.services.async_call("cover", "close_cover", {"entity_id": eid}, blocking=blocking)
+            pos_map[eid] = {"pos": 0.0, "moving": False}
+            return {"ok": True, "entity_id": eid, "service": f"cover.close_cover \u2192 {eid}", "position": 0}
+
+        if ctrl_id == "position" and target_val is not None:
+            t_pct = max(0, min(100, int(round(float(target_val)))))
+            sup_feat = int((cur_st.attributes if cur_st else {}).get("supported_features") or 0)
+            supports_set_pos = bool(sup_feat & 4)
+            bcfg = spec.get("blindConfig") or {}
+            motor_type = str(bcfg.get("motorType") or ("native_pos" if supports_set_pos else "timed_rf"))
+
+            if motor_type == "native_pos" and supports_set_pos:
+                await hass.services.async_call("cover", "set_cover_position", {"entity_id": eid, "position": t_pct}, blocking=blocking)
+                pos_map[eid] = {"pos": float(t_pct), "moving": False}
+                return {"ok": True, "entity_id": eid, "service": f"cover.set_cover_position({t_pct}%) \u2192 {eid}", "position": t_pct}
+
+            # Timed RF / Broadlink emulation
+            up_sec = max(1.0, float(bcfg.get("upSec") or 18.0))
+            down_sec = max(1.0, float(bcfg.get("downSec") or 16.0))
+            if t_pct >= 98:
+                await hass.services.async_call("cover", "open_cover", {"entity_id": eid}, blocking=blocking)
+                pos_map[eid] = {"pos": 100.0, "moving": False}
+                return {"ok": True, "entity_id": eid, "service": f"cover.open_cover (100%) \u2192 {eid}", "position": 100}
+            if t_pct <= 2:
+                await hass.services.async_call("cover", "close_cover", {"entity_id": eid}, blocking=blocking)
+                pos_map[eid] = {"pos": 0.0, "moving": False}
+                return {"ok": True, "entity_id": eid, "service": f"cover.close_cover (0%) \u2192 {eid}", "position": 0}
+
+            if est_before is not None:
+                cur_pos = est_before
+            elif cur_st and cur_st.attributes.get("current_position") is not None:
+                cur_pos = float(cur_st.attributes.get("current_position"))
+            else:
+                cur_pos = 100.0 if (cur_st and cur_st.state == "open") else 0.0
+
+            delta = float(t_pct) - cur_pos
+            if abs(delta) < 1.5:
+                pos_map[eid] = {"pos": float(t_pct), "moving": False}
+                return {"ok": True, "entity_id": eid, "service": f"Already at {int(round(cur_pos))}% ({eid})", "position": int(round(cur_pos))}
+
+            move_svc = "open_cover" if delta > 0 else "close_cover"
+            full_sec = up_sec if delta > 0 else down_sec
+            travel_sec = max(0.4, round((abs(delta) / 100.0) * full_sec, 2))
+            await hass.services.async_call("cover", move_svc, {"entity_id": eid}, blocking=blocking)
+            pos_map[eid] = {
+                "pos": cur_pos,
+                "start_pos": cur_pos,
+                "started_at": time.monotonic(),
+                "dir": 1.0 if delta > 0 else -1.0,
+                "rate": 100.0 / full_sec,
+                "moving": True,
+            }
+
+            async def _stop_after(delay_s: float, final_pct: float) -> None:
+                try:
+                    await asyncio.sleep(delay_s)
+                    await hass.services.async_call("cover", "stop_cover", {"entity_id": eid}, blocking=False)
+                    pos_map[eid] = {"pos": final_pct, "moving": False}
+                except asyncio.CancelledError:
+                    return
+                except Exception as exc_stop:
+                    _LOGGER.warning("Timed RF cover stop_cover error for %s: %s", eid, exc_stop)
+                finally:
+                    if tasks.get(eid) is asyncio.current_task():
+                        tasks.pop(eid, None)
+
+            tasks[eid] = hass.async_create_task(_stop_after(travel_sec, float(t_pct)))
+            return {
+                "ok": True,
+                "entity_id": eid,
+                "service": f"cover.{move_svc} ({travel_sec}s \u2192 stop_cover @ {t_pct}%) \u2192 {eid}",
+                "travel_sec": travel_sec,
+                "position": t_pct,
+            }
+
+        await hass.services.async_call("cover", "open_cover", {"entity_id": eid}, blocking=blocking)
+        pos_map[eid] = {"pos": 100.0, "moving": False}
+        return {"ok": True, "entity_id": eid, "service": f"cover.open_cover \u2192 {eid}", "position": 100}
+    except Exception as exc:
+        _LOGGER.warning("Cover action failed for %s: %s", eid, exc)
+        return {"ok": False, "entity_id": eid, "error": str(exc)}
+
+
+def _quantize_fan_speed(
+    pct_0_100: float,
+    speed_count: int = 6,
+    include_off: bool = True,
+    preset_modes: list[str] | None = None,
+) -> dict[str, Any]:
+    """Quantize a 0..100% track or wheel angle into discrete bucket k in {0..N}."""
+    p = max(0.0, min(100.0, float(pct_0_100)))
+    n = max(2, min(12, int(speed_count or 6)))
+    if include_off:
+        total_slots = n + 1
+        idx = min(n, int(p * total_slots / 100.0001))
+        if idx == 0:
+            return {"bucket": 0, "pct": 0, "is_off": True, "preset": None, "n": n}
+        k = idx
+    else:
+        k = min(n, max(1, int(p * n / 100.0001) + 1))
+    q_pct = int(round((k * 100.0) / n))
+    preset = None
+    if preset_modes and len(preset_modes) > 0:
+        p_idx = min(len(preset_modes) - 1, max(0, int(round((k - 1) * (len(preset_modes) - 1) / max(1, n - 1)))))
+        preset = str(preset_modes[p_idx])
+    return {"bucket": k, "pct": q_pct, "is_off": False, "preset": preset, "n": n}
+
+
+async def _execute_ha_fan_action(
+    hass: HomeAssistant,
+    eid: str,
+    cur_st: State | None,
+    spec: dict[str, Any],
+    mem: dict[str, Any],
+    ctrl_id: str,
+    turn_off: bool,
+    target_val: float | int | str | None,
+    incoming_pct: float | None,
+    blocking: bool = False,
+) -> dict[str, Any]:
+    """D30: N-speed quantized fan dispatch with bucket dedupe and non-% set_preset_mode fallback."""
+    attrs = (cur_st.attributes or {}) if cur_st else {}
+    sf = int(attrs.get("supported_features") or 0)
+    sup_pct = bool(sf & 1)
+    sup_preset = bool(sf & 8)
+    presets = list(attrs.get("preset_modes") or [])
+    fc = spec.get("fanConfig") or {}
+    pct_step = float(attrs.get("percentage_step") or 0)
+    auto_n = int(round(100.0 / pct_step)) if pct_step > 0 else (len(presets) if presets else 6)
+    raw_n = fc.get("speedCount") or spec.get("fanSpeedCount") or spec.get("steps") or auto_n
+    smooth_mode = str(raw_n).lower() == "smooth"
+    n_speeds = max(2, min(12, auto_n if smooth_mode else int(raw_n or auto_n)))
+    inc_off = bool(fc.get("includeOff", spec.get("includeOff", True)))
+
+    if ctrl_id == "oscillate" and not turn_off:
+        cur_osc = bool(attrs.get("oscillating"))
+        await hass.services.async_call("fan", "oscillate", {"entity_id": eid, "oscillating": not cur_osc}, blocking=blocking)
+        return {"ok": True, "entity_id": eid, "service": f"fan.oscillate({not cur_osc}) \u2192 {eid}"}
+
+    if turn_off:
+        await hass.services.async_call("fan", "turn_off", {"entity_id": eid}, blocking=blocking)
+        mem["lastFanBucket"] = 0
+        mem["lastFanBucketTs"] = time.monotonic()
+        return {"ok": True, "entity_id": eid, "turn_off": True, "bucket": 0, "pct": 0, "service": f"fan.turn_off \u2192 {eid}"}
+
+    # Explicit test bucket pill override (e.g. clicking Speed 4 (67%))
+    raw_test_b = spec.get("fanTestBucket")
+    if raw_test_b is not None:
+        tb = max(0, min(n_speeds, int(raw_test_b)))
+        if tb == 0:
+            await hass.services.async_call("fan", "turn_off", {"entity_id": eid}, blocking=blocking)
+            return {"ok": True, "entity_id": eid, "turn_off": True, "bucket": 0, "pct": 0, "service": f"fan.turn_off \u2192 {eid}"}
+        q_pct = int(round((tb * 100.0) / n_speeds))
+        q = {
+            "bucket": tb,
+            "pct": q_pct,
+            "is_off": False,
+            "preset": str(presets[min(len(presets) - 1, max(0, int(round((tb - 1) * (len(presets) - 1) / max(1, n_speeds - 1)))))]) if presets else None,
+            "n": n_speeds,
+        }
+    else:
+        eff_pct = incoming_pct if incoming_pct is not None else (float(target_val) if isinstance(target_val, (int, float)) else 50.0)
+        if smooth_mode and sup_pct:
+            q_pct = int(round(max(0.0, min(100.0, eff_pct))))
+            q = {"bucket": q_pct, "pct": q_pct, "is_off": q_pct == 0, "preset": None, "n": n_speeds}
+        else:
+            q = _quantize_fan_speed(eff_pct, n_speeds, inc_off, presets)
+
+    now_mono = time.monotonic()
+    skip_dedupe = bool(raw_test_b is not None)
+    if (not skip_dedupe) and mem.get("lastFanBucket") == q["bucket"] and (now_mono - float(mem.get("lastFanBucketTs") or 0)) < 1.2:
+        return {"ok": True, "entity_id": eid, "deduped": True, "bucket": q["bucket"], "pct": q["pct"], "service": f"fan.dedupe(b={q['bucket']}) \u2192 {eid}"}
+    mem["lastFanBucket"] = q["bucket"]
+    mem["lastFanBucketTs"] = now_mono
+
+    if q["is_off"]:
+        await hass.services.async_call("fan", "turn_off", {"entity_id": eid}, blocking=blocking)
+        return {"ok": True, "entity_id": eid, "turn_off": True, "bucket": 0, "pct": 0, "service": f"fan.turn_off \u2192 {eid}"}
+
+    # STRICT: never call fan.set_percentage when !(supported_features & 1)!
+    if sup_pct:
+        await hass.services.async_call("fan", "set_percentage", {"entity_id": eid, "percentage": int(q["pct"])}, blocking=blocking)
+        return {"ok": True, "entity_id": eid, "turn_off": False, "bucket": q["bucket"], "value": q["pct"], "pct": q["pct"], "service": f"fan.set_percentage({q['pct']}%) \u2192 {eid}"}
+    if sup_preset and q.get("preset"):
+        await hass.services.async_call("fan", "set_preset_mode", {"entity_id": eid, "preset_mode": str(q["preset"])}, blocking=blocking)
+        return {"ok": True, "entity_id": eid, "turn_off": False, "bucket": q["bucket"], "preset_mode": q["preset"], "service": f"fan.set_preset_mode({q['preset']}) \u2192 {eid}"}
+    await hass.services.async_call("fan", "turn_on", {"entity_id": eid}, blocking=blocking)
+    return {"ok": True, "entity_id": eid, "turn_off": False, "bucket": q["bucket"], "service": f"fan.turn_on \u2192 {eid}"}
+
+
 async def execute_ha_smart_rule(
     hass: HomeAssistant,
     http_session: aiohttp.ClientSession,
     rule: dict[str, Any],
     runtime_mem: dict[str, dict[str, Any]],
     incoming_pct: float | None = None,
+    blocking: bool = False,
 ) -> dict[str, Any]:
     """Execute Continuous Slider, Step-Cycle, Preset-Jump, or Binary/Enum rule on any HA entity!"""
     eid = str(rule.get("entity_id") or "")
@@ -1386,58 +1734,110 @@ async def execute_ha_smart_rule(
 
     if cur_st and cur_st.attributes.get("external_ecosystem"):
         await execute_folded_external_command(hass, http_session, eid, cur_st, ctrl_id, turn_off, target_val)
-        return {"ok": True, "entity_id": eid, "turn_off": turn_off, "value": target_val, "folded": True}
+        return {"ok": True, "entity_id": eid, "turn_off": turn_off, "value": target_val, "folded": True, "service": f"folded.{domain} \u2192 {eid}"}
 
-    if turn_off:
-        if domain == "lock":
-            await hass.services.async_call("lock", "lock", {"entity_id": eid}, blocking=False)
-        elif domain == "cover":
-            await hass.services.async_call("cover", "close_cover", {"entity_id": eid}, blocking=False)
-        elif domain == "climate":
-            await hass.services.async_call("climate", "set_hvac_mode", {"entity_id": eid, "hvac_mode": "off"}, blocking=False)
+    if domain == "cover":
+        if spec.get("blindDirectCmd") or str(spec.get("behaviorMode") or "") == "slider_range" or ctrl_id == "position" or incoming_pct is not None:
+            eff_target = incoming_pct if (incoming_pct is not None and (ctrl_id == "position" or spec.get("behaviorMode") == "slider_range")) else target_val
+            if eff_target is None and spec.get("blindTargetPct") is not None:
+                eff_target = spec.get("blindTargetPct")
+            return await _execute_ha_cover_action(hass, eid, cur_st, spec, ctrl_id, turn_off, eff_target, blocking=blocking)
+        return await _execute_ha_cover_action(hass, eid, cur_st, spec, ctrl_id, turn_off, target_val, blocking=blocking)
+
+    if domain == "fan" and (ctrl_id == "speed" or ctrl_id == "oscillate" or spec.get("fanTestBucket") is not None or spec.get("fanConfig") or str(spec.get("behaviorMode") or "") == "slider_range"):
+        return await _execute_ha_fan_action(hass, eid, cur_st, spec, mem, ctrl_id, turn_off, target_val, incoming_pct, blocking=blocking)
+
+    try:
+        if turn_off:
+            if domain == "lock":
+                svc_used = "lock.lock"
+                await hass.services.async_call("lock", "lock", {"entity_id": eid}, blocking=blocking)
+            elif domain == "climate":
+                svc_used = "climate.set_hvac_mode(off)"
+                await hass.services.async_call("climate", "set_hvac_mode", {"entity_id": eid, "hvac_mode": "off"}, blocking=blocking)
+            else:
+                tgt_dom = domain if hass.services.has_service(domain, "turn_off") else "homeassistant"
+                svc_used = f"{tgt_dom}.turn_off"
+                await hass.services.async_call(tgt_dom, "turn_off", {"entity_id": eid}, blocking=blocking)
+            return {"ok": True, "entity_id": eid, "turn_off": True, "service": f"{svc_used} \u2192 {eid}"}
+
+        svc_used = f"{domain}.turn_on"
+        if domain == "fan":
+            return await _execute_ha_fan_action(hass, eid, cur_st, spec, mem, ctrl_id, False, target_val, incoming_pct, blocking=blocking)
+        elif domain == "select":
+            attrs = (cur_st.attributes or {}) if cur_st else {}
+            opts = list(attrs.get("options") or [])
+            fc = spec.get("fanConfig") or {}
+            if opts and (spec.get("fanTestBucket") is not None or fc):
+                tb = spec.get("fanTestBucket")
+                if tb is not None:
+                    opt_idx = max(0, min(len(opts) - 1, int(tb) - 1)) if int(tb) > 0 else 0
+                else:
+                    q = _quantize_fan_speed(incoming_pct if incoming_pct is not None else 50.0, len(opts), bool(fc.get("includeOff", False)), opts)
+                    opt_idx = max(0, min(len(opts) - 1, int(q["bucket"]) - 1)) if q["bucket"] > 0 else 0
+                target_val = str(opts[opt_idx])
+            svc_used = f"select.select_option({target_val})"
+            await hass.services.async_call("select", "select_option", {"entity_id": eid, "option": str(target_val)}, blocking=blocking)
+        elif domain == "number":
+            attrs = (cur_st.attributes or {}) if cur_st else {}
+            n_min = float(attrs.get("min") if attrs.get("min") is not None else 0)
+            n_max = float(attrs.get("max") if attrs.get("max") is not None else 100)
+            fc = spec.get("fanConfig") or {}
+            if spec.get("fanTestBucket") is not None or fc:
+                n_spd = max(2, min(12, int(fc.get("speedCount") or spec.get("steps") or 6)))
+                if spec.get("fanTestBucket") is not None:
+                    k_b = max(0, min(n_spd, int(spec.get("fanTestBucket"))))
+                else:
+                    q = _quantize_fan_speed(incoming_pct if incoming_pct is not None else 50.0, n_spd, bool(fc.get("includeOff", True)))
+                    k_b = int(q["bucket"])
+                target_val = round(n_min + (k_b / n_spd) * (n_max - n_min), 1)
+            svc_used = f"number.set_value({target_val})"
+            await hass.services.async_call("number", "set_value", {"entity_id": eid, "value": float(target_val)}, blocking=blocking)
+        elif domain == "climate" and ctrl_id == "target_temp" and target_val is not None:
+            if cur_st and cur_st.state == "off":
+                modes = cur_st.attributes.get("hvac_modes") or []
+                wake_m = "cool" if "cool" in modes else ("heat_cool" if "heat_cool" in modes else ("heat" if "heat" in modes else None))
+                if wake_m:
+                    await hass.services.async_call("climate", "set_hvac_mode", {"entity_id": eid, "hvac_mode": wake_m}, blocking=blocking)
+            svc_used = f"climate.set_temperature({float(target_val)}\u00b0C)"
+            await hass.services.async_call("climate", "set_temperature", {"entity_id": eid, "temperature": float(target_val)}, blocking=blocking)
+        elif domain == "climate" and ctrl_id == "hvac_mode" and target_val is not None:
+            svc_used = f"climate.set_hvac_mode({target_val})"
+            await hass.services.async_call("climate", "set_hvac_mode", {"entity_id": eid, "hvac_mode": str(target_val)}, blocking=blocking)
+        elif domain == "humidifier" and ctrl_id == "humidity" and target_val is not None:
+            svc_used = f"humidifier.set_humidity({int(target_val)}%)"
+            await hass.services.async_call("humidifier", "turn_on", {"entity_id": eid}, blocking=blocking)
+            await hass.services.async_call("humidifier", "set_humidity", {"entity_id": eid, "humidity": int(target_val)}, blocking=blocking)
+        elif domain == "media_player" and ctrl_id == "volume" and target_val is not None:
+            svc_used = f"media_player.volume_set({int(target_val)}%)"
+            await hass.services.async_call("media_player", "volume_set", {"entity_id": eid, "volume_level": max(0.0, min(1.0, float(target_val) / 100.0))}, blocking=blocking)
+        elif domain == "media_player" and ctrl_id == "play_pause":
+            svc_used = "media_player.media_play_pause"
+            await hass.services.async_call("media_player", "media_play_pause", {"entity_id": eid}, blocking=blocking)
+        elif domain == "media_player" and ctrl_id == "source_cycle" and target_val is not None:
+            svc_used = f"media_player.select_source({target_val})"
+            await hass.services.async_call("media_player", "select_source", {"entity_id": eid, "source": str(target_val)}, blocking=blocking)
+        elif domain == "light" and ctrl_id == "brightness" and target_val is not None:
+            svc_used = f"light.turn_on({int(target_val)}%)"
+            await hass.services.async_call("light", "turn_on", {"entity_id": eid, "brightness_pct": int(target_val)}, blocking=blocking)
+        elif domain == "light" and ctrl_id == "color_temp" and target_val is not None:
+            svc_used = f"light.turn_on({int(target_val)}K)"
+            await hass.services.async_call("light", "turn_on", {"entity_id": eid, "color_temp_kelvin": int(target_val)}, blocking=blocking)
+        elif domain == "light" and ctrl_id == "hue" and target_val is not None:
+            svc_used = f"light.turn_on(hue={round(float(target_val))}\u00b0)"
+            await hass.services.async_call("light", "turn_on", {"entity_id": eid, "hs_color": [float(target_val) % 360.0, 90.0]}, blocking=blocking)
+        elif domain == "lock":
+            svc_used = "lock.unlock"
+            await hass.services.async_call("lock", "unlock", {"entity_id": eid}, blocking=blocking)
         else:
-            await hass.services.async_call(domain if hass.services.has_service(domain, "turn_off") else "homeassistant", "turn_off", {"entity_id": eid}, blocking=False)
-        return {"ok": True, "entity_id": eid, "turn_off": True}
+            tgt_dom = domain if hass.services.has_service(domain, "turn_on") else "homeassistant"
+            svc_used = f"{tgt_dom}.turn_on"
+            await hass.services.async_call(tgt_dom, "turn_on", {"entity_id": eid}, blocking=blocking)
 
-    if domain == "fan" and ctrl_id == "speed" and target_val is not None:
-        await hass.services.async_call("fan", "set_percentage", {"entity_id": eid, "percentage": int(target_val)}, blocking=False)
-    elif domain == "fan" and ctrl_id == "oscillate":
-        cur_osc = bool(cur_st and cur_st.attributes.get("oscillating"))
-        await hass.services.async_call("fan", "oscillate", {"entity_id": eid, "oscillating": not cur_osc}, blocking=False)
-    elif domain == "climate" and ctrl_id == "target_temp" and target_val is not None:
-        if cur_st and cur_st.state == "off":
-            modes = cur_st.attributes.get("hvac_modes") or []
-            wake_m = "cool" if "cool" in modes else ("heat_cool" if "heat_cool" in modes else ("heat" if "heat" in modes else None))
-            if wake_m:
-                await hass.services.async_call("climate", "set_hvac_mode", {"entity_id": eid, "hvac_mode": wake_m}, blocking=False)
-        await hass.services.async_call("climate", "set_temperature", {"entity_id": eid, "temperature": float(target_val)}, blocking=False)
-    elif domain == "climate" and ctrl_id == "hvac_mode" and target_val is not None:
-        await hass.services.async_call("climate", "set_hvac_mode", {"entity_id": eid, "hvac_mode": str(target_val)}, blocking=False)
-    elif domain == "cover" and ctrl_id == "position" and target_val is not None:
-        await hass.services.async_call("cover", "set_cover_position", {"entity_id": eid, "position": int(target_val)}, blocking=False)
-    elif domain == "cover":
-        await hass.services.async_call("cover", "open_cover", {"entity_id": eid}, blocking=False)
-    elif domain == "humidifier" and ctrl_id == "humidity" and target_val is not None:
-        await hass.services.async_call("humidifier", "turn_on", {"entity_id": eid}, blocking=False)
-        await hass.services.async_call("humidifier", "set_humidity", {"entity_id": eid, "humidity": int(target_val)}, blocking=False)
-    elif domain == "media_player" and ctrl_id == "volume" and target_val is not None:
-        await hass.services.async_call("media_player", "volume_set", {"entity_id": eid, "volume_level": max(0.0, min(1.0, float(target_val) / 100.0))}, blocking=False)
-    elif domain == "media_player" and ctrl_id == "play_pause":
-        await hass.services.async_call("media_player", "media_play_pause", {"entity_id": eid}, blocking=False)
-    elif domain == "media_player" and ctrl_id == "source_cycle" and target_val is not None:
-        await hass.services.async_call("media_player", "select_source", {"entity_id": eid, "source": str(target_val)}, blocking=False)
-    elif domain == "light" and ctrl_id == "brightness" and target_val is not None:
-        await hass.services.async_call("light", "turn_on", {"entity_id": eid, "brightness_pct": int(target_val)}, blocking=False)
-    elif domain == "light" and ctrl_id == "color_temp" and target_val is not None:
-        await hass.services.async_call("light", "turn_on", {"entity_id": eid, "color_temp_kelvin": int(target_val)}, blocking=False)
-    elif domain == "light" and ctrl_id == "hue" and target_val is not None:
-        await hass.services.async_call("light", "turn_on", {"entity_id": eid, "hs_color": [float(target_val) % 360.0, 90.0]}, blocking=False)
-    elif domain == "lock":
-        await hass.services.async_call("lock", "unlock", {"entity_id": eid}, blocking=False)
-    else:
-        await hass.services.async_call(domain if hass.services.has_service(domain, "turn_on") else "homeassistant", "turn_on", {"entity_id": eid}, blocking=False)
-
-    return {"ok": True, "entity_id": eid, "turn_off": False, "value": target_val}
+        return {"ok": True, "entity_id": eid, "turn_off": False, "value": target_val, "service": f"{svc_used} \u2192 {eid}"}
+    except Exception as exc:
+        _LOGGER.warning("Smart rule execution failed for %s: %s", eid, exc)
+        return {"ok": False, "entity_id": eid, "error": str(exc)}
 
 
 def _map_showcase_dev_to_folded_ha(dev: dict[str, Any], eco: str, ep_url: str) -> dict[str, Any] | None:
@@ -1669,7 +2069,14 @@ class MilightSmartRulesView(HomeAssistantView):
 
         op = str(body.get("op") or "upsert")
         if op == "test" and body.get("rule"):
-            res = await execute_ha_smart_rule(hass, http_session, body["rule"], runtime_mem, body.get("pct"))
+            rule_obj = dict(body["rule"])
+            spec_obj = rule_obj.get("ruleSpec") or {}
+            eff_pct = body.get("pct")
+            if eff_pct is None:
+                eff_pct = spec_obj.get("blindTargetPct")
+            if eff_pct is None:
+                eff_pct = spec_obj.get("testPct")
+            res = await execute_ha_smart_rule(hass, http_session, rule_obj, runtime_mem, eff_pct, blocking=True)
             return self.json(res)
         if op == "delete":
             rid = str(body.get("id") or "")

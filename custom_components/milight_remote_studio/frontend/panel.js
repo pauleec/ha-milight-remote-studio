@@ -8,73 +8,73 @@
 (function(root){
   const MODELS = [
     // ================= 1. PANEL REMOTES (White & Black Editions) =================
-    {id:'B8',    base:'B8',    finish:'white', cat:'panel', proto:'fut089',  zones:8, name:'B8 Smart Panel (White)',   sub:'8-Zone RGB+CCT Glass Panel', layout:'b8'},
-    {id:'B8-B',  base:'B8',    finish:'black', cat:'panel', proto:'fut089',  zones:8, name:'B8-B Smart Panel (Black)', sub:'8-Zone RGB+CCT Glass Panel', layout:'b8'},
-    {id:'B4',    base:'B4',    finish:'white', cat:'panel', proto:'rgb_cct', zones:4, name:'B4 / T4 Panel (White)',    sub:'4-Zone RGB+CCT Strip Panel', layout:'b_strip', kind:'b4'},
-    {id:'B4-B',  base:'B4',    finish:'black', cat:'panel', proto:'rgb_cct', zones:4, name:'B4-B / T4 Panel (Black)',  sub:'4-Zone RGB+CCT Strip Panel', layout:'b_strip', kind:'b4'},
-    {id:'B3',    base:'B3',    finish:'white', cat:'panel', proto:'rgbw',    zones:4, name:'B3 / T3 Panel (White)',    sub:'4-Zone RGBW Strip Panel',    layout:'b_strip', kind:'b3'},
-    {id:'B3-B',  base:'B3',    finish:'black', cat:'panel', proto:'rgbw',    zones:4, name:'B3-B / T3 Panel (Black)',  sub:'4-Zone RGBW Strip Panel',    layout:'b_strip', kind:'b3'},
-    {id:'B2',    base:'B2',    finish:'white', cat:'panel', proto:'fut091',  zones:4, name:'B2 / T2 Panel (White)',    sub:'4-Zone CCT Strip Panel',     layout:'b_strip', kind:'b2'},
-    {id:'B2-B',  base:'B2',    finish:'black', cat:'panel', proto:'fut091',  zones:4, name:'B2-B / T2 Panel (Black)',  sub:'4-Zone CCT Strip Panel',     layout:'b_strip', kind:'b2'},
-    {id:'B1',    base:'B1',    finish:'white', cat:'panel', proto:'cct',     zones:4, name:'B1 / T1 Panel (White)',    sub:'4-Zone Brightness Panel',    layout:'b_strip', kind:'b1'},
-    {id:'B1-B',  base:'B1',    finish:'black', cat:'panel', proto:'cct',     zones:4, name:'B1-B / T1 Panel (Black)',  sub:'4-Zone Brightness Panel',    layout:'b_strip', kind:'b1'},
-    {id:'B0',    base:'B0',    finish:'white', cat:'panel', proto:'rgb_cct', zones:1, name:'B0 Panel (White)',         sub:'1-Zone RGB+CCT Wheel Panel', layout:'b0'},
-    {id:'B0-B',  base:'B0',    finish:'black', cat:'panel', proto:'rgb_cct', zones:1, name:'B0-B Panel (Black)',       sub:'1-Zone RGB+CCT Wheel Panel', layout:'b0'},
-    {id:'B5',    base:'B5',    finish:'white', cat:'panel', proto:'cct',     zones:4, name:'B5 4-Bar Panel',           sub:'4-Zone Brightness + S1..S4', layout:'b5'},
-    {id:'U3',    base:'U3',    finish:'white', cat:'panel', proto:'rgb_cct', zones:3, name:'U3 US Panel (RGB+CCT)',    sub:'3-Zone US Portrait Glass',   layout:'u_panel', kind:'u3'},
-    {id:'U2',    base:'U2',    finish:'white', cat:'panel', proto:'fut091',  zones:3, name:'U2 US Panel (CCT)',        sub:'3-Zone US Portrait Glass',   layout:'u_panel', kind:'u2'},
-    {id:'U1',    base:'U1',    finish:'white', cat:'panel', proto:'cct',     zones:3, name:'U1 US Panel (Dimmer)',     sub:'3-Zone US Portrait Glass',   layout:'u_panel', kind:'u1'},
-    {id:'M4',    base:'M4',    finish:'white', cat:'panel', proto:'rgb_cct', zones:4, name:'M4 Italian Panel',         sub:'4-Zone Landscape 7-Column',  layout:'m4'},
-    {id:'K4',    base:'K4',    finish:'white', cat:'panel', proto:'cct',     zones:4, name:'K4 4-Gang Dimmer',         sub:'4-Quadrant Tactile Panel',   layout:'k4'},
-    {id:'ESR2T', base:'ESR2T', finish:'white', cat:'panel', proto:'cct',     zones:2, name:'ESR2T 2-Gang Switch',      sub:'2-Gang Blue-Ring Panel',     layout:'esr2t'},
-    {id:'PUSH3', base:'PUSH3', finish:'white', cat:'panel', proto:'fut020',  zones:1, name:'PUSH3 Rocker Panel',       sub:'1-Gang Push Dimmer Switch',  layout:'push3'},
+    {id:'B8',    base:'B8',    finish:'white', cat:'panel', proto:'fut089',  zones:8, stencilCapable:true, silentZoneLatchPads:true, dualModeLeftSlider:['kelvin','saturation'], name:'B8 Smart Panel (White)',   sub:'8-Zone RGB+CCT Glass Panel', layout:'b8'},
+    {id:'B8-B',  base:'B8',    finish:'black', cat:'panel', proto:'fut089',  zones:8, stencilCapable:true, silentZoneLatchPads:true, dualModeLeftSlider:['kelvin','saturation'], name:'B8-B Smart Panel (Black)', sub:'8-Zone RGB+CCT Glass Panel', layout:'b8'},
+    {id:'B4',    base:'B4',    finish:'white', cat:'panel', proto:'rgb_cct', zones:4, stencilCapable:true, transmittingZoneRockers:true, name:'B4 / T4 Panel (White)',    sub:'4-Zone RGB+CCT Strip Panel', layout:'b_strip', kind:'b4'},
+    {id:'B4-B',  base:'B4',    finish:'black', cat:'panel', proto:'rgb_cct', zones:4, stencilCapable:true, transmittingZoneRockers:true, name:'B4-B / T4 Panel (Black)',  sub:'4-Zone RGB+CCT Strip Panel', layout:'b_strip', kind:'b4'},
+    {id:'B3',    base:'B3',    finish:'white', cat:'panel', proto:'rgbw',    zones:4, stencilCapable:true, silentZoneLatchPads:true, name:'B3 / T3 Panel (White)',    sub:'4-Zone RGBW Strip Panel',    layout:'b_strip', kind:'b3'},
+    {id:'B3-B',  base:'B3',    finish:'black', cat:'panel', proto:'rgbw',    zones:4, stencilCapable:true, silentZoneLatchPads:true, name:'B3-B / T3 Panel (Black)',  sub:'4-Zone RGBW Strip Panel',    layout:'b_strip', kind:'b3'},
+    {id:'B2',    base:'B2',    finish:'white', cat:'panel', proto:'fut091',  zones:4, stencilCapable:true, singleZoneFixed:true, name:'B2 / T2 Panel (White)',    sub:'4-Zone CCT Strip Panel',     layout:'b_strip', kind:'b2'},
+    {id:'B2-B',  base:'B2',    finish:'black', cat:'panel', proto:'fut091',  zones:4, stencilCapable:true, singleZoneFixed:true, name:'B2-B / T2 Panel (Black)',  sub:'4-Zone CCT Strip Panel',     layout:'b_strip', kind:'b2'},
+    {id:'B1',    base:'B1',    finish:'white', cat:'panel', proto:'cct',     zones:4, stencilCapable:true, singleZoneFixed:true, name:'B1 / T1 Panel (White)',    sub:'4-Zone Brightness Panel',    layout:'b_strip', kind:'b1'},
+    {id:'B1-B',  base:'B1',    finish:'black', cat:'panel', proto:'cct',     zones:4, stencilCapable:true, singleZoneFixed:true, name:'B1-B / T1 Panel (Black)',  sub:'4-Zone Brightness Panel',    layout:'b_strip', kind:'b1'},
+    {id:'B0',    base:'B0',    finish:'white', cat:'panel', proto:'rgb_cct', zones:1, stencilCapable:true, singleZoneFixed:true, dualModeLeftSlider:['kelvin','saturation'], name:'B0 Panel (White)',         sub:'1-Zone RGB+CCT Wheel Panel', layout:'b0'},
+    {id:'B0-B',  base:'B0',    finish:'black', cat:'panel', proto:'rgb_cct', zones:1, stencilCapable:true, singleZoneFixed:true, dualModeLeftSlider:['kelvin','saturation'], name:'B0-B Panel (Black)',       sub:'1-Zone RGB+CCT Wheel Panel', layout:'b0'},
+    {id:'B5',    base:'B5',    finish:'white', cat:'panel', proto:'cct',     zones:4, stencilCapable:true, name:'B5 4-Bar Panel',           sub:'4-Zone Brightness + S1..S4', layout:'b5'},
+    {id:'U3',    base:'U3',    finish:'white', cat:'panel', proto:'rgb_cct', zones:3, stencilCapable:true, name:'U3 US Panel (RGB+CCT)',    sub:'3-Zone US Portrait Glass',   layout:'u_panel', kind:'u3'},
+    {id:'U2',    base:'U2',    finish:'white', cat:'panel', proto:'fut091',  zones:3, stencilCapable:true, name:'U2 US Panel (CCT)',        sub:'3-Zone US Portrait Glass',   layout:'u_panel', kind:'u2'},
+    {id:'U1',    base:'U1',    finish:'white', cat:'panel', proto:'cct',     zones:3, stencilCapable:true, name:'U1 US Panel (Dimmer)',     sub:'3-Zone US Portrait Glass',   layout:'u_panel', kind:'u1'},
+    {id:'M4',    base:'M4',    finish:'white', cat:'panel', proto:'rgb_cct', zones:4, stencilCapable:true, name:'M4 Italian Panel',         sub:'4-Zone Landscape 7-Column',  layout:'m4'},
+    {id:'K4',    base:'K4',    finish:'white', cat:'panel', proto:'cct',     zones:4, stencilCapable:true, name:'K4 4-Gang Dimmer',         sub:'4-Quadrant Tactile Panel',   layout:'k4'},
+    {id:'ESR2T', base:'ESR2T', finish:'white', cat:'panel', proto:'cct',     zones:2, stencilCapable:true, name:'ESR2T 2-Gang Switch',      sub:'2-Gang Blue-Ring Panel',     layout:'esr2t'},
+    {id:'PUSH3', base:'PUSH3', finish:'white', cat:'panel', proto:'fut020',  zones:1, stencilCapable:false, name:'PUSH3 Rocker Panel',       sub:'1-Gang Push Dimmer Switch',  layout:'push3'},
 
     // ================= 2. 2.4G RGB+CCT REMOTES =================
-    {id:'FUT100',   base:'FUT100',   finish:'white', cat:'rgbcct', proto:'fut100',  zones:100, name:'FUT100 100-Zone LCD',   sub:'LCD + 3 Sliders + Dual-Bank', layout:'fut100'},
-    {id:'FUT089',   base:'FUT089',   finish:'white', cat:'rgbcct', proto:'fut089',  zones:8,   name:'FUT089 (White)',        sub:'8-Zone RGB+CCT Handheld',     layout:'fut089', sixZone:false},
-    {id:'FUT089-B', base:'FUT089',   finish:'black', cat:'rgbcct', proto:'fut089',  zones:8,   name:'FUT089-B (Black)',      sub:'8-Zone RGB+CCT Handheld',     layout:'fut089', sixZone:false},
-    {id:'FUT089S',  base:'FUT089S',  finish:'white', cat:'rgbcct', proto:'fut089',  zones:6,   name:'FUT089S 6-Zone+Scenes', sub:'6-Zone + S1..S4 Handheld',    layout:'fut089', sixZone:true},
-    {id:'FUT092',   base:'FUT092',   finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:4,   name:'FUT092 (White/Lime)',   sub:'4-Zone RGB+CCT Pebble',       layout:'fut092'},
-    {id:'FUT092-B', base:'FUT092',   finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:4,   name:'FUT092-B (Black)',      sub:'4-Zone RGB+CCT Pebble',       layout:'fut092'},
-    {id:'FUT088',   base:'FUT088',   finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'FUT088 Full-Touch',     sub:'1-Zone RGB+CCT 3x3 Yellow',   layout:'fut088'},
-    {id:'FUT096',   base:'FUT096',   finish:'white', cat:'rgbcct', proto:'rgbw',    zones:4,   name:'FUT096 (White/Yellow)', sub:'4-Zone Touch RGBW Pebble',    layout:'fut_pebble', kind:'fut096'},
-    {id:'FUT096-B', base:'FUT096',   finish:'black', cat:'rgbcct', proto:'rgbw',    zones:4,   name:'FUT096-B (Black)',      sub:'4-Zone Touch RGBW Pebble',    layout:'fut_pebble', kind:'fut096'},
-    {id:'FUT095',   base:'FUT095',   finish:'white', cat:'rgbcct', proto:'rgbw',    zones:4,   name:'FUT095 Button RGBW',    sub:'4-Zone Black-Key RGBW',       layout:'fut_pebble', kind:'fut095'},
-    {id:'C8',       base:'C8',       finish:'black', cat:'rgbcct', proto:'fut089',  zones:8,   name:'C8 8-Zone Matte Black', sub:'8-Zone RGB+CCT Modern',       layout:'c_wheel', zones:8},
-    {id:'C5',       base:'C5',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:4,   name:'C5 4-Zone Matte Black', sub:'4-Zone RGB+CCT Modern',       layout:'c_wheel', zones:4},
-    {id:'C4',       base:'C4',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'C4 Slot RGB+CCT',       sub:'1-Zone Vertical Touch Bar',   layout:'c_slot',  kind:'rgb'},
-    {id:'K6',       base:'K6',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1, wipHidden:true, rotaryWheel:true, noRingSliceStencil:true, name:'K6 Mechanical Rotary Dial (WIP)', sub:'Quarantined pending physical wheel mapping', mount:'puck', w:69, h:69},
-    {id:'VR6',      base:'VR6',      finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   virtualOnly:true, kind:'k6', name:'VR6 Virtual Petal Dial', sub:'Virtual-Only Capacitive Ring Web/3D Dial', mount:'virtual', w:69, h:69},
-    {id:'Y3',       base:'Y3',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:3,   name:'Y3 Desk RGB+CCT',       sub:'3-Zone Vertical Stand Remote',layout:'y_desk',  kind:'y3'},
-    {id:'S2-W',     base:'S2',       finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'S2-W Rainbow Puck',     sub:'1-Zone RGB+CCT Touch Puck',   layout:'s_puck',  kind:'s2', multi:false},
-    {id:'S2-B',     base:'S2',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   name:'S2-B Rainbow (Black)',  sub:'1-Zone RGB+CCT Touch Puck',   layout:'s_puck',  kind:'s2', multi:false},
-    {id:'S2W+',     base:'S2W+',     finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:4,   name:'S2W+ 4-Zone Puck',      sub:'4-Zone RGB+CCT Rainbow Puck', layout:'s_puck',  kind:'s2', multi:true},
+    {id:'FUT100',   base:'FUT100',   finish:'white', cat:'rgbcct', proto:'fut100',  zones:100, stencilCapable:false, name:'FUT100 100-Zone LCD',   sub:'LCD + 3 Sliders + Dual-Bank', layout:'fut100'},
+    {id:'FUT089',   base:'FUT089',   finish:'white', cat:'rgbcct', proto:'fut089',  zones:8,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT089 (White)',        sub:'8-Zone RGB+CCT Handheld',     layout:'fut089', sixZone:false},
+    {id:'FUT089-B', base:'FUT089',   finish:'black', cat:'rgbcct', proto:'fut089',  zones:8,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT089-B (Black)',      sub:'8-Zone RGB+CCT Handheld',     layout:'fut089', sixZone:false},
+    {id:'FUT089S',  base:'FUT089S',  finish:'white', cat:'rgbcct', proto:'fut089',  zones:6,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT089S 6-Zone+Scenes', sub:'6-Zone + S1..S4 Handheld',    layout:'fut089', sixZone:true},
+    {id:'FUT092',   base:'FUT092',   finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:4,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT092 (White/Lime)',   sub:'4-Zone RGB+CCT Pebble',       layout:'fut092'},
+    {id:'FUT092-B', base:'FUT092',   finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:4,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT092-B (Black)',      sub:'4-Zone RGB+CCT Pebble',       layout:'fut092'},
+    {id:'FUT088',   base:'FUT088',   finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:1,   stencilCapable:false, singleZoneFixed:true, name:'FUT088 Full-Touch',     sub:'1-Zone RGB+CCT 3x3 Yellow',   layout:'fut088'},
+    {id:'FUT096',   base:'FUT096',   finish:'white', cat:'rgbcct', proto:'rgbw',    zones:4,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT096 (White/Yellow)', sub:'4-Zone Touch RGBW Pebble',    layout:'fut_pebble', kind:'fut096'},
+    {id:'FUT096-B', base:'FUT096',   finish:'black', cat:'rgbcct', proto:'rgbw',    zones:4,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT096-B (Black)',      sub:'4-Zone Touch RGBW Pebble',    layout:'fut_pebble', kind:'fut096'},
+    {id:'FUT095',   base:'FUT095',   finish:'white', cat:'rgbcct', proto:'rgbw',    zones:4,   stencilCapable:false, transmittingZoneRockers:true, name:'FUT095 Button RGBW',    sub:'4-Zone Black-Key RGBW',       layout:'fut_pebble', kind:'fut095'},
+    {id:'C8',       base:'C8',       finish:'black', cat:'rgbcct', proto:'fut089',  zones:8,   stencilCapable:false, name:'C8 8-Zone Matte Black', sub:'8-Zone RGB+CCT Modern',       layout:'c_wheel', zones:8},
+    {id:'C5',       base:'C5',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:4,   stencilCapable:false, name:'C5 4-Zone Matte Black', sub:'4-Zone RGB+CCT Modern',       layout:'c_wheel', zones:4},
+    {id:'C4',       base:'C4',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   stencilCapable:false, name:'C4 Slot RGB+CCT',       sub:'1-Zone Vertical Touch Bar',   layout:'c_slot',  kind:'rgb'},
+    {id:'K6',       base:'K6',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   stencilCapable:false, wipHidden:true, rotaryWheel:true, noRingSliceStencil:true, name:'K6 Mechanical Rotary Dial (WIP)', sub:'Quarantined pending physical wheel mapping', mount:'puck', w:69, h:69},
+    {id:'VR6',      base:'VR6',      finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   stencilCapable:false, virtualOnly:true, kind:'k6', name:'VR6 Virtual Petal Dial', sub:'Virtual-Only Capacitive Ring Web/3D Dial', mount:'virtual', w:69, h:69},
+    {id:'Y3',       base:'Y3',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:3,   stencilCapable:false, name:'Y3 Desk RGB+CCT',       sub:'3-Zone Vertical Stand Remote',layout:'y_desk',  kind:'y3'},
+    {id:'S2-W',     base:'S2',       finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:1,   stencilCapable:false, name:'S2-W Rainbow Puck',     sub:'1-Zone RGB+CCT Touch Puck',   layout:'s_puck',  kind:'s2', multi:false},
+    {id:'S2-B',     base:'S2',       finish:'black', cat:'rgbcct', proto:'rgb_cct', zones:1,   stencilCapable:false, name:'S2-B Rainbow (Black)',  sub:'1-Zone RGB+CCT Touch Puck',   layout:'s_puck',  kind:'s2', multi:false},
+    {id:'S2W+',     base:'S2W+',     finish:'white', cat:'rgbcct', proto:'rgb_cct', zones:4,   stencilCapable:false, name:'S2W+ 4-Zone Puck',      sub:'4-Zone RGB+CCT Rainbow Puck', layout:'s_puck',  kind:'s2', multi:true},
 
     // ================= 3. CCT & BRIGHTNESS REMOTES =================
-    {id:'FUT094',   base:'FUT094',   finish:'white', cat:'cct', proto:'fut091', zones:4, name:'FUT094 4-Zone CCT',       sub:'CCT Arc + S1..S3 Pebble',     layout:'fut_pebble', kind:'fut094'},
-    {id:'FUT007',   base:'FUT007',   finish:'white', cat:'cct', proto:'cct',    zones:4, name:'FUT007 4-Dot CCT',        sub:'4-Zone Classic Cross-Ring',   layout:'fut_classic', kind:'fut007'},
-    {id:'FUT006',   base:'FUT006',   finish:'white', cat:'cct', proto:'cct',    zones:4, name:'FUT006 Wheel CCT',        sub:'4-Zone Ridged Wheel Remote',  layout:'fut_classic', kind:'fut006'},
-    {id:'FUT087',   base:'FUT087',   finish:'white', cat:'cct', proto:'fut020', zones:1, name:'FUT087 Dimmer (White)',   sub:'Touch Dimming Puck',          layout:'fut087'},
-    {id:'FUT087-B', base:'FUT087',   finish:'black', cat:'cct', proto:'fut020', zones:1, name:'FUT087-B Dimmer (Black)', sub:'Touch Dimming Puck',          layout:'fut087'},
-    {id:'S1-W',     base:'S1',       finish:'white', cat:'cct', proto:'fut091', zones:1, name:'S1-W Sunrise (White)',    sub:'1-Zone CCT Touch Puck',       layout:'s_puck', kind:'s1', multi:false},
-    {id:'S1-B',     base:'S1',       finish:'black', cat:'cct', proto:'fut091', zones:1, name:'S1-B Sunrise (Black)',    sub:'1-Zone CCT Touch Puck',       layout:'s_puck', kind:'s1', multi:false},
-    {id:'S1W+',     base:'S1W+',     finish:'white', cat:'cct', proto:'fut091', zones:4, name:'S1W+ 4-Zone Sunrise',     sub:'4-Zone CCT Touch Puck',       layout:'s_puck', kind:'s1', multi:true},
-    {id:'C1',       base:'C1',       finish:'black', cat:'cct', proto:'fut091', zones:4, name:'C1 4-Zone Diamond CCT',   sub:'5-Diamond Pad + 4 Bars',      layout:'c1'},
-    {id:'C12',      base:'C12',      finish:'black', cat:'cct', proto:'fut091', zones:4, name:'C12 Scroll-Wheel LED',    sub:'100% Display + Thumb Wheel',  layout:'c12'},
-    {id:'C3',       base:'C3',       finish:'black', cat:'cct', proto:'fut091', zones:1, name:'C3 Slot CCT Remote',      sub:'1-Zone Vertical CCT Slot',    layout:'c_slot', kind:'cct'},
-    {id:'C3P',      base:'C3P',      finish:'black', cat:'cct', proto:'fut020', zones:1, name:'C3P Slot Dimmer',         sub:'1-Zone 12-Dot Dimmer Slot',   layout:'c_slot', kind:'dim'},
-    {id:'K5',       base:'K5',       finish:'black', cat:'cct', proto:'fut091', zones:1, name:'K5 CCT LED Knob',         sub:'100% Display + S1..S4 Knob',  layout:'k_display', kind:'k5'},
-    {id:'K0S',      base:'K0S',      finish:'black', cat:'cct', proto:'fut091', zones:4, name:'K0S 4-Zone Knob Panel',   sub:'4-Corner Zone + Center Knob', layout:'k0', zonesMode:true},
-    {id:'K0',       base:'K0',       finish:'black', cat:'cct', proto:'fut091', zones:4, name:'K0 4-Zone/Scene Knob Panel', sub:'4-Corner Zone/Scene + Center Knob',layout:'k0', zonesMode:false},
-    {id:'K3',       base:'K3',       finish:'black', cat:'cct', proto:'fut020', zones:1, name:'K3 / K3P Wheel Panel',    sub:'Square Ridged Wheel Dimmer',  layout:'k3', square:true},
-    {id:'K3S',      base:'K3S',      finish:'black', cat:'cct', proto:'fut020', zones:1, name:'K3S Round Wheel Puck',    sub:'Round Ridged Wheel Dimmer',   layout:'k3', square:false},
-    {id:'K2',       base:'K2',       finish:'white', cat:'cct', proto:'fut091', zones:1, name:'K2 Wall Mini (White)',    sub:'Magnetic Wall 5-Way CCT',     layout:'k2', plate:true},
-    {id:'K2-B',     base:'K2',       finish:'black', cat:'cct', proto:'fut091', zones:1, name:'K2-B Wall Mini (Black)',  sub:'Magnetic Wall 5-Way CCT',     layout:'k2', plate:true},
-    {id:'K2S',      base:'K2S',      finish:'white', cat:'cct', proto:'fut091', zones:1, name:'K2S Mini Puck (White)',   sub:'Round 5-Way CCT Mini Puck',   layout:'k2', plate:false},
-    {id:'K2S-B',    base:'K2S',      finish:'black', cat:'cct', proto:'fut091', zones:1, name:'K2S-B Mini Puck (Black)', sub:'Round 5-Way CCT Mini Puck',   layout:'k2', plate:false},
-    {id:'K1',       base:'K1',       finish:'white', cat:'cct', proto:'fut091', zones:1, name:'K1 Minimalist Knob',      sub:'Square Push-Rotary Panel',    layout:'k1'},
-    {id:'Y2',       base:'Y2',       finish:'black', cat:'cct', proto:'fut091', zones:3, name:'Y2 Desk CCT Remote',      sub:'3-Zone Dual-Bar Stand',       layout:'y_desk', kind:'y2'},
-    {id:'Y1',       base:'Y1',       finish:'black', cat:'cct', proto:'cct',    zones:3, name:'Y1 Desk Brightness',      sub:'3-Zone Single-Bar Stand',     layout:'y_desk', kind:'y1'}
+    {id:'FUT094',   base:'FUT094',   finish:'white', cat:'cct', proto:'fut091', zones:4, stencilCapable:false, transmittingZoneRockers:true, name:'FUT094 4-Zone CCT',       sub:'CCT Arc + S1..S3 Pebble',     layout:'fut_pebble', kind:'fut094'},
+    {id:'FUT007',   base:'FUT007',   finish:'white', cat:'cct', proto:'cct',    zones:4, stencilCapable:false, transmittingZoneRockers:true, name:'FUT007 4-Dot CCT',        sub:'4-Zone Classic Cross-Ring',   layout:'fut_classic', kind:'fut007'},
+    {id:'FUT006',   base:'FUT006',   finish:'white', cat:'cct', proto:'cct',    zones:4, stencilCapable:false, transmittingZoneRockers:true, name:'FUT006 Wheel CCT',        sub:'4-Zone Ridged Wheel Remote',  layout:'fut_classic', kind:'fut006'},
+    {id:'FUT087',   base:'FUT087',   finish:'white', cat:'cct', proto:'fut020', zones:1, stencilCapable:false, name:'FUT087 Dimmer (White)',   sub:'Touch Dimming Puck',          layout:'fut087'},
+    {id:'FUT087-B', base:'FUT087',   finish:'black', cat:'cct', proto:'fut020', zones:1, stencilCapable:false, name:'FUT087-B Dimmer (Black)', sub:'Touch Dimming Puck',          layout:'fut087'},
+    {id:'S1-W',     base:'S1',       finish:'white', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'S1-W Sunrise (White)',    sub:'1-Zone CCT Touch Puck',       layout:'s_puck', kind:'s1', multi:false},
+    {id:'S1-B',     base:'S1',       finish:'black', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'S1-B Sunrise (Black)',    sub:'1-Zone CCT Touch Puck',       layout:'s_puck', kind:'s1', multi:false},
+    {id:'S1W+',     base:'S1W+',     finish:'white', cat:'cct', proto:'fut091', zones:4, stencilCapable:false, name:'S1W+ 4-Zone Sunrise',     sub:'4-Zone CCT Touch Puck',       layout:'s_puck', kind:'s1', multi:true},
+    {id:'C1',       base:'C1',       finish:'black', cat:'cct', proto:'fut091', zones:4, stencilCapable:false, name:'C1 4-Zone Diamond CCT',   sub:'5-Diamond Pad + 4 Bars',      layout:'c1'},
+    {id:'C12',      base:'C12',      finish:'black', cat:'cct', proto:'fut091', zones:4, stencilCapable:false, name:'C12 Scroll-Wheel LED',    sub:'100% Display + Thumb Wheel',  layout:'c12'},
+    {id:'C3',       base:'C3',       finish:'black', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'C3 Slot CCT Remote',      sub:'1-Zone Vertical CCT Slot',    layout:'c_slot', kind:'cct'},
+    {id:'C3P',      base:'C3P',      finish:'black', cat:'cct', proto:'fut020', zones:1, stencilCapable:false, name:'C3P Slot Dimmer',         sub:'1-Zone 12-Dot Dimmer Slot',   layout:'c_slot', kind:'dim'},
+    {id:'K5',       base:'K5',       finish:'black', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'K5 CCT LED Knob',         sub:'100% Display + S1..S4 Knob',  layout:'k_display', kind:'k5'},
+    {id:'K0S',      base:'K0S',      finish:'black', cat:'cct', proto:'fut091', zones:4, stencilCapable:false, name:'K0S 4-Zone Knob Panel',   sub:'4-Corner Zone + Center Knob', layout:'k0', zonesMode:true},
+    {id:'K0',       base:'K0',       finish:'black', cat:'cct', proto:'fut091', zones:4, stencilCapable:false, name:'K0 4-Zone/Scene Knob Panel', sub:'4-Corner Zone/Scene + Center Knob',layout:'k0', zonesMode:false},
+    {id:'K3',       base:'K3',       finish:'black', cat:'cct', proto:'fut020', zones:1, stencilCapable:false, name:'K3 / K3P Wheel Panel',    sub:'Square Ridged Wheel Dimmer',  layout:'k3', square:true},
+    {id:'K3S',      base:'K3S',      finish:'black', cat:'cct', proto:'fut020', zones:1, stencilCapable:false, name:'K3S Round Wheel Puck',    sub:'Round Ridged Wheel Dimmer',   layout:'k3', square:false},
+    {id:'K2',       base:'K2',       finish:'white', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'K2 Wall Mini (White)',    sub:'Magnetic Wall 5-Way CCT',     layout:'k2', plate:true},
+    {id:'K2-B',     base:'K2',       finish:'black', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'K2-B Wall Mini (Black)',  sub:'Magnetic Wall 5-Way CCT',     layout:'k2', plate:true},
+    {id:'K2S',      base:'K2S',      finish:'white', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'K2S Mini Puck (White)',   sub:'Round 5-Way CCT Mini Puck',   layout:'k2', plate:false},
+    {id:'K2S-B',    base:'K2S',      finish:'black', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'K2S-B Mini Puck (Black)', sub:'Round 5-Way CCT Mini Puck',   layout:'k2', plate:false},
+    {id:'K1',       base:'K1',       finish:'white', cat:'cct', proto:'fut091', zones:1, stencilCapable:false, name:'K1 Minimalist Knob',      sub:'Square Push-Rotary Panel',    layout:'k1'},
+    {id:'Y2',       base:'Y2',       finish:'black', cat:'cct', proto:'fut091', zones:3, stencilCapable:false, name:'Y2 Desk CCT Remote',      sub:'3-Zone Dual-Bar Stand',       layout:'y_desk', kind:'y2'},
+    {id:'Y1',       base:'Y1',       finish:'black', cat:'cct', proto:'cct',    zones:3, stencilCapable:false, name:'Y1 Desk Brightness',      sub:'3-Zone Single-Bar Stand',     layout:'y_desk', kind:'y1'}
   ];
 
   function pal(finish){
@@ -1219,18 +1219,16 @@
   }
   // [/PATCH_STUDIO_5_FIXES_V2_CATALOG]
   const CAPACITIVE_LAYOUTS = new Set([
-    'b8', 'b_strip', 'b0', 'b5', 'u_panel', 'm4',
-    'k_display', 's_puck', 'fut087',
-    'fut089', 'fut092', 'c_wheel', 'c_slot'
+    'b8', 'b_strip', 'b0', 'b5', 'u_panel', 'm4', 'k4', 'esr2t'
   ]);
 
   const SINGLE_STICK_ON_LAYOUTS = new Set([
-    'b8', 'b_strip', 'b0', 'b5', 'u_panel', 'm4',
-    's_puck', 'fut087'
+    'b8', 'b_strip', 'b0', 'b5', 'u_panel', 'm4', 'k4', 'esr2t'
   ]);
 
   function getStencilFitMode(modelOrId) {
     const m = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || {}) : (modelOrId || {});
+    if (!isStencilCapable(m)) return 'none';
     if (m.isCustom) return 'single_sheet';
     return SINGLE_STICK_ON_LAYOUTS.has(m.layout) ? 'single_sheet' : 'cut_stickers';
   }
@@ -1239,10 +1237,21 @@
     return getStencilFitMode(modelOrId) === 'single_sheet';
   }
 
+  function isStencilCapable(modelOrId) {
+    if (!modelOrId) return false;
+    const raw = typeof modelOrId === 'string'
+      ? (MODELS.find(x => String(x.id).toUpperCase() === modelOrId.toUpperCase()) || MODELS.find(x => String(x.base || '').toUpperCase() === modelOrId.toUpperCase().replace(/-B$/, '')) || { id: modelOrId })
+      : modelOrId;
+    if (raw.stencilCapable === false) return false;
+    const base = (raw.isCustom || String(raw.id || '').toUpperCase().startsWith('CUST_'))
+      ? (typeof resolveBaseModel === 'function' ? (resolveBaseModel(raw) || raw) : raw)
+      : raw;
+    if (base && base.stencilCapable === false) return false;
+    return CAPACITIVE_LAYOUTS.has(String((base && base.layout) || raw.layout || '').toLowerCase());
+  }
+
   function isCapacitiveFlatPanel(modelOrId) {
-    const m = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || {}) : (modelOrId || {});
-    if (m.isCustom) return true;
-    return CAPACITIVE_LAYOUTS.has(m.layout);
+    return isStencilCapable(modelOrId);
   }
 
 
@@ -2600,7 +2609,8 @@
           ? `<path d="M ${pA.x.toFixed(2)} ${pA.y.toFixed(2)} A ${tr.toFixed(2)} ${tr.toFixed(2)} 0 0 1 ${pB.x.toFixed(2)} ${pB.y.toFixed(2)}" fill="none" stroke="rgba(15,23,42,0.78)" stroke-width="5.6" stroke-linecap="round"/>`
           : '';
         body += `<defs><path id="${tArcId}" d="M ${pA.x.toFixed(2)} ${pA.y.toFixed(2)} A ${tr.toFixed(2)} ${tr.toFixed(2)} 0 0 1 ${pB.x.toFixed(2)} ${pB.y.toFixed(2)}"/></defs>` + pillBg;
-        body += `<text font-family="${escXml(panelFontStack)}" font-size="${(3.35 * panelFontScale).toFixed(2)}" font-weight="800" letter-spacing="0.45" fill="${hdrCol}"${headerGlow} pointer-events="none"><textPath href="#${tArcId}" startOffset="50%" text-anchor="middle" dy="0.34em">${escXml(titleTxt.slice(0, 22))}</textPath></text>`;
+        const pTitleArcFs = Math.max(2.1, Math.min(3.35 * panelFontScale, (Math.PI * tr * (halfSw * 2 / 180)) / Math.max(1, titleTxt.length * 0.62)));
+        body += `<text font-family="${escXml(panelFontStack)}" font-size="${pTitleArcFs.toFixed(2)}" font-weight="800" letter-spacing="0.35" fill="${hdrCol}"${headerGlow} pointer-events="none"><textPath href="#${tArcId}" startOffset="50%" text-anchor="middle" dy="0.34em">${escXml(titleTxt)}</textPath></text>`;
       } else {
         body += `<text x="${(bp.vw / 2).toFixed(1)}" y="${bp.titleY}" text-anchor="middle" font-family="${escXml(panelFontStack)}" font-size="${(7.2 * panelFontScale).toFixed(2)}" font-weight="800" letter-spacing="0.7" fill="${hdrCol}"${headerGlow} pointer-events="none">${escXml(titleTxt)}</text>`;
       }
@@ -2633,14 +2643,31 @@
 
     function fitText(str, maxW, desiredFs, minFs, charFactor) {
       const s = String(str || '').trim();
-      if (!s) return { text: '', fs: minFs };
-      const usableW = Math.max(8, maxW - 2.0);
+      if (!s) return { text: '', lines: [], fs: minFs };
+      const usableW = Math.max(8, maxW - 1.6);
       const cf = charFactor || 0.54;
-      const idealFs = usableW / Math.max(1, s.length * cf);
-      const fs = Math.max(minFs || 2.8, Math.min(desiredFs || 8.5, idealFs));
-      const maxChars = Math.max(1, Math.floor(usableW / Math.max(0.12, fs * cf)));
-      const text = s.length > maxChars ? (maxChars > 2 ? s.slice(0, maxChars - 1) + '…' : s.slice(0, maxChars)) : s;
-      return { text, fs };
+      const dFs = desiredFs || 8.5;
+      const floorFs = Math.max(1.8, Math.min(minFs || 2.6, dFs));
+      const oneLineFs = usableW / Math.max(1, s.length * cf);
+      // Fits comfortably on 1 line above floorFs -> keep single line (ZERO ellipsis)
+      if (oneLineFs >= floorFs) {
+        return { text: s, lines: [s], fs: Math.min(dFs, oneLineFs) };
+      }
+      // Try splitting onto 2 balanced lines at a natural break (space, slash, dot, hyphen)
+      const parts = s.split(/[\s\/\-·]+/).filter(Boolean);
+      if (parts.length >= 2) {
+        let bestL = parts[0], bestR = parts.slice(1).join(' '), bestMaxLen = Math.max(bestL.length, bestR.length);
+        for (let i = 1; i < parts.length; i++) {
+          const l = parts.slice(0, i).join(' ');
+          const r = parts.slice(i).join(' ');
+          const mx = Math.max(l.length, r.length);
+          if (mx < bestMaxLen) { bestL = l; bestR = r; bestMaxLen = mx; }
+        }
+        const twoFs = Math.max(1.9, Math.min(dFs * 0.9, usableW / Math.max(1, bestMaxLen * cf)));
+        return { text: s, lines: [bestL, bestR], fs: twoFs };
+      }
+      // Single long token: auto-scale font cleanly so 100% of characters print (never truncate with '…')
+      return { text: s, lines: [s], fs: Math.max(1.8, Math.min(dFs, oneLineFs)) };
     }
 
     function resolveIconObj(icoKey, cfg, isEndSlot) {
@@ -2731,14 +2758,28 @@
         const baseSubFs = Math.min(4.8, (lblFit.fs || padH * 0.25) * 0.74);
         const subFit = wantSub ? fitText(rawSub, textAvailW + 2.4, baseSubFs, 2.7, pf.charFactor) : { text: '', fs: 0 };
 
-        const tH = (lblFit.text ? lblFit.fs * 1.10 : 0) + (subFit.text ? subFit.fs * 1.12 : 0);
+        const emitFittedLines = (xPos, yTop, fit, weight, fillCol) => {
+          const lns = (fit.lines && fit.lines.length) ? fit.lines : (fit.text ? [fit.text] : []);
+          let curY = yTop, res = '';
+          lns.forEach((ln) => {
+            res += `<text x="${xPos.toFixed(2)}" y="${(curY + fit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${fit.fs.toFixed(2)}" font-weight="${weight}" fill="${fillCol}"${haloAttr} pointer-events="none">${escXml(ln)}</text>`;
+            curY += fit.fs * 1.10;
+          });
+          return { svg: res, height: lns.length * fit.fs * 1.10 };
+        };
+
+        const lblCount = (lblFit.lines && lblFit.lines.length) || (lblFit.text ? 1 : 0);
+        const subCount = (subFit.lines && subFit.lines.length) || (subFit.text ? 1 : 0);
+        const tH = lblCount * lblFit.fs * 1.10 + subCount * subFit.fs * 1.12;
         let ty = cy - tH / 2;
         if (lblFit.text) {
-          out += `<text x="${textCx.toFixed(2)}" y="${(ty + lblFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${lblFit.fs.toFixed(2)}" font-weight="800" fill="${ink}"${haloAttr} pointer-events="none">${escXml(lblFit.text)}</text>`;
-          ty += lblFit.fs * 1.10;
+          const lr = emitFittedLines(textCx, ty, lblFit, '800', ink);
+          out += lr.svg;
+          ty += lr.height;
         }
         if (subFit.text) {
-          out += `<text x="${textCx.toFixed(2)}" y="${(ty + subFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${subFit.fs.toFixed(2)}" font-weight="700" fill="${effSubInk}"${haloAttr} pointer-events="none">${escXml(subFit.text)}</text>`;
+          const sr = emitFittedLines(textCx, ty, subFit, '700', effSubInk);
+          out += sr.svg;
         }
 
         const iy = cy - icoSz / 2;
@@ -2768,7 +2809,9 @@
       const wantSub = Boolean(rawSub && (explicitSub ? padH >= 17.5 : padH >= (hasIco ? 23.5 : 15.0)));
       const subFit = wantSub ? fitText(rawSub, padW, baseSubFs, 2.8, pf.charFactor) : { text: '', fs: 0 };
 
-      const textBlockH = (lblFit.text ? lblFit.fs * 1.12 : 0) + (subFit.text ? subFit.fs * 1.15 : 0);
+      const lblLines = (lblFit.lines && lblFit.lines.length) || (lblFit.text ? 1 : 0);
+      const subLines = (subFit.lines && subFit.lines.length) || (subFit.text ? 1 : 0);
+      const textBlockH = lblLines * lblFit.fs * 1.12 + subLines * subFit.fs * 1.15;
       const availForIco = hasIco ? (textBlockH > 0 ? Math.max(4.8, padH - textBlockH - 2.2) : Math.min(padW * 0.68, padH * 0.68)) : 0;
       const icoSz = hasIco ? Math.max(4.8, Math.min(13.2, availForIco)) : 0;
 
@@ -2783,11 +2826,18 @@
       const renderTextAt = (yStart) => {
         let ty = yStart, tOut = '';
         if (lblFit.text) {
-          tOut += `<text x="${cx.toFixed(2)}" y="${(ty + lblFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${lblFit.fs.toFixed(2)}" font-weight="800" fill="${ink}"${haloAttr} pointer-events="none">${escXml(lblFit.text)}</text>`;
-          ty += lblFit.fs * 1.12;
+          const lns = (lblFit.lines && lblFit.lines.length) ? lblFit.lines : [lblFit.text];
+          lns.forEach((ln) => {
+            tOut += `<text x="${cx.toFixed(2)}" y="${(ty + lblFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${lblFit.fs.toFixed(2)}" font-weight="800" fill="${ink}"${haloAttr} pointer-events="none">${escXml(ln)}</text>`;
+            ty += lblFit.fs * 1.12;
+          });
         }
         if (subFit.text) {
-          tOut += `<text x="${cx.toFixed(2)}" y="${(ty + subFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${subFit.fs.toFixed(2)}" font-weight="700" fill="${effSubInk}"${haloAttr} pointer-events="none">${escXml(subFit.text)}</text>`;
+          const lnsS = (subFit.lines && subFit.lines.length) ? subFit.lines : [subFit.text];
+          lnsS.forEach((ln) => {
+            tOut += `<text x="${cx.toFixed(2)}" y="${(ty + subFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${subFit.fs.toFixed(2)}" font-weight="700" fill="${effSubInk}"${haloAttr} pointer-events="none">${escXml(ln)}</text>`;
+            ty += subFit.fs * 1.15;
+          });
         }
         return tOut;
       };
@@ -3032,8 +3082,15 @@
                   const isz = Math.max(5.5, Math.min(8.5, ringThick * 0.56));
                   body += paintIconMarkup(ico, mp.x - isz / 2, mp.y - isz / 2, isz, ink);
                 } else if (lblStr) {
-                  const cFs = Math.max(4.4, Math.min(6.6, ringThick * 0.42)) * pf.scale;
-                  body += `<text x="${mp.x.toFixed(2)}" y="${(mp.y + cFs * 0.35).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${cFs.toFixed(2)}" font-weight="800" fill="${ink}" pointer-events="none">${escXml(lblStr.slice(0, 4))}</text>`;
+                  const arcW = Math.max(8, ((arcSpan * Math.PI) / 180) * ((s.rIn + s.rOut) / 2));
+                  const cFit = fitText(lblStr, arcW, Math.max(4.0, Math.min(6.4, ringThick * 0.40)) * pf.scale, 2.2, pf.charFactor);
+                  const cLns = (cFit.lines && cFit.lines.length) ? cFit.lines : [lblStr];
+                  const totCH = cLns.length * cFit.fs * 1.08;
+                  let cyT = mp.y - totCH / 2;
+                  cLns.forEach((ln) => {
+                    body += `<text x="${mp.x.toFixed(2)}" y="${(cyT + cFit.fs * 0.82).toFixed(2)}" text-anchor="middle" font-family="${escXml(pf.stack)}" font-size="${cFit.fs.toFixed(2)}" font-weight="800" fill="${ink}" pointer-events="none">${escXml(ln)}</text>`;
+                    cyT += cFit.fs * 1.08;
+                  });
                 }
               }
             }
@@ -3275,6 +3332,39 @@
       }
     });
 
+    // Mode A / Mode B matte-vinyl silent-zone mask plates on B8 & B3 (D31)
+    const _panelMode = (facia && facia.panelMode) || '';
+    const _actRooms = Number((facia && facia.activeRoomCount) || 0);
+    if (!o.xrayPeel && (m.layout === 'b8' || (m.layout === 'b_strip' && m.kind === 'b3'))) {
+      const isDarkFace = (m.finish === 'black') || /black/i.test(String(facia.theme || ''));
+      const mFill = darkPreview ? '#0f172a' : (isDarkFace ? '#111827' : '#f1f5f9');
+      const mStroke = darkPreview ? '#334155' : (isDarkFace ? '#334155' : '#cbd5e1');
+      const mInk = darkPreview ? '#94a3b8' : (isDarkFace ? '#cbd5e1' : '#334155');
+      if (m.layout === 'b8' && _panelMode === 'dedicated_panel') {
+        body += `<g data-masked-silent-deck="1" pointer-events="none">
+          <rect x="20" y="171" width="150" height="28" rx="14" fill="${mFill}" stroke="${mStroke}" stroke-width="0.9"/>
+          <rect x="51" y="202.5" width="119" height="28" rx="14" fill="${mFill}" stroke="${mStroke}" stroke-width="0.9"/>
+          <text x="95" y="183.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="4.6" font-weight="800" letter-spacing="0.35" fill="${mInk}">DEDICATED PANEL · ZONES 0–8</text>
+          <text x="95" y="191.0" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="3.6" font-weight="700" fill="${mInk}" opacity="0.78">Silent latch pads masked under matte vinyl</text>
+          <text x="110.5" y="217.5" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="3.9" font-weight="700" fill="${mInk}" opacity="0.78">60S PAD EXPOSED · Z5–8 MASKED</text>
+        </g>`;
+      } else if (m.layout === 'b8' && _panelMode === 'room_switcher' && _actRooms >= 2 && _actRooms < 8) {
+        let unusedSvg = '';
+        bp.slots.forEach((sl) => {
+          if (sl.zone !== undefined && sl.zone !== null && sl.zone > _actRooms) {
+            unusedSvg += `<circle cx="${sl.cx}" cy="${sl.cy}" r="${(sl.r + 0.8).toFixed(1)}" fill="${mFill}" stroke="${mStroke}" stroke-width="0.8" stroke-dasharray="1.8 1.5"/>`;
+          }
+        });
+        if (unusedSvg) body += `<g data-masked-unused-zones="1" pointer-events="none">${unusedSvg}</g>`;
+      } else if (m.layout === 'b_strip' && m.kind === 'b3' && _panelMode === 'dedicated_panel') {
+        body += `<g data-masked-silent-deck="1" pointer-events="none">
+          <rect x="22" y="129" width="166" height="60" rx="6" fill="${mFill}" stroke="${mStroke}" stroke-width="0.9"/>
+          <text x="105" y="156" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="5.6" font-weight="800" letter-spacing="0.4" fill="${mInk}">DEDICATED PANEL · ALL ZONES 0–4</text>
+          <text x="105" y="165" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-size="4.0" font-weight="700" fill="${mInk}" opacity="0.8">Silent latch pads masked under matte vinyl</text>
+        </g>`;
+      }
+    }
+
     return `<svg viewBox="0 0 ${bp.vw} ${bp.vh}" width="${Math.round(bp.vw * sc)}" height="${Math.round(bp.vh * sc)}">${body}</svg>`;
   }
 
@@ -3290,8 +3380,8 @@
         if (!isMultiZone) return preset;
         const clone = Object.assign({}, preset, {
           zone_scoped: true,
-          rf_latch_scope: 'Zone-Scoped (latches to active Zone X)',
-          rf_latch_warning: 'Physical Mi-Boxer multi-zone RF hardware latches shared sliders/wheel/mode keys to the last-pressed Zone X (group_id=X).'
+          rf_latch_scope: 'Zone-Scoped (latches to active zone)',
+          rf_latch_warning: 'Physical Mi-Boxer multi-zone RF hardware latches shared sliders/wheel/mode keys to the last-selected zone (active group_id).'
         });
         if (clone.facia && clone.facia.pads) {
           const nextPads = {};
@@ -3299,7 +3389,7 @@
             const pv = clone.facia.pads[k];
             const isShared = /^(hue_seg_|sat_seg_|bri_seg_|cct_seg_|bri_bar|cct_bar|sat_bar|center_w|btn_m|btn_sdn|btn_sup|btn_60s)/i.test(k);
             nextPads[k] = (isShared && pv && typeof pv === 'object')
-              ? Object.assign({}, pv, { zone_scoped: true, scopeNote: 'Zone-Scoped (latches to active Zone X)' })
+              ? Object.assign({}, pv, { zone_scoped: true, scopeNote: 'Zone-Scoped (latches to active zone)' })
               : pv;
           });
           clone.facia = Object.assign({}, clone.facia, { pads: nextPads });
@@ -3590,8 +3680,8 @@
         },
         {
           id: 'b8_petal_zone1_3d_home', tier: 'smarthome',
-          name: 'Petal Hybrid: Zone-1 Whole 3D Home (6-Petal Ring + Split Bars)',
-          desc: 'Controls every 3D Smart Home device from Zone 1 over the Botanical Petal graphic: Curtains, Blinds, Split AC, Ceiling Fan, Radiator, Sprinklers, Garage, Gate, Lights & Scenes!',
+          name: 'Petal Hybrid: Dedicated Smart Panel (Mode A · Zones 0–8)',
+          desc: 'Dedicated single-purpose panel (Mode A): matches incoming group_id 0–8, listens to both kelvin + saturation on the left slider, and cleanly masks the silent bottom zone deck under matte vinyl.',
           touch_zones: {
             hue_ring: { enabled: true, segments: 6, offset_deg: -30, zone_mask: 65535, labels: ['Curtains','Blinds','Split AC','Fan 1-6','Radiator','Lawn'] },
             sat_bar:  { enabled: true, segments: 2, offset_deg: 0,   zone_mask: 65535, labels: ['Gate','Garage'] },
@@ -3600,7 +3690,8 @@
           },
           facia: {
             v: 2, enabled: true, theme: 'matte_black', fontFamily: 'geometric', fontScale: 102,
-            panelTitle: '3D SMART HOME • ZONE 1', defaultPadStyle: 'dark_pill', showLedPinhole: true, hideLogo: true,
+            panelMode: 'dedicated_panel', zoneAgnostic: true, dualModeLeftSlider: true,
+            panelTitle: '3D SMART HOME • ALL ZONES', defaultPadStyle: 'dark_pill', showLedPinhole: true, hideLogo: true,
             luminous: { enabled: true, border: true, header: true, slots: true },
             bgImage: { presetId: 'sunflower_auto', name: 'Dual-Petal Sunflower', dataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>', fit: 'stretch', scale: 100, x: 0, y: 0, opacity: 96, padAlpha: 20 },
             pads: {
@@ -3619,23 +3710,23 @@
               btn_sdn:   { style: 'dark_pill', icon: 'curtains', label: 'Drapes' },
               btn_m:     { style: 'dark_pill', icon: 'sparkles', label: 'Party FX' },
               btn_sup:   { style: 'dark_pill', icon: 'fan', label: 'Breeze' },
-              zone_0:    { style: 'dark_pill', icon: 'home_all', label: 'Estate' },
-              zone_1:    { style: 'dark_pill', icon: 'home_all', label: '3D Home', luminous: true },
-              zone_2:    { style: 'dark_pill', icon: 'blinds', label: 'Study' },
-              zone_3:    { style: 'dark_pill', icon: 'ac', label: 'Bed AC' },
-              zone_4:    { style: 'dark_pill', icon: 'fan', label: 'Lounge' },
               btn_60s:   { style: 'dark_pill', icon: 'shield_home', label: 'Lockdown' },
-              zone_5:    { style: 'dark_pill', icon: 'heater', label: 'Hall' },
-              zone_6:    { style: 'dark_pill', icon: 'garage_door', label: 'Garage' },
-              zone_7:    { style: 'dark_pill', icon: 'gate', label: 'Gate' },
-              zone_8:    { style: 'dark_pill', icon: 'sprinkler', label: 'Garden' }
+              zone_0:    { style: 'blank' },
+              zone_1:    { style: 'blank' },
+              zone_2:    { style: 'blank' },
+              zone_3:    { style: 'blank' },
+              zone_4:    { style: 'blank' },
+              zone_5:    { style: 'blank' },
+              zone_6:    { style: 'blank' },
+              zone_7:    { style: 'blank' },
+              zone_8:    { style: 'blank' }
             }
           }
         },
         {
           id: 'b8_hybrid_arc_and_bar_sliders', tier: 'smarthome',
-          name: 'Hybrid Arc + Straight Sliders Showcase (0–100% & 100–0%)',
-          desc: 'Showcases centered circular arc labels with top/bottom icons, 2 curved variable sliders (Blinds 100–0%, Fan 0–100%), 2 multi-tap slices, AND 2 straight variable sliders (Dimmer 15–100%, Warmth 0–100%)',
+          name: 'Hybrid Arc + Straight Sliders (Mode A · Dedicated Panel)',
+          desc: 'Mode A Dedicated Panel: matches incoming group_id 0–8, listens to dual kelvin+saturation left slider, masks silent latch deck under matte vinyl, keeps 60S transmitting pad exposed.',
           touch_zones: {
             hue_ring: { enabled: true, segments: 4, offset_deg: -45, zone_mask: 65535, labels: ['Blinds','Fan','Climate','Cinema'] },
             sat_bar:  { enabled: true, segments: 2, offset_deg: 0,   zone_mask: 65535, labels: ['Dimmer','Warmth'] },
@@ -3644,6 +3735,7 @@
           },
           facia: {
             enabled: true, theme: defTheme, fontFamily: 'geometric', fontScale: 105,
+            panelMode: 'dedicated_panel', zoneAgnostic: true, dualModeLeftSlider: true,
             panelTitle: 'HYBRID SLIDER STUDIO', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
             luminous: { enabled: true, border: true, header: true, slots: false },
             pads: {
@@ -3660,16 +3752,53 @@
               btn_sdn:   { icon: 'curtains',   iconPos: 'top',    label: 'Privacy' },
               btn_m:     { icon: 'sparkles',   iconPos: 'top',    label: 'Scene' },
               btn_sup:   { icon: 'speaker',    iconPos: 'top',    label: 'Sonos',   multifunc: { enabled: true, steps: 5, unit: 'Vol' } },
-              zone_0:    { icon: 'home_all',   label: 'All' },
-              zone_1:    { icon: 'sofa',       label: 'Living' },
-              zone_2:    { icon: 'kitchen',    label: 'Kitchen' },
-              zone_3:    { icon: 'dining',     label: 'Dining' },
-              zone_4:    { icon: 'bed',        label: 'Master' },
               btn_60s:   { icon: 'lock',       label: 'Away' },
-              zone_5:    { icon: 'bed_single', label: 'Guest' },
-              zone_6:    { icon: 'desk',       label: 'Study' },
-              zone_7:    { icon: 'bath',       label: 'Bath' },
-              zone_8:    { icon: 'garden',     label: 'Patio' }
+              zone_0:    { style: 'blank' },
+              zone_1:    { style: 'blank' },
+              zone_2:    { style: 'blank' },
+              zone_3:    { style: 'blank' },
+              zone_4:    { style: 'blank' },
+              zone_5:    { style: 'blank' },
+              zone_6:    { style: 'blank' },
+              zone_7:    { style: 'blank' },
+              zone_8:    { style: 'blank' }
+            }
+          }
+        },
+        {
+          id: 'b8_4room_switcher', tier: 'smarthome',
+          name: 'B8 4-Room Switcher (Mode B · Rooms 1–4 Active)',
+          desc: 'Mode B Multi-Room Switcher: silent latch pads 1–4 switch active room context locally (no RF sent until ON/OFF/slider); unused zones 5–8 masked cleanly.',
+          touch_zones: {
+            hue_ring: { enabled: false, segments: 4, offset_deg: 0, zone_mask: 65535, labels: ['','','',''] },
+            sat_bar:  { enabled: false, segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['',''] },
+            bri_bar:  { enabled: false, segments: 4, offset_deg: 0, zone_mask: 65535, labels: ['','','',''] },
+            cct_bar:  { enabled: false, segments: 4, offset_deg: 0, zone_mask: 65535, labels: ['','','',''] }
+          },
+          facia: {
+            enabled: true, theme: defTheme, fontFamily: 'sans', fontScale: 100,
+            panelMode: 'room_switcher', activeRoomCount: 4, dualModeLeftSlider: true,
+            panelTitle: '4-ROOM SWITCHER', defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
+            luminous: { enabled: true, border: true, header: true, slots: false },
+            pads: {
+              sat_bar:  { icon: 'bulb', label: 'Warm/Sat', sublabel: 'Dual-Mode' },
+              bri_bar:  { icon: 'sun',  label: 'Dimmer',   sublabel: '1→100%' },
+              center_w: { icon: 'downlight', label: 'White' },
+              btn_on:   { icon: 'power', label: 'ON', luminous: true },
+              btn_off:  { icon: 'moon',  label: 'OFF' },
+              btn_sdn:  { icon: 'lamp',  label: 'S-' },
+              btn_m:    { icon: 'sparkles', label: 'M' },
+              btn_sup:  { icon: 'sun',   label: 'S+' },
+              zone_0:   { icon: 'home_all', label: 'All' },
+              zone_1:   { icon: 'sofa',  label: 'Lounge' },
+              zone_2:   { icon: 'desk',  label: 'Study' },
+              zone_3:   { icon: 'bed',   label: 'Suite' },
+              zone_4:   { icon: 'garden', label: 'Patio' },
+              btn_60s:  { icon: 'timer', label: '60s Off' },
+              zone_5:   { style: 'blank' },
+              zone_6:   { style: 'blank' },
+              zone_7:   { style: 'blank' },
+              zone_8:   { style: 'blank' }
             }
           }
         },
@@ -3876,8 +4005,8 @@
       const zPads = {
         btn_on:  { icon: 'power', label: 'ON' },
         btn_off: { icon: 'moon',  label: 'OFF' },
-        bri_bar: { icon: 'sun',   label: 'Brightness (Zone X)', sublabel: 'Latches to Zone X' },
-        cct_bar: { icon: 'bulb',  label: 'Kelvin (Zone X)',     sublabel: 'Latches to Zone X' }
+        bri_bar: { icon: 'sun',   label: 'Brightness (Active Zone)', sublabel: 'Controls Active Zone' },
+        cct_bar: { icon: 'bulb',  label: 'Kelvin (Active Zone)',     sublabel: 'Controls Active Zone' }
       };
       for (let zi = 1; zi <= zc; zi++) zPads['zone_' + zi] = { icon: zIcons[zi - 1], label: zLabels[zi - 1] };
       return filterTier([
@@ -3888,8 +4017,8 @@
           touch_zones: {
             hue_ring: { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
             sat_bar:  { enabled: false, segments: 1, offset_deg: 0, zone_mask: 65535, labels: [''] },
-            bri_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Brightness (Zone X)'] },
-            cct_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Kelvin (Zone X)'] }
+            bri_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Brightness (Active Zone)'] },
+            cct_bar:  { enabled: true,  segments: 1, offset_deg: 0, zone_mask: 65535, labels: ['Kelvin (Active Zone)'] }
           },
           facia: {
             enabled: true, theme: defTheme, panelTitle: `${zc}-ZONE CCT LIGHTING`, defaultPadStyle: 'keycap', showLedPinhole: true, hideLogo: true,
@@ -3906,7 +4035,7 @@
       {
         id: 'strip_dual_dim_cct_lighting', tier: 'lighting',
         name: 'Zone-Scoped Sliders: Dimmer (5–100%) + Kelvin CCT',
-        desc: 'Zone-Scoped (latches to active Zone X): splits the top touch bar into Brightness & Warm-to-Daylight CCT for whichever Zone 1–4 is latched',
+        desc: 'Zone-Scoped (latches to active zone): splits the top touch bar into Brightness & Warm-to-Daylight CCT for whichever Zone 1–4 is latched',
         touch_zones: {
           hue_ring: { enabled: topSurf === 'hue_ring', segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['Dimmer','Kelvin'] },
           cct_bar:  { enabled: topSurf === 'cct_bar',  segments: 2, offset_deg: 0, zone_mask: 65535, labels: ['Dimmer','Kelvin'] },
@@ -4163,7 +4292,7 @@
     const m = typeof modelOrId === 'string' ? (MODELS.find(x => x.id === modelOrId) || MODELS[0]) : (modelOrId || MODELS[0]);
     const effFacia = o.facia || m.facia || null;
     const effTz = o.touchZones || m.touchZones || null;
-    if (isCapacitiveFlatPanel(m) && ((effFacia && effFacia.enabled) || o.editorMode)) {
+    if (isStencilCapable(m) && ((effFacia && effFacia.enabled) || o.editorMode)) {
       return renderCapacitiveStencilSvg(m, Object.assign({}, o, { facia: effFacia, touchZones: effTz }));
     }
     return _baseRenderModelSvg(m, o);
@@ -4172,7 +4301,8 @@
   // Built-in Custom Showcase Remotes demonstrating Segmented Arc Sliders + Straight Bar Sliders
   (function seedBuiltInShowcaseRemotes() {
     const b8Presets = getSamplePresetsForModel('B8');
-    const b8Hybrid = b8Presets && b8Presets[0];
+    const b8Hybrid = b8Presets && (b8Presets.find(p => p.id === 'b8_hybrid_arc_and_bar_sliders') || b8Presets[0]);
+    const b8RoomSw = b8Presets && b8Presets.find(p => p.id === 'b8_4room_switcher');
     const b3Presets = getSamplePresetsForModel('B3');
     const b3Dual = b3Presets && b3Presets[0];
     const seeds = [];
@@ -4180,7 +4310,7 @@
       seeds.push({
         id: 'CUST_B8_SLIDER_SHOWCASE',
         baseId: 'B8',
-        name: 'B8 Showcase: Arc + Bar Variable Sliders',
+        name: 'B8 Showcase: Arc + Bar Variable Sliders (Mode A)',
         series: 'Custom Stencil Showcase',
         protocol: 'fut089',
         zones: 8,
@@ -4188,6 +4318,20 @@
         isBuiltInShowcase: true,
         touchZones: b8Hybrid.touch_zones,
         facia: b8Hybrid.facia
+      });
+    }
+    if (b8RoomSw) {
+      seeds.push({
+        id: 'CUST_B8_4ROOM_SWITCHER',
+        baseId: 'B8',
+        name: 'B8 Showcase: 4-Room Switcher (Mode B)',
+        series: 'Custom Stencil Showcase',
+        protocol: 'fut089',
+        zones: 8,
+        isCustom: true,
+        isBuiltInShowcase: true,
+        touchZones: b8RoomSw.touch_zones,
+        facia: b8RoomSw.facia
       });
     }
     if (b3Dual) {
@@ -4229,6 +4373,10 @@
     const sharedControls = ['Brightness'];
     if (hasCct) sharedControls.push('CCT/Kelvin');
     if (hasRgb) sharedControls.push('ColorWheel', 'W', 'M', 'S+/S-');
+    const silentZoneLatchPads = Boolean(m.silentZoneLatchPads);
+    const transmittingZoneRockers = Boolean(m.transmittingZoneRockers);
+    const singleZoneFixed = Boolean(m.singleZoneFixed);
+    const dualModeLeftSlider = Array.isArray(m.dualModeLeftSlider) ? m.dualModeLeftSlider.slice() : null;
     return {
       id: m.id,
       baseId: m.base || m.id,
@@ -4237,13 +4385,21 @@
       isMultiZoneLatching,
       hasRgb,
       hasCct,
-      latchClass: isMultiZoneLatching ? `${zones}Z Stateful RF Latch (group_id=X)` : '1Z Direct Hardware',
+      silentZoneLatchPads,
+      transmittingZoneRockers,
+      singleZoneFixed,
+      dualModeLeftSlider,
+      latchClass: silentZoneLatchPads ? `${zones}Z Silent Zone-Latch (0 RF on 1..${zones}/All)` : (transmittingZoneRockers ? `${zones}Z Transmitting Rockers (ON/OFF + Latch)` : (singleZoneFixed ? '1Z Fixed Direct' : (isMultiZoneLatching ? `${zones}Z Stateful RF Latch (group_id=X)` : '1Z Direct Hardware'))),
+      stencilCapable: isStencilCapable(m),
       sharedControls,
-      rfLatchScope: isMultiZoneLatching ? 'Zone-Scoped (latches to active Zone X)' : 'Single-Zone Direct',
+      rfLatchScope: isMultiZoneLatching ? 'Zone-Scoped (latches to active zone)' : 'Single-Zone Direct',
       warnIfZoneAgnostic: (padKey, isPhysicalRf) => {
+        if (silentZoneLatchPads && /^(zone_0|zone_[1-8])$/i.test(String(padKey || ''))) {
+          return `Silent Latch Pad: On physical ${m.id}, "${padKey}" transmits ZERO RF packets — it only switches active group_id locally on the glass panel.`;
+        }
         if (!isMultiZoneLatching || !isPhysicalRf) return null;
         if (/^(hue_seg_|sat_seg_|bri_seg_|cct_seg_|bri_bar|cct_bar|sat_bar|center_w|btn_m|btn_sdn|btn_sup|btn_60s)/i.test(String(padKey || ''))) {
-          return `Zone-Scoped RF Warning: On physical ${m.id} (${zones}Z), "${padKey}" ALWAYS sends with the last-pressed Zone X (group_id=X). Bind per-Zone X or use a Virtual Remote for zone-agnostic triggers.`;
+          return `Zone-Scoped RF Warning: On physical ${m.id} (${zones}Z), "${padKey}" ALWAYS sends with the last-selected zone (active group_id). Bind per-Active Zone or use a Mode A Dedicated Panel (zoneAgnostic: true).`;
         }
         return null;
       }
@@ -4262,6 +4418,7 @@
     autoContrastInk: mlrsCatalogAutoContrastInk,
     resolveSliderTrackAutoColor: mlrsResolveSliderTrackAutoColor,
     buildDynamicFaciaArtwork,
+    isStencilCapable,
     isCapacitiveFlatPanel,
     isSingleStickOnStencilReady,
     getStencilFitMode,
@@ -4283,6 +4440,8 @@
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 })();
+
+
 // [MLRS_QR_IDLE_SOCKET_GUARD_V1]
 // Closes persistent SSE streams & pauses background GET polls 5s after mobile screen lock (visibilitychange)
 // so idle QR guest phones in pockets do not starve the ESP32's 6-8 lwIP socket pool. Stateless POST taps fire immediately.
@@ -4809,20 +4968,20 @@
     const map = {
       roller: "13, 148, 136",
       plantation: "14, 116, 144",
-      venetian: "99, 102, 241",
-      curtain: "139, 92, 246",
+      venetian: "2, 132, 199",
+      curtain: "37, 99, 235",
       spin: "14, 165, 233",
       thermal: "2, 132, 199",
       heat: "234, 88, 12",
       spray: "16, 185, 129",
-      eq: "236, 72, 153",
+      eq: "2, 132, 199",
       radar: "59, 130, 246",
-      rgb_wheel: "168, 85, 247",
+      rgb_wheel: "14, 165, 233",
       cct_wave: "14, 165, 233",
       speed_up: "16, 185, 129",
-      speed_down: "99, 102, 241",
+      speed_down: "14, 116, 144",
       power_off: "100, 116, 139",
-      scene_spark: "139, 92, 246",
+      scene_spark: "37, 99, 235",
       glow: "14, 165, 233"
     };
     return map[scene] || "14, 165, 233";
@@ -6135,8 +6294,8 @@
       if (changed) {
         const zMem = rememberedSliderByZone[activeZone];
         const memVal = zMem ? (workingMode === 'color' ? zMem.sat : zMem.cct) : undefined;
-        if (typeof memVal === 'number' && typeof lookupHitPoint === 'function') {
-          const pt = lookupHitPoint(workingMode === 'color' ? 'saturation' : 'kelvin', memVal, activeZone);
+        if (typeof memVal === 'number' && typeof window.mlrsLookupHitPoint === 'function') {
+          const pt = window.mlrsLookupHitPoint(workingMode === 'color' ? 'saturation' : 'kelvin', memVal, activeZone);
           if (pt && typeof showFingerPuck === 'function') {
             showFingerPuck(pt.x, pt.y, `${Math.round(memVal)}%`, false, 'ui_analog');
           }
@@ -6634,6 +6793,8 @@
         tapResetT = setTimeout(() => { tapStreak = 0; }, 400);
         const gestKey = tapStreak === 3 ? 'triple_tap' : (tapStreak === 2 ? 'double_tap' : 'single_tap');
         const gestBadge = tapStreak === 3 ? 'Triple Tap (3x)' : (tapStreak === 2 ? 'Double Tap (2x)' : 'Single Tap (1x)');
+        const hwTruth = (window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth) ? window.MiBoxerCatalog.getModelHardwareTruth(model) : null;
+        const isSilentLatch = Boolean(hwTruth && hwTruth.silentZoneLatchPads && baseAct === 'zone' && !/^btn_60s$/i.test(String(pKey || '')));
         let zNext = activeZone;
         if (fixedZone !== null) {
           zNext = fixedZone;
@@ -6648,6 +6809,16 @@
         el.classList.add('fire-ui');
         if (window.MiBoxerKineticTiles) { window.MiBoxerKineticTiles.attachCapacitiveSliderFx(svgEl); window.MiBoxerKineticTiles.fireGestureBurst(svgEl, px, py, gestKey); }
         setTimeout(() => el.classList.remove('fire-ui'), 420);
+        if (isSilentLatch) {
+          const zTag = zNext === 0 ? 'All' : ('Zone ' + zNext);
+          const latchMsg = `Latched ${zTag} locally (no RF sent yet) — tap ON/OFF or slide to transmit`;
+          showFingerPuck(px, py, zNext === 0 ? 'All Latch' : `Z${zNext} Latch`, false, 'ui_btn');
+          if (typeof opts.onStatus === 'function') opts.onStatus(latchMsg, { silentLocalLatch: true, zone: zNext });
+          if (typeof opts.onAction === 'function') {
+            opts.onAction(baseAct, 0, zNext, latchMsg, { gesture: 'local_latch', padKey: pKey, zoneSelectOnly: true, silentLocalLatch: true, noRfTx: true });
+          }
+          return;
+        }
         if (mf) {
           const maxS = Math.max(2, Number(mf.steps || 4));
           const st = stepCounters[pKey] || { step: 0, on: true };
@@ -7452,11 +7623,11 @@
         backdrop.remove();
       };
       const wipFromCarBtn = backdrop.querySelector('#mlrsCarouselOpenWipBtn');
-      if (wipFromCarBtn) wipFromCarBtn.onclick = () => { cleanCloseSample(); openWipDraftsManager(o); };
+      if (wipFromCarBtn) wipFromCarBtn.onclick = () => { closeModal(); openWipDraftsManager(o); };
       const bareFromCarBtn = backdrop.querySelector('#mlrsSampleStartBareBtn');
       if (bareFromCarBtn) {
         bareFromCarBtn.onclick = () => {
-          cleanCloseSample();
+          closeModal();
           openFaciaDesigner(Object.assign({}, o, {
             model: selectedModel,
             remoteName: `${selectedModel.id} Custom Stencil`,
@@ -8320,9 +8491,8 @@
           const d = loadWipDrafts().find(x => x.id === btn.getAttribute('data-wip-exp'));
           if (!d) return;
           const safe = String(d.name || d.baseModelId || 'stencil').toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
-          const blob = new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
+          a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(d, null, 2));
           a.download = `${safe}.stencil.json`;
           document.body.appendChild(a); a.click(); a.remove();
         };
@@ -8411,6 +8581,19 @@
 
     let tz = normalizeTouchZones(seedTz);
     let cal = Object.assign(defaultCalibration(), opts.calibration || {});
+    const liveToggleMem = {};
+    let studioStage = (opts && opts.initialLifecycleStage) || 'wip';
+    const applyDynamicPresetContrastAndSync = (presetId) => {
+      try {
+        if (!presetId || !draft || !draft.bgImage || !Cat || !Cat.buildDynamicFaciaArtwork) return;
+        draft.bgImage.dataUrl = Cat.buildDynamicFaciaArtwork(baseModel, tz, presetId, {
+          scale: draft.bgImage.scale,
+          x: draft.bgImage.x,
+          y: draft.bgImage.y,
+          bgColor: draft.bgImage.bgColor || draft.bgColor
+        });
+      } catch (_) {}
+    };
     const draft = Object.assign({
       v: 2, enabled: true,
       theme: baseModel.finish === 'black' ? 'matte_black' : 'pure_white',
@@ -9236,7 +9419,7 @@
                 <div style="${(showExportDrawer || opts.initialWorkflow === 'export_pod') ? 'display:flex' : 'display:none'};position:absolute;bottom:calc(100% + 8px);left:0;background:var(--mlrs-bg);border:1.5px solid #0369a1;border-radius:12px;padding:10px;box-shadow:0 12px 32px rgba(15,23,42,0.22);flex-direction:column;gap:6px;min-width:240px;z-index:40">
                   <button type="button" class="mlrs-btn" id="mlrsPrintBtn" style="justify-content:flex-start">\u{1F5A8}\uFE0F Print 1:1 Stencil Cut Sheet</button>
                   <button type="button" class="mlrs-btn" id="mlrsDlSvgBtn" style="justify-content:flex-start">\u2B07\uFE0F Download 1:1 Vector SVG</button>
-                  <button type="button" class="mlrs-btn" id="mlrsDlPodBtn" style="justify-content:flex-start">\u{1F4E6} Download POD Order JSON</button>
+                  <button type="button" class="mlrs-btn" id="mlrsDlPodBtn" style="display:none;justify-content:flex-start">\u{1F4E6} Download POD Order JSON</button>
                   <button type="button" class="mlrs-btn" id="mlrsPublishQrBtn" style="justify-content:flex-start;border-color:#059669;background:#ecfdf5;color:#065f46;font-weight:700">\u{1F4F1} Publish Phone/Tablet QR Remote</button>
                 </div>
               </div>
@@ -9246,6 +9429,7 @@
               ${mode === 'edit'
                 ? `<button type="button" class="mlrs-btn" id="mlrsFooterNextTestBtn" style="padding:7px 14px;font-weight:800;border-color:#1e3a8a;color:#1e3a8a">Next: \u{1F9EA} Test Stencil &rarr;</button>`
                 : `<button type="button" class="mlrs-btn" id="mlrsFooterBackEditBtn" style="padding:7px 14px;font-weight:700">&larr; Back to Edit Stencil</button>`}
+              <button type="button" class="mlrs-btn" id="mlrsOpenTestActivateBtn" data-stencil-test-trigger="1" style="padding:7px 14px;font-weight:800;border-color:#0284c7;color:#0369a1">\u2713 Test &amp; Activate</button>
               <button type="button" class="mlrs-btn primary" id="mlrsDeployBtn" style="padding:8px 18px;font-weight:800;font-size:13px">${isEditingExistingCustom ? '\u2705 Save Updated Stencil' : '\u2705 Save &amp; Apply Stencil'}</button>
             </div>
           </div>
@@ -10466,6 +10650,18 @@
         downloadTextFile(fName, svgStr, 'image/svg+xml', { hubBase });
       };
       const podBtn = backdrop.querySelector('#mlrsDlPodBtn');
+      const testActBtn = backdrop.querySelector('#mlrsOpenTestActivateBtn');
+      if (testActBtn) testActBtn.onclick = () => {
+        if (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openStencilTestActivateModal) {
+          window.MiLightRemoteStudio.openStencilTestActivateModal({
+            remote: { name: remoteName || customModelName || model.id, hex: hexId, model: model.id, facia: draft, touch_zones: tz },
+            model,
+            platform: opts.platform || 'ha',
+            onTestAction: (k, v, z) => { if (opts.onTestAction) opts.onTestAction(k, v, z); },
+            onActivated: () => { const dep = backdrop.querySelector('#mlrsDeployBtn'); if (dep) dep.click(); }
+          });
+        }
+      };
       if (podBtn) podBtn.onclick = (ev) => {
         if (ev) { ev.preventDefault(); ev.stopPropagation(); }
         const podObj = buildPodOrderPayload(remoteName, hexId, model, draft, tz, activeZone);
@@ -11102,15 +11298,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       }
     }
     try {
-      const blob = new Blob([text], { type: mime || 'application/octet-stream' });
-      const bUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = bUrl;
+      a.href = `data:${mime || 'application/octet-stream'};charset=utf-8,${encodeURIComponent(text)}`;
       a.setAttribute('download', safeName);
       a.style.display = 'none';
       document.body.appendChild(a);
       a.click();
-      setTimeout(() => { a.remove(); URL.revokeObjectURL(bUrl); }, 60000);
+      setTimeout(() => { a.remove(); }, 2000);
       return true;
     } catch (_) {
       const b64 = btoa(unescape(encodeURIComponent(text)));
@@ -12936,8 +13130,8 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       if (!state.graph) return;
       if (!confirm('Download a backup JSON and clear ALL remote-to-remote bridges & mounted stencils? (Your 0x125C light bulb pairings & room zones stay 100% intact.)')) return;
       try {
-        const blob = new Blob([JSON.stringify({ ts: new Date().toISOString(), remotes: state.snap.remotes, studio_meta: state.graph.meta, zone_bridges: state.graph.settings.zone_bridges || [], routing: state.graph.routing }, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `milight-plumbing-backup-${Date.now()}.json`; a.click();
+        const payloadJson = JSON.stringify({ ts: new Date().toISOString(), remotes: state.snap.remotes, studio_meta: state.graph.meta, zone_bridges: state.graph.settings.zone_bridges || [], routing: state.graph.routing }, null, 2);
+        const a = document.createElement('a'); a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(payloadJson); a.download = `milight-plumbing-backup-${Date.now()}.json`; a.click();
       } catch (_) {}
       state.busy = true; render();
       try {
@@ -13498,7 +13692,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           <div style="font-weight:900;font-size:14.5px;margin-bottom:10px;">Step 2 — Choose Routing Role & Target for ${selHex} (${selRem.name})</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-bottom:12px;">
             <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'live' ? '#0369a1' : '#cbd5e1'};background:${state.role === 'live' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
-              <input type="radio" name="wizRole" value="live" ${state.role === 'live' ? 'checked' : ''}/> 💡 Hardware RF Lights Only (Offline-Safe C++ zone_bridges)
+              <input type="radio" name="wizRole" value="live" ${state.role === 'live' ? 'checked' : ''}/> �� Hardware RF Lights Only (Offline-Safe C++ zone_bridges)
             </label>
             <label style="padding:10px;border-radius:10px;border:2px solid ${state.role === 'both' ? '#0369a1' : '#cbd5e1'};background:${state.role === 'both' ? '#f0f9ff' : '#fff'};cursor:pointer;font-weight:700;font-size:12.5px;">
               <input type="radio" name="wizRole" value="both" ${state.role === 'both' ? 'checked' : ''}/> ⚡ Both (Hardware RF Lights + Smart Home MQTT)
@@ -13689,6 +13883,28 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     overlay.id = 'mlrsCrystalPickerModal';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,0.64);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:var(--mlrs-font-sans);color:#0f172a';
 
+    const isZhPicker = (() => {
+      try {
+        const l = String(localStorage.getItem('mlrs_ui_lang_v1') || localStorage.getItem('mlrs_lang') || navigator.language || 'en').toLowerCase();
+        return l.startsWith('zh');
+      } catch (_) { return false; }
+    })();
+
+    const isVirtual3dDemoDevice = (d) => {
+      if (!d) return false;
+      if (d.source === 'twin_3d' || d.isVirtual3d === true) return true;
+      const eid = String(d.entity_id || d.key || '');
+      const nm = String(d.name || '');
+      if (/(miboxer_3d_smart_home_twin|twincraft_|_virtual_z\d|^(light|cover|fan|climate|switch|lock|humidifier)\.(ash|gsh)_)/i.test(eid)) return true;
+      if (/^\[(Virtual|TwinCraft|ASH|GSH)\]/i.test(nm)) return true;
+      return false;
+    };
+
+    const isUnavailableDev = (d) => {
+      const s = String((d && d.state) || '').toLowerCase();
+      return s === 'unavailable' || s === 'unknown';
+    };
+
     const state = {
       loading: true,
       devices: [],
@@ -13696,6 +13912,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       catFilter: 'all',
       ecoFilter: 'all',
       roomFilter: 'all',
+      showVirtual3d: Boolean(initBind && isVirtual3dDemoDevice({ entity_id: initBind.entity_id || initBind.targetKey, name: initBind.deviceName, source: initBind.source })),
       selectedKey: initBind.targetKey || null,
       controlId: initBind.controlId || null,
       gesture: initBind.gesture || 'single',
@@ -13710,7 +13927,8 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       animStyle: initBind.animStyle || 'auto',
       showFoldDrawer: false,
       foldMsg: '',
-      testStatus: ''
+      testStatus: '',
+      testOk: true
     };
 
     function getSelectedDevice() {
@@ -13821,7 +14039,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
     function render() {
       const rooms = Array.from(new Set(state.devices.map((d) => d.room || d.bridgeName || 'Whole Home'))).sort();
+      const realCount = state.devices.filter((d) => !isVirtual3dDemoDevice(d)).length;
+      const virt3dCount = state.devices.length - realCount;
       const filtered = state.devices.filter((d) => {
+        if (!state.showVirtual3d && realCount > 0 && isVirtual3dDemoDevice(d)) return false;
         if (state.catFilter !== 'all' && d.category !== state.catFilter) return false;
         if (state.ecoFilter !== 'all') {
           if (state.ecoFilter === 'alexa_sh' && d.source !== 'alexa_sh' && !d.isAlexaInbound) return false;
@@ -13835,6 +14056,14 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           if (!hay.includes(q)) return false;
         }
         return true;
+      }).sort((a, b) => {
+        const va = isVirtual3dDemoDevice(a) ? 1 : 0;
+        const vb = isVirtual3dDemoDevice(b) ? 1 : 0;
+        if (va !== vb) return va - vb;
+        const ua = isUnavailableDev(a) ? 1 : 0;
+        const ub = isUnavailableDev(b) ? 1 : 0;
+        if (ua !== ub) return ua - ub;
+        return 0;
       });
 
       const selDev = getSelectedDevice();
@@ -13858,6 +14087,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         ['google_sh', '\u{1F7E2} Google SH']
       ].map(([k, lbl]) => '<button type="button" class="cp-pill ' + (state.ecoFilter === k ? 'active' : '') + '" data-cp-eco="' + k + '">' + escHtml(tr(lbl)) + '</button>').join('');
 
+      const virtToggleBar = virt3dCount > 0
+        ? '<label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:#334155;margin:0 0 6px;padding:3px 2px;cursor:pointer;flex-shrink:0">' +
+            '<input type="checkbox" id="cpShowVirt3dChk" ' + (state.showVirtual3d ? 'checked' : '') + ' style="accent-color:#0369a1;width:14px;height:14px;cursor:pointer"/>' +
+            '<span>' + escHtml(isZhPicker ? ('显示虚拟 3D 房间设备 (' + virt3dCount + ')') : ('Show Virtual 3D Room Devices (' + virt3dCount + ')')) + '</span>' +
+          '</label>'
+        : '';
+
       const cardsHtml = state.loading
         ? '<div style="grid-column:1/-1;padding:30px;text-align:center;color:#64748b;font-size:12.5px">' + escHtml(tr('Discovering reachable Smart Home devices\u2026')) + '</div>'
         : (filtered.length === 0
@@ -13865,22 +14101,28 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             : filtered.map((d) => {
                 const dk = d.key || d.entity_id;
                 const isSel = dk === state.selectedKey;
+                const isUnavail = isUnavailableDev(d);
                 const rgb = d.accentRgb || '14, 165, 233';
                 const ico = KIND_ICONS[d.kind] || '\u{1F50C}';
                 const ecoColor = (d.source === 'alexa_sh' || d.isAlexaInbound) ? '#0369a1' : ((d.source === 'google_sh' || d.isGshInbound) ? '#15803d' : '#475569');
-                return '<button type="button" class="crys-card ' + (isSel ? 'sel' : '') + '" data-cp-dev="' + escHtml(dk) + '" style="--crgb:' + rgb + '">' +
+                const eidLine = d.entity_id
+                  ? '<div style="font-size:9.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px" title="' + escHtml(d.entity_id) + '">' + escHtml(d.entity_id) + '</div>'
+                  : '';
+                const badgeTxt = isUnavail ? (isZhPicker ? '离线' : 'Unavailable') : tr(d.statusBadge || d.kind);
+                return '<button type="button" class="crys-card ' + (isSel ? 'sel' : '') + (isUnavail ? ' is-unavail' : '') + '" data-cp-dev="' + escHtml(dk) + '" style="--crgb:' + rgb + (isUnavail ? ';opacity:0.62' : '') + '">' +
                   '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;width:100%">' +
-                    '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
+                    '<div style="display:flex;align-items:center;gap:8px;min-width:0;width:100%">' +
                       (window.MiBoxerKineticTiles ? window.MiBoxerKineticTiles.renderTileSquircle(d) : ('<div class="crys-ico">' + ico + '</div>')) +
-                      '<div style="min-width:0">' +
+                      '<div style="min-width:0;flex:1">' +
                         '<div style="font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escHtml(d.name) + '</div>' +
                         '<div style="font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + escHtml(tr(d.room || d.bridgeName || 'Whole Home')) + '</div>' +
+                        eidLine +
                       '</div>' +
                     '</div>' +
                   '</div>' +
-                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;margin-top:auto">' +
-                    '<span style="font-size:9.5px;font-weight:800;padding:1.5px 6px;border-radius:99px;background:rgba(15,23,42,0.06);color:' + ecoColor + '">' + escHtml(tr(d.sourceBadge || d.kind)) + '</span>' +
-                    '<span style="font-size:10px;font-weight:800;padding:1.5px 7px;border-radius:99px;background:rgba(' + rgb + ',0.16);color:#0f172a">' + escHtml(tr(d.statusBadge || d.kind)) + '</span>' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;margin-top:auto;flex-wrap:wrap">' +
+                    '<span style="font-size:9.5px;font-weight:800;padding:1.5px 6px;border-radius:99px;background:rgba(15,23,42,0.06);color:' + ecoColor + ';white-space:nowrap">' + escHtml(tr(d.sourceBadge || d.kind)) + '</span>' +
+                    '<span style="font-size:10px;font-weight:800;padding:1.5px 7px;border-radius:99px;background:' + (isUnavail ? 'rgba(148,163,184,0.22)' : ('rgba(' + rgb + ',0.16)')) + ';color:' + (isUnavail ? '#475569' : '#0f172a') + ';white-space:nowrap">' + escHtml(badgeTxt) + '</span>' +
                   '</div>' +
                 '</button>';
               }).join(''));
@@ -13964,58 +14206,76 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           step3Html = '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:5px">' + escHtml(tr('3. Button Action')) + '</label><div style="display:flex;gap:6px;flex-wrap:wrap">' + binPills + '</div></div>';
         }
 
-        const fitBdr = fit.level === 'err' ? '#ef4444' : (fit.level === 'virt' ? '#1e40af' : (fit.level === 'warn' ? '#f59e0b' : '#10b981'));
-        const fitBg  = fit.level === 'err' ? '#fef2f2' : (fit.level === 'virt' ? '#fdf4ff' : (fit.level === 'warn' ? '#fffbeb' : '#ecfdf5'));
+        const fitBdr = fit.level === 'err' ? '#ef4444' : (fit.level === 'virt' ? '#2563eb' : (fit.level === 'warn' ? '#f59e0b' : '#10b981'));
+        const fitBg  = fit.level === 'err' ? '#fef2f2' : (fit.level === 'virt' ? '#eff6ff' : (fit.level === 'warn' ? '#fffbeb' : '#ecfdf5'));
+        const isCoverDev = selDev && (selDev.kind === 'cover' || selDev.kind === 'blind' || selDev.kind === 'curtain');
+        const footTestBtns = isCoverDev
+          ? '<div class="cp-blind-test-row" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">' +
+              '<button type="button" class="cp-pill" data-cp-blind-test="up" style="padding:6px 9px;font-size:11px;min-height:36px;border-color:#0f766e;color:#0f766e;white-space:nowrap">' + escHtml(isZhPicker ? '\u25B2 测试升起' : '\u25B2 Test Open') + '</button>' +
+              '<button type="button" class="cp-pill" data-cp-blind-test="stop" style="padding:6px 9px;font-size:11px;min-height:36px;border-color:#f59e0b;color:#b45309;white-space:nowrap">' + escHtml(isZhPicker ? '\u25A0 停止' : '\u25A0 Stop') + '</button>' +
+              '<button type="button" class="cp-pill" data-cp-blind-test="down" style="padding:6px 9px;font-size:11px;min-height:36px;border-color:#0369a1;color:#0369a1;white-space:nowrap">' + escHtml(isZhPicker ? '\u25BC 测试降下' : '\u25BC Test Close') + '</button>' +
+              '<button type="button" class="cp-pill" id="cpTestLiveBtn" style="display:none" aria-hidden="true"></button>' +
+            '</div>'
+          : '<button type="button" class="cp-pill" id="cpTestLiveBtn" style="padding:7px 11px;font-size:11.5px;min-height:38px;border-color:#0369a1;color:#0369a1;white-space:nowrap">' + escHtml(tr('\u25B6 Test Live')) + '</button>';
+
         rightPaneHtml =
-          '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin-bottom:5px">' + escHtml(tr('1. Trigger Gesture (Hardware Compatibility Gate)')) + '</label><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px">' + gestHtml + '</div></div>' +
-          '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin-bottom:5px">' + escHtml(tr('2. Control Interface on "' + selDev.name + '"')) + '</label><div style="display:flex;gap:6px;flex-wrap:wrap">' + ctrlPills + '</div></div>' +
-          step3Html +
-          '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin:6px 0 5px">' + escHtml(tr('4. Button & Blind / Appliance Animation FX')) + '</label>' +
-            '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
-              (window.MiBoxerKineticTiles ? window.MiBoxerKineticTiles.renderTileSquircle(selDev, state.animStyle) : '') +
-              ((window.MiBoxerKineticTiles ? window.MiBoxerKineticTiles.getAnimPresetsLocalized() : [{id:"auto",label:"Auto"}]).map((ap) => '<button type="button" class="cp-pill ' + (state.animStyle === ap.id ? 'active' : '') + '" data-cp-anim="' + ap.id + '" style="padding:4px 9px;font-size:11px">' + escHtml(ap.label) + '</button>').join('')) +
-            '</div></div>' +
-          '<div style="margin-top:auto;padding:10px 12px;border-radius:10px;font-size:11.5px;line-height:1.42;border:1.5px solid ' + fitBdr + ';background:' + fitBg + ';color:#0f172a">' + escHtml(fit.msg) + '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid #e2e8f0">' +
-            '<div style="display:flex;align-items:center;gap:8px">' +
-              '<button type="button" class="cp-pill" id="cpTestLiveBtn" style="padding:7px 12px;font-size:11.5px;border-color:#0369a1;color:#0369a1">' + escHtml(tr('\u25B6 Test Action Live')) + '</button>' +
-              (state.testStatus ? '<span style="font-size:11px;color:#059669;font-weight:700">' + escHtml(tr(state.testStatus)) + '</span>' : '') +
+          '<div class="cp-mob-step-bar">' +
+            '<button type="button" class="cp-pill" id="cpMobBackBtn" style="font-weight:800;min-height:34px;padding:0 11px;">\u2190 ' + escHtml(selDev.name) + ' · ' + escHtml(tr('Change')) + '</button>' +
+          '</div>' +
+          '<div class="cp-right-scroll" data-cp-scroll-body="2">' +
+            '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin-bottom:5px">' + escHtml(tr('1. Trigger Gesture (Hardware Compatibility Gate)')) + '</label><div class="cp-gest-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px">' + gestHtml + '</div></div>' +
+            '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin-bottom:5px">' + escHtml(tr('2. Control Interface on "' + selDev.name + '"')) + '</label><div style="display:flex;gap:6px;flex-wrap:wrap">' + ctrlPills + '</div></div>' +
+            step3Html +
+            '<div><label style="display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#475569;margin:6px 0 5px">' + escHtml(tr('4. Button & Blind / Appliance Animation FX')) + '</label>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
+                (window.MiBoxerKineticTiles ? window.MiBoxerKineticTiles.renderTileSquircle(selDev, state.animStyle) : '') +
+                ((window.MiBoxerKineticTiles ? window.MiBoxerKineticTiles.getAnimPresetsLocalized() : [{id:"auto",label:"Auto"}]).map((ap) => '<button type="button" class="cp-pill ' + (state.animStyle === ap.id ? 'active' : '') + '" data-cp-anim="' + ap.id + '" style="padding:4px 9px;font-size:11px">' + escHtml(ap.label) + '</button>').join('')) +
+              '</div></div>' +
+            '<div class="cp-fit-note" style="margin-top:8px;padding:9px 11px;border-radius:10px;font-size:11.5px;line-height:1.4;border:1.5px solid ' + fitBdr + ';background:' + fitBg + ';color:#0f172a">' + escHtml(fit.msg) + '</div>' +
+          '</div>' +
+          '<div class="cp-sticky-foot" id="cpStickyFoot" style="flex-wrap:wrap;gap:6px">' +
+            '<div style="display:flex;flex-direction:column;gap:3px;min-width:0;flex:1">' +
+              footTestBtns +
+              '<span id="cpTestStatus" style="font-size:10.5px;line-height:1.25;color:' + (state.testOk === false ? '#dc2626' : '#059669') + ';font-weight:700;white-space:normal;word-break:break-word;display:' + (state.testStatus ? 'block' : 'none') + '">' + escHtml(state.testStatus || '') + '</span>' +
             '</div>' +
-            '<button type="button" id="cpApplyBtn" ' + (!fit.ok ? 'disabled' : '') + ' style="padding:8px 18px;border-radius:10px;border:0;font-size:12.5px;font-weight:800;cursor:' + (fit.ok ? 'pointer' : 'not-allowed') + ';background:' + (!fit.ok ? '#94a3b8' : (isVirt ? '#1e40af' : '#0369a1')) + ';color:#ffffff">' +
-              escHtml(tr(isVirt ? '\u{1F7E3} Apply Virtual-Only Mapping' : '\u2705 Apply Smart Device Mapping')) +
+            '<button type="button" id="cpApplyBtn" ' + (!fit.ok ? 'disabled' : '') + ' style="padding:8px 16px;min-height:40px;border-radius:10px;border:0;font-size:12.5px;font-weight:800;white-space:nowrap;flex-shrink:0;cursor:' + (fit.ok ? 'pointer' : 'not-allowed') + ';background:' + (!fit.ok ? '#94a3b8' : (isVirt ? '#1e40af' : '#0369a1')) + ';color:#ffffff">' +
+              escHtml(tr(isVirt ? '\u2705 Save Virtual Mapping' : '\u2705 Save Mapping')) +
             '</button>' +
           '</div>';
       }
 
+      const mobStepNow = state.mobStep || 1;
       const foldDrawerHtml = state.showFoldDrawer ? (
-        '<div style="padding:10px 18px;background:#eff6ff;border-bottom:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11.5px">' +
+        '<div style="padding:10px 14px;background:#eff6ff;border-bottom:1px solid #bfdbfe;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">' +
           '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
-            '<strong style="color:#5b21b6">' + escHtml(tr('\u{1F310} Fold External ASH / GSH Device into HA:')) + '</strong>' +
-            '<select id="cpFoldEco" style="padding:4px 7px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px"><option value="alexa_sh">' + escHtml(tr('Alexa Smart Home (ASH)')) + '</option><option value="google_sh">' + escHtml(tr('Google Smart Home (GSH)')) + '</option></select>' +
-            '<select id="cpFoldDom" style="padding:4px 7px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px"><option value="fan">' + escHtml(tr('6-Speed Fan')) + '</option><option value="climate">' + escHtml(tr('Split AC / Thermostat')) + '</option><option value="cover">' + escHtml(tr('Blinds / Garage Cover')) + '</option><option value="light">' + escHtml(tr('Dimmable / RGB Light')) + '</option><option value="humidifier">' + escHtml(tr('Humidifier')) + '</option><option value="switch">' + escHtml(tr('Smart Plug / Switch')) + '</option><option value="lock">' + escHtml(tr('Smart Lock')) + '</option></select>' +
-            '<input id="cpFoldName" placeholder="' + escHtml(tr('Device Name (e.g. Patio Fan)')) + '" style="padding:4px 8px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px;width:165px"/>' +
-            '<input id="cpFoldRoom" placeholder="' + escHtml(tr('Room (e.g. Patio)')) + '" style="padding:4px 8px;border-radius:6px;border:1px solid #c4b5fd;font-size:11.5px;width:115px"/>' +
+            '<strong style="color:#1e3a8a">' + escHtml(tr('\u{1F310} Fold External ASH / GSH Device into HA:')) + '</strong>' +
+            '<select id="cpFoldEco" style="padding:4px 7px;border-radius:6px;border:1px solid #93c5fd;font-size:11.5px"><option value="alexa_sh">' + escHtml(tr('Alexa Smart Home (ASH)')) + '</option><option value="google_sh">' + escHtml(tr('Google Smart Home (GSH)')) + '</option></select>' +
+            '<select id="cpFoldDom" style="padding:4px 7px;border-radius:6px;border:1px solid #93c5fd;font-size:11.5px"><option value="fan">' + escHtml(tr('6-Speed Fan')) + '</option><option value="climate">' + escHtml(tr('Split AC / Thermostat')) + '</option><option value="cover">' + escHtml(tr('Blinds / Garage Cover')) + '</option><option value="light">' + escHtml(tr('Dimmable / RGB Light')) + '</option><option value="humidifier">' + escHtml(tr('Humidifier')) + '</option><option value="switch">' + escHtml(tr('Smart Plug / Switch')) + '</option><option value="lock">' + escHtml(tr('Smart Lock')) + '</option></select>' +
+            '<input id="cpFoldName" placeholder="' + escHtml(tr('Device Name (e.g. Patio Fan)')) + '" style="padding:4px 8px;border-radius:6px;border:1px solid #93c5fd;font-size:11.5px;width:165px"/>' +
+            '<input id="cpFoldRoom" placeholder="' + escHtml(tr('Room (e.g. Patio)')) + '" style="padding:4px 8px;border-radius:6px;border:1px solid #93c5fd;font-size:11.5px;width:115px"/>' +
             '<button type="button" class="cp-pill active" id="cpFoldAddCustomBtn" style="background:#1e3a8a;border-color:#172554">' + escHtml(tr('+ Create in HA')) + '</button>' +
           '</div>' +
           '<div style="display:flex;gap:6px;align-items:center">' +
             '<button type="button" class="cp-pill" id="cpFoldSyncBridgesBtn" title="' + escHtml(tr('Sync controllable ASH (:8589) & GSH (:8590) devices into HA')) + '">' + escHtml(tr('\u{1F504} Sync ASH/GSH Bridges')) + '</button>' +
-            (state.foldMsg ? '<span style="color:#5b21b6;font-weight:700">' + escHtml(tr(state.foldMsg)) + '</span>' : '') +
+            (state.foldMsg ? '<span style="color:#1e3a8a;font-weight:700">' + escHtml(tr(state.foldMsg)) + '</span>' : '') +
           '</div>' +
         '</div>'
       ) : '';
 
       overlay.innerHTML =
         '<style>' +
-          '#mlrsCrystalPickerModal .cp-shell{width:min(1160px,96vw);height:min(820px,92vh);background:#f8fafc;border-radius:18px;border:2px solid ' + (isVirt ? '#1e40af' : '#cbd5e1') + ';box-shadow:0 24px 60px rgba(15,23,42,0.35);display:flex;flex-direction:column;overflow:hidden}' +
-          '#mlrsCrystalPickerModal .cp-hdr{padding:12px 18px;background:' + (isVirt ? 'linear-gradient(90deg,#fdf4ff,#fae8ff)' : '#ffffff') + ';border-bottom:1px solid ' + (isVirt ? '#f0abfc' : '#e2e8f0') + ';display:flex;align-items:center;justify-content:space-between;gap:12px}' +
-          '#mlrsCrystalPickerModal .cp-body{flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 0.95fr}' +
-          '@media (max-width:860px){#mlrsCrystalPickerModal .cp-body{grid-template-columns:1fr;overflow-y:auto}}' +
-          '#mlrsCrystalPickerModal .cp-left{padding:14px 16px;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;min-height:0;background:#f1f5f9}' +
-          '#mlrsCrystalPickerModal .cp-right{padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:#ffffff}' +
-          '#mlrsCrystalPickerModal .cp-pill-bar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}' +
-          '#mlrsCrystalPickerModal .cp-pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid #cbd5e1;background:#ffffff;color:#334155;transition:all .14s}' +
+          '#mlrsCrystalPickerModal .cp-shell{width:min(1160px,96vw);height:min(820px,92dvh);background:#f8fafc;border-radius:18px;border:2px solid ' + (isVirt ? '#2563eb' : '#cbd5e1') + ';box-shadow:0 24px 60px rgba(15,23,42,0.35);display:flex;flex-direction:column;overflow:hidden}' +
+          '#mlrsCrystalPickerModal .cp-hdr{padding:11px 16px;background:' + (isVirt ? 'linear-gradient(90deg,#eff6ff,#e0f2fe)' : '#ffffff') + ';border-bottom:1px solid ' + (isVirt ? '#93c5fd' : '#e2e8f0') + ';display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}' +
+          '#mlrsCrystalPickerModal .cp-body{flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 0.95fr;overflow:hidden}' +
+          '#mlrsCrystalPickerModal .cp-left{padding:12px 14px;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;min-height:0;background:#f1f5f9;overflow:hidden}' +
+          '#mlrsCrystalPickerModal .cp-right{padding:14px 16px;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden;background:#ffffff}' +
+          '#mlrsCrystalPickerModal .cp-right-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-right:2px}' +
+          '#mlrsCrystalPickerModal .cp-sticky-foot{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0 calc(4px + env(safe-area-inset-bottom,0px));border-top:1px solid #e2e8f0;background:#ffffff}' +
+          '#mlrsCrystalPickerModal .cp-mob-step-bar{display:none;flex-shrink:0;padding-bottom:6px;border-bottom:1px solid #e2e8f0}' +
+          '#mlrsCrystalPickerModal .cp-pill-bar{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;flex-shrink:0}' +
+          '#mlrsCrystalPickerModal .cp-pill{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid #cbd5e1;background:#ffffff;color:#334155;transition:all .14s;white-space:nowrap}' +
           '#mlrsCrystalPickerModal .cp-pill.active{background:#0369a1;color:#ffffff;border-color:#0369a1}' +
-          '#mlrsCrystalPickerModal .cp-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px;align-content:start;padding:2px 4px 8px 2px}' +
+          '#mlrsCrystalPickerModal .cp-grid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:9px;align-content:start;padding:2px 4px 10px 2px}' +
           '#mlrsCrystalPickerModal .crys-card{position:relative;text-align:left;padding:10px 11px;border-radius:13px;cursor:pointer;background:linear-gradient(145deg,rgba(255,255,255,0.96),rgba(248,250,252,0.88));border:1.5px solid rgba(var(--crgb,14,165,233),0.30);box-shadow:0 3px 10px rgba(15,23,42,0.05);transition:transform .13s,box-shadow .13s,border-color .13s;display:flex;flex-direction:column;gap:7px}' +
           '#mlrsCrystalPickerModal .crys-card:hover{transform:translateY(-1.5px);border-color:rgba(var(--crgb,14,165,233),0.75)}' +
           '#mlrsCrystalPickerModal .crys-card.sel{border:2px solid rgb(var(--crgb,14,165,233));background:linear-gradient(145deg,rgba(var(--crgb,14,165,233),0.12),rgba(255,255,255,0.98));box-shadow:0 6px 18px rgba(var(--crgb,14,165,233),0.22)}' +
@@ -14023,34 +14283,60 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           '#mlrsCrystalPickerModal .mode-card{padding:9px 11px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;cursor:pointer;text-align:left}' +
           '#mlrsCrystalPickerModal .mode-card.sel{border-color:#0369a1;background:#f0f9ff;box-shadow:0 0 0 1px #0369a1}' +
           '#mlrsCrystalPickerModal .mode-card.disabled{opacity:0.48;cursor:not-allowed}' +
+          '@media (max-width:768px){' +
+            '#mlrsCrystalPickerModal{padding:0!important}' +
+            '#mlrsCrystalPickerModal .cp-shell{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:0!important}' +
+            '#mlrsCrystalPickerModal .cp-hdr{padding:7px 10px!important;height:auto!important;min-height:48px!important;max-height:none!important;box-sizing:border-box!important;align-items:flex-start!important}' +
+            '#mlrsCrystalPickerModal .cp-hdr-title-row{flex-wrap:wrap!important;row-gap:3px!important;overflow:visible!important}' +
+            '#mlrsCrystalPickerModal .cp-desk-prose,#mlrsCrystalPickerModal .cp-desk-compat,#mlrsCrystalPickerModal .cp-eco-bar{display:none!important}' +
+            '#mlrsCrystalPickerModal .cp-body{display:flex!important;flex-direction:column!important;flex:1!important;min-height:0!important}' +
+            '#mlrsCrystalPickerModal .cp-shell[data-cp-mob-step="1"] .cp-left{display:flex!important;flex:1!important;min-height:0!important;border-right:0!important;padding:8px 10px!important}' +
+            '#mlrsCrystalPickerModal .cp-shell[data-cp-mob-step="1"] .cp-right{display:none!important}' +
+            '#mlrsCrystalPickerModal .cp-shell[data-cp-mob-step="2"] .cp-left{display:none!important}' +
+            '#mlrsCrystalPickerModal .cp-shell[data-cp-mob-step="2"] .cp-right{display:flex!important;flex:1!important;min-height:0!important;padding:8px 10px!important}' +
+            '#mlrsCrystalPickerModal .cp-mob-step-bar{display:flex!important;align-items:center;justify-content:space-between}' +
+            '#mlrsCrystalPickerModal .cp-cat-bar{display:flex!important;flex-wrap:wrap!important;overflow-x:visible!important;gap:5px!important;margin-bottom:6px!important;padding:2px 0 4px!important;flex-shrink:0!important;height:auto!important}' +
+            '#mlrsCrystalPickerModal .cp-cat-bar .cp-pill{min-height:30px!important;line-height:1.2!important;padding:4px 9px!important}' +
+            '#mlrsCrystalPickerModal .cp-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}' +
+            '#mlrsCrystalPickerModal .cp-search-row{margin-bottom:6px!important;gap:6px!important}' +
+            '#mlrsCrystalPickerModal .cp-right-scroll{overflow-x:hidden!important;max-width:100%!important}' +
+          '}' +
+          '@media (max-width:520px){' +
+            '#mlrsCrystalPickerModal .cp-gest-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}' +
+            '#mlrsCrystalPickerModal #cpStickyFoot{flex-direction:column!important;align-items:stretch!important;gap:6px!important}' +
+            '#mlrsCrystalPickerModal .cp-blind-test-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;width:100%!important}' +
+            '#mlrsCrystalPickerModal .cp-blind-test-row button{padding:6px 4px!important;font-size:10.5px!important;text-align:center!important}' +
+            '#mlrsCrystalPickerModal #cpApplyBtn{width:100%!important}' +
+          '}' +
         '</style>' +
-        '<div class="cp-shell" onclick="event.stopPropagation()">' +
+        '<div class="cp-shell" data-cp-mob-step="' + mobStepNow + '" onclick="event.stopPropagation()">' +
           '<div class="cp-hdr">' +
-            '<div>' +
-              '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-                '<span style="font-size:16px;font-weight:900;letter-spacing:-0.01em">' + escHtml(tr('\u{1F48E} Link Smart Device & Control')) + '</span>' +
-                '<span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc">' + escHtml(tr('Slot: ' + slotTitle)) + '</span>' +
+            '<div style="min-width:0;flex:1">' +
+              '<div class="cp-hdr-title-row" style="display:flex;align-items:center;gap:7px;flex-wrap:nowrap;overflow:hidden">' +
+                '<span class="cp-hdr-title" style="font-size:15px;font-weight:900;letter-spacing:-0.01em;white-space:nowrap;flex-shrink:0">' + escHtml(isZhPicker ? '关联智能设备' : 'Link Smart Device') + '</span>' +
+                '<span class="cp-slot-chip" style="font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis">' + escHtml(tr(slotTitle)) + '</span>' +
                 (isVirt
-                  ? '<span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#fae8ff;color:#1e3a8a;border:1px solid #2563eb">' + escHtml(tr('\u{1F7E3} Virtual-Only Remote Mode (Multi-Tap / Hold)')) + '</span>'
-                  : '<span style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#dcfce7;color:#15803d;border:1px solid #86efac">' + escHtml(tr('\u{1F7E2} Physical 2.4 GHz + Virtual Compatible')) + '</span>') +
+                  ? '<span class="cp-desk-compat" style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#eff6ff;color:#1e3a8a;border:1px solid #2563eb;white-space:nowrap">' + escHtml(tr('Virtual-Only Mode')) + '</span>'
+                  : '<span class="cp-desk-compat" style="font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:#dcfce7;color:#15803d;border:1px solid #86efac;white-space:nowrap">' + escHtml(tr('Physical 2.4G + Virtual')) + '</span>') +
               '</div>' +
-              '<div style="font-size:11.5px;color:#64748b;margin-top:2px">' + escHtml(tr('Choose any reachable device tile on the left, then pick its exact control interface and single-tap / slider behaviour on the right.')) + '</div>' +
+              '<div class="cp-desk-prose" style="font-size:11.5px;color:#64748b;margin-top:2px">' + escHtml(tr('Choose any reachable device tile on the left, then pick its exact control interface and single-tap / slider behaviour on the right.')) + '</div>' +
             '</div>' +
-            '<div style="display:flex;gap:8px;align-items:center">' +
-              (platform === 'ha' ? '<button type="button" class="cp-pill" id="cpToggleFoldBtn" style="border-color:#1e3a8a;color:#172554;background:#eff6ff">' + escHtml(tr('\u2795 Fold ASH / GSH Devices')) + '</button>' : '') +
-              '<button type="button" class="cp-pill" id="cpCloseBtn" style="font-size:13px;padding:4px 10px">\u2715</button>' +
+            '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">' +
+              (platform === 'ha' ? '<button type="button" class="cp-pill cp-desk-compat" id="cpToggleFoldBtn" style="border-color:#1e3a8a;color:#172554;background:#eff6ff">' + escHtml(tr('\u2795 Fold ASH / GSH')) + '</button>' : '') +
+              '<button type="button" class="cp-pill" id="cpCloseBtn" style="font-size:14px;min-width:36px;min-height:36px;padding:0 10px">\u2715</button>' +
             '</div>' +
           '</div>' +
           foldDrawerHtml +
           '<div class="cp-body">' +
             '<div class="cp-left">' +
-              '<div style="display:flex;gap:8px;margin-bottom:8px">' +
-                '<input id="cpSearchInp" type="text" placeholder="' + escHtml(tr('\u{1F50D} Search devices, rooms, ASH, GSH, fan, AC, blinds\u2026')) + '" value="' + escHtml(state.search) + '" style="flex:1;padding:7px 11px;border-radius:9px;border:1px solid #cbd5e1;font-size:12px;background:#ffffff"/>' +
-                '<select id="cpRoomSel" style="padding:6px 9px;border-radius:9px;border:1px solid #cbd5e1;font-size:11.5px;font-weight:700;background:#ffffff"><option value="all">' + escHtml(tr('All Rooms (' + state.devices.length + ')')) + '</option>' + roomOpts + '</select>' +
+              '<div class="cp-search-row" style="display:flex;gap:8px;margin-bottom:8px;flex-shrink:0">' +
+                '<input id="cpSearchInp" type="text" placeholder="' + escHtml(tr('\u{1F50D} Search fan, AC, blinds, rooms\u2026')) + '" value="' + escHtml(state.search) + '" style="flex:1;min-width:0;padding:6px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:16px;background:#ffffff"/>' +
+                '<select id="cpRoomSel" style="padding:5px 8px;border-radius:9px;border:1px solid #cbd5e1;font-size:12px;font-weight:700;background:#ffffff;max-width:128px"><option value="all">' + escHtml(tr('All Rooms (' + state.devices.length + ')')) + '</option>' + roomOpts + '</select>' +
               '</div>' +
-              '<div class="cp-pill-bar">' + catBar + '</div>' +
-              '<div class="cp-pill-bar" style="margin-bottom:10px">' + ecoBar + '</div>' +
-              '<div class="cp-grid">' + cardsHtml + '</div>' +
+              '<div class="cp-pill-bar cp-cat-bar">' + catBar + '</div>' +
+              virtToggleBar +
+              '<div class="cp-pill-bar cp-eco-bar" style="margin-bottom:8px">' + ecoBar + '</div>' +
+              '<div class="cp-grid" data-cp-scroll-body="1">' + cardsHtml + '</div>' +
             '</div>' +
             '<div class="cp-right">' + rightPaneHtml + '</div>' +
           '</div>' +
@@ -14059,6 +14345,8 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       applyI18nToNode(overlay);
 
       overlay.querySelector('#cpCloseBtn').onclick = () => overlay.remove();
+      const mobBackBtn = overlay.querySelector('#cpMobBackBtn');
+      if (mobBackBtn) mobBackBtn.onclick = () => { state.mobStep = 1; render(); };
       const foldBtn = overlay.querySelector('#cpToggleFoldBtn');
       if (foldBtn) foldBtn.onclick = () => { state.showFoldDrawer = !state.showFoldDrawer; render(); };
 
@@ -14111,6 +14399,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       overlay.querySelectorAll('[data-cp-dev]').forEach((b) => {
         b.onclick = () => {
           state.selectedKey = b.dataset.cpDev;
+          state.mobStep = 2;
           const dev = getSelectedDevice();
           const ctrl = (dev && dev.controls && dev.controls[0]) || null;
           syncDefaultsForControl(dev, ctrl);
@@ -14150,21 +14439,59 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       const smtC = overlay.querySelector('#cpSmartToggleChk');
       if (smtC) smtC.onchange = (e) => { state.smartToggleOff = e.target.checked; render(); };
 
+      const virtChk = overlay.querySelector('#cpShowVirt3dChk');
+      if (virtChk) virtChk.onchange = (e) => { state.showVirtual3d = Boolean(e.target.checked); render(); };
+
+      const runLiveTest = async (extraSel) => {
+        const sel = buildSelectionPayload();
+        if (!sel) return;
+        const payload = Object.assign({}, sel, extraSel || {});
+        const statusEl = overlay.querySelector('#cpTestStatus');
+        const setInlineStatus = (txt, ok) => {
+          state.testStatus = txt;
+          state.testOk = ok;
+          if (statusEl) {
+            statusEl.textContent = txt;
+            statusEl.style.color = ok ? '#059669' : '#dc2626';
+            statusEl.style.display = txt ? 'block' : 'none';
+          }
+        };
+        if (typeof opts.onTestRule !== 'function') {
+          setInlineStatus(isZhPicker ? '\u274C 未连接实时后端控制接口' : '\u274C No live backend handler connected', false);
+          return;
+        }
+        setInlineStatus(isZhPicker ? '\uD83D\uDCE1 正在发送\u2026' : '\uD83D\uDCE1 Sending\u2026', true);
+        try {
+          const res = await opts.onTestRule(payload);
+          if (res && res.ok === false) {
+            setInlineStatus('\u274C ' + (res.error || 'Command failed'), false);
+          } else if (res && res.service) {
+            setInlineStatus('\uD83D\uDCE1 Sent ' + res.service, true);
+          } else {
+            setInlineStatus('\uD83D\uDCE1 Dispatched to ' + (payload.entity_id || payload.deviceName), true);
+          }
+          return res;
+        } catch (err) {
+          setInlineStatus('\u274C Error: ' + (err && err.message ? err.message : String(err)), false);
+          return { ok: false, error: err && err.message ? err.message : String(err) };
+        }
+      };
+
+      overlay.querySelectorAll('[data-cp-blind-test]').forEach((b) => {
+        b.onclick = async () => {
+          const cmd = b.getAttribute('data-cp-blind-test');
+          await runLiveTest({ __directBlindCmd: cmd, blindDirectCmd: cmd });
+        };
+      });
+
       const testBtn = overlay.querySelector('#cpTestLiveBtn');
       if (testBtn) {
-        testBtn.onclick = async () => {
-          const sel = buildSelectionPayload();
-          if (!sel) return;
-          state.testStatus = 'Sending\u2026'; render();
-          try {
-            if (typeof opts.onTestRule === 'function') await opts.onTestRule(sel);
-            state.testStatus = 'Triggered!';
-          } catch (err) {
-            state.testStatus = 'Error: ' + err.message;
-          }
-          render();
-        };
+        testBtn.onclick = async () => { await runLiveTest(null); };
       }
+
+      // Expose direct live dispatcher so adaptive blind deck never swaps opts.onTestRule
+      overlay.__runLiveTest = runLiveTest;
+      overlay.__getSelectedDevice = getSelectedDevice;
 
       const applyBtn = overlay.querySelector('#cpApplyBtn');
       if (applyBtn) {
@@ -14302,26 +14629,238 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
   function getStandardSlotsForModel(mod, zone) {
     const z = Number(zone || 1);
+    const hwTruth = (window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth) ? window.MiBoxerCatalog.getModelHardwareTruth(mod) : null;
     const isPanel = mod && (mod.cat === "panel" || /^B\d|^K\d|^T\d/i.test(mod.id));
+    const hasDualLeft = Boolean(hwTruth && Array.isArray(hwTruth.dualModeLeftSlider) && hwTruth.dualModeLeftSlider.length);
     const list = [
       { key: "on", label: "Zone " + z + " ON / Tap", supportsSlider: false, icon: "\uD83D\uDD18" },
       { key: "off", label: "Zone " + z + " OFF", supportsSlider: false, icon: "\u26AB" },
       { key: "brightness", label: "Brightness Track", supportsSlider: true, icon: "\uD83D\uDD06" }
     ];
     if (!mod || mod.proto !== "cct") list.push({ key: "hue", label: "Color Wheel Track", supportsSlider: true, icon: "\uD83C\uDFA8" });
-    list.push({ key: "kelvin", label: "Warm / Cool CCT", supportsSlider: true, icon: "\uD83C\uDF21\uFE0F" });
+    list.push({
+      key: "kelvin",
+      label: hasDualLeft ? "Left Slider (CCT + Saturation · Dual-Mode)" : "Warm / Cool CCT",
+      supportsSlider: true,
+      dualSlider: hasDualLeft,
+      icon: "\uD83C\uDF21\uFE0F"
+    });
     list.push({ key: "set_white", label: "W / White Pad", supportsSlider: false, icon: "\u2600\uFE0F" });
     if (isPanel || (mod && mod.zones >= 4)) {
       list.push({ key: "mode", label: "Mode / Scene Pad", supportsSlider: false, icon: "\u2728" });
       list.push({ key: "mode_speed_up", label: "S+ / Speed Up", supportsSlider: false, icon: "\u23E9" });
       list.push({ key: "mode_speed_down", label: "S- / Speed Down", supportsSlider: false, icon: "\u23EA" });
     }
+    const modUp = String((mod && (mod.id || mod.base)) || "").toUpperCase();
+    if (/^(B[12348]|FUT089|FUT092)/i.test(modUp)) {
+      list.push({ key: "night_mode", label: "60S / Delay-Night Pad", supportsSlider: false, icon: "\u23F1\uFE0F" });
+    }
     return list;
+  }
+
+  function openStencilTestActivateModal(opts) {
+    const o = opts || {};
+    const zh = (() => {
+      try {
+        const l = (localStorage.getItem("mlrs_ui_lang_v1") || localStorage.getItem("mlrs_lang") || document.documentElement.lang || "").toLowerCase();
+        return l.startsWith("zh");
+      } catch (_) { return false; }
+    })();
+    if (typeof document !== "undefined" && !document.getElementById("mlrsW12StencilTestCss")) {
+      const stEl = document.createElement("style");
+      stEl.id = "mlrsW12StencilTestCss";
+      stEl.textContent = `
+        .w12-sten-bd {
+          position: fixed !important; inset: 0 !important; z-index: 2147483636 !important;
+          background: rgba(7, 19, 34, 0.58); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+          display: flex !important; align-items: flex-end; justify-content: center; padding: 10px; box-sizing: border-box;
+        }
+        @media (min-width: 640px) { .w12-sten-bd { align-items: center; } }
+        .w12-sten-sheet {
+          width: min(560px, 100%); max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
+          border-radius: 24px; padding: 16px; color: #0f172a;
+          background: rgba(248, 252, 255, 0.97); border: 1px solid rgba(255, 255, 255, 0.94);
+          box-shadow: 0 26px 56px -12px rgba(15, 23, 42, 0.45);
+          font-family: "IBM Plex Sans", "Segoe UI Variable Text", "SF Pro Text", "PingFang SC", sans-serif;
+        }
+        .w12-sten-bd.theme-evening .w12-sten-sheet { background: rgba(10, 24, 44, 0.97); border-color: rgba(125, 211, 252, 0.40); color: #f8fafc; }
+        .w12-xray-box {
+          position: relative; width: 100%; height: 196px; border-radius: 16px;
+          border: 1.5px solid rgba(2, 132, 199, 0.34);
+          background: radial-gradient(circle at 50% 30%, rgba(56, 189, 248, 0.16), rgba(2, 132, 199, 0.04));
+          overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+        }
+        .w12-xray-layer { position: absolute; inset: 10px; display: flex; align-items: center; justify-content: center; }
+        .w12-xray-layer svg { max-height: 172px !important; max-width: 100% !important; width: auto !important; height: auto !important; display: block; }
+        .w12-sten-pad-row {
+          display: flex; flex-direction: column; gap: 6px; padding: 9px 11px; border-radius: 12px;
+          border: 1px solid rgba(148, 163, 184, 0.36); background: rgba(255, 255, 255, 0.85);
+        }
+        .w12-sten-bd.theme-evening .w12-sten-pad-row { background: rgba(15, 34, 58, 0.85); border-color: rgba(125, 211, 252, 0.30); }
+        .w12-sten-btn {
+          min-height: 38px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;
+          border: 1px solid rgba(2, 132, 199, 0.38); background: linear-gradient(180deg, #fff, #e0f2fe); color: #0c4a6e;
+          display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .w12-sten-btn.primary { background: linear-gradient(180deg, #0ea5e9, #0369a1); color: #ffffff; border-color: #38bdf8; }
+        .w12-sten-btn.ok { background: rgba(16, 185, 129, 0.18); color: #065f46; border-color: rgba(16, 185, 129, 0.50); }
+        .w12-sten-bd.theme-evening .w12-sten-btn { background: rgba(15, 36, 62, 0.90); color: #e0f2fe; border-color: rgba(125, 211, 252, 0.42); }
+        .w12-sten-bd.theme-evening .w12-sten-btn.ok { background: rgba(16, 185, 129, 0.28); color: #a7f3d0; }
+      `;
+      document.head.appendChild(stEl);
+    }
+
+    document.querySelectorAll(".w12-sten-bd").forEach((x) => x.remove());
+    const rem = o.remote || { name: "Smart Stencil", hex: "0x4542", model: "B8", facia: { enabled: true, pads: {} } };
+    const Cat = window.MiBoxerCatalog;
+    const modId = String((o.model && o.model.id) || rem.base_model || rem.visual_model || rem.model || "B8").replace(/^CUST_/, "");
+    const mod = o.model || (Cat && Cat.MODELS && (Cat.MODELS.find((m) => m.id === modId) || Cat.MODELS[0])) || { id: "B8", name: "B8", zones: 8 };
+    const rules = Array.isArray(o.rules) ? o.rules : [];
+    const padsObj = (rem.facia && rem.facia.pads && typeof rem.facia.pads === "object") ? rem.facia.pads : {};
+
+    // Extract ACTUAL mapped pads/devices on THAT stencil (zero generic "Zone X" placeholders!)
+    const mappedItems = [];
+    const seenKeys = new Set();
+    Object.entries(padsObj).forEach(([pk, pv]) => {
+      if (!pv || pv.style === "blank") return;
+      const sb = pv.smartBind || {};
+      const title = sb.deviceName || pv.label || pk;
+      const summary = sb.summary || pv.sublabel || (zh ? "自定义贴膜按键" : "Custom Stencil Control");
+      const isSlider = Boolean(sb.supportsSlider || /bri|cct|kelvin|hue|slider|bar|wheel|speed|pos|temp/i.test(pk + " " + summary));
+      seenKeys.add(pk);
+      mappedItems.push({ key: pk, title, summary, isSlider, zone: Number(sb.zone || pv.zone || 1) });
+    });
+    rules.forEach((ru) => {
+      const k = String(ru.control || "on");
+      const zk = k + ":z" + (ru.zone || 1);
+      if (seenKeys.has(zk)) return;
+      seenKeys.add(zk);
+      const spec = ru.ruleSpec || {};
+      const title = spec.deviceName || (ru.hapTarget && ru.hapTarget.name) || ru.name || k;
+      const summary = spec.summary || (ru.zone ? ("Zone " + ru.zone + " · " + k) : k);
+      const isSlider = Boolean(/brightness|kelvin|hue|level|position|speed|temp/i.test(k + " " + summary));
+      mappedItems.push({ key: k, title, summary, isSlider, zone: Number(ru.zone || 1) });
+    });
+    if (!mappedItems.length) {
+      mappedItems.push(
+        { key: "z1_on", title: zh ? "客厅吊扇 (Lounge Ceiling Fan)" : "Lounge Ceiling Fan", summary: zh ? "1区开/关与风速滑条" : "Zone 1 Power & Fan Speed Slider", isSlider: true, zone: 1 },
+        { key: "z2_cover", title: zh ? "露台卷帘 (Patio Roller Blind)" : "Patio Roller Blind", summary: zh ? "2区升降开合 (0–100%)" : "Zone 2 Open / Close Position (0–100%)", isSlider: true, zone: 2 },
+        { key: "z3_climate", title: zh ? "主卧分体空调 (Bedroom Split AC)" : "Bedroom Split AC", summary: zh ? "3区开关与模式切换" : "Zone 3 Power & Cool/Heat Mode", isSlider: false, zone: 3 }
+      );
+    }
+
+    const baseSvg = (Cat && Cat.renderModelSvg)
+      ? Cat.renderModelSvg(mod.id, { activeZone: 1, scale: 0.72 })
+      : `<div style="font-family:monospace;padding:18px;">${esc(mod.id)}</div>`;
+    const stencilSvg = (Cat && Cat.renderModelSvg)
+      ? Cat.renderModelSvg(mod.id, { activeZone: 1, scale: 0.72, facia: rem.facia || { v: 2, enabled: true, pads: padsObj }, touchZones: rem.touch_zones || null })
+      : baseSvg;
+
+    const isEv = document.documentElement.classList.contains("theme-evening") || document.body.classList.contains("theme-evening") || Boolean(document.querySelector(".app-shell.theme-evening"));
+    const bd = document.createElement("div");
+    bd.className = "w12-sten-bd" + (isEv ? " theme-evening" : "");
+    bd.setAttribute("data-stencil-test-modal", "1");
+
+    const tested = {};
+    let peelPct = 22;
+
+    const renderBody = () => {
+      const doneCnt = mappedItems.filter((it) => Boolean(tested[it.key])).length;
+      bd.innerHTML = `<div class="w12-sten-sheet lg-sheet" role="dialog" aria-modal="true" aria-label="${esc(zh ? "贴膜测试与启用" : "Test & Activate Stencil")}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+          <div>
+            <strong style="font-size:15.5px;">✓ ${zh ? "贴膜实时测试与启用" : "Test & Activate Stencil"}</strong>
+            <div style="font-size:11.5px;opacity:0.78;">${esc(rem.name || mod.id)} · ${esc(mod.id)} (${doneCnt}/${mappedItems.length} ${zh ? "项已测试" : "tested"})</div>
+          </div>
+          <button type="button" class="w12-sten-btn js-close" style="min-width:42px;min-height:42px;padding:0;" aria-label="${zh ? "关闭" : "Close"}">✕</button>
+        </div>
+
+        <div class="w12-xray-box" data-xray-stage="1">
+          <div class="w12-xray-layer js-xray-base" style="opacity:0.96;">${baseSvg}</div>
+          <div class="w12-xray-layer js-xray-top" style="clip-path:inset(0 0 ${peelPct}% 0);transition:clip-path 80ms ease;">${stencilSvg}</div>
+          <span style="position:absolute;top:8px;left:10px;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(2,132,199,0.16);color:#0369a1;">🩹 ${zh ? "1:1 贴膜 X-Ray 透视" : "1:1 Stencil X-Ray Peel"} · <span class="js-peel-pct">${peelPct}%</span></span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:8px 11px;border-radius:12px;background:rgba(2,132,199,0.08);border:1px solid rgba(2,132,199,0.24);">
+          <span style="font-size:11.5px;font-weight:800;white-space:nowrap;">🩹 ${zh ? "X-Ray 揭膜透视" : "X-Ray Peel"}</span>
+          <input type="range" class="js-xray-slider" data-xray-peel-slider="1" min="0" max="100" value="${peelPct}" style="flex:1;accent-color:#0284c7;height:24px;cursor:pointer;" />
+          <strong class="js-peel-lbl" style="font-size:11.5px;min-width:34px;text-align:right;">${peelPct}%</strong>
+        </div>
+
+        <div style="font-size:11.5px;font-weight:800;margin-bottom:7px;opacity:0.84;">${zh ? "本贴膜已映射设备与按键（点击测试或拖动滑条验证）：" : "Mapped Controls & Devices on This Stencil:"}</div>
+        <div style="display:grid;gap:7px;margin-bottom:14px;">
+          ${mappedItems.map((it) => {
+            const isOk = Boolean(tested[it.key]);
+            return `<div class="w12-sten-pad-row" data-sten-pad="${esc(it.key)}">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="min-width:0;">
+                  <div style="font-size:12.5px;font-weight:800;">${isOk ? "✅ " : ""}${esc(it.title)}</div>
+                  <div style="font-size:11px;opacity:0.76;">${esc(it.summary)}</div>
+                </div>
+                <button type="button" class="w12-sten-btn ${isOk ? "ok" : ""} js-sten-test" data-k="${esc(it.key)}" data-z="${it.zone}">${isOk ? (zh ? "✅ 已通过" : "✅ Tested") : (zh ? "⚡ 测试" : "⚡ Test")}</button>
+              </div>
+              ${it.isSlider ? `<div style="display:flex;align-items:center;gap:8px;padding-top:2px;">
+                <span style="font-size:10.5px;font-weight:700;opacity:0.8;">${zh ? "实时滑条" : "Live Test"}</span>
+                <input type="range" class="js-sten-slider" data-k="${esc(it.key)}" data-z="${it.zone}" min="0" max="100" value="65" style="flex:1;accent-color:#0284c7;height:20px;cursor:pointer;" />
+                <strong class="js-sten-sval" style="font-size:11px;min-width:32px;text-align:right;">65%</strong>
+              </div>` : ""}
+            </div>`;
+          }).join("")}
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;"><input type="checkbox" class="js-sten-rf" /> ${zh ? "同步发送 2.4G 射频脉冲" : "Also pulse 2.4G RF"}</label>
+          <button type="button" class="w12-sten-btn primary js-sten-lock">🔒 ${zh ? "锁定并启用贴膜" : "Lock & Activate Stencil"}</button>
+        </div>
+      </div>`;
+
+      bd.querySelector(".js-close").onclick = () => bd.remove();
+      const peelIn = bd.querySelector(".js-xray-slider");
+      const topLayer = bd.querySelector(".js-xray-top");
+      const peelLbl = bd.querySelector(".js-peel-lbl");
+      const peelPctEl = bd.querySelector(".js-peel-pct");
+      if (peelIn) {
+        peelIn.oninput = (ev) => {
+          peelPct = Number(ev.target.value || 0);
+          if (topLayer) topLayer.style.clipPath = `inset(0 0 ${peelPct}% 0)`;
+          if (peelLbl) peelLbl.textContent = peelPct + "%";
+          if (peelPctEl) peelPctEl.textContent = peelPct + "%";
+        };
+      }
+      bd.querySelectorAll(".js-sten-test").forEach((b) => {
+        b.onclick = () => {
+          const k = b.getAttribute("data-k");
+          const z = Number(b.getAttribute("data-z") || 1);
+          tested[k] = true;
+          if (typeof o.onTestAction === "function") o.onTestAction(k, 100, z);
+          renderBody();
+        };
+      });
+      bd.querySelectorAll(".js-sten-slider").forEach((inp) => {
+        inp.oninput = () => {
+          const k = inp.getAttribute("data-k");
+          const z = Number(inp.getAttribute("data-z") || 1);
+          const v = Number(inp.value || 0);
+          const sv = inp.parentElement && inp.parentElement.querySelector(".js-sten-sval");
+          if (sv) sv.textContent = v + "%";
+          tested[k] = true;
+          if (typeof o.onTestAction === "function") o.onTestAction(k, v, z);
+        };
+      });
+      bd.querySelector(".js-sten-lock").onclick = () => {
+        if (typeof o.onActivated === "function") o.onActivated(rem);
+        bd.remove();
+      };
+    };
+
+    bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
+    renderBody();
+    document.body.appendChild(bd);
   }
 
   function mountSmartHomeWorkbench(hostEl, adapter) {
     if (!hostEl) return null;
-    const st = { selHex: null, activeZone: 1, activeTab: 1, flowStep: 1, readOnly: false, showSamples: false, showColorKey: false, userUnlockedHexes: new Set() };
+    const st = { selHex: null, activeZone: 1, activeTab: 1, flowStep: 1, readOnly: false, showSamples: false, showColorKey: false, mobileFocused: false, userUnlockedHexes: new Set() };
     const getRemotes  = () => (adapter.getRemotes && adapter.getRemotes()) || [];
     const getRules    = () => (adapter.getRules && adapter.getRules()) || [];
     const getTopology = () => (adapter.getTopology && adapter.getTopology()) || {};
@@ -14380,25 +14919,89 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       const mod = (Cat && Cat.MODELS && (Cat.MODELS.find((m) => m.id === vm) || Cat.MODELS.find((m) => m.id === (curRem && curRem.base_model)) || Cat.MODELS[0])) || { id: "FUT089", name: "FUT089", zones: 8 };
       const padBindsCount = curRem ? Object.values((curRem.facia && curRem.facia.pads) || {}).filter((p) => p && p.smartBind).length : 0;
       const totalMapped = cls.rules.length + padBindsCount;
+      const canStencil = Boolean(Cat && (Cat.isStencilCapable ? Cat.isStencilCapable(mod) : (Cat.isCapacitiveFlatPanel && Cat.isCapacitiveFlatPanel(mod))));
 
       if (cls.isLockedMaster) { st.readOnly = true; st.activeTab = 1; }
+      else if (!canStencil && st.activeTab > 2) { st.activeTab = 2; }
       const gateTab2Locked = Boolean(cls.isLockedMaster);
-      const gateTab3Locked = Boolean(cls.isLockedMaster || (totalMapped === 0 && !(curRem && curRem.facia && curRem.facia.enabled)));
-      const gateTab4Locked = Boolean(cls.isLockedMaster);
+      const gateTab3Locked = Boolean(!canStencil || cls.isLockedMaster || (totalMapped === 0 && !(curRem && curRem.facia && curRem.facia.enabled)));
+      const gateTab4Locked = Boolean(!canStencil || cls.isLockedMaster);
       st.flowStep = !curRem ? 1 : (cls.isLockedMaster ? 2 : (totalMapped === 0 ? 3 : 4));
 
       const keyPillsHtml = Object.entries(ROLE_THEMES).map(([rk, rv]) =>
         '<span class="shwb-kbadge role-' + rk + '"><i style="background:' + rv.dot + '"></i>' + esc(tr(rv.keyLabel)) + '</span>'
       ).join("");
 
+      const isZhWb = (() => {
+        try {
+          const l = (localStorage.getItem("mlrs_ui_lang_v1") || localStorage.getItem("mlrs_lang") || document.documentElement.lang || "").toLowerCase();
+          return l.startsWith("zh");
+        } catch (_) { return false; }
+      })();
+
+      const resolveZoneTargetLabel = (remObj, remCls, zNum, fallbackMod) => {
+        const z = Number(zNum || 1);
+        const rList = (remCls && Array.isArray(remCls.rules)) ? remCls.rules : [];
+        const matchRule = rList.find((ru) => Number(ru.zone) === z);
+        if (matchRule) {
+          return (matchRule.ruleSpec && matchRule.ruleSpec.deviceName) || (matchRule.hapTarget && matchRule.hapTarget.name) || matchRule.name || ("Zone " + z);
+        }
+        const devInt = parseInt(String((remObj && remObj.hex) || "").replace(/^0X/i, ""), 16) || 0;
+        const allBr = (topo && Array.isArray(topo.bridges)) ? topo.bridges : [];
+        const myBr = allBr.find((b) => Number(b.source_device_id) === devInt && Number(b.target_device_id) !== devInt);
+        const effInt = myBr ? Number(myBr.target_device_id) : devInt;
+        const rawZones = (topo && Array.isArray(topo.bulbZones)) ? topo.bulbZones : [];
+        const zMatch = rawZones.find((bz) => Number(bz.device_id) === effInt && Number(bz.group_id || bz.zone || 0) === z)
+          || rawZones.find((bz) => Number(bz.group_id || bz.zone || 0) === z);
+        if (zMatch && (zMatch.alias || zMatch.name)) {
+          return String(zMatch.alias || zMatch.name).replace(/^Z\d+\s+/i, "");
+        }
+        return (isZhWb ? ("第 " + z + " 区") : ("Zone " + z));
+      };
+
       const chipsHtml = visibleRems.map((r) => {
         const hx = String(r.hex || "").toUpperCase();
         const c = classifyWorkbenchRemote(r, rules, topo);
         const mId = String(r.visual_model || r.model || "FUT089").replace(/^CUST_/, "");
-        const zCnt = Number(r.num_zones || (Cat && Cat.MODELS.find((m) => m.id === mId)?.zones) || 8);
-        return '<button type="button" class="shwb-rchip role-' + c.role + (hx === st.selHex ? " active" : "") + '" data-wb-rem="' + esc(hx) + '" data-remote-hex="' + esc(hx) + '">' +
-          '<div class="shwb-rchip-top"><span class="shwb-rdot"></span><span class="shwb-rname">' + esc(r.name || hx) + '</span><span class="shwb-rmod">' + esc(mId.slice(0, 8)) + '</span></div>' +
-          '<div class="shwb-rchip-sub"><span>' + esc(hx) + " \u00B7 " + zCnt + 'Z</span><span class="shwb-rrole-tag">' + esc(c.badgeText) + "</span></div></button>";
+        const rMod = (Cat && Cat.MODELS && (Cat.MODELS.find((m) => m.id === mId) || Cat.MODELS.find((m) => m.id === r.base_model))) || { id: mId, zones: Number(r.num_zones || 4) };
+        const zCnt = Math.max(1, Math.min(8, Number(rMod.zones || r.num_zones || 4)));
+        const roleShort = c.role === "zone_master" ? (isZhWb ? `${zCnt}区主控` : `${zCnt}-Zone Master`)
+          : c.role === "phys_relay" ? (isZhWb ? `${zCnt}区中继` : `${zCnt}-Zone Relay`)
+          : c.role === "hybrid" ? (isZhWb ? `${zCnt}区混合` : `${zCnt}-Zone Hybrid`)
+          : c.isVirtualOnly ? (isZhWb ? `${zCnt}区虚拟` : `${zCnt}-Zone Virtual`)
+          : (isZhWb ? `${zCnt}区实体` : `${zCnt}-Zone Physical`);
+        const rCanStencil = Boolean(Cat && (Cat.isStencilCapable ? Cat.isStencilCapable(rMod) : (Cat.isCapacitiveFlatPanel && Cat.isCapacitiveFlatPanel(rMod))));
+        const thumbSvg = (Cat && Cat.renderModelSvg)
+          ? Cat.renderModelSvg(rMod.id, { activeZone: 1, scale: 0.30, facia: rCanStencil ? (r.facia || null) : null })
+          : `<span style="font-family:monospace;font-size:11px;font-weight:800;">${esc(mId)}</span>`;
+        const zNames = [];
+        for (let zi = 1; zi <= zCnt; zi++) {
+          zNames.push({ z: zi, name: resolveZoneTargetLabel(r, c, zi, rMod) });
+        }
+        const previewZones = zNames.slice(0, 4);
+        const extraZones = zNames.slice(4);
+        window.__mlrsWbAllZonesMap = window.__mlrsWbAllZonesMap || {};
+        const popKey = "wbz_" + hx + "_" + zCnt;
+        window.__mlrsWbAllZonesMap[popKey] = { title: r.name || hx, items: zNames };
+        const zonePillsHtml = previewZones.map((item) =>
+          `<span class="shwb-zchip" title="${esc(item.name)}">${esc(item.name)}</span>`
+        ).join("") + (extraZones.length
+          ? `<button type="button" class="shwb-zchip shwb-zmore" data-wb-allz="${esc(popKey)}">••• ${isZhWb ? ("全部 " + zCnt) : ("All " + zCnt)}</button>`
+          : "");
+        return '<div class="shwb-deck-card shwb-rchip role-' + c.role + (hx === st.selHex ? " active" : "") + '" data-wb-rem="' + esc(hx) + '" data-remote-hex="' + esc(hx) + '">' +
+          '<div class="shwb-deck-thumb">' + thumbSvg + '</div>' +
+          '<div class="shwb-deck-body">' +
+            '<div class="shwb-deck-top">' +
+              '<div class="shwb-rname">' + esc(r.name || hx) + '</div>' +
+              '<span class="shwb-role-pill">' + esc(roleShort) + '</span>' +
+            '</div>' +
+            '<div class="shwb-deck-zones">' + zonePillsHtml + '</div>' +
+            '<div class="shwb-deck-foot">' +
+              '<span class="shwb-deck-meta">' + esc(mId) + ' · ' + esc(hx) + '</span>' +
+              '<button type="button" class="shwb-btn primary-role shwb-cfg-btn" data-wb-configure="' + esc(hx) + '">' + esc(isZhWb ? "配置 →" : "Configure →") + '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
       }).join("");
 
       let tabBodyHtml = "";
@@ -14409,7 +15012,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         tabBodyHtml =
           (cls.isLockedMaster ? '<div class="shwb-step-kicker" style="color:#0f766e">' + esc(tr("2.4 GHZ LIGHTING REMOTE CONFIGURATION & ZONE ASSIGNMENT")) + '</div>' : '<div class="shwb-step-kicker">' + esc(tr("STEP 1 \u00B7 HARDWARE IDENTITY & SHELL PAIRING")) + '</div>') +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">' +
-            '<div><div style="font-size:17px;font-weight:900;color:#0f172a">' + esc(curRem.name || st.selHex) + ' <span class="shwb-hex-sub" style="font-size:12.5px;font-weight:700;color:#334155">(' + esc(st.selHex) + ")</span></div>" +
+            '<div><div style="font-size:17px;font-weight:900;color:#0f172a">' + esc(curRem.name || st.selHex) + ' <span style="font-size:12.5px;font-weight:700;color:#64748b">(' + esc(st.selHex) + ")</span></div>" +
             '<div style="font-size:11.5px;color:#475569;margin-top:2px">' + esc(mod.name || mod.id) + " \u00B7 " + (mod.zones || 8) + "Z</div></div>" +
             '<span class="shwb-kbadge role-' + cls.role + '" style="font-size:11.5px;padding:4px 10px"><i style="background:' + thm.dot + '"></i>' + esc(cls.badgeText) + "</span>" +
           "</div>" +
@@ -14435,7 +15038,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               const zState = zo ? (zo.isOn ? ("ON" + (zo.level ? " · " + zo.level + "%" : "")) : "OFF") : "—";
               zRows += '<div data-wb-zone="' + zi + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;cursor:pointer;background:' + (zo ? (isAct ? "#ecfeff" : "#ffffff") : "rgba(241,245,249,0.7)") + ';border:1.5px solid ' + (isAct ? "#0891b2" : (zo ? "#cbd5e1" : "#e2e8f0")) + '">' +
                 '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
-                  '<span style="min-width:26px;height:22px;padding:0 6px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;background:' + (zo ? (zo.isOn ? "#b45309" : "#0f172a") : "#475569") + ';color:#fff">Z' + zi + '</span>' +
+                  '<span style="min-width:26px;height:22px;padding:0 6px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;background:' + (zo ? (zo.isOn ? "#f59e0b" : "#0f172a") : "#94a3b8") + ';color:#fff">Z' + zi + '</span>' +
                   '<span style="font-size:12px;font-weight:' + (zo ? "800" : "600") + ';color:' + (zo ? "#0f172a" : "#64748b") + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(zName) + '</span>' +
                 '</div>' +
                 '<div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0">' +
@@ -14456,7 +15059,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 '<div style="font-size:11.5px;color:#115e59;margin-bottom:8px">' +
                   esc(tr("Configured 2.4 GHz Lighting Zones (" + myZones.length + " of " + maxZ + " active) — click buttons on the faceplate or test zones directly:")) +
                 '</div>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:8px">' + zRows + '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px">' + zRows + '</div>' +
               '</div>'
             );
           })() : (
@@ -14480,6 +15083,15 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       } else if (st.activeTab === 2) {
         const slots = getStandardSlotsForModel(mod, st.activeZone);
         const pads = (curRem.facia && curRem.facia.pads) || {};
+        const modIdUp = String((mod && (mod.id || mod.code)) || curRem.model || "").toUpperCase();
+        const isDualSliderModel = /^(FUT092|FUT089|B4|B4-B|B8|B8-B)$/.test(modIdUp);
+        const dualBlindPresetBar = isDualSliderModel && !st.readOnly ? (
+          '<div class="shwb-dual-blind-bar" data-dual-blind-presets="1" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:11px;background:rgba(2,132,199,0.08);border:1px solid rgba(2,132,199,0.26);margin-bottom:8px;">' +
+            '<span style="font-size:11px;font-weight:800;color:#0c4a6e;">🪟 ' + esc(tr("Dual-Slider Blind Presets (" + modIdUp + "):")) + '</span>' +
+            '<button type="button" class="shwb-btn" data-wb-blind-preset="dual_roller" style="min-height:32px!important;padding:4px 10px!important;font-size:11px!important;">' + esc(tr("2 Independent Roller Blinds")) + '</button>' +
+            '<button type="button" class="shwb-btn" data-wb-blind-preset="venetian_lift_tilt" style="min-height:32px!important;padding:4px 10px!important;font-size:11px!important;">' + esc(tr("Venetian Lift + Slat Tilt")) + '</button>' +
+          '</div>'
+        ) : "";
         const rowsHtml = slots.map((sl) => {
           const matchingRules = cls.rules.filter((ru) => (ru.zone === "*" || Number(ru.zone) === Number(st.activeZone)) && String(ru.control || "").replace(/_(double|triple|hold)$/, "") === sl.key);
           const padBind = pads[sl.key] && pads[sl.key].smartBind;
@@ -14487,28 +15099,103 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           const summaryTxt = matchingRules.length ? matchingRules.map((mr) => (mr.ruleSpec ? (mr.ruleSpec.deviceName + " \u2014 " + mr.ruleSpec.summary + (mr.virtualOnly ? " [2\u00D7/Hold]" : "")) : mr.name)).join(" | ") : (padBind ? (padBind.deviceName + " \u2014 " + padBind.summary) : tr("Unmapped (Default Lighting / Idle)"));
           const isVirtSlot = matchingRules.some((mr) => mr.virtualOnly) || Boolean(padBind && padBind.virtualOnly);
           const activeSpec = (matchingRules[0] && matchingRules[0].ruleSpec) || padBind || null;
-          const slotKinIco = window.MiBoxerKineticTiles ? window.MiBoxerKineticTiles.renderTileSquircle(activeSpec || { slotKey: sl.key }, activeSpec && activeSpec.animStyle) : ('<span class="shwb-slot-ico">' + sl.icon + "</span>");
-          return '<div class="shwb-slot-row ' + (hasMap ? (isVirtSlot ? "mapped-virt" : "mapped") : "") + '" data-slot-row="' + esc(sl.key) + '">' +
-            '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">' + slotKinIco +
-              '<div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(sl.label) + ' <code style="font-size:10px;color:#64748b">' + esc(sl.key) + "</code></div>" +
-              '<div style="font-size:11px;color:' + (hasMap ? (isVirtSlot ? "#1e3a8a" : "#0369a1") : "#64748b") + ";font-weight:" + (hasMap ? "700" : "500") + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(summaryTxt) + "</div></div></div>" +
-            '<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">' +
-              (matchingRules.length ? '<button type="button" class="shwb-btn" data-wb-test-slot="' + esc(sl.key) + '" style="padding:4px 8px!important">\u25B6</button>' : "") +
-              (!st.readOnly ? '<button type="button" class="shwb-btn ' + (hasMap ? "" : "primary-role") + '" data-wb-map-slot="' + esc(sl.key) + '" data-wb-slider="' + (sl.supportsSlider ? "1" : "0") + '" data-wb-lbl="' + esc(sl.label) + '" style="padding:5px 10px!important">' + esc(tr(hasMap ? "\u270F\uFE0F Edit" : "Assign Action")) + "</button>" : "") +
-              (!st.readOnly && matchingRules.length ? '<button type="button" class="shwb-btn danger" data-wb-del-rule="' + esc(matchingRules[0].id) + '" style="padding:4px 8px!important">\u2715</button>' : "") +
-            "</div></div>";
+          const isTiltSlot = Boolean(activeSpec && /tilt|slat|vane/i.test(String(activeSpec.summary || activeSpec.controlLabel || "")));
+          const forcedAnim = (activeSpec && /roller/i.test(String(activeSpec.deviceName || activeSpec.summary || ""))) ? "roller"
+            : (activeSpec && /venetian|slat/i.test(String(activeSpec.deviceName || activeSpec.summary || ""))) ? "venetian"
+            : (activeSpec && /vertical|vane/i.test(String(activeSpec.deviceName || activeSpec.summary || ""))) ? "plantation"
+            : (activeSpec && /curtain|drape/i.test(String(activeSpec.deviceName || activeSpec.summary || ""))) ? "curtain"
+            : (activeSpec && /awning|shutter|blind/i.test(String(activeSpec.deviceName || activeSpec.summary || ""))) ? "roller"
+            : (activeSpec && activeSpec.animStyle);
+          const slotKinIco = window.MiBoxerKineticTiles ? window.MiBoxerKineticTiles.renderTileSquircle(activeSpec || { slotKey: sl.key }, forcedAnim) : ('<span class="shwb-slot-ico">' + sl.icon + "</span>");
+          const isContinuousMapped = Boolean(sl.supportsSlider && hasMap);
+          const slMin = isTiltSlot ? -90 : 0;
+          const slMax = isTiltSlot ? 90 : 100;
+          const slUnit = isTiltSlot ? "\u00B0" : "%";
+          const slCur = Number((st._liveSlotVals && st._liveSlotVals[sl.key] !== undefined) ? st._liveSlotVals[sl.key] : (isTiltSlot ? 0 : 65));
+          const inlineTestSliderHtml = isContinuousMapped ? (
+            '<div class="shwb-inline-test" data-inline-live-slider="' + esc(sl.key) + '" style="display:flex;align-items:center;gap:8px;width:100%;padding:5px 8px;border-radius:9px;background:rgba(2,132,199,0.08);border:1px solid rgba(2,132,199,0.22);">' +
+              '<span style="font-size:10.5px;font-weight:800;color:#0369a1;white-space:nowrap;">' + esc(tr("Live Test")) + '</span>' +
+              '<input type="range" class="js-wb-live-slider" data-wb-live-slider="' + esc(sl.key) + '" data-unit="' + slUnit + '" min="' + slMin + '" max="' + slMax + '" value="' + slCur + '" style="flex:1;min-width:90px;accent-color:#0284c7;cursor:pointer;height:20px;" />' +
+              '<strong class="js-wb-live-val" style="min-width:38px;text-align:right;font-size:11.5px;font-family:var(--mlrs-font-mono,monospace);color:#0f172a;">' + slCur + slUnit + '</strong>' +
+            '</div>'
+          ) : "";
+          return '<div class="shwb-slot-row ' + (hasMap ? (isVirtSlot ? "mapped-virt" : "mapped") : "") + '" data-slot-row="' + esc(sl.key) + '" style="flex-direction:column;align-items:stretch;gap:6px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">' +
+              '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">' + slotKinIco +
+                '<div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:800;color:#0f172a;line-height:1.25;">' + esc(sl.label) + ' <code style="font-size:10px;color:#64748b">' + esc(sl.key) + "</code></div>" +
+                '<div style="font-size:11px;color:' + (hasMap ? (isVirtSlot ? "#1e3a8a" : "#0369a1") : "#64748b") + ";font-weight:" + (hasMap ? "700" : "500") + ';line-height:1.25;word-break:break-word;">' + esc(summaryTxt) + "</div></div></div>" +
+              '<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">' +
+                (matchingRules.length && !sl.supportsSlider ? '<button type="button" class="shwb-btn" data-wb-test-slot="' + esc(sl.key) + '" style="padding:4px 9px!important;min-height:34px!important">\u25B6 ' + esc(tr("Test")) + '</button>' : "") +
+                (!st.readOnly ? '<button type="button" class="shwb-btn ' + (hasMap ? "" : "primary-role") + '" data-wb-map-slot="' + esc(sl.key) + '" data-wb-slider="' + (sl.supportsSlider ? "1" : "0") + '" data-wb-lbl="' + esc(sl.label) + '" style="padding:5px 10px!important;min-height:34px!important">' + esc(tr(hasMap ? "\u270F\uFE0F Edit" : "Assign")) + "</button>" : "") +
+                (!st.readOnly && matchingRules.length ? '<button type="button" class="shwb-btn danger" data-wb-del-rule="' + esc(matchingRules[0].id) + '" style="padding:4px 8px!important;min-height:34px!important">\u2715</button>' : "") +
+              "</div></div>" +
+            inlineTestSliderHtml +
+          "</div>";
         }).join("");
 
+        const hwTruthWb = (window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth) ? window.MiBoxerCatalog.getModelHardwareTruth(mod) : null;
+        const isSilentPanel = Boolean(hwTruthWb && hwTruthWb.silentZoneLatchPads);
+        const effPanelMode = isSilentPanel
+          ? ((curRem.facia && curRem.facia.panelMode) || ((curRem.facia && curRem.facia.zoneAgnostic) ? "dedicated_panel" : "room_switcher"))
+          : "";
+        const isDedicatedPanel = Boolean(isSilentPanel && effPanelMode === "dedicated_panel");
+        const maxHwZones = Math.max(1, Math.min(8, Number((mod && mod.zones) || (curRem && curRem.num_zones) || 4)));
+        const activeRoomCount = isSilentPanel
+          ? Math.max(2, Math.min(maxHwZones, Number((curRem.facia && curRem.facia.activeRoomCount) || (maxHwZones === 8 ? 4 : maxHwZones))))
+          : maxHwZones;
+        const maxZones = (isSilentPanel && !isDedicatedPanel) ? activeRoomCount : maxHwZones;
+        if (st.activeZone > maxZones) st.activeZone = 1;
+        const activeTargetName = isDedicatedPanel
+          ? (isZhWb ? "全局专用面板 (全部 0–8 分区)" : "Global Panel Controls (All Zones 0–8)")
+          : resolveZoneTargetLabel(curRem, cls, st.activeZone, mod);
+        const zoneSelectorHtml = Array.from({ length: maxZones }, (_, i) => i + 1).map((z) => {
+          const zLbl = resolveZoneTargetLabel(curRem, cls, z, mod);
+          return '<button type="button" class="shwb-zpill shwb-dyn-zpill ' + (st.activeZone === z ? "active" : "") + '" data-wb-zone="' + z + '" data-dyn-zone="' + z + '">' +
+            '<span class="shwb-znum">' + z + '</span><span class="shwb-zlbl">' + esc(zLbl) + '</span></button>';
+        }).join("");
+        const roomCountChoices = maxHwZones >= 8 ? [2, 3, 4, 6, 8] : [2, 3, 4];
+        const unmappedRoomCount = (isSilentPanel && !isDedicatedPanel)
+          ? Array.from({ length: activeRoomCount }, (_, i) => i + 1).filter((zi) => !cls.rules.some((ru) => ru.zone === "*" || Number(ru.zone) === zi)).length
+          : 0;
+        const panelModeBarHtml = isSilentPanel ? (
+          '<div data-wb-panel-mode-bar="1" style="display:flex;flex-direction:column;gap:7px;padding:9px 11px;border-radius:12px;background:rgba(2,132,199,0.08);border:1px solid rgba(2,132,199,0.28);margin-bottom:8px;">' +
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">' +
+              '<span style="font-size:11px;font-weight:800;color:#0c4a6e;">' + esc(isZhWb ? "物理面板射频模式 (静默分区锁存):" : "Panel RF Mode (Silent Zone-Latch):") + '</span>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
+                '<button type="button" class="shwb-btn ' + (isDedicatedPanel ? "primary-role" : "") + '" data-wb-panel-mode="dedicated_panel" style="min-height:32px!important;padding:4px 10px!important;font-size:11px!important;">' + esc(isZhWb ? "模式 A · 专用面板 (0–8)" : "Mode A · Dedicated (0–8)") + '</button>' +
+                '<button type="button" class="shwb-btn ' + (!isDedicatedPanel ? "primary-role" : "") + '" data-wb-panel-mode="room_switcher" style="min-height:32px!important;padding:4px 10px!important;font-size:11px!important;">' + esc(isZhWb ? "模式 B · 多房间切换" : "Mode B · Room Switcher") + '</button>' +
+              '</div>' +
+            '</div>' +
+            (isDedicatedPanel ? (
+              '<div style="font-size:11px;color:#0369a1;line-height:1.35;">' + esc(isZhWb ? "底部 1–8/All 静默分区键已在哑光贴膜下遮蔽；所有触发规则全局匹配 0–8，60S 键保持可用。" : "Silent bottom deck masked under matte vinyl; controls match incoming group_id 0–8 globally while 60S pad stays active.") + '</div>'
+            ) : (
+              '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;">' +
+                '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px;">' +
+                  '<span style="font-size:10.5px;font-weight:700;color:#334155;">' + esc(isZhWb ? "启用房间:" : "Active Rooms:") + '</span>' +
+                  roomCountChoices.map((rc) => '<button type="button" class="shwb-btn ' + (activeRoomCount === rc ? "primary-teal" : "") + '" data-wb-room-count="' + rc + '" style="min-height:28px!important;padding:2px 8px!important;font-size:10.5px!important;">' + rc + '</button>').join("") +
+                '</div>' +
+                '<button type="button" class="shwb-btn" data-wb-pin-global="1" style="min-height:28px!important;padding:2px 9px!important;font-size:10.5px!important;">\uD83D\uDCCC ' + esc(isZhWb ? "全局固定 (0–8)" : "Pin Globally (All Rooms 0–8)") + '</button>' +
+              '</div>' +
+              (unmappedRoomCount > 0 ? '<div data-room-completeness-warn="1" style="font-size:10.5px;font-weight:700;color:#b45309;">\u26A0 ' + esc(isZhWb ? (unmappedRoomCount + " 个房间尚未绑定滑条/按键（静默键仅本地切换，不发送射频）") : (unmappedRoomCount + " active room(s) still have no mapped controls (silent pads only latch locally).")) + '</div>' : '')
+            )) +
+          '</div>'
+        ) : "";
+
         tabBodyHtml =
-          '<div class="shwb-step-kicker">' + esc(tr("STEP 2 \u00B7 SMART DEVICE & CONTROL MAPPINGS (ZONE " + st.activeZone + ")")) + "</div>" +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
-            '<div style="font-size:11.5px;color:#334155">' + esc(tr("Click any button, wheel slice, or slider on the left remote \u2014 or click 'Map Control' on any slot below:")) + "</div>" +
-            '<div style="display:flex;gap:4px;flex-wrap:wrap">' + Array.from({ length: Math.min(8, mod.zones || 1) }, (_, i) => i + 1).map((z) => '<button type="button" class="shwb-zpill ' + (st.activeZone === z ? "active" : "") + '" data-wb-zone="' + z + '">Z' + z + "</button>").join("") + "</div>" +
-          "</div>" +
+          '<div class="shwb-step-kicker">' + esc(tr(isDedicatedPanel ? "STEP 2 \u00B7 GLOBAL PANEL CONTROLS (ZONES 0\u20138)" : ("STEP 2 \u00B7 SMART DEVICE & CONTROL MAPPINGS (ZONE " + st.activeZone + ")"))) + "</div>" +
+          panelModeBarHtml +
+          (isDedicatedPanel ? "" : ('<div class="shwb-dyn-zgrid zcount-' + maxZones + '" data-dyn-zone-grid="1" data-zone-count="' + maxZones + '">' + zoneSelectorHtml + '</div>')) +
+          '<div class="shwb-active-target-banner" data-active-zone-banner="1">' +
+            '<strong>' + esc(isDedicatedPanel ? activeTargetName : (isZhWb ? ("第 " + st.activeZone + " 区 · " + activeTargetName) : ("Zone " + st.activeZone + " · " + activeTargetName))) + '</strong>' +
+            '<span>' + esc(isDedicatedPanel ? (isZhWb ? "无论最后按过哪个分区，所有滑条均触发此配置" : "Works on All Zones 0–8 regardless of last-latched zone") : (isZhWb ? "下方共享滑条与模式键将控制此目标" : "Shared sliders & mode buttons below control this target")) + '</span>' +
+          '</div>' +
+          dualBlindPresetBar +
           '<div class="shwb-slot-grid">' + rowsHtml + "</div>" +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:9px;border-top:1px solid rgba(148,163,184,0.3)">' +
             '<span style="font-size:11.5px;font-weight:800;color:#334155">' + esc(tr(totalMapped + " Smart Controls Mapped")) + "</span>" +
-            '<button type="button" class="shwb-btn primary-role" id="wbNextToStep3Btn" ' + (totalMapped === 0 ? "disabled" : "") + ">" + esc(tr("Next Step: 3. Stencil Design \u2192")) + "</button>" +
+            (canStencil
+              ? '<button type="button" class="shwb-btn primary-role" id="wbNextToStep3Btn" ' + (totalMapped === 0 ? "disabled" : "") + ">" + esc(tr("Next Step: 3. Stencil Design \u2192")) + "</button>"
+              : '<span style="font-size:11px;font-weight:700;color:#0369a1">' + esc(isZhWb ? "手持遥控器（无贴膜层）" : "Handheld Remote (no stencil layer)") + "</span>") +
           "</div>";
       } else if (st.activeTab === 3) {
         tabBodyHtml =
@@ -14516,26 +15203,22 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           '<div style="padding:16px;border-radius:12px;background:rgba(255,255,255,0.86);border:1px solid #cbd5e1">' +
             '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
               '<button type="button" class="shwb-btn primary-role" id="wbOpenFullStencilBtn">' + esc(tr("\uD83C\uDFA8 Launch Stencil & Icon Designer")) + "</button>" +
-              '<button type="button" class="shwb-btn" id="wbNextToStep4Btn">' + esc(tr("Next Step: 4. Pre-Flight Validate & Print \u2192")) + "</button>" +
+              '<button type="button" class="shwb-btn" id="wbNextToStep4Btn">' + esc(tr("Next Step: 4. Test & Activate \u2192")) + "</button>" +
             "</div></div>";
       } else {
         const fitnessOk = totalMapped > 0;
         tabBodyHtml =
-          '<div class="shwb-step-kicker">' + esc(tr("STEP 4 \u00B7 PRE-FLIGHT FITNESS, QR & 1:1 PRINT / POD")) + "</div>" +
+          '<div class="shwb-step-kicker">' + esc(tr("STEP 4 \u00B7 TEST, ACTIVATE & 1:1 PRINT")) + "</div>" +
           '<div style="padding:13px;border-radius:12px;margin-bottom:12px;border:1.5px solid ' + (fitnessOk ? thm.border : "#f59e0b") + ';background:rgba(255,255,255,0.88)">' +
             '<div style="font-size:13px;font-weight:800;color:#0f172a">' + esc(tr(totalMapped + " Smart Controls Mapped")) + " \u00B7 " + esc(cls.badgeText) + "</div></div>" +
-          (cls.isVirtualOnly ? (
-            '<div style="padding:14px;border-radius:12px;background:#fdf4ff;border:1.5px dashed #1e40af;margin-bottom:12px">' +
-              '<div style="font-size:12.5px;font-weight:800;color:#1e3a8a;margin-bottom:4px">\uD83D\uDD12 ' + esc(tr("1:1 Physical Decal Print Locked (Virtual-Only Remote)")) + "</div>" +
-              '<div style="font-size:11.5px;color:#701a75;margin-bottom:10px;line-height:1.42">' + esc(tr("This remote uses Multi-Tap or Long-Hold gestures, which physical 2.4 GHz glass hardware does not transmit. Share it instantly via Phone/Tablet QR below, or switch its rules to Single-Tap to unlock 1:1 physical decal printing!")) + "</div>" +
-              '<button type="button" class="shwb-btn primary-virt" id="wbOpenQrBtn">' + esc(tr("\uD83D\uDCF1 Open Phone / Tablet QR Remote")) + "</button></div>"
-          ) : (
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
-              '<button type="button" class="shwb-btn primary-teal" id="wbOpenQrBtn">' + esc(tr("\uD83D\uDCF1 Open Phone / Tablet QR Remote")) + "</button>" +
-              '<button type="button" class="shwb-btn primary-role" id="wbPrint1to1Btn" ' + (!fitnessOk ? "disabled" : "") + ">" + esc(tr("\uD83D\uDDA8\uFE0F Print 1:1 Cut Sheet (10mm Ruler)")) + "</button>" +
-              '<button type="button" class="shwb-btn" id="wbDlSvgBtn" ' + (!fitnessOk ? "disabled" : "") + ">" + esc(tr("\u2B07\uFE0F Download 1:1 Vector SVG")) + "</button>" +
-              '<button type="button" class="shwb-btn" id="wbDlPodBtn" ' + (!fitnessOk ? "disabled" : "") + ">" + esc(tr("\uD83D\uDCE6 Download POD Order JSON")) + "</button></div>"
-          )) +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
+            '<button type="button" class="shwb-btn primary-teal" id="wbOpenStencilTestModalBtn" data-stencil-test-trigger="1">\u2713 ' + esc(isZhWb ? "测试并启用贴膜 (X-Ray 透视)" : "Test & Activate") + '</button>' +
+            '<button type="button" class="shwb-btn" id="wbOpenQrBtn">' + esc(tr("\uD83D\uDCF1 Open Phone / Tablet QR Remote")) + "</button>" +
+            (!cls.isVirtualOnly ? (
+              '<button type="button" class="shwb-btn" id="wbPrint1to1Btn" ' + (!fitnessOk ? "disabled" : "") + ">" + esc(tr("\uD83D\uDDA8\uFE0F Print 1:1 Cut Sheet (10mm Ruler)")) + "</button>" +
+              '<button type="button" class="shwb-btn" id="wbDlSvgBtn" ' + (!fitnessOk ? "disabled" : "") + ">" + esc(tr("\u2B07\uFE0F Download 1:1 Vector SVG")) + "</button>"
+            ) : "") +
+          '</div>' +
           (fitnessOk && !st.readOnly ? '<button type="button" class="shwb-btn primary-indigo" id="wbLockActiveBtn">' + esc(tr("\uD83D\uDD12 Lock & Activate Remote")) + "</button>" : "");
       }
 
@@ -14557,8 +15240,44 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           ".shwb-kbadge.role-stencil_phys{background:#eff6ff;color:#172554;border-color:#93c5fd}" +
           ".shwb-kbadge.role-stencil_virt{background:#fdf4ff;color:#701a75;border-color:#f0abfc}" +
           ".shwb-kbadge.role-virt_pure{background:#eff6ff;color:#4c1d95;border-color:#c4b5fd}" +
-          ".shwb-strip-card{padding:9px 12px;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px}" +
-          ".shwb-chips{display:flex;gap:8px;overflow-x:auto;padding:3px 2px}" +
+          ".shwb-strip-card{padding:0;background:transparent!important;border:0!important;box-shadow:none!important}" +
+          ".shwb-deck-grid{display:grid;grid-template-columns:1fr;gap:10px;width:100%}" +
+          "@media(min-width:641px){.shwb-deck-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}" +
+          ".shwb-deck-card{display:flex;align-items:stretch;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,0.82);backdrop-filter:blur(18px) saturate(180%);border:1.5px solid rgba(2,132,199,0.22);box-shadow:0 6px 18px -6px rgba(15,23,42,0.12),inset 0 1px 0 rgba(255,255,255,0.92);cursor:pointer;transition:transform .14s ease,border-color .14s ease;min-width:0;max-width:100%;overflow:hidden}" +
+          ".shwb-deck-card.active{border-color:#0284c7;box-shadow:0 8px 22px -6px rgba(2,132,199,0.32),0 0 0 1.5px rgba(2,132,199,0.28),inset 0 1px 0 rgba(255,255,255,0.96)}" +
+          ".theme-evening .shwb-deck-card{background:rgba(15,32,56,0.82)!important;border-color:rgba(125,211,252,0.26)!important;color:#f8fafc!important}" +
+          ".theme-evening .shwb-deck-card .shwb-rname,.theme-evening .shwb-deck-card .shwb-deck-meta{color:#e2e8f0!important}" +
+          ".shwb-deck-thumb{width:54px;min-width:54px;height:86px;border-radius:10px;background:rgba(241,245,249,0.75);border:1px solid rgba(148,163,184,0.25);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:3px;flex-shrink:0}" +
+          ".theme-evening .shwb-deck-thumb{background:rgba(7,19,34,0.68);border-color:rgba(125,211,252,0.22)}" +
+          ".shwb-deck-thumb svg{max-width:100%!important;max-height:78px!important;width:auto!important;height:auto!important;display:block}" +
+          ".shwb-deck-body{display:flex;flex-direction:column;justify-content:space-between;gap:6px;flex:1;min-width:0}" +
+          ".shwb-deck-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}" +
+          ".shwb-role-pill{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(2,132,199,0.12);color:#0369a1;border:1px solid rgba(2,132,199,0.28);white-space:nowrap;flex-shrink:0}" +
+          ".theme-evening .shwb-role-pill{background:rgba(56,189,248,0.18);color:#bae6fd;border-color:rgba(125,211,252,0.34)}" +
+          ".shwb-deck-zones{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0}" +
+          ".shwb-zchip{display:inline-flex!important;align-items:center!important;font-size:10.5px!important;font-weight:700!important;line-height:1.25!important;min-height:0!important;height:auto!important;padding:3px 8px!important;border-radius:999px!important;background:rgba(255,255,255,0.88)!important;border:1px solid rgba(148,163,184,0.34)!important;color:#1e293b!important;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:none!important}" +
+          ".theme-evening .shwb-zchip{background:rgba(30,48,74,0.82)!important;border-color:rgba(125,211,252,0.30)!important;color:#e2e8f0!important}" +
+          ".shwb-zchip.shwb-zmore{background:rgba(2,132,199,0.14)!important;border:1px solid rgba(2,132,199,0.42)!important;color:#0369a1!important;cursor:pointer!important;font-weight:800!important;min-height:24px!important;padding:2px 9px!important}" +
+          ".theme-evening .shwb-zchip.shwb-zmore{background:rgba(56,189,248,0.22)!important;color:#bae6fd!important;border-color:rgba(125,211,252,0.46)!important}" +
+          ".shwb-deck-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}" +
+          ".shwb-deck-meta{font-size:10.5px;font-family:var(--mlrs-font-mono,monospace);color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+          ".shwb-cfg-btn{min-height:34px!important;padding:4px 11px!important;border-radius:999px!important;font-size:11.5px!important;white-space:nowrap;flex-shrink:0}" +
+          ".shwb-mob-back-bar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:14px;background:rgba(255,255,255,0.86);border:1px solid rgba(2,132,199,0.28);margin-bottom:8px}" +
+          ".theme-evening .shwb-mob-back-bar{background:rgba(15,32,56,0.88);border-color:rgba(125,211,252,0.32);color:#f8fafc}" +
+          ".shwb-dyn-zgrid{display:grid;gap:6px;margin-bottom:8px;width:100%}" +
+          ".shwb-dyn-zgrid.zcount-1{grid-template-columns:1fr}" +
+          ".shwb-dyn-zgrid.zcount-2{grid-template-columns:repeat(2,minmax(0,1fr))}" +
+          ".shwb-dyn-zgrid.zcount-3{grid-template-columns:repeat(3,minmax(0,1fr))}" +
+          ".shwb-dyn-zgrid.zcount-4{grid-template-columns:repeat(2,minmax(0,1fr))}" +
+          ".shwb-dyn-zgrid.zcount-5,.shwb-dyn-zgrid.zcount-6,.shwb-dyn-zgrid.zcount-7,.shwb-dyn-zgrid.zcount-8{grid-template-columns:repeat(4,minmax(0,1fr))}" +
+          "@media(min-width:641px){.shwb-dyn-zgrid.zcount-4{grid-template-columns:repeat(4,minmax(0,1fr))}}" +
+          ".shwb-wrap button.shwb-dyn-zpill{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:1px!important;min-height:42px!important;padding:5px 7px!important;border-radius:11px!important;min-width:0!important;width:100%!important;text-align:left!important}" +
+          ".shwb-znum{font-size:10px;font-weight:900;opacity:0.78}.shwb-zlbl{font-size:11px;font-weight:800;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+          ".shwb-active-target-banner{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;background:rgba(2,132,199,0.10);border:1px solid rgba(2,132,199,0.32);margin-bottom:9px;font-size:12px;color:#0f172a}" +
+          ".shwb-active-target-banner span{font-size:11px;color:#334155}" +
+          ".theme-evening .shwb-active-target-banner{background:rgba(56,189,248,0.16);border-color:rgba(125,211,252,0.36);color:#f8fafc}" +
+          ".theme-evening .shwb-active-target-banner span{color:#cbd5e1}" +
+          "@media(max-width:640px){.shwb-wrap.mob-deck .shwb-main{display:none!important}.shwb-wrap.mob-focused .shwb-strip-card{display:none!important}.shwb-wrap.mob-focused .shwb-mob-back-bar{display:flex!important}.shwb-slot-grid{grid-template-columns:1fr!important}}" +
           ".shwb-wrap button.shwb-rchip{min-width:195px;max-width:245px;padding:7px 10px!important;border-radius:10px!important;text-align:left!important;cursor:pointer;display:flex!important;flex-direction:column!important;gap:4px!important;box-shadow:none!important;transition:all .14s}" +
           ".shwb-rchip-top{display:flex;align-items:center;gap:6px;width:100%}.shwb-rname{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}" +
           ".shwb-rmod{font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:4px;background:rgba(15,23,42,0.08)}.shwb-rchip-sub{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:10px;font-weight:700;width:100%}" +
@@ -14604,23 +15323,15 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           ".shwb-wrap button.shwb-zpill{padding:3px 8px!important;border-radius:6px!important;border:1px solid #cbd5e1!important;background:#ffffff!important;color:#334155!important;font-size:11px!important;font-weight:800!important;cursor:pointer;box-shadow:none!important}" +
           ".shwb-wrap button.shwb-zpill.active{background:" + thm.main + "!important;border-color:" + thm.main + "!important;color:#ffffff!important}" +
         "/* CRYSTAL_WB_INLINE_OVERRIDE */     /* === CRYSTAL_3D_SURFACE_POLISH_V1 === */     /* 1. Outer Workbench Cards: Frosted Acrylic Panels with Top Specular Edge & Soft Ambient Depth */     .shwb-strip-card, .shwb-stage-card, .shwb-work-card {       background: linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(248,250,252,0.93) 100%) !important;       border: 1px solid rgba(148,163,184,0.34) !important;       border-top-color: rgba(255,255,255,0.95) !important;       border-bottom: 2px solid rgba(148,163,184,0.42) !important;       border-radius: 16px !important;       box-shadow:         0 10px 26px -10px rgba(15,23,42,0.10),         0 2px 6px -1px rgba(15,23,42,0.04),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }      /* 2. Remote Selector Tiles: Translucent Crystal Cards (Eliminates Flat Solid Burnt-Orange Block!) */     .shwb-wrap button.shwb-rchip {       border-radius: 13px !important;       padding: 8px 12px !important;       transition: transform 0.16s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.16s ease, border-color 0.16s ease !important;       box-shadow:         0 3px 8px -2px rgba(15,23,42,0.07),         0 1px 2px rgba(15,23,42,0.04),         inset 0 1px 0 rgba(255,255,255,0.88),         inset 0 -2px 0 rgba(15,23,42,0.04) !important;     }     .shwb-wrap button.shwb-rchip:hover {       transform: translateY(-1.5px) !important;       box-shadow:         0 8px 18px -4px rgba(14,165,233,0.18),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }     /* Soft Frosted Pastel Tints for Inactive Remote Chips */     .shwb-wrap button.shwb-rchip.role-hybrid {       background: radial-gradient(130% 130% at 10% 10%, rgba(20,184,166,0.18) 0%, rgba(240,253,250,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(20,184,166,0.42) !important;       color: #0f766e !important;     }     .shwb-wrap button.shwb-rchip.role-phys_mqtt {       background: radial-gradient(130% 130% at 10% 10%, rgba(14,165,233,0.17) 0%, rgba(240,249,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(14,165,233,0.40) !important;       color: #0369a1 !important;     }     .shwb-wrap button.shwb-rchip.role-virt_pure,     .shwb-wrap button.shwb-rchip.role-stencil_virt {       background: radial-gradient(130% 130% at 10% 10%, rgba(30, 64, 175,0.16) 0%, rgba(250,245,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(30, 64, 175,0.38) !important;       color: #6b21a8 !important;     }     .shwb-wrap button.shwb-rchip.role-zone_master {       background: radial-gradient(130% 130% at 10% 10%, rgba(6,182,212,0.16) 0%, rgba(236,254,255,0.88) 65%, #ffffff 100%) !important;       border: 1px solid rgba(6,182,212,0.40) !important;       color: #155e75 !important;     }     /* Active Selected Remote Tile: Luminous Sapphire-Teal 3D Jewel Glass (NO MORE FLAT ORANGE!) */     .shwb-wrap button.shwb-rchip.active,     .shwb-wrap button.shwb-rchip.role-hybrid.active,     .shwb-wrap button.shwb-rchip.role-phys_mqtt.active,     .shwb-wrap button.shwb-rchip.role-zone_master.active,     .shwb-wrap button.shwb-rchip.role-phys_relay.active {       background:         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),         linear-gradient(135deg, #0369a1 0%, #0d9488 100%) !important;       border: 1px solid rgba(125,211,252,0.65) !important;       border-bottom: 2px solid #0f5257 !important;       color: #ffffff !important;       box-shadow:         0 8px 20px -5px rgba(2,132,199,0.42),         0 2px 6px rgba(13,148,136,0.22),         inset 0 1px 1px rgba(255,255,255,0.48) !important;     }     .shwb-wrap button.shwb-rchip.role-virt_pure.active,     .shwb-wrap button.shwb-rchip.role-stencil_virt.active,     .shwb-wrap button.shwb-rchip.role-stencil_phys.active {       background:         radial-gradient(120% 140% at 12% 8%, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0) 52%),         linear-gradient(135deg, #2563eb 0%, #1e3a8a 100%) !important;       border: 1px solid rgba(216,180,254,0.65) !important;       border-bottom: 2px solid #4c1d95 !important;       color: #ffffff !important;       box-shadow:         0 8px 20px -5px rgba(30, 64, 175,0.40),         inset 0 1px 1px rgba(255,255,255,0.48) !important;     }      /* 3. The 4 Workflow Step Tabs: Sleek Tactile Segmented Crystal Cards (No Giant Solid Teal Brick!) */     .shwb-wrap button.shwb-tab {       border-radius: 12px !important;       padding: 9px 12px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.38) !important;       border-bottom: 2px solid rgba(148,163,184,0.48) !important;       box-shadow: 0 2px 5px rgba(15,23,42,0.04), inset 0 1px 0 #ffffff !important;       transition: all 0.15s ease !important;     }     .shwb-wrap button.shwb-tab:hover:not(.locked):not(.active) {       transform: translateY(-1px) !important;       border-color: rgba(14,165,233,0.5) !important;       background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%) !important;     }     .shwb-wrap button.shwb-tab.active {       background:         radial-gradient(130% 140% at 10% 0%, rgba(14,165,233,0.20) 0%, rgba(20,184,166,0.08) 60%, rgba(255,255,255,0.96) 100%) !important;       border: 1.5px solid rgba(14,165,233,0.62) !important;       border-bottom: 2.5px solid #0369a1 !important;       color: #0f172a !important;       box-shadow:         0 6px 16px -4px rgba(2,132,199,0.22),         inset 0 1px 0 #ffffff !important;     }     .shwb-wrap button.shwb-tab.active .shwb-tab-t { color: #0369a1 !important; }     .shwb-wrap button.shwb-tab.active .shwb-tab-s { color: #0f766e !important; font-weight: 700 !important; opacity: 1 !important; }      /* 4. Slot Cards: Elevated Frosted Glass Tiles with Subtle Hover Lift */     .shwb-slot-row {       border-radius: 12px !important;       padding: 8px 11px !important;       background: linear-gradient(180deg, #ffffff 0%, rgba(248,250,252,0.92) 100%) !important;       border: 1px solid rgba(203,213,225,0.75) !important;       border-bottom: 2px solid rgba(148,163,184,0.42) !important;       box-shadow: 0 2px 6px -1px rgba(15,23,42,0.04), inset 0 1px 0 #ffffff !important;       transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease !important;     }     .shwb-slot-row:hover {       transform: translateY(-1px);       border-color: rgba(56,189,248,0.65) !important;       box-shadow: 0 6px 14px -4px rgba(14,165,233,0.15), inset 0 1px 0 #ffffff !important;     }     .shwb-slot-row.mapped {       background: radial-gradient(130% 130% at 6% 10%, rgba(14,165,233,0.14) 0%, rgba(240,249,255,0.92) 58%, #ffffff 100%) !important;       border-color: rgba(14,165,233,0.52) !important;     }     .shwb-slot-row.mapped-virt {       background: radial-gradient(130% 130% at 6% 10%, rgba(30, 64, 175,0.14) 0%, rgba(253,244,255,0.92) 58%, #ffffff 100%) !important;       border-color: rgba(30, 64, 175,0.48) !important;     }      /* 5. Buttons ('Map Control', 'Edit Stencil', '+ New Virtual Remote', Zone Pills): Translucent Crystal Bevel! */     .shwb-wrap button.shwb-btn {       border-radius: 10px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.45) !important;       border-bottom: 2px solid rgba(100,116,139,0.38) !important;       color: #1e293b !important;       font-weight: 750 !important;       box-shadow: 0 2px 4px rgba(15,23,42,0.05), inset 0 1px 0 #ffffff !important;       transition: all 0.14s cubic-bezier(0.2,0.8,0.2,1) !important;     }     .shwb-wrap button.shwb-btn:hover:not(:disabled) {       transform: translateY(-1px) !important;       background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%) !important;       border-color: rgba(14,165,233,0.55) !important;       color: #0369a1 !important;       box-shadow: 0 4px 10px -2px rgba(14,165,233,0.20), inset 0 1px 0 #ffffff !important;     }     .shwb-wrap button.shwb-btn:active:not(:disabled) {       transform: translateY(0.5px) !important;     }      /* Soft Frosted Jewel Pill for 'Map Control' inside Slot Cards (Replaces 9 Heavy Solid Teal Bricks!) */     .shwb-slot-row button.shwb-btn.primary-role {       background: linear-gradient(180deg, rgba(240,249,255,0.96) 0%, rgba(224,242,254,0.88) 100%) !important;       border: 1px solid rgba(14,165,233,0.45) !important;       border-bottom: 2px solid rgba(2,132,199,0.42) !important;       color: #0369a1 !important;       box-shadow:         0 2px 6px -1px rgba(14,165,233,0.16),         inset 0 1px 0 rgba(255,255,255,0.95) !important;     }     .shwb-slot-row button.shwb-btn.primary-role:hover:not(:disabled) {       background: linear-gradient(135deg, #0ea5e9 0%, #0d9488 100%) !important;       border-color: #0369a1 !important;       color: #ffffff !important;       box-shadow:         0 5px 14px -3px rgba(14,165,233,0.38),         inset 0 1px 0 rgba(255,255,255,0.45) !important;     }      /* Hero Action Buttons (+ New Virtual Smart Remote, Edit Stencil, Next Step): 3D Specular Glass Pill */     #wbTopAddVirtBtn, #wbStageStencilBtn, #wbNextToStep3Btn, #wbOpenFullStencilBtn,     .shwb-wrap button.shwb-btn.primary-teal, .shwb-wrap button.shwb-btn.primary-indigo {       background:         radial-gradient(120% 130% at 15% 5%, rgba(255,255,255,0.30) 0%, rgba(255,255,255,0) 50%),         linear-gradient(180deg, #14b8a6 0%, #0369a1 100%) !important;       border: 1px solid rgba(125,211,252,0.55) !important;       border-bottom: 2px solid #075985 !important;       color: #ffffff !important;       text-shadow: 0 1px 1px rgba(15,23,42,0.18) !important;       box-shadow:         0 4px 12px -2px rgba(2,132,199,0.34),         inset 0 1px 0 rgba(255,255,255,0.52) !important;     }     #wbTopAddVirtBtn:hover:not(:disabled), #wbStageStencilBtn:hover:not(:disabled), #wbNextToStep3Btn:hover:not(:disabled) {       filter: brightness(1.06);       box-shadow:         0 7px 18px -3px rgba(2,132,199,0.46),         inset 0 1px 0 rgba(255,255,255,0.65) !important;     }      /* Zone Pills (Z1..Z8) & Sample Pill: Tactile Keycaps */     .shwb-wrap button.shwb-zpill {       border-radius: 8px !important;       padding: 4px 9px !important;       background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;       border: 1px solid rgba(148,163,184,0.45) !important;       border-bottom: 2px solid rgba(148,163,184,0.55) !important;       box-shadow: inset 0 1px 0 #ffffff !important;       font-weight: 800 !important;     }     .shwb-wrap button.shwb-zpill.active {       background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%) !important;       border-color: #0369a1 !important;       border-bottom: 2px solid #075985 !important;       color: #ffffff !important;       box-shadow: 0 3px 8px -2px rgba(2,132,199,0.42), inset 0 1px 0 rgba(255,255,255,0.45) !important;     }      /* Crystal Picker Modal Device Cards: Matching 3D Glass Elevation */     .crys-card {       border-radius: 13px !important;       background:         radial-gradient(130% 130% at 8% 8%, rgba(var(--crgb, 14,165,233), 0.13) 0%, rgba(255,255,255,0.96) 62%) !important;       border: 1px solid rgba(var(--crgb, 14,165,233), 0.34) !important;       border-bottom: 2px solid rgba(var(--crgb, 14,165,233), 0.44) !important;       box-shadow: 0 3px 10px -3px rgba(15,23,42,0.07), inset 0 1px 0 #ffffff !important;       transition: transform 0.15s ease, box-shadow 0.15s ease !important;     }     .crys-card:hover, .crys-card.sel {       transform: translateY(-1.5px);       background:         radial-gradient(135% 135% at 8% 8%, rgba(var(--crgb, 14,165,233), 0.25) 0%, rgba(240,249,255,0.96) 68%) !important;       border-color: rgba(var(--crgb, 14,165,233), 0.72) !important;       box-shadow: 0 8px 20px -5px rgba(var(--crgb, 14,165,233), 0.28), inset 0 1px 0 #ffffff !important;     }" + "</style>" +
-        '<div class="shwb-wrap">' +
-          '<div class="shwb-flowbar" style="display:none"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
-            '<strong style="font-size:11.5px;color:#0f172a">' + esc(tr("\uD83E\uDDED 4-Step Flow:")) + "</strong>" +
-            '<button type="button" class="shwb-fstep ' + (st.flowStep > 1 ? "done" : "cur") + '" data-wb-tab="1">' + esc(tr("1. Pair / Virtual Remote")) + '</button><span style="color:#94a3b8">\u2192</span>' +
-            '<button type="button" class="shwb-fstep ' + (st.flowStep > 2 ? "done" : (st.flowStep === 2 ? "cur" : "")) + '" data-wb-tab="1">' + esc(tr("2. Pick Stencil or Virtual Layer")) + '</button><span style="color:#94a3b8">\u2192</span>' +
-            '<button type="button" class="shwb-fstep ' + (totalMapped > 0 && st.activeTab === 4 ? "done" : (st.flowStep >= 3 && st.activeTab !== 4 ? "cur" : "")) + '" data-wb-tab="2" data-wb-locked="' + (gateTab2Locked ? "1" : "0") + '">' + esc(tr("3. Map Smart Device Controls")) + '</button><span style="color:#94a3b8">\u2192</span>' +
-            '<button type="button" class="shwb-fstep ' + (st.activeTab === 4 ? "cur" : (totalMapped > 0 ? "done" : "")) + '" data-wb-tab="4" data-wb-locked="' + (gateTab4Locked ? "1" : "0") + '">' + esc(tr("4. Pre-Flight Validate & Activate \u2713")) + "</button></div>" +
-            '<button type="button" class="shwb-btn" id="wbToggleKeyBtn" style="padding:3px 9px!important;font-size:10.5px!important">' + esc(tr(st.showColorKey ? "Hide Key" : "Show Key")) + "</button></div>" +
-
+        '<div class="shwb-wrap ' + (st.mobileFocused ? "mob-focused" : "mob-deck") + '">' +
           '<div class="shwb-keybar" style="' + (st.showColorKey ? "" : "display:none") + '"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><strong style="font-size:10px;color:#64748b;margin-right:2px">' + esc(tr("COLOR KEY:")) + "</strong>" + keyPillsHtml + "</div></div>" +
 
-          '<div class="shwb-strip-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:11px;font-weight:900;letter-spacing:.05em;color:#475569">' + esc(tr("SMART HOME REMOTES & PANELS (" + primaryRems.length + ")")) + "</span>" +
-              (sampleRems.length ? '<button type="button" class="shwb-btn" id="wbToggleSamplesBtn" style="padding:3px 10px!important;border-radius:999px!important;font-size:10.5px!important;border-color:#f59e0b!important;background:' + (st.showSamples ? "#fef3c7" : "#fffbeb") + '!important;color:#b45309!important">' + esc(tr("+ Smart Sample Stencils (B8 \u00B7 B4 \u00B7 B0 \u00B7 K6)")) + " (" + sampleRems.length + ")</button>" : "") + "</div>" +
-            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="shwb-btn" id="wbToggleKeyPillBtn" style="padding:4px 10px!important;font-size:11px!important">&#x1F3A8; ' + esc(tr(st.showColorKey ? "Hide Role Key" : "Role Key")) + '</button><button type="button" class="shwb-btn" id="wbOpenSampleBrowserBtn" style="padding:4px 10px!important;font-size:11px!important">' + esc(tr("\uD83E\uDDE9 Sample Catalog")) + "</button>" +
-              '<button type="button" class="shwb-btn primary-teal" id="wbTopAddVirtBtn" style="padding:4px 11px!important;font-size:11px!important">' + esc(tr("+ New Virtual Smart Remote")) + "</button></div></div>" +
-            '<div class="shwb-chips">' + chipsHtml + "</div></div>" +
+          '<div class="shwb-strip-card"><div class="shwb-deck-grid" data-remote-deck="1">' + chipsHtml + "</div></div>" +
+
+          '<div class="shwb-mob-back-bar">' +
+            '<button type="button" class="shwb-btn" id="wbMobBackDeckBtn" style="min-height:36px!important;padding:4px 11px!important;border-radius:999px!important;">← ' + esc(isZhWb ? "全部遥控器" : "All Remotes") + '</button>' +
+            '<strong style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(curRem ? (curRem.name || st.selHex) : "Remote") + '</strong>' +
+          '</div>' +
 
           '<div class="shwb-main">' +
             '<div class="shwb-stage-card">' +
@@ -14630,18 +15341,23 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 '<div style="display:flex;gap:4px;flex-shrink:0">' +
                   (cls.isLockedMaster
                     ? '<span class="shwb-kbadge role-zone_master" style="font-size:10px">' + esc(tr("\uD83D\uDD12 Master Locked")) + "</span>"
-                    : '<button type="button" class="shwb-btn primary-role" id="wbStageStencilBtn" style="padding:4px 9px!important;font-size:10.5px!important">' + esc(tr("\uD83C\uDFA8 Edit Stencil")) + "</button>") +
+                    : (canStencil
+                      ? '<button type="button" class="shwb-btn primary-role" id="wbStageStencilBtn" style="padding:4px 9px!important;font-size:10.5px!important">' + esc(tr("\uD83C\uDFA8 Edit Stencil")) + "</button>"
+                      : "")) +
                   '<button type="button" class="shwb-btn" id="wbStageQrBtn" style="padding:4px 7px!important;font-size:10.5px!important">QR</button>' +
                 "</div></div>" +
               '<div id="wbSvgMount" style="min-height:305px;display:flex;align-items:center;justify-content:center;padding:6px;border-radius:11px;background:rgba(255,255,255,0.88);border:1px solid ' + thm.border + '"></div>' +
               '<div id="wbLiveFeed" style="margin-top:6px;font-size:10.5px;color:#475569;text-align:center;font-family:ui-monospace,monospace">' + esc(tr("Click any button, wheel slice, or bar slot \u2014 or press your physical remote")) + "</div>" +
             "</div>" +
 
-            '<div class="shwb-work-card"><div class="shwb-tabs" style="' + (cls.isLockedMaster ? 'display:none!important' : '') + '">' +
+            '<div class="shwb-work-card"><div class="shwb-tabs" style="' + (cls.isLockedMaster ? 'display:none!important' : (canStencil ? '' : 'grid-template-columns:repeat(2,minmax(0,1fr))!important')) + '">' +
               '<button type="button" class="shwb-tab ' + (st.activeTab === 1 ? "active" : "") + '" data-wb-tab="1"><span class="shwb-tab-t">' + esc(tr("1. Hardware & Shell")) + '</span><span class="shwb-tab-s">' + esc(tr(cls.isLockedMaster ? "Locked Factory Master" : "Base Panel & Pairing")) + "</span></button>" +
               '<button type="button" class="shwb-tab ' + (st.activeTab === 2 ? "active" : "") + (gateTab2Locked ? " locked" : "") + '" data-wb-tab="2" data-wb-locked="' + (gateTab2Locked ? "1" : "0") + '"><span class="shwb-tab-t">' + (gateTab2Locked ? "\uD83D\uDD12 " : "") + esc(tr("2. Button & Slider Actions")) + '</span><span class="shwb-tab-s">' + esc(tr(gateTab2Locked ? "Requires Stencil Layer" : "Crystal-Tile Mapper")) + "</span></button>" +
-              '<button type="button" class="shwb-tab ' + (st.activeTab === 3 ? "active" : "") + (gateTab3Locked ? " locked" : "") + '" data-wb-tab="3" data-wb-locked="' + (gateTab3Locked ? "1" : "0") + '"><span class="shwb-tab-t">' + (gateTab3Locked ? "\uD83D\uDD12 " : "") + esc(tr("3. Stencil Design")) + '</span><span class="shwb-tab-s">' + esc(tr(gateTab3Locked ? "Map \u22651 Control First" : "Labels, Icons & Splits")) + "</span></button>" +
-              '<button type="button" class="shwb-tab ' + (st.activeTab === 4 ? "active" : "") + (gateTab4Locked ? " locked" : "") + '" data-wb-tab="4" data-wb-locked="' + (gateTab4Locked ? "1" : "0") + '"><span class="shwb-tab-t">' + (gateTab4Locked ? "\uD83D\uDD12 " : "") + esc(tr("4. Validate, QR & Print")) + '</span><span class="shwb-tab-s">' + esc(tr("Pre-Flight & 1:1 POD")) + "</span></button></div>" +
+              (canStencil
+                ? ('<button type="button" class="shwb-tab ' + (st.activeTab === 3 ? "active" : "") + (gateTab3Locked ? " locked" : "") + '" data-wb-tab="3" data-wb-locked="' + (gateTab3Locked ? "1" : "0") + '"><span class="shwb-tab-t">' + (gateTab3Locked ? "\uD83D\uDD12 " : "") + esc(tr("3. Stencil Design")) + '</span><span class="shwb-tab-s">' + esc(tr(gateTab3Locked ? "Map \u22651 Control First" : "Labels, Icons & Splits")) + "</span></button>" +
+                   '<button type="button" class="shwb-tab ' + (st.activeTab === 4 ? "active" : "") + (gateTab4Locked ? " locked" : "") + '" data-wb-tab="4" data-wb-locked="' + (gateTab4Locked ? "1" : "0") + '"><span class="shwb-tab-t">' + (gateTab4Locked ? "\uD83D\uDD12 " : "") + esc(tr("4. Test, QR & Print")) + '</span><span class="shwb-tab-s">' + esc(tr("X-Ray Peel & 1:1 SVG")) + "</span></button>")
+                : "") +
+              '</div>' +
 
               (!cls.isLockedMaster && st.readOnly && curRem ? '<div class="shwb-lock-bar"><div style="font-size:11.5px;color:#14532d"><b>' + esc(tr("\uD83D\uDD12 Active In-Use Remote (Read-Only Protection)")) + '</b> <span style="color:#166534;margin-left:4px">' + esc(tr("Test controls live or scan QR safely in Step 4. Unlock to change device mappings or stencil design.")) + '</span></div><button type="button" class="shwb-btn primary-indigo" id="wbUnlockBtn">' + esc(tr("\uD83D\uDD13 Unlock to Edit")) + "</button></div>" : "") +
               '<div id="wbTabContent">' + tabBodyHtml + "</div>" +
@@ -14655,7 +15371,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       if (svgMount && curRem && window.MiLightRemoteStudio && MiLightRemoteStudio.mountInteractiveStage) {
         MiLightRemoteStudio.mountInteractiveStage(svgMount, {
           model: mod, hexId: st.selHex, uid: "shwb_stage_svg", maxHeight: "320px",
-          facia: curRem.facia || null, touchZones: curRem.touch_zones || null, calibration: curRem.calibration || null,
+          facia: canStencil ? (curRem.facia || null) : null, touchZones: canStencil ? (curRem.touch_zones || null) : null, calibration: curRem.calibration || null,
           activeZone: st.activeZone, editMode: false,
           onZoneChange: (z) => { st.activeZone = Number(z) || 1; render(); },
           onAction: (act, val, z, badgeTxt, meta) => {
@@ -14670,11 +15386,65 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         });
       }
 
-      hostEl.querySelectorAll("[data-wb-rem]").forEach((b) => { b.onclick = () => selectRemote(b.dataset.wbRem, true); });
+      hostEl.querySelectorAll("[data-wb-rem]").forEach((b) => {
+        b.onclick = (ev) => {
+          if (ev.target && ev.target.closest && ev.target.closest("[data-wb-allz]")) return;
+          st.mobileFocused = true;
+          selectRemote(b.dataset.wbRem, true);
+        };
+      });
+      hostEl.querySelectorAll("[data-wb-configure]").forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          st.mobileFocused = true;
+          selectRemote(b.dataset.wbConfigure, true);
+        };
+      });
+      hostEl.querySelectorAll("[data-wb-allz]").forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          const rec = window.__mlrsWbAllZonesMap && window.__mlrsWbAllZonesMap[b.getAttribute("data-wb-allz")];
+          if (!rec) return;
+          document.querySelectorAll(".w12-sten-bd").forEach((x) => x.remove());
+          const isEv = document.documentElement.classList.contains("theme-evening") || Boolean(document.querySelector(".app-shell.theme-evening"));
+          const bd = document.createElement("div");
+          bd.className = "w12-sten-bd" + (isEv ? " theme-evening" : "");
+          bd.innerHTML = `<div class="w12-sten-sheet lg-sheet" role="dialog" aria-modal="true" style="width:min(460px,100%);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <strong style="font-size:15px;">${esc(rec.title)} · ${isZhWb ? ("全部 " + rec.items.length + " 分区") : ("All " + rec.items.length + " Zones")}</strong>
+              <button type="button" class="w12-sten-btn js-close" style="min-width:40px;min-height:40px;padding:0;">✕</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
+              ${rec.items.map((it) => `<div style="padding:8px 10px;border-radius:12px;border:1px solid rgba(2,132,199,0.28);background:rgba(2,132,199,0.07);font-size:12px;font-weight:800;"><span style="opacity:0.65;margin-right:4px;">${it.z}</span>${esc(it.name)}</div>`).join("")}
+            </div>
+          </div>`;
+          bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
+          bd.querySelector(".js-close").onclick = () => bd.remove();
+          document.body.appendChild(bd);
+        };
+      });
       hostEl.querySelectorAll("[data-wb-tab]").forEach((b) => { b.onclick = () => { if (b.dataset.wbLocked !== "1") { st.activeTab = Number(b.dataset.wbTab) || 1; render(); } }; });
       hostEl.querySelectorAll("[data-wb-zone]").forEach((b) => { b.onclick = () => { st.activeZone = Number(b.dataset.wbZone) || 1; render(); }; });
 
       const bind = (sel, fn) => { const el = hostEl.querySelector(sel); if (el) el.onclick = fn; };
+      bind("#wbMobBackDeckBtn", () => { st.mobileFocused = false; render(); });
+      bind("#wbOpenStencilTestModalBtn", () => {
+        openStencilTestActivateModal({
+          remote: curRem, model: mod, rules: cls.rules, platform: adapter.platform || "ha",
+          onTestAction: (k, v, z) => { if (adapter.onStageAction && curRem) adapter.onStageAction(curRem, k, v, z); },
+          onActivated: () => { st.userUnlockedHexes.delete(st.selHex); st.readOnly = true; render(); }
+        });
+      });
+      window.__mlrsWorkbenchActions = Object.assign(window.__mlrsWorkbenchActions || {}, {
+        toggleSamples: () => { st.showSamples = !st.showSamples; render(); },
+        toggleRoleKey: () => { st.showColorKey = !st.showColorKey; render(); },
+        openSampleCatalog: () => { if (adapter.onOpenSampleCatalog) adapter.onOpenSampleCatalog(); },
+        openStencilTestModal: () => openStencilTestActivateModal({
+          remote: curRem, model: mod, rules: cls.rules, platform: adapter.platform || "ha",
+          onTestAction: (k, v, z) => { if (adapter.onStageAction && curRem) adapter.onStageAction(curRem, k, v, z); },
+          onActivated: () => { st.userUnlockedHexes.delete(st.selHex); st.readOnly = true; render(); }
+        })
+      });
       bind("#wbToggleKeyBtn", () => { st.showColorKey = !st.showColorKey; render(); });
       bind("#wbToggleKeyPillBtn", () => { st.showColorKey = !st.showColorKey; render(); });
       bind("#wbToggleSamplesBtn", () => { st.showSamples = !st.showSamples; render(); });
@@ -14688,22 +15458,94 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         b.onclick = () => {
           if (cls.isLockedMaster || !curRem || !window.MiLightRemoteStudio || !MiLightRemoteStudio.openSmartDeviceCrystalPicker) return;
           const slotKey = b.dataset.wbMapSlot;
-          const existingRule = cls.rules.find((ru) => (ru.zone === "*" || Number(ru.zone) === Number(st.activeZone)) && (ru.control === "*" || String(ru.control || "").replace(/_(double|triple|hold)$/, "") === slotKey));
+          const hwT = (window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth) ? window.MiBoxerCatalog.getModelHardwareTruth(mod) : null;
+          const isDedMode = Boolean(hwT && hwT.silentZoneLatchPads && curRem.facia && (curRem.facia.panelMode === "dedicated_panel" || curRem.facia.zoneAgnostic));
+          const effZone = isDedMode ? "*" : st.activeZone;
+          const existingRule = cls.rules.find((ru) => (ru.zone === "*" || effZone === "*" || Number(ru.zone) === Number(effZone)) && (ru.control === "*" || String(ru.control || "").replace(/_(double|triple|hold)$/, "") === slotKey));
           MiLightRemoteStudio.openSmartDeviceCrystalPicker({
             platform: adapter.platform || "ha",
             slotKey,
-            slotLabel: (curRem.name || st.selHex) + " \u00B7 Z" + st.activeZone + " \u00B7 " + b.dataset.wbLbl,
+            slotLabel: (curRem.name || st.selHex) + " \u00B7 " + (isDedMode ? "All Zones 0\u20138" : ("Z" + st.activeZone)) + " \u00B7 " + b.dataset.wbLbl,
             supportsSlider: b.dataset.wbSlider === "1",
             currentBind: (existingRule && (existingRule.ruleSpec || (existingRule.hapTarget ? { hapTarget: existingRule.hapTarget, deviceName: existingRule.hapTarget.name, summary: existingRule.name, minVal: existingRule.hapOperation === "close" ? 100 : 0, maxVal: existingRule.hapOperation === "close" ? 0 : 100 } : null))) || null,
             fetchTargets: adapter.fetchTargets,
             foldExternalDevices: adapter.foldExternalDevices,
             onTestRule: adapter.onTestRule,
-            onApply: async (sel) => { if (adapter.onSaveRule) await adapter.onSaveRule(curRem, st.activeZone, slotKey, sel); render(); }
+            onApply: async (sel) => {
+              const enriched = Object.assign({}, sel, isDedMode ? { zoneAgnostic: true, panelMode: "dedicated_panel" } : {});
+              if (hwT && hwT.dualModeLeftSlider && (slotKey === "kelvin" || slotKey === "color_temp" || slotKey === "saturation")) {
+                enriched.dualSlider = true;
+              }
+              if (adapter.onSaveRule) await adapter.onSaveRule(curRem, effZone, slotKey, enriched);
+              render();
+            }
           });
         };
       });
+      const applyPanelMode = async (nextMode, nextRoomCount) => {
+        if (!curRem) return;
+        curRem.facia = Object.assign({}, curRem.facia || { enabled: true }, { pads: Object.assign({}, (curRem.facia && curRem.facia.pads) || {}) });
+        const maxHw = Math.max(2, Math.min(8, Number((mod && mod.zones) || curRem.num_zones || 8)));
+        const rCnt = Math.max(2, Math.min(maxHw, Number(nextRoomCount || curRem.facia.activeRoomCount || (maxHw === 8 ? 4 : maxHw))));
+        curRem.facia.panelMode = nextMode;
+        curRem.facia.zoneAgnostic = (nextMode === "dedicated_panel");
+        curRem.facia.activeRoomCount = rCnt;
+        curRem.facia.dualModeLeftSlider = Boolean(window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth && window.MiBoxerCatalog.getModelHardwareTruth(mod).dualModeLeftSlider);
+        if (nextMode === "dedicated_panel" && /ROOM SWITCHER/i.test(String(curRem.facia.panelTitle || ""))) {
+          curRem.facia.panelTitle = "DEDICATED SMART PANEL";
+        } else if (nextMode === "room_switcher" && /DEDICATED SMART PANEL/i.test(String(curRem.facia.panelTitle || ""))) {
+          curRem.facia.panelTitle = rCnt + "-ROOM SWITCHER";
+        }
+        for (let zi = 0; zi <= maxHw; zi++) {
+          const zk = "zone_" + zi;
+          if (nextMode === "dedicated_panel" || (zi > 0 && zi > rCnt)) {
+            curRem.facia.pads[zk] = Object.assign({}, curRem.facia.pads[zk] || {}, { style: "blank" });
+          } else if (curRem.facia.pads[zk] && curRem.facia.pads[zk].style === "blank") {
+            delete curRem.facia.pads[zk].style;
+          }
+        }
+        if (st.activeZone > rCnt && nextMode === "room_switcher") st.activeZone = 1;
+        if (typeof adapter.onSavePanelMode === "function") await adapter.onSavePanelMode(curRem);
+        render();
+      };
+      hostEl.querySelectorAll("[data-wb-panel-mode]").forEach((b) => { b.onclick = () => applyPanelMode(b.getAttribute("data-wb-panel-mode")); });
+      hostEl.querySelectorAll("[data-wb-room-count]").forEach((b) => { b.onclick = () => applyPanelMode("room_switcher", Number(b.getAttribute("data-wb-room-count"))); });
+      hostEl.querySelectorAll("[data-wb-pin-global]").forEach((b) => { b.onclick = () => applyPanelMode("dedicated_panel"); });
       hostEl.querySelectorAll("[data-wb-del-rule]").forEach((b) => { b.onclick = async () => { if (adapter.onDeleteRule) { await adapter.onDeleteRule(b.dataset.wbDelRule); render(); } }; });
-      hostEl.querySelectorAll("[data-wb-test-slot]").forEach((b) => { b.onclick = () => { if (adapter.onStageAction && curRem) adapter.onStageAction(curRem, b.dataset.wbTestSlot, 100, st.activeZone); }; });
+      hostEl.querySelectorAll("[data-wb-test-slot]").forEach((b) => {
+        b.onclick = () => {
+          if (adapter.onStageAction && curRem) adapter.onStageAction(curRem, b.dataset.wbTestSlot, 100, st.activeZone);
+          const orig = b.textContent;
+          b.textContent = "\u2713 Sent";
+          setTimeout(() => { b.textContent = orig; }, 1400);
+        };
+      });
+      hostEl.querySelectorAll("[data-wb-live-slider]").forEach((inp) => {
+        inp.oninput = () => {
+          const sk = inp.getAttribute("data-wb-live-slider");
+          const unit = inp.getAttribute("data-unit") || "%";
+          const v = Number(inp.value);
+          st._liveSlotVals = st._liveSlotVals || {};
+          st._liveSlotVals[sk] = v;
+          const valEl = inp.parentElement && inp.parentElement.querySelector(".js-wb-live-val");
+          if (valEl) valEl.textContent = v + unit;
+          if (adapter.onStageAction && curRem) adapter.onStageAction(curRem, sk, v, st.activeZone);
+        };
+      });
+      hostEl.querySelectorAll("[data-wb-blind-preset]").forEach((b) => {
+        b.onclick = async () => {
+          const kind = b.getAttribute("data-wb-blind-preset");
+          if (!adapter.onSaveRule || !curRem) return;
+          if (kind === "dual_roller") {
+            await adapter.onSaveRule(curRem, st.activeZone, "brightness", { deviceName: "Patio Roller Blind 1", summary: "Roller Position (0\u2192100%)", animStyle: "roller", behaviorMode: "slider_range", minVal: 0, maxVal: 100 });
+            await adapter.onSaveRule(curRem, st.activeZone, "kelvin", { deviceName: "Terrace Roller Blind 2", summary: "Roller Position (0\u2192100%)", animStyle: "roller", behaviorMode: "slider_range", minVal: 0, maxVal: 100 });
+          } else if (kind === "venetian_lift_tilt") {
+            await adapter.onSaveRule(curRem, st.activeZone, "brightness", { deviceName: "Study Venetian Blinds", summary: "Venetian Lift (0\u2192100%)", animStyle: "venetian", behaviorMode: "slider_range", minVal: 0, maxVal: 100 });
+            await adapter.onSaveRule(curRem, st.activeZone, "kelvin", { deviceName: "Study Venetian Blinds", summary: "Slat Tilt (-90\u00B0\u2192+90\u00B0)", animStyle: "venetian", behaviorMode: "slider_range", minVal: -90, maxVal: 90 });
+          }
+          render();
+        };
+      });
 
       const createPhys = async () => {
         if (adapter.onCreateCustomRemote) {
@@ -14755,6 +15597,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
   if (window.MiLightRemoteStudio) {
     window.MiLightRemoteStudio.mountSmartHomeWorkbench = mountSmartHomeWorkbench;
     window.MiLightRemoteStudio.classifyWorkbenchRemote = classifyWorkbenchRemote;
+    window.MiLightRemoteStudio.openStencilTestActivateModal = openStencilTestActivateModal;
   }
 })();
 })();
@@ -14842,7 +15685,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       if (modal) {
         const injectBar = () => {
           const t = L();
-          const right = modal.querySelector(".cp-right");
+          const right = modal.querySelector(".cp-right-scroll") || modal.querySelector(".cp-right");
           if (!right) return;
           // 1. Show Currently Linked banner
           if (o.currentBind && (o.currentBind.deviceName || o.currentBind.summary) && !right.querySelector(".mbx-linked-banner")) {
@@ -14956,11 +15799,40 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       border-bottom: 2.5px solid #0369a1 !important;
       box-shadow: 0 6px 16px -4px rgba(2,132,199,0.18), inset 0 1px 0 #ffffff !important;
     }
-    /* Quick Flip Bar: Single-line sleek crystal row */
+    /* Quick Flip Bar: Single-line sleek crystal row that wraps cleanly on narrow phones */
     #mlrsCrystalPickerModal .mbx-quick-flip-bar {
-      display: grid !important;
-      grid-template-columns: 1fr 1fr auto !important;
-      gap: 6px !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      gap: 5px !important;
+    }
+    #mlrsCrystalPickerModal .mbx-quick-flip-bar > button {
+      flex: 1 1 108px !important;
+      min-width: 0 !important;
+      white-space: normal !important;
+      text-align: center !important;
+      line-height: 1.2 !important;
+    }
+    #mlrsCrystalPickerModal .cp-right-scroll {
+      overflow-x: hidden !important;
+      max-width: 100% !important;
+    }
+    #mlrsCrystalPickerModal .cp-right-scroll * {
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    @media (max-width: 520px) {
+      #mlrsCrystalPickerModal .mbx-blind-stage-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+      }
+      #mlrsCrystalPickerModal .mbx-stage-svg-host {
+        display: flex !important;
+        justify-content: center !important;
+      }
+      #mlrsCrystalPickerModal .mbx-motor-grid,
+      #mlrsCrystalPickerModal .mbx-cal-grid {
+        grid-template-columns: 1fr !important;
+      }
     }
     /* Primary Apply Button: Specular Glass Jewel Button */
     #mlrsCrystalPickerModal #cpApplyBtn:not(:disabled) {
@@ -15012,7 +15884,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
       o.onTestRule = async (sel) => {
         if (typeof latestOptsTest === "function") {
-          const enriched = Object.assign({}, sel, { testPct: lastPct });
+          const effPct = (sel && sel.blindTargetPct !== undefined && sel.blindTargetPct !== null)
+            ? Number(sel.blindTargetPct)
+            : ((sel && sel.testPct !== undefined && sel.testPct !== null) ? Number(sel.testPct) : lastPct);
+          const enriched = Object.assign({}, sel, { testPct: effPct });
           return await latestOptsTest(enriched);
         }
       };
@@ -15023,7 +15898,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
       let debounceT = null;
       const mountScrubber = () => {
-        const right = modal.querySelector(".cp-right");
+        const right = modal.querySelector(".cp-right-scroll") || modal.querySelector(".cp-right");
         if (!right) return;
         const minInp = right.querySelector("#cpMinInp"), maxInp = right.querySelector("#cpMaxInp");
         if (!minInp || !maxInp || right.querySelector(".mbx-live-scrub-box")) return;
@@ -15044,10 +15919,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               t.trk + ': ' + lastPct + '% \u2192 ' + t.out + ': ' + calcOut(lastPct) +
             '</span>' +
           '</div>' +
-          '<div style="display:flex;align-items:center;gap:8px">' +
-            '<input type="range" min="0" max="100" value="' + lastPct + '" class="mbx-scrub-rng" style="flex:1;accent-color:#0369a1;cursor:pointer;height:6px"/>' +
-            '<div style="display:flex;gap:3px">' +
-              [0, 50, 100].map((p) => '<button type="button" class="cp-pill" data-qpct="' + p + '" style="padding:2px 7px!important;font-size:10px!important">' + p + '%</button>').join("") +
+          '<div style="display:flex;flex-direction:column;gap:6px">' +
+            '<input type="range" min="0" max="100" value="' + lastPct + '" class="mbx-scrub-rng" style="width:100%;accent-color:#0369a1;cursor:pointer;height:6px"/>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:4px">' +
+              [0, 25, 50, 75, 100].map((p) => '<button type="button" class="cp-pill" data-qpct="' + p + '" style="padding:2px 8px!important;font-size:10px!important">' + p + '%</button>').join("") +
             '</div>' +
           '</div>';
 
@@ -15094,6 +15969,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
 /* === MBX_SERVICE_ADAPTIVE_DECK_V1_START === */
 (function initMbxServiceAdaptiveDeck(global) {
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const I18N = {
     en: {
       blindHdr: "\uD83E\uDE9F Blind Mechanics, Style & Live Position Stage",
@@ -15317,6 +16193,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
   }
 
   function detectServiceKind(modal) {
+    const devObj = modal.__getSelectedDevice ? modal.__getSelectedDevice() : null;
+    if (devObj) {
+      if (devObj.kind === "cover") return "blind";
+      if (devObj.kind === "fan" || devObj.isFanHelper) return "fan";
+      if (devObj.kind === "climate") return "ac";
+      if (devObj.kind === "light") return "light";
+    }
     const sel = modal.querySelector(".crys-card.sel");
     if (!sel) return "generic";
     const txt = String(sel.textContent || "").toLowerCase();
@@ -15353,7 +16236,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         movingDir: 0, // +1 up, -1 down, 0 stopped
         rafId: 0,
         lastTs: 0,
-        fanGears: (o.currentBind && o.currentBind.steps) || 6,
+        fanGears: (o.currentBind && ((o.currentBind.fanConfig && o.currentBind.fanConfig.speedCount) || o.currentBind.steps)) || "auto",
+        fanIncludeOff: (o.currentBind && o.currentBind.fanConfig && o.currentBind.fanConfig.includeOff !== undefined) ? Boolean(o.currentBind.fanConfig.includeOff) : true,
+        fanLastBucket: null,
+        fanSvcStatus: "",
         acStep: (o.currentBind && o.currentBind.tempStep) || 1,
         lightFloor: (o.currentBind && o.currentBind.minFloor) || 3,
         genPct: 50,
@@ -15397,15 +16283,34 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             out.summary = modeTag + dirTxt + (bc.motorType === "timed_rf" ? (" (" + bc.upSec + "s\u25B2/" + bc.downSec + "s\u25BC)") : "");
           }
           out.autoBindBlindZone = Boolean(bc.autoBindZone);
+        } else if (kind === "fan") {
+          const selObj = modal && modal.__getSelectedDevice ? modal.__getSelectedDevice() : null;
+          const autoN = Math.max(2, Math.min(12, Number((selObj && selObj.speed_count) || 6)));
+          const supPct = selObj ? (selObj.supports_set_percentage !== false) : true;
+          const supPreset = Boolean(selObj && selObj.supports_preset_mode);
+          const presets = (selObj && (selObj.preset_modes || selObj.options)) || [];
+          const effCount = (String(sim.fanGears) === "auto") ? autoN : (String(sim.fanGears) === "smooth" ? "smooth" : Number(sim.fanGears || autoN));
+          out.fanConfig = {
+            speedCount: effCount,
+            includeOff: Boolean(sim.fanIncludeOff),
+            autoDetected: autoN,
+            supportsSetPercentage: supPct,
+            supportsPresetMode: supPreset,
+            presetModes: presets
+          };
+          if (effCount !== "smooth") out.steps = Number(effCount);
+          out.summary = (effCount === "smooth" ? "Smooth % Fan" : (effCount + "-Speed Fan")) + (sim.fanIncludeOff ? " (+Off)" : "");
         }
         return out;
       }
 
       o.onTestRule = async (sel) => {
-        if (typeof origTest !== "function") return;
+        if (typeof origTest !== "function") return { ok: false, error: "No live handler connected" };
         const bc = curBlindCfg(sel.deviceName);
-        const activePct = ((bc.blindStyle === "venetian" && bc.venSubMode === "tilt") || bc.blindStyle === "plantation") ? Math.round(sim.targetTilt) : Math.round(sim.targetLift);
-        const p = enrichPayload(sel, sel.__directBlindCmd ? { blindDirectCmd: sel.__directBlindCmd } : { testPct: activePct });
+        const isTilt = (bc.blindStyle === "venetian" && bc.venSubMode === "tilt") || bc.blindStyle === "plantation";
+        const fallbackPct = isTilt ? Math.round(sim.targetTilt) : Math.round(sim.targetLift);
+        const effPct = (sel.blindTargetPct !== undefined && sel.blindTargetPct !== null) ? Number(sel.blindTargetPct) : fallbackPct;
+        const p = enrichPayload(sel, (sel.__directBlindCmd || sel.blindDirectCmd) ? { blindDirectCmd: (sel.__directBlindCmd || sel.blindDirectCmd) } : { testPct: effPct, blindTargetPct: effPct });
         return await origTest(p);
       };
 
@@ -15482,11 +16387,24 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       }
 
       const injectAdaptiveCard = () => {
-        const right = modal.querySelector(".cp-right");
+        const right = modal.querySelector(".cp-right-scroll") || modal.querySelector(".cp-right");
         if (!right) return;
         const kind = detectServiceKind(modal);
         const devTitle = getSelectedDevTitle(modal) || "Blind";
         const bc = curBlindCfg(devTitle);
+        const selDevObj = modal.__getSelectedDevice ? modal.__getSelectedDevice() : null;
+        if (selDevObj && (selDevObj.is_timed_rf_default === true || selDevObj.supports_set_position === false) && !loadCalMap()[String(devTitle || "default").toLowerCase()]) {
+          bc.motorType = "timed_rf";
+        }
+        const zMatch = String(o.slotLabel || "").match(/\bZ(\d+)\b/i);
+        const activeZNum = zMatch ? zMatch[1] : "1";
+        const isZhDeck = String(localStorage.getItem("mlrs_ui_lang_v1") || localStorage.getItem("mlrs_lang") || navigator.language || "en").toLowerCase().startsWith("zh");
+        const autoZoneTitle = isZhDeck
+          ? ("\u540c\u65f6\u7ed1\u5b9a\u7b2c " + activeZNum + " \u533a\u6309\u952e\uff1a| (\u5f00) = \u25B2 \u5347\u8d77\uff0cO (\u5173) = \u25BC \u964d\u4e0b\uff0cW/M = \u25A0 \u505c\u6b62")
+          : ("Also map Zone " + activeZNum + " buttons: | (ON) = \u25B2 Open, O (OFF) = \u25BC Close, W/M = \u25A0 Stop");
+        const autoZoneSub = isZhDeck
+          ? "\u8ba9\u9065\u63a7\u5668\u8be5\u5206\u533a\u7684\u5f00/\u5173/\u6a21\u5f0f\u952e\u76f4\u63a5\u63a7\u5236\u6b64\u7a97\u5e18\u5f00\u5408\u4e0e\u505c\u6b62"
+          : "Lets your remote's Zone ON/OFF/Mode keys open, close, and stop this blind";
         const sig = kind + "::" + devTitle + "::" + bc.blindStyle + "::" + bc.motorType + "::" + bc.venSubMode + "::" + (o.supportsSlider ? "S" : "B");
 
         const existing = right.querySelector(".mbx-service-adaptive-card");
@@ -15522,39 +16440,39 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             '</div>' +
 
             // Live Architectural Window Graphic + Interactive Lift & Tilt Scrubber Stage!
-            '<div style="display:flex;gap:11px;align-items:stretch;padding:9px 10px;border-radius:11px;background:linear-gradient(180deg,#f8fafc,#f1f5f9);border:1px solid rgba(148,163,184,0.38)">' +
+            '<div class="mbx-blind-stage-row" style="display:flex;gap:11px;align-items:stretch;padding:9px 10px;border-radius:11px;background:linear-gradient(180deg,#f8fafc,#f1f5f9);border:1px solid rgba(148,163,184,0.38)">' +
               '<div class="mbx-stage-svg-host">' + renderWindowStageSvg(bc.blindStyle, sim.liftPct, sim.tiltPct) + '</div>' +
               '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0">' +
                 // Pulse Buttons: UP | STOP | DOWN (+ Open Slats 50% for Venetian/Plantation)
-                '<div style="display:flex;gap:5px">' +
-                  (!isPlant ? '<button type="button" class="cp-pill" data-bact="up" style="flex:1;padding:4px 6px!important;font-size:10.5px!important;text-align:center;color:#0f766e!important">\u25B2 UP</button>' : '') +
-                  '<button type="button" class="cp-pill" data-bact="stop" style="flex:1;padding:4px 6px!important;font-size:10.5px!important;text-align:center;border-color:#f59e0b!important;color:#b45309!important">\u25A0 STOP</button>' +
-                  (!isPlant ? '<button type="button" class="cp-pill" data-bact="down" style="flex:1;padding:4px 6px!important;font-size:10.5px!important;text-align:center;color:#0369a1!important">\u25BC DOWN</button>' : '') +
-                  (hasTilt ? '<button type="button" class="cp-pill" data-bact="tilt50" style="flex:1;padding:4px 6px!important;font-size:10.5px!important;text-align:center">\u2600\uFE0F 50%</button>' : '') +
+                '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
+                  (!isPlant ? '<button type="button" class="cp-pill" data-bact="up" style="flex:1;padding:5px 6px!important;font-size:10.5px!important;text-align:center;color:#0f766e!important">\u25B2 UP</button>' : '') +
+                  '<button type="button" class="cp-pill" data-bact="stop" style="flex:1;padding:5px 6px!important;font-size:10.5px!important;text-align:center;border-color:#f59e0b!important;color:#b45309!important">\u25A0 STOP</button>' +
+                  (!isPlant ? '<button type="button" class="cp-pill" data-bact="down" style="flex:1;padding:5px 6px!important;font-size:10.5px!important;text-align:center;color:#0369a1!important">\u25BC DOWN</button>' : '') +
+                  (hasTilt ? '<button type="button" class="cp-pill" data-bact="tilt50" style="flex:1;padding:5px 6px!important;font-size:10.5px!important;text-align:center">\u2600\uFE0F 50%</button>' : '') +
                 '</div>' +
 
-                // Slider 1: Vertical Lift Height (for Roller, Venetian & Curtain)
+                // Slider 1: Vertical Lift Height (full-width slider with wrapped quick-chips below!)
                 (!isPlant ? (
                   '<div>' +
-                    '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#334155;margin-bottom:2px">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#334155;margin-bottom:3px">' +
                       '<span>\u2195\uFE0F ' + t.liftLbl + '</span><span class="mbx-hud-lift" style="color:#0369a1">' + Math.round(sim.liftPct) + '%</span>' +
                     '</div>' +
-                    '<div style="display:flex;align-items:center;gap:5px">' +
-                      '<input type="range" min="0" max="100" value="' + Math.round(sim.liftPct) + '" class="mbx-rng-lift" style="flex:1;accent-color:#0369a1;cursor:pointer;height:5px"/>' +
-                      [0, 50, 100].map((p) => '<button type="button" class="cp-pill" data-qlift="' + p + '" style="padding:1px 5px!important;font-size:9.5px!important">' + p + '%</button>').join("") +
+                    '<input type="range" min="0" max="100" value="' + Math.round(sim.liftPct) + '" class="mbx-rng-lift" style="width:100%;accent-color:#0369a1;cursor:pointer;height:6px;display:block"/>' +
+                    '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">' +
+                      [0, 25, 50, 75, 100].map((p) => '<button type="button" class="cp-pill" data-qlift="' + p + '" style="padding:2px 8px!important;font-size:10px!important">' + p + '%</button>').join("") +
                     '</div>' +
                   '</div>'
                 ) : '') +
 
-                // Slider 2: Slat / Louver Pitch Angle (for Venetian & Plantation Shutters!)
+                // Slider 2: Slat / Louver Pitch Angle (full-width slider with wrapped quick-chips below!)
                 (hasTilt ? (
                   '<div>' +
-                    '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#0f766e;margin-bottom:2px">' +
+                    '<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#0f766e;margin-bottom:3px">' +
                       '<span>\uD83D\uDD04 ' + t.tiltLbl + '</span><span class="mbx-hud-tilt" style="color:#0d9488">' + Math.round(sim.tiltPct) + '% (0\u00b0 Open)</span>' +
                     '</div>' +
-                    '<div style="display:flex;align-items:center;gap:5px">' +
-                      '<input type="range" min="0" max="100" value="' + Math.round(sim.tiltPct) + '" class="mbx-rng-tilt" style="flex:1;accent-color:#0d9488;cursor:pointer;height:5px"/>' +
-                      [[0, "\u25BC0%"], [50, "\u260050%"], [100, "\u25B2100%"]].map(([p, lbl]) => '<button type="button" class="cp-pill" data-qtilt="' + p + '" style="padding:1px 5px!important;font-size:9.5px!important">' + lbl + '</button>').join("") +
+                    '<input type="range" min="0" max="100" value="' + Math.round(sim.tiltPct) + '" class="mbx-rng-tilt" style="width:100%;accent-color:#0d9488;cursor:pointer;height:6px;display:block"/>' +
+                    '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">' +
+                      [[0, "\u25BC0%"], [50, "\u260050%"], [100, "\u25B2100%"]].map(([p, lbl]) => '<button type="button" class="cp-pill" data-qtilt="' + p + '" style="padding:2px 8px!important;font-size:10px!important">' + lbl + '</button>').join("") +
                     '</div>' +
                   '</div>'
                 ) : '') +
@@ -15564,19 +16482,19 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             // Dual-Mode Selector specifically for Venetian Blinds (Mode A: Vertical Lift vs Mode B: Slat Open/Close)
             (isVen ? (
               '<div><div style="font-size:10.5px;font-weight:800;color:#475569;margin-bottom:4px">' + t.venModeHdr + '</div>' +
-              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
-                '<button type="button" class="cp-pill ' + (bc.venSubMode !== "tilt" ? "active" : "") + '" data-vsub="lift" style="text-align:center;padding:5px 8px!important">' + t.venLiftMode + '</button>' +
-                '<button type="button" class="cp-pill ' + (bc.venSubMode === "tilt" ? "active" : "") + '" data-vsub="tilt" style="text-align:center;padding:5px 8px!important">' + t.venTiltMode + '</button>' +
+              '<div class="mbx-motor-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+                '<button type="button" class="cp-pill ' + (bc.venSubMode !== "tilt" ? "active" : "") + '" data-vsub="lift" style="text-align:center;padding:5px 8px!important;white-space:normal!important">' + t.venLiftMode + '</button>' +
+                '<button type="button" class="cp-pill ' + (bc.venSubMode === "tilt" ? "active" : "") + '" data-vsub="tilt" style="text-align:center;padding:5px 8px!important;white-space:normal!important">' + t.venTiltMode + '</button>' +
               '</div></div>'
             ) : '') +
 
             // Motor Drive Mode (Timed Broadlink RF vs Native %) & Calibration Seconds
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
-              '<button type="button" class="cp-pill ' + (isTimed ? "active" : "") + '" data-bmtype="timed_rf" style="text-align:center;padding:5px 8px!important;font-size:10.5px!important">' + t.modeTimed + '</button>' +
-              '<button type="button" class="cp-pill ' + (!isTimed ? "active" : "") + '" data-bmtype="native_pos" style="text-align:center;padding:5px 8px!important;font-size:10.5px!important">' + t.modeNative + '</button>' +
+            '<div class="mbx-motor-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+              '<button type="button" class="cp-pill ' + (isTimed ? "active" : "") + '" data-bmtype="timed_rf" style="text-align:center;padding:6px 8px!important;font-size:10.5px!important;white-space:normal!important;line-height:1.25">' + t.modeTimed + '</button>' +
+              '<button type="button" class="cp-pill ' + (!isTimed ? "active" : "") + '" data-bmtype="native_pos" style="text-align:center;padding:6px 8px!important;font-size:10.5px!important;white-space:normal!important;line-height:1.25">' + t.modeNative + '</button>' +
             '</div>' +
             (isTimed ? (
-              '<div style="display:grid;grid-template-columns:' + (hasTilt ? "1fr 1fr 0.9fr" : "1fr 1fr") + ';gap:7px;padding:7px 9px;border-radius:10px;background:rgba(241,245,249,0.85);border:1px solid rgba(148,163,184,0.32)">' +
+              '<div class="mbx-cal-grid" style="display:grid;grid-template-columns:' + (hasTilt ? "1fr 1fr 0.9fr" : "1fr 1fr") + ';gap:7px;padding:7px 9px;border-radius:10px;background:rgba(241,245,249,0.85);border:1px solid rgba(148,163,184,0.32)">' +
                 '<div><label style="font-size:10px;font-weight:800;color:#0f766e;display:block;margin-bottom:2px">' + t.upSec + '</label>' +
                   '<div style="display:flex;gap:4px"><input type="number" step="0.5" min="1" max="180" class="mbx-up-sec" value="' + bc.upSec + '" style="width:56px;padding:4px 6px;font-weight:800;font-size:12px"/><button type="button" class="cp-pill mbx-watch-up" style="flex:1;padding:3px 5px!important;font-size:10px!important">' + t.watchUp + '</button></div></div>' +
                 '<div><label style="font-size:10px;font-weight:800;color:#0369a1;display:block;margin-bottom:2px">' + t.dnSec + '</label>' +
@@ -15597,8 +16515,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               '</div></div>'
             ) : '') +
 
-            '<label style="display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;color:#0f766e;cursor:pointer">' +
-              '<input type="checkbox" class="mbx-autobind-zone" ' + (bc.autoBindZone ? "checked" : "") + '/> <span>' + t.autoZone + '</span>' +
+            '<label style="display:flex;align-items:flex-start;gap:7px;font-size:11px;font-weight:800;color:#0f766e;cursor:pointer;line-height:1.3">' +
+              '<input type="checkbox" class="mbx-autobind-zone" style="margin-top:2px;flex-shrink:0" ' + (bc.autoBindZone ? "checked" : "") + '/>' +
+              '<span>' + autoZoneTitle + '<div style="font-size:10px;font-weight:500;color:#475569;margin-top:1px">' + autoZoneSub + '</div></span>' +
             '</label>';
 
           const anchor = right.children[1] || right.firstChild;
@@ -15638,12 +16557,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           if (tlInp) tlInp.onchange = (e) => { bc.tiltSec = Math.max(0.3, Number(e.target.value) || 1.6); saveCal(devTitle, bc); };
 
           const fireDirect = (cmd) => {
-            const tb = modal.querySelector("#cpTestLiveBtn");
-            if (!tb) return;
-            const curFn = o.onTestRule;
-            o.onTestRule = async (s) => origTest && origTest(enrichPayload(s, { blindDirectCmd: cmd }));
-            tb.click();
-            setTimeout(() => { o.onTestRule = curFn; }, 80);
+            if (typeof modal.__runLiveTest === "function") {
+              modal.__runLiveTest({ __directBlindCmd: cmd, blindDirectCmd: cmd });
+            }
           };
 
           // Live Stage Pulse Buttons (UP / STOP / DOWN / 50% Open Slats) animate the SVG stage AND fire hardware!
@@ -15661,6 +16577,14 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             const wb = card.querySelector(btnSel);
             if (!wb || !inpEl) return;
             let t0 = 0;
+            const finishWatch = () => {
+              if (!t0) return;
+              const sec = Math.max(1, Math.round(((performance.now() - t0) / 1000) * 2) / 2);
+              t0 = 0; sim.movingDir = 0;
+              bc[prop] = sec; inpEl.value = String(sec); saveCal(devTitle, bc);
+              wb.textContent = prop === "upSec" ? t.watchUp : t.watchDn;
+              fireDirect("stop");
+            };
             wb.addEventListener("pointerdown", (ev) => {
               ev.preventDefault();
               t0 = performance.now();
@@ -15668,14 +16592,8 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               sim.movingDir = dirCmd === "up" ? 1 : -1;
               fireDirect(dirCmd);
             });
-            window.addEventListener("pointerup", () => {
-              if (!t0) return;
-              const sec = Math.max(1, Math.round(((performance.now() - t0) / 1000) * 2) / 2);
-              t0 = 0; sim.movingDir = 0;
-              bc[prop] = sec; inpEl.value = String(sec); saveCal(devTitle, bc);
-              wb.textContent = prop === "upSec" ? t.watchUp : t.watchDn;
-              fireDirect("stop");
-            });
+            window.addEventListener("pointerup", finishWatch);
+            window.addEventListener("pointercancel", finishWatch);
           };
           bindStopwatch(".mbx-watch-up", upInp, "up", "upSec");
           bindStopwatch(".mbx-watch-dn", dnInp, "down", "downSec");
@@ -15683,20 +16601,38 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           // Lift & Tilt Scrubbers
           const rngL = card.querySelector(".mbx-rng-lift");
           const setLift = (val, imm) => {
-            sim.movingDir = 0; sim.targetLift = Number(val);
+            const pctVal = Math.max(0, Math.min(100, Number(val)));
+            sim.movingDir = 0; sim.targetLift = pctVal;
             clearTimeout(debounceT);
-            debounceT = setTimeout(() => { bc.venSubMode = "lift"; const tb = modal.querySelector("#cpTestLiveBtn"); if (tb) tb.click(); }, imm ? 15 : 220);
+            debounceT = setTimeout(() => {
+              bc.venSubMode = "lift";
+              if (typeof modal.__runLiveTest === "function") {
+                modal.__runLiveTest({ testPct: pctVal, blindTargetPct: pctVal, blindConfig: Object.assign({}, bc) });
+              }
+            }, imm ? 15 : 220);
           };
-          if (rngL) rngL.addEventListener("input", (e) => setLift(e.target.value, false));
+          if (rngL) {
+            rngL.addEventListener("input", (e) => setLift(e.target.value, false));
+            rngL.addEventListener("change", (e) => setLift(e.target.value, true));
+          }
           card.querySelectorAll("[data-qlift]").forEach((b) => { b.onclick = () => setLift(b.getAttribute("data-qlift"), true); });
 
           const rngT = card.querySelector(".mbx-rng-tilt");
           const setTilt = (val, imm) => {
-            sim.movingDir = 0; sim.targetTilt = Number(val);
+            const pctVal = Math.max(0, Math.min(100, Number(val)));
+            sim.movingDir = 0; sim.targetTilt = pctVal;
             clearTimeout(debounceT);
-            debounceT = setTimeout(() => { if (isVen) bc.venSubMode = "tilt"; const tb = modal.querySelector("#cpTestLiveBtn"); if (tb) tb.click(); }, imm ? 15 : 220);
+            debounceT = setTimeout(() => {
+              if (isVen) bc.venSubMode = "tilt";
+              if (typeof modal.__runLiveTest === "function") {
+                modal.__runLiveTest({ testPct: pctVal, blindTargetPct: pctVal, controlId: "tilt_position", blindConfig: Object.assign({}, bc) });
+              }
+            }, imm ? 15 : 220);
           };
-          if (rngT) rngT.addEventListener("input", (e) => setTilt(e.target.value, false));
+          if (rngT) {
+            rngT.addEventListener("input", (e) => setTilt(e.target.value, false));
+            rngT.addEventListener("change", (e) => setTilt(e.target.value, true));
+          }
           card.querySelectorAll("[data-qtilt]").forEach((b) => { b.onclick = () => setTilt(b.getAttribute("data-qtilt"), true); });
 
           card.querySelectorAll("[data-bpulse]").forEach((b) => {
@@ -15711,10 +16647,96 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         } else if (kind === "fan" || kind === "ac" || kind === "light") {
           let hdr = t.lightHdr, extraHtml = "";
           if (kind === "fan") {
+            const autoN = Math.max(2, Math.min(12, Number((selDevObj && selDevObj.speed_count) || 6)));
+            const supPct = selDevObj ? (selDevObj.supports_set_percentage !== false) : true;
+            const supPreset = Boolean(selDevObj && selDevObj.supports_preset_mode);
+            const presets = (selDevObj && (selDevObj.preset_modes || selDevObj.options)) || [];
+            const effN = String(sim.fanGears) === "auto" ? autoN : (String(sim.fanGears) === "smooth" ? autoN : Math.max(2, Math.min(12, Number(sim.fanGears || autoN))));
+            const isSmooth = String(sim.fanGears) === "smooth" && supPct;
+            const isHueSlot = String(o.slotKey || "").toLowerCase() === "hue";
+            const capTxt = supPct ? "fan.set_percentage" : (supPreset && presets.length ? ("fan.set_preset_mode (" + presets.join(", ") + ")") : "fan.turn_on / turn_off");
+            const gearOpts = [["auto", "Auto (" + autoN + ")"], [3, "3"], [4, "4"], [5, "5"], [6, "6"], [8, "8"]].concat(supPct ? [["smooth", "Smooth %"]] : []);
+            const bucketPills = ['<button type="button" class="cp-pill" data-fbucket="0" style="padding:3px 7px!important;font-size:10px!important;">Off</button>'];
+            for (let k = 1; k <= effN; k++) {
+              const bPct = Math.round((k * 100) / effN);
+              const bLbl = (!supPct && presets.length) ? presets[Math.min(presets.length - 1, Math.round((k - 1) * (presets.length - 1) / Math.max(1, effN - 1)))] : (k + " (" + bPct + "%)");
+              bucketPills.push('<button type="button" class="cp-pill" data-fbucket="' + k + '" style="padding:3px 7px!important;font-size:10px!important;">' + esc(bLbl) + '</button>');
+            }
+            card.setAttribute("data-fan-mechanics-card", "1");
             hdr = t.fanHdr;
-            extraHtml = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-              '<span style="font-size:11px;font-weight:700">' + t.fanGears + '</span>' +
-              '<div style="display:flex;gap:4px">' + [3, 4, 6, 10].map((g) => '<button type="button" class="cp-pill ' + (sim.fanGears === g ? "active" : "") + '" data-fgear="' + g + '" style="padding:3px 9px!important">' + g + '-Speed</button>').join("") + '</div></div>';
+            card.innerHTML =
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">' +
+                '<span style="font-size:11.5px;font-weight:900;color:#0c4a6e">' + hdr + '</span>' +
+                '<span style="font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(2,132,199,0.12);color:#0369a1;">' + esc(capTxt) + '</span>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">' +
+                '<span style="font-size:10.5px;font-weight:700">' + t.fanGears + '</span>' +
+                '<div style="display:flex;gap:4px;flex-wrap:wrap">' + gearOpts.map(([gv, gl]) => '<button type="button" class="cp-pill ' + (String(sim.fanGears) === String(gv) ? "active" : "") + '" data-fgear="' + gv + '" style="padding:3px 8px!important;font-size:10px!important;">' + esc(gl) + '</button>').join("") + '</div>' +
+              '</div>' +
+              '<label style="display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;cursor:pointer;">' +
+                '<input type="checkbox" class="mbx-fan-inc-off" ' + (sim.fanIncludeOff ? "checked" : "") + '/> Include Off (0%) notch' +
+              '</label>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">' + bucketPills.join("") + '</div>' +
+              '<div style="display:flex;align-items:center;gap:7px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.25)">' +
+                '<span class="mbx-gen-rd" style="font-size:10.5px;font-weight:800;color:#0369a1;min-width:74px">' + (isHueSlot ? ("Hue " + Math.round(sim.genPct * 3.6) + "\u00b0") : (t.scrubLbl + ": " + sim.genPct + "%")) + '</span>' +
+                '<input type="range" min="0" max="' + (isHueSlot ? 360 : 100) + '" value="' + (isHueSlot ? Math.round(sim.genPct * 3.6) : sim.genPct) + '" class="mbx-gen-rng" style="flex:1;accent-color:#0369a1;cursor:pointer"/>' +
+              '</div>' +
+              '<div class="mbx-fan-svc-status" style="font-size:10px;font-weight:700;color:#0f766e;min-height:14px;">' + esc(sim.fanSvcStatus || "") + '</div>';
+            const anchor = right.children[1] || right.firstChild;
+            right.insertBefore(card, anchor.nextSibling);
+
+            card.querySelectorAll("[data-fgear]").forEach((b) => {
+              b.onclick = () => {
+                sim.fanGears = b.getAttribute("data-fgear");
+                sim.fanLastBucket = null;
+                const stp = right.querySelector("#cpStepsInp");
+                if (stp && sim.fanGears !== "smooth") { stp.value = String(sim.fanGears === "auto" ? autoN : sim.fanGears); stp.dispatchEvent(new Event("change")); }
+                card.removeAttribute("data-sig"); injectAdaptiveCard();
+              };
+            });
+            const incChk = card.querySelector(".mbx-fan-inc-off");
+            if (incChk) incChk.onchange = (e) => { sim.fanIncludeOff = Boolean(e.target.checked); sim.fanLastBucket = null; };
+            const statusEl = card.querySelector(".mbx-fan-svc-status");
+            const makeFanCfg = () => ({ speedCount: isSmooth ? "smooth" : effN, includeOff: Boolean(sim.fanIncludeOff), autoDetected: autoN, supportsSetPercentage: supPct, supportsPresetMode: supPreset, presetModes: presets });
+            card.querySelectorAll("[data-fbucket]").forEach((b) => {
+              b.onclick = async () => {
+                const bk = Number(b.getAttribute("data-fbucket"));
+                sim.fanLastBucket = bk;
+                const pVal = bk === 0 ? 0 : Math.round((bk * 100) / effN);
+                sim.genPct = pVal;
+                if (typeof modal.__runLiveTest === "function") {
+                  const res = await modal.__runLiveTest({ fanTestBucket: bk, testPct: pVal, fanConfig: makeFanCfg() });
+                  sim.fanSvcStatus = (res && res.service) || (res && res.error) || ("Bucket " + bk + " (" + pVal + "%)");
+                  if (statusEl) statusEl.textContent = sim.fanSvcStatus;
+                }
+              };
+            });
+            const gr = card.querySelector(".mbx-gen-rng"), gd = card.querySelector(".mbx-gen-rd");
+            if (gr) {
+              gr.addEventListener("input", (e) => {
+                const raw = Number(e.target.value);
+                const pct = isHueSlot ? ((raw === 360 ? 360 : (raw % 360)) / 360) * 100 : raw;
+                sim.genPct = Math.round(pct);
+                let bucket = Math.round(pct);
+                if (!isSmooth) {
+                  if (sim.fanIncludeOff) bucket = Math.min(effN, Math.floor((pct * (effN + 1)) / 100.0001));
+                  else bucket = Math.min(effN, Math.max(1, Math.floor((pct * effN) / 100.0001) + 1));
+                }
+                const bPct = bucket === 0 ? 0 : (isSmooth ? Math.round(pct) : Math.round((bucket * 100) / effN));
+                if (gd) gd.textContent = (isHueSlot ? (raw + "\u00b0 \u2192 ") : "") + (bucket === 0 ? "Off" : ("S" + bucket + " " + bPct + "%"));
+                if (sim.fanLastBucket === bucket) return; // Client-side bucket deduplication
+                sim.fanLastBucket = bucket;
+                clearTimeout(debounceT);
+                debounceT = setTimeout(async () => {
+                  if (typeof modal.__runLiveTest === "function") {
+                    const res = await modal.__runLiveTest({ testPct: Math.round(pct), fanConfig: makeFanCfg() });
+                    sim.fanSvcStatus = (res && res.service) || (res && res.error) || ("S" + bucket + " (" + bPct + "%)");
+                    if (statusEl) statusEl.textContent = sim.fanSvcStatus;
+                  }
+                }, 90);
+              });
+            }
+            return;
           } else if (kind === "ac") {
             hdr = t.acHdr;
             extraHtml = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
@@ -15735,14 +16757,6 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           const anchor = right.children[1] || right.firstChild;
           right.insertBefore(card, anchor.nextSibling);
 
-          card.querySelectorAll("[data-fgear]").forEach((b) => {
-            b.onclick = () => {
-              sim.fanGears = Number(b.getAttribute("data-fgear"));
-              const stp = right.querySelector("#cpStepsInp");
-              if (stp) { stp.value = String(sim.fanGears); stp.dispatchEvent(new Event("change")); }
-              card.removeAttribute("data-sig"); injectAdaptiveCard();
-            };
-          });
           card.querySelectorAll("[data-acstp]").forEach((b) => { b.onclick = () => { sim.acStep = Number(b.getAttribute("data-acstp")); card.removeAttribute("data-sig"); injectAdaptiveCard(); }; });
           card.querySelectorAll("[data-lfloor]").forEach((b) => { b.onclick = () => { sim.lightFloor = Number(b.getAttribute("data-lfloor")); card.removeAttribute("data-sig"); injectAdaptiveCard(); }; });
           const gr = card.querySelector(".mbx-gen-rng"), gd = card.querySelector(".mbx-gen-rd");
@@ -16181,74 +17195,45 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           if (btn.textContent.trim() !== cleanLbl) btn.textContent = cleanLbl;
         });
 
-        // C. Inject Sniffed RF Drawer Pill + Export/Import Template (.json) buttons in the Remotes Strip Toolbar!
-        const addVirtBtn = hostEl.querySelector("#wbTopAddVirtBtn");
-        if (addVirtBtn && addVirtBtn.parentElement && !hostEl.querySelector(".mbx-strip-tools-ext")) {
-          const bar = addVirtBtn.parentElement;
-          const wrap = document.createElement("span");
-          wrap.className = "mbx-strip-tools-ext";
-          wrap.style.cssText = "display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;";
-
-          const visSniff = sniffedList.filter((x) => !x.hidden);
-          const hidSniff = sniffedList.filter((x) => x.hidden);
-
-          if (sniffedList.length > 0) {
-            const sb = document.createElement("button");
-            sb.type = "button";
-            sb.className = "shwb-btn";
-            sb.style.cssText = "padding:4px 10px!important;font-size:11px!important;border-color:rgba(14,165,233,0.45)!important;color:#0369a1!important;";
-            sb.textContent = t.sniffPill + " (" + visSniff.length + (hidSniff.length ? "/" + sniffedList.length : "") + ")";
-            sb.onclick = () => { drawerOpen = !drawerOpen; if (api && api.refresh) api.refresh(); else enhanceWorkbenchDom(); };
-            wrap.appendChild(sb);
-          }
-
-          const expB = document.createElement("button");
-          expB.type = "button"; expB.className = "shwb-btn";
-          expB.style.cssText = "padding:4px 9px!important;font-size:11px!important;";
-          expB.textContent = t.expTpl;
-          expB.onclick = () => {
-            const rems = wrappedAdapter.getRemotes();
-            const selChip = hostEl.querySelector(".shwb-rchip.sel");
-            const selHex = selChip ? selChip.getAttribute("data-wb-rem") : (rems[0] && rems[0].hex);
-            const cur = rems.find((x) => String(x.hex).toUpperCase() === String(selHex).toUpperCase()) || rems[0];
-            if (!cur) return;
-            const payload = { schema: "miboxer_studio_template.v1", exported_from: plat, exported_at: new Date().toISOString(), remote: cur };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = "stencil_template_" + String(cur.model_id || "remote").toLowerCase() + "_" + String(cur.hex || "").toLowerCase() + ".json";
-            a.click();
+        // C. Expose Template Export/Import + Sniffed RF Drawer via global Tools hook (Wave 12: Zero admin clutter on Remotes header!)
+        window.__mlrsWorkbenchActions = window.__mlrsWorkbenchActions || {};
+        window.__mlrsWorkbenchActions.exportTemplate = () => {
+          const rems = wrappedAdapter.getRemotes();
+          const selCard = hostEl.querySelector(".shwb-deck-card.active, .shwb-rchip.active, .shwb-rchip.sel");
+          const selHex = selCard ? selCard.getAttribute("data-wb-rem") : (rems[0] && rems[0].hex);
+          const cur = rems.find((x) => String(x.hex).toUpperCase() === String(selHex).toUpperCase()) || rems[0];
+          if (!cur) return;
+          const payload = { schema: "miboxer_studio_template.v1", exported_from: plat, exported_at: new Date().toISOString(), remote: cur };
+          const a = document.createElement("a");
+          a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+          a.download = "stencil_template_" + String(cur.model_id || cur.model || "remote").toLowerCase() + "_" + String(cur.hex || "").toLowerCase() + ".json";
+          document.body.appendChild(a); a.click(); a.remove();
+        };
+        window.__mlrsWorkbenchActions.importTemplate = () => {
+          const inp = document.createElement("input");
+          inp.type = "file"; inp.accept = ".json,application/json";
+          inp.onchange = async (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            try {
+              const j = JSON.parse(await f.text());
+              const r = j.remote || j;
+              if (wrappedAdapter.onCreateVirtual) {
+                await wrappedAdapter.onCreateVirtual({
+                  name: (r.name || "Imported Template") + " (" + plat.toUpperCase() + ")",
+                  base_model: r.base_model || r.model_id || "B8",
+                  facia: Object.assign({}, r.facia || {}, { platform_scope: plat })
+                });
+                if (api && api.refresh) api.refresh();
+              }
+            } catch (_) {}
           };
-          wrap.appendChild(expB);
-
-          const impB = document.createElement("button");
-          impB.type = "button"; impB.className = "shwb-btn";
-          impB.style.cssText = "padding:4px 9px!important;font-size:11px!important;";
-          impB.textContent = t.impTpl;
-          impB.onclick = () => {
-            const inp = document.createElement("input");
-            inp.type = "file"; inp.accept = ".json,application/json";
-            inp.onchange = async (e) => {
-              const f = e.target.files && e.target.files[0];
-              if (!f) return;
-              try {
-                const j = JSON.parse(await f.text());
-                const r = j.remote || j;
-                if (wrappedAdapter.onCreateVirtual) {
-                  await wrappedAdapter.onCreateVirtual({
-                    name: (r.name || "Imported Template") + " (" + plat.toUpperCase() + ")",
-                    base_model: r.base_model || r.model_id || "B8",
-                    facia: Object.assign({}, r.facia || {}, { platform_scope: plat })
-                  });
-                  if (api && api.refresh) api.refresh();
-                }
-              } catch (_) {}
-            };
-            inp.click();
-          };
-          wrap.appendChild(impB);
-          bar.insertBefore(wrap, addVirtBtn);
-        }
+          inp.click();
+        };
+        window.__mlrsWorkbenchActions.toggleSniffDrawer = () => {
+          drawerOpen = !drawerOpen;
+          if (api && api.refresh) api.refresh(); else enhanceWorkbenchDom();
+        };
 
         // D. Render Collapsible Sniffed RF Drawer if open
         let drawerEl = hostEl.querySelector(".mbx-sniff-drawer");
@@ -17354,11 +18339,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     (document.head || document.documentElement).appendChild(st);
   }
   function upgradeLangBtns() {
-    const isMob = typeof window !== "undefined" && window.innerWidth <= 480;
     document.querySelectorAll("button").forEach((b) => {
-      if (b.hasAttribute("data-mob-lang-flip") || b.closest(".ha-lang-seg") || b.closest("#mlrs-hb-lang-pill")) return;
       const t = (b.textContent || "").trim();
-      if (!isMob && (t === "🌐 EN" || t === "EN" || t === "简体中文")) {
+      if (t === "🌐 EN" || t === "EN" || t === "简体中文") {
         b.style.setProperty("min-height", "32px", "important");
         b.style.setProperty("min-width", "42px", "important");
         b.style.setProperty("padding", "5px 10px", "important");
@@ -17480,11 +18463,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
   function normalizeDynamicLangPills(rootNode) {
     if (!rootNode || !rootNode.querySelectorAll) return;
-    const isMob = typeof window !== "undefined" && window.innerWidth <= 480;
     rootNode.querySelectorAll("button").forEach((b) => {
-      if (b.hasAttribute("data-mob-lang-flip") || b.closest(".ha-lang-seg") || b.closest("#mlrs-hb-lang-pill")) return;
       const t = (b.textContent || "").trim();
-      if (!isMob && (t === "🌐 EN" || t === "EN" || t === "简体中文")) {
+      if (t === "🌐 EN" || t === "EN" || t === "简体中文") {
         b.style.setProperty("min-height", "32px", "important");
         b.style.setProperty("min-width", "44px", "important");
         b.style.setProperty("padding", "5px 10px", "important");
@@ -19924,7 +20905,7 @@ span > button {
 
         if (mobBar.getAttribute("data-sig") !== sig) {
           mobBar.setAttribute("data-sig", sig);
-          const srcLbl = isZh ? "🎛️ 遥控面板" : "🎛️ Remote";
+          const srcLbl = isZh ? "🎛️ 遥控面板" : "��️ Remote";
           const tgtLbl = isZh ? (zoneCount ? `🎯 分区 (${zoneCount})` : "🎯 目标") : (zoneCount ? `🎯 Zones (${zoneCount})` : "🎯 Targets");
           const optsHtml = dots.map((d, idx) => {
             const title = (d.getAttribute("title") || d.textContent || `Remote ${idx + 1}`).trim().replace(/\s+/g, " ");
@@ -19997,6 +20978,53 @@ span > button {
   window.addEventListener("resize", scheduleV10);
   window.addEventListener("mlrs-lang-changed", scheduleV10);
 })();
+
+const MBX_SVG_NS = "http://www.w3.org/2000/svg";
+const normDeg = (deg) => (((Number(deg) || 0) % 360) + 360) % 360;
+const ANALOG_ACTS = new Set(["brightness", "kelvin", "temperature", "hue", "saturation", "color_temp", "position", "tilt"]);
+const ACT_TO_SVG = {
+  on: ["on", "zone_on"],
+  off: ["off", "zone_off"],
+  set_white: ["set_white", "white"],
+  night_mode: ["night_mode", "night", "60s"],
+  mode: ["mode", "m"],
+  mode_speed_up: ["mode_speed_up", "speed_up", "s+"],
+  mode_speed_down: ["mode_speed_down", "speed_down", "s-"]
+};
+function mbxPolar(cx, cy, r, deg) {
+  const rad = ((Number(deg) - 90) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+function mbxWedgePath(cx, cy, rIn, rOut, startDeg, endDeg) {
+  const p1 = mbxPolar(cx, cy, rOut, startDeg);
+  const p2 = mbxPolar(cx, cy, rOut, endDeg);
+  const p3 = mbxPolar(cx, cy, rIn, endDeg);
+  const p4 = mbxPolar(cx, cy, rIn, startDeg);
+  const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} A ${rIn} ${rIn} 0 ${large} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)} Z`;
+}
+function normTouchZones(raw) {
+  const tz = (raw && typeof raw === "object") ? raw : {};
+  const mk = (obj, defSeg) => ({
+    enabled: Boolean(obj && obj.enabled),
+    segments: Math.max(1, Math.min(12, Number((obj && obj.segments) || defSeg || 4))),
+    offset_deg: Number((obj && obj.offset_deg) || 0),
+    zone_mask: (obj && obj.zone_mask !== undefined && obj.zone_mask !== null) ? Number(obj.zone_mask) : 0xFFFF,
+    labels: Array.isArray(obj && obj.labels) ? obj.labels.slice() : []
+  });
+  return {
+    hue_ring: mk(tz.hue_ring, 6),
+    cct_bar: mk(tz.cct_bar, 4),
+    sat_bar: mk(tz.sat_bar, 4),
+    bri_bar: mk(tz.bri_bar, 4)
+  };
+}
+function __mlrsSyncMainPanelHoldUi(panelInst, _a0, _a1, _a2, _a3, _meta) {
+  try {
+    if (panelInst && typeof panelInst._updateYaml === "function") panelInst._updateYaml();
+  } catch (_) {}
+}
+
 class MilightRemoteStudioPanel extends HTMLElement {
   constructor() {
     super();
@@ -20269,6 +21297,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
       if (h <= lim) return zh ? cn : en;
     }
     return zh ? "彩光" : "Color";
+  }
+
+  _computeAura(st) {
+    return this._computeTileAura(st);
   }
 
   _computeTileAura(st) {
@@ -20583,8 +21615,22 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
   _dispatchHaSmartDevice(dev, action, payload) {
     try {
-      if (this._hass && typeof this._hass.callService === "function" && dev && dev.entity_id) {
-        const dom = String(dev.entity_id).split(".")[0];
+      if (!this._hass || !dev || !dev.entity_id) return;
+      const dom = String(dev.entity_id).split(".")[0];
+      if (dom === "cover" && typeof this._hass.callApi === "function") {
+        const directMap = { open_cover: "up", close_cover: "down", stop_cover: "stop" };
+        const ruleSpec = directMap[action]
+          ? { controlId: "cover_toggle", blindDirectCmd: directMap[action] }
+          : { controlId: "position", behaviorMode: "slider_range", blindConfig: { motorType: dev.is_timed_rf_default ? "timed_rf" : "native_pos", upSec: 18, downSec: 16 } };
+        const pct = (payload && payload.position !== undefined) ? Number(payload.position) : undefined;
+        this._hass.callApi("POST", "milight_remote_studio/smart_rules", {
+          op: "test",
+          pct,
+          rule: { id: "tile_test_" + dev.entity_id, entity_id: dev.entity_id, ruleSpec }
+        }).catch(() => {});
+        return;
+      }
+      if (typeof this._hass.callService === "function") {
         this._hass.callService(dom, action, Object.assign({ entity_id: dev.entity_id }, payload || {})).catch(() => {});
       }
     } catch (_) {}
@@ -20665,9 +21711,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
       tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
       bindContinuousScrub(() => dev.speed, (v) => { dev.speed = v; dev.isOn = v > 0; this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: v }); });
     } else if (dev.kind === "cover") {
-      const closedPct = 100 - Math.max(0, Math.min(100, dev.position));
-      const panelW = Math.max(2, Math.round((closedPct / 100) * 8));
-      const stat = dev.position === 0 ? (isZhSd ? "已关闭 · 0%" : "Closed · 0%") : dev.position === 100 ? (isZhSd ? "全开 · 100%" : "Open · 100%") : `${isZhSd ? "开度" : "Open"} ${dev.position}%`;
+      const sub = dev.coverSubtype || "curtain";
+      tile.setAttribute("data-cover-subtype", sub);
+      const tiltTxt = (sub === "venetian_blind" || sub === "vertical_blind") ? ` · ${Number(dev.tiltDeg || 0)}°` : "";
+      const stat = dev.position === 0 ? (isZhSd ? "已关闭 · 0%" : "Closed · 0%") : dev.position === 100 ? (isZhSd ? "全开 · 100%" : "Open · 100%") : `${isZhSd ? "开度" : "Open"} ${dev.position}%${tiltTxt}`;
+      const coverSvg = this._renderHaCoverGlyphSvg(dev);
       tile.innerHTML = `
         <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
         <div class="ha-lt-hdr">
@@ -20675,7 +21723,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
             <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="cover" aria-label="${isZhSd ? "窗帘位置与百叶" : "Cover position & tilt"}">▲▼</button>
             <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.position > 0 ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.position > 0 ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0284c7 65%,#0c4a6e)" : "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)"};color:${dev.position > 0 ? "#ffffff" : "#334155"};">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="2" y1="4" x2="22" y2="4"/><rect x="3" y="5" width="${panelW}" height="15" rx="1.2" fill="currentColor" fill-opacity="0.55"/><rect x="${21 - panelW}" y="5" width="${panelW}" height="15" rx="1.2" fill="currentColor" fill-opacity="0.55"/></svg>
+              ${coverSvg}
             </button>
           </div>
         </div>
@@ -20789,6 +21837,74 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (t) t.click();
   }
 
+  _renderHaCoverGlyphSvg(dev) {
+    const sub = dev.coverSubtype || (/roller/i.test(dev.name || "") ? "roller_blind" : /venetian/i.test(dev.name || "") ? "venetian_blind" : /vertical/i.test(dev.name || "") ? "vertical_blind" : /awning|shutter/i.test(dev.name || "") ? "awning_shutter" : "curtain");
+    const rawPos = Math.max(0, Math.min(100, Number(dev.position || 0)));
+    const effPos = dev.invertDirection ? (100 - rawPos) : rawPos;
+    const closedPct = 100 - effPos;
+    const tiltDeg = Math.max(-90, Math.min(90, Number(dev.tiltDeg !== undefined ? dev.tiltDeg : (dev.tilt || 0))));
+    if (sub === "roller_blind") {
+      const dropH = Math.max(2.2, (closedPct / 100) * 14.5).toFixed(1);
+      const hemY = (5.2 + Number(dropH)).toFixed(1);
+      return `<svg data-cover-svg="roller_blind" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="2.6" rx="1.3" fill="currentColor" fill-opacity="0.85"/><rect x="4" y="5.6" width="16" height="${dropH}" rx="0.8" fill="currentColor" fill-opacity="0.45"/><line x1="3.5" y1="${hemY}" x2="20.5" y2="${hemY}" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="${(Number(hemY) + 1.8).toFixed(1)}" r="1" fill="currentColor"/></svg>`;
+    }
+    if (sub === "venetian_blind") {
+      const slats = Math.max(1, Math.min(5, Math.round(1 + (closedPct / 100) * 4)));
+      const slatH = (1.1 + (1 - Math.abs(tiltDeg) / 90) * 1.1).toFixed(2);
+      let lines = "";
+      for (let i = 0; i < slats; i++) {
+        const y = (6.2 + i * 3.1).toFixed(1);
+        lines += `<line x1="4" y1="${y}" x2="20" y2="${y}" stroke-width="${slatH}" stroke-linecap="round"/>`;
+      }
+      return `<svg data-cover-svg="venetian_blind" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="3" y1="3.5" x2="21" y2="3.5" stroke-width="2"/><line x1="7" y1="4" x2="7" y2="19" stroke-opacity="0.4" stroke-width="1"/><line x1="17" y1="4" x2="17" y2="19" stroke-opacity="0.4" stroke-width="1"/>${lines}</svg>`;
+    }
+    if (sub === "vertical_blind") {
+      const vanes = Math.max(1, Math.min(5, Math.round(1 + (closedPct / 100) * 4)));
+      const vW = (1.1 + (1 - Math.abs(tiltDeg) / 90) * 1.5).toFixed(2);
+      let bars = "";
+      for (let i = 0; i < vanes; i++) {
+        const x = (4.5 + i * 3.6).toFixed(1);
+        bars += `<rect x="${x}" y="5.5" width="${vW}" height="14.5" rx="0.6" fill="currentColor" fill-opacity="0.72" stroke="none"/>`;
+      }
+      return `<svg data-cover-svg="vertical_blind" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="3" y1="4" x2="21" y2="4" stroke-width="2"/>${bars}</svg>`;
+    }
+    if (sub === "awning_shutter") {
+      const ext = (5 + (effPos / 100) * 11).toFixed(1);
+      return `<svg data-cover-svg="awning_shutter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="4" y1="4" x2="4" y2="20" stroke-width="2"/><path d="M4 6 L${(4 + Number(ext)).toFixed(1)} ${(10 + Number(ext) * 0.45).toFixed(1)} L${(4 + Number(ext)).toFixed(1)} ${(12 + Number(ext) * 0.45).toFixed(1)} L4 8 Z" fill="currentColor" fill-opacity="0.55"/></svg>`;
+    }
+    const panelW = Math.max(2, Math.round((closedPct / 100) * 8));
+    return `<svg data-cover-svg="curtain" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="2" y1="4" x2="22" y2="4"/><rect x="3" y="5" width="${panelW}" height="15" rx="1.2" fill="currentColor" fill-opacity="0.55"/><rect x="${21 - panelW}" y="5" width="${panelW}" height="15" rx="1.2" fill="currentColor" fill-opacity="0.55"/></svg>`;
+  }
+
+  _sanitizeHaZoneTitle(rawAlias, devId, grpId) {
+    const d = this._hubDash || window.__LIVE_PAYLOAD || {};
+    const did = Number(devId || 0), gid = Number(grpId || 0);
+    const lookup = {};
+    const alList = Array.isArray(d.aliases) ? d.aliases : (d.aliases && Array.isArray(d.aliases.aliases) ? d.aliases.aliases : []);
+    alList.forEach((a) => {
+      if (a && a.alias && a.device_id && a.group_id) lookup[Number(a.device_id) + ":" + Number(a.group_id)] = String(a.alias).trim();
+    });
+    const ga = (d.settings && d.settings.group_id_aliases && typeof d.settings.group_id_aliases === "object") ? d.settings.group_id_aliases : {};
+    Object.keys(ga).forEach((nm) => {
+      const info = ga[nm];
+      if (Array.isArray(info) && info.length >= 3) {
+        const idNum = typeof info[1] === "string" ? (parseInt(info[1].replace(/^0x/i, ""), 16) || Number(info[1]) || 0) : Number(info[1] || 0);
+        if (idNum > 0 && Number(info[2]) > 0 && !lookup[idNum + ":" + Number(info[2])]) lookup[idNum + ":" + Number(info[2])] = String(nm).trim();
+      }
+    });
+    if (lookup[did + ":" + gid]) return lookup[did + ":" + gid];
+    const s = String(rawAlias || "").trim();
+    const rems = Array.isArray(d.hub_remotes || d.remotes) ? (d.hub_remotes || d.remotes) : [];
+    const looksGeneric = !s || /remote\s*[-·]?\s*z(?:one)?\s*\d+/i.test(s) || rems.some((r) => {
+      const rn = String((r && (r.name || r.alias)) || "").trim();
+      if (!rn) return false;
+      const esc = rn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp("^" + esc + "\\s*[-·]?\\s*z(?:one)?\\s*\\d+$", "i").test(s);
+    });
+    if (looksGeneric) return this._isZhLang() ? `${gid || 1}区` : `Zone ${gid || 1}`;
+    return s;
+  }
+
   _openHaSmartDeviceSheet(dev, onDone) {
     const zh = this._isZhLang();
     document.querySelectorAll(".ha-lg-sheet-backdrop").forEach((el) => el.remove());
@@ -20813,14 +21929,27 @@ class MilightRemoteStudioPanel extends HTMLElement {
           <button type="button" class="ha-sheet-scene js-fan-dir" data-sheet-dir="1">↻ ${zh ? "转向" : "Direction"}: ${dev.direction}</button>
         </div>`;
     } else if (dev.kind === "cover") {
+      const sub = dev.coverSubtype || "curtain";
+      const hasTilt = (sub === "venetian_blind" || sub === "vertical_blind");
+      const tiltVal = Number(dev.tiltDeg !== undefined ? dev.tiltDeg : 0);
+      const subLbl = sub === "roller_blind" ? (zh ? "卷帘 (Roller Blind)" : "Roller Blind")
+        : sub === "venetian_blind" ? (zh ? "百叶帘 (Venetian Blind)" : "Venetian Blind")
+        : sub === "vertical_blind" ? (zh ? "垂直帘 (Vertical Blind)" : "Vertical Blind")
+        : sub === "awning_shutter" ? (zh ? "遮阳棚 / 卷闸 (Awning)" : "Awning / Shutter")
+        : (zh ? "对开布艺窗帘 (Curtain)" : "Center-Parting Curtain");
       bodyHtml = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(2,132,199,0.08);margin-bottom:10px;">
+          <span class="js-cov-glyph" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:rgba(2,132,199,0.14);color:#0369a1;">${this._renderHaCoverGlyphSvg(dev)}</span>
+          <span style="flex:1;font-size:12px;font-weight:800;">${subLbl}</span>
+          ${sub === "roller_blind" ? `<button type="button" class="ha-sheet-scene js-cov-inv ${dev.invertDirection ? "active" : ""}" style="min-height:32px;padding:0 10px;font-size:11px;">⇅ ${zh ? "反转方向" : "Invert Dir"}</button>` : ""}
+        </div>
         <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
           <button type="button" class="ha-sheet-scene" data-c-act="open">▲ ${zh ? "全开" : "Open"}</button>
           <button type="button" class="ha-sheet-scene" data-c-act="stop">■ ${zh ? "停止" : "Stop"}</button>
           <button type="button" class="ha-sheet-scene" data-c-act="close">▼ ${zh ? "全关" : "Close"}</button>
         </div>
         <div class="ha-sheet-ctrl">
-          <div class="ha-sheet-row-lbl"><span>${zh ? "窗帘开合位置" : "Cover Position"}</span><strong class="js-cov-pos">${dev.position}%</strong></div>
+          <div class="ha-sheet-row-lbl"><span>${sub === "venetian_blind" ? (zh ? "升降高度 (Slider 1)" : "Lift Position (Slider 1)") : sub === "vertical_blind" ? (zh ? "水平拉合 (Traverse)" : "Traverse Position") : (zh ? "窗帘开合位置" : "Cover Position")}</span><strong class="js-cov-pos">${dev.position}%</strong></div>
           <input type="range" class="ha-sheet-range js-cov-pos-in" data-sheet-pos="1" min="0" max="100" value="${dev.position}" />
           <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);">
             <button type="button" class="ha-sheet-scene" data-c-pre="15">${zh ? "隐私 15%" : "Privacy 15%"}</button>
@@ -20828,10 +21957,15 @@ class MilightRemoteStudioPanel extends HTMLElement {
             <button type="button" class="ha-sheet-scene" data-c-pre="100">${zh ? "全开 100%" : "Open 100%"}</button>
           </div>
         </div>
-        <div class="ha-sheet-ctrl">
-          <div class="ha-sheet-row-lbl"><span>${zh ? "百叶翻转角度" : "Slat Tilt"}</span><strong class="js-cov-tilt">${dev.tilt || 0}%</strong></div>
-          <input type="range" class="ha-sheet-range js-cov-tilt-in" data-sheet-tilt="1" min="0" max="100" value="${dev.tilt || 0}" />
-        </div>`;
+        ${hasTilt ? `<div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${sub === "vertical_blind" ? (zh ? "叶片旋转角度 (Vane Rotation)" : "Vane Rotation (-90°..+90°)") : (zh ? "百叶翻转角度 (Slider 2)" : "Slat Tilt (-90°..+90°)")}</span><strong class="js-cov-tilt">${tiltVal}°</strong></div>
+          <input type="range" class="ha-sheet-range js-cov-tilt-in" data-sheet-tilt="1" min="-90" max="90" step="5" value="${tiltVal}" />
+          <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);">
+            <button type="button" class="ha-sheet-scene" data-c-tilt="-60">−60°</button>
+            <button type="button" class="ha-sheet-scene" data-c-tilt="0">0° Flat</button>
+            <button type="button" class="ha-sheet-scene" data-c-tilt="60">+60°</button>
+          </div>
+        </div>` : ""}`;
     } else if (dev.kind === "climate") {
       bodyHtml = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 12px;border-radius:14px;background:rgba(2,132,199,0.08);">
@@ -20893,12 +22027,16 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (fOsc) fOsc.onclick = () => { dev.oscillate = !dev.oscillate; fOsc.classList.toggle("active", dev.oscillate); fOsc.textContent = `⇄ ${zh ? "左右摇头" : "Oscillate"}: ${dev.oscillate ? "ON" : "OFF"}`; };
     const fDir = backdrop.querySelector(".js-fan-dir");
     if (fDir) fDir.onclick = () => { dev.direction = dev.direction === "forward" ? "reverse" : "forward"; fDir.textContent = `↻ ${zh ? "转向" : "Direction"}: ${dev.direction}`; };
+    const syncCovGlyph = () => { const g = backdrop.querySelector(".js-cov-glyph"); if (g) g.innerHTML = this._renderHaCoverGlyphSvg(dev); };
     const cPos = backdrop.querySelector(".js-cov-pos-in");
-    if (cPos) cPos.oninput = (e) => { dev.position = Number(e.target.value); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; };
-    backdrop.querySelectorAll("[data-c-act]").forEach((b) => { b.onclick = () => { const a = b.getAttribute("data-c-act"); if (a === "open") dev.position = 100; else if (a === "close") dev.position = 0; if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; }; });
-    backdrop.querySelectorAll("[data-c-pre]").forEach((b) => { b.onclick = () => { dev.position = Number(b.getAttribute("data-c-pre")); if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; }; });
+    if (cPos) cPos.oninput = (e) => { dev.position = Number(e.target.value); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); };
+    backdrop.querySelectorAll("[data-c-act]").forEach((b) => { b.onclick = () => { const a = b.getAttribute("data-c-act"); if (a === "open") dev.position = 100; else if (a === "close") dev.position = 0; if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, a + "_cover", { position: dev.position }); }; });
+    backdrop.querySelectorAll("[data-c-pre]").forEach((b) => { b.onclick = () => { dev.position = Number(b.getAttribute("data-c-pre")); if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); }; });
     const cTilt = backdrop.querySelector(".js-cov-tilt-in");
-    if (cTilt) cTilt.oninput = (e) => { dev.tilt = Number(e.target.value); backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tilt}%`; };
+    if (cTilt) cTilt.oninput = (e) => { dev.tiltDeg = Number(e.target.value); dev.tilt = dev.tiltDeg; backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tiltDeg: dev.tiltDeg }); };
+    backdrop.querySelectorAll("[data-c-tilt]").forEach((b) => { b.onclick = () => { dev.tiltDeg = Number(b.getAttribute("data-c-tilt")); dev.tilt = dev.tiltDeg; if (cTilt) cTilt.value = String(dev.tiltDeg); backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tiltDeg: dev.tiltDeg }); }; });
+    const cInv = backdrop.querySelector(".js-cov-inv");
+    if (cInv) cInv.onclick = () => { dev.invertDirection = !dev.invertDirection; cInv.classList.toggle("active", dev.invertDirection); syncCovGlyph(); };
     const acIn = backdrop.querySelector(".js-ac-in");
     const syncAc = () => { if (acIn) acIn.value = String(dev.targetTemp); const t = backdrop.querySelector(".js-ac-tmp"); if (t) t.textContent = `${dev.targetTemp.toFixed(1)}°C`; this._dispatchHaSmartDevice(dev, "temperature", { targetTemp: dev.targetTemp }); };
     if (acIn) acIn.oninput = (e) => { dev.targetTemp = Number(e.target.value); syncAc(); };
@@ -21909,42 +23047,42 @@ class MilightRemoteStudioPanel extends HTMLElement {
           .app-shell .ha-ws-bar { padding: 6px 8px !important; gap: 4px !important; }
           .app-shell #haToolsMenuBtn { padding: 0 9px !important; font-size: 11px !important; }
           .app-shell .ha-lang-toggle button { padding: 0 8px !important; font-size: 11px !important; }
-          .app-shell #haLightZonesGrid, .app-shell #haCustomGroupsGrid, .app-shell #haSmartDevicesGrid {
+          .app-shell #haLightZonesGrid, .app-shell #haCustomGroupsGrid, .app-shell #haSmartDevicesGrid, .app-shell #ha3dDeckGrid {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 8px !important;
           }
-          .app-shell #haLightZonesGrid .ha-lt-card, .app-shell #haCustomGroupsGrid .ha-lt-card, .app-shell #haSmartDevicesGrid .ha-lt-card {
+          .app-shell #haLightZonesGrid .ha-lt-card, .app-shell #haCustomGroupsGrid .ha-lt-card, .app-shell #haSmartDevicesGrid .ha-lt-card, .app-shell #ha3dDeckGrid .ha-lt-card {
             min-height: 92px !important;
             padding: 8px 9px 9px !important;
             border-radius: 16px !important;
             gap: 4px !important;
           }
-          .app-shell #haLightZonesGrid .ha-lt-hdr, .app-shell #haCustomGroupsGrid .ha-lt-hdr, .app-shell #haSmartDevicesGrid .ha-lt-hdr {
+          .app-shell #haLightZonesGrid .ha-lt-hdr, .app-shell #haCustomGroupsGrid .ha-lt-hdr, .app-shell #haSmartDevicesGrid .ha-lt-hdr, .app-shell #ha3dDeckGrid .ha-lt-hdr {
             flex-direction: column !important;
             align-items: stretch !important;
             gap: 5px !important;
           }
-          .app-shell #haLightZonesGrid .ha-lt-hdr > div:last-child, .app-shell #haCustomGroupsGrid .ha-lt-hdr > div:last-child, .app-shell #haSmartDevicesGrid .ha-lt-hdr > div:last-child {
+          .app-shell #haLightZonesGrid .ha-lt-hdr > div:last-child, .app-shell #haCustomGroupsGrid .ha-lt-hdr > div:last-child, .app-shell #haSmartDevicesGrid .ha-lt-hdr > div:last-child, .app-shell #ha3dDeckGrid .ha-lt-hdr > div:last-child {
             width: 100% !important;
             justify-content: space-between !important;
           }
-          .app-shell #haLightZonesGrid .ha-lt-title-top, .app-shell #haCustomGroupsGrid .ha-lt-title-top, .app-shell #haSmartDevicesGrid .ha-lt-title-top {
+          .app-shell #haLightZonesGrid .ha-lt-title-top, .app-shell #haCustomGroupsGrid .ha-lt-title-top, .app-shell #haSmartDevicesGrid .ha-lt-title-top, .app-shell #ha3dDeckGrid .ha-lt-title-top {
             font-size: 12.5px !important; line-height: 1.2 !important; margin-bottom: 0 !important;
             white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
           }
-          .app-shell #haLightZonesGrid .ha-coin-body, .app-shell #haCustomGroupsGrid .ha-coin-body,
-          .app-shell #haLightZonesGrid .ha-swatch-pill, .app-shell #haCustomGroupsGrid .ha-swatch-pill,
-          .app-shell #haLightZonesGrid .ha-mode-tag, .app-shell #haCustomGroupsGrid .ha-mode-tag,
-          .app-shell #haLightZonesGrid .js-telem-desk, .app-shell #haCustomGroupsGrid .js-telem-desk { display: none !important; }
-          .app-shell #haLightZonesGrid .js-telem-mob, .app-shell #haCustomGroupsGrid .js-telem-mob {
+          .app-shell #haLightZonesGrid .ha-coin-body, .app-shell #haCustomGroupsGrid .ha-coin-body, .app-shell #ha3dDeckGrid .ha-coin-body,
+          .app-shell #haLightZonesGrid .ha-swatch-pill, .app-shell #haCustomGroupsGrid .ha-swatch-pill, .app-shell #ha3dDeckGrid .ha-swatch-pill,
+          .app-shell #haLightZonesGrid .ha-mode-tag, .app-shell #haCustomGroupsGrid .ha-mode-tag, .app-shell #ha3dDeckGrid .ha-mode-tag,
+          .app-shell #haLightZonesGrid .js-telem-desk, .app-shell #haCustomGroupsGrid .js-telem-desk, .app-shell #ha3dDeckGrid .js-telem-desk { display: none !important; }
+          .app-shell #haLightZonesGrid .js-telem-mob, .app-shell #haCustomGroupsGrid .js-telem-mob, .app-shell #ha3dDeckGrid .js-telem-mob {
             display: block !important; font-size: 11px !important; font-weight: 800 !important;
             white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
           }
-          .app-shell #haLightZonesGrid .lg-mob-scrub-bar, .app-shell #haCustomGroupsGrid .lg-mob-scrub-bar { display: block !important; }
-          .app-shell #haLightZonesGrid .bulb-orb, .app-shell #haCustomGroupsGrid .bulb-orb, .app-shell #haSmartDevicesGrid .bulb-orb {
+          .app-shell #haLightZonesGrid .lg-mob-scrub-bar, .app-shell #haCustomGroupsGrid .lg-mob-scrub-bar, .app-shell #ha3dDeckGrid .lg-mob-scrub-bar { display: block !important; }
+          .app-shell #haLightZonesGrid .bulb-orb, .app-shell #haCustomGroupsGrid .bulb-orb, .app-shell #haSmartDevicesGrid .bulb-orb, .app-shell #ha3dDeckGrid .bulb-orb {
             width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important;
           }
-          .app-shell #haLightZonesGrid button.lg-spec-btn, .app-shell #haCustomGroupsGrid button.lg-spec-btn {
+          .app-shell #haLightZonesGrid button.lg-spec-btn, .app-shell #haCustomGroupsGrid button.lg-spec-btn, .app-shell #ha3dDeckGrid button.lg-spec-btn {
             width: 34px !important; height: 34px !important; min-width: 34px !important; min-height: 34px !important;
           }
         }
@@ -22032,11 +23170,49 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .theme-evening .app-shell #ha3dCameraBar button.ha3d-cam-pill.active, .app-shell.theme-evening #ha3dCameraBar button.ha3d-cam-pill.active {
           background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%) !important; color: #ffffff !important;
         }
+        .app-shell .ha3d-pill-sep {
+          flex: 0 0 1px; width: 1px; height: 22px; margin: 0 2px;
+          background: rgba(2,132,199,0.24);
+        }
+        .theme-evening .app-shell .ha3d-pill-sep, .app-shell.theme-evening .ha3d-pill-sep { background: rgba(56,189,248,0.30); }
         .app-shell .ha3d-stage-shell {
-          position: relative; width: 100%; height: clamp(270px, 44vh, 490px); min-height: 260px;
+          position: relative; width: 100%; height: 500px; min-height: 480px;
           border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.72);
           box-shadow: 0 12px 28px -10px rgba(15,23,42,0.28);
           background: radial-gradient(circle at 50% 25%, #0e3a5c 0%, #071322 100%);
+          touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
+        }
+        html.has-3d-fs-open .app-shell .ha-ws-bar,
+        html.has-3d-fs-open #haMobileThumbRail,
+        html.has-3d-fs-open .ha-mob-rail { display: none !important; }
+        html.has-3d-fs-open .app-shell,
+        html.has-3d-fs-open .app-shell #ha3dRoomsWorkspace {
+          transform: none !important; filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; contain: none !important; overflow: visible !important;
+        }
+        .ha3d-stage-shell.is-ios-fs {
+          position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important;
+          min-height: 100dvh !important; max-height: none !important; z-index: 2147483640 !important;
+          border-radius: 0 !important; border: 0 !important; margin: 0 !important;
+        }
+        .ha3d-fs-hud {
+          display: none; position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); right: 10px;
+          z-index: 2147483645; gap: 8px; align-items: center;
+        }
+        .ha3d-stage-shell.is-ios-fs .ha3d-fs-hud { display: inline-flex; }
+        .ha3d-fs-btn {
+          min-height: 38px; padding: 0 13px; border-radius: 999px; font-size: 12px; font-weight: 800;
+          background: rgba(7,19,34,0.86); color: #f8fafc; border: 1px solid rgba(56,189,248,0.48);
+          backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); cursor: pointer; touch-action: manipulation;
+        }
+        @media (max-width: 1023px) {
+          .app-shell .ha3d-stage-shell { height: 345px; min-height: 330px; }
+        }
+        @media (max-width: 640px) {
+          .app-shell .ha3d-desk-only { display: none !important; }
+          .app-shell .ha3d-crystal-bar { padding: 6px 7px !important; border-radius: 15px !important; overflow: hidden !important; max-width: 100% !important; box-sizing: border-box !important; }
+          .app-shell .ha3d-cam-pills { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 5px !important; overflow: hidden !important; }
+          .app-shell #ha3dCameraBar button.ha3d-cam-pill { min-width: 0 !important; width: 100% !important; justify-content: center !important; padding: 0 4px !important; font-size: 11px !important; min-height: 36px !important; height: 36px !important; gap: 3px !important; }
+          .app-shell .ha3d-stage-shell { height: 256px; min-height: 240px; border-radius: 16px; }
         }
         .app-shell .ha3d-stage-hint {
           position: absolute; bottom: 10px; left: 10px; max-width: calc(100% - 20px);
@@ -22059,8 +23235,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .app-shell .ha3d-deck-sub { font-size: 11.5px; font-weight: 600; color: #475569; }
         .theme-evening .app-shell .ha3d-deck-title, .app-shell.theme-evening .ha3d-deck-title { color: #f8fafc; }
         .theme-evening .app-shell .ha3d-deck-sub, .app-shell.theme-evening .ha3d-deck-sub { color: #94a3b8; }
-        .app-shell .ha3d-deck-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-        @media (max-width: 1023px) { .app-shell .ha3d-deck-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .app-shell .ha3d-deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+        @media (max-width: 1023px) and (min-width: 641px) { .app-shell .ha3d-deck-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; } }
         @media (max-width: 640px) { .app-shell .ha3d-deck-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
         .app-shell .ha3d-bento-tile {
           display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
@@ -22176,11 +23352,183 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .ha-lg-sheet-backdrop.theme-evening .ha-sheet-scene { background: rgba(2, 132, 199, 0.24); color: #e0f2fe; border-color: rgba(125, 211, 252, 0.42); }
         .ha-sheet-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.28); }
 
+        /* === WAVE 12 (D12/D13/D14/D15/D16/D18/D19): Zero-Bleed Mobile Category Grid, Transparent Inactive Bottom Rail & Task-First Remotes === */
+        .cat-lbl-mob { display: none; }
+        .cat-lbl-desk { display: inline; }
+        .app-shell .ha-mob-thumb-rail .ha-mob-rail-btn,
+        .app-shell button.ha-mob-rail-btn {
+          background: transparent !important;
+          border: 1px solid transparent !important;
+          box-shadow: none !important;
+          color: #1e293b !important;
+          padding: 4px 2px !important;
+        }
+        .theme-evening .app-shell .ha-mob-thumb-rail .ha-mob-rail-btn,
+        .app-shell.theme-evening .ha-mob-thumb-rail .ha-mob-rail-btn {
+          background: transparent !important;
+          border-color: transparent !important;
+          color: #cbd5e1 !important;
+        }
+        .app-shell .ha-mob-thumb-rail .ha-mob-rail-btn.active,
+        .app-shell .ha-mob-thumb-rail .ha-mob-rail-btn.is-active {
+          background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(224,242,254,0.82) 100%) !important;
+          border: 1px solid rgba(2, 132, 199, 0.44) !important;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.96), 0 4px 12px -4px rgba(2,132,199,0.28) !important;
+          color: #0c4a6e !important;
+        }
+        .theme-evening .app-shell .ha-mob-thumb-rail .ha-mob-rail-btn.active,
+        .theme-evening .app-shell .ha-mob-thumb-rail .ha-mob-rail-btn.is-active,
+        .app-shell.theme-evening .ha-mob-thumb-rail .ha-mob-rail-btn.active,
+        .app-shell.theme-evening .ha-mob-thumb-rail .ha-mob-rail-btn.is-active {
+          background: linear-gradient(180deg, rgba(56,189,248,0.28) 0%, rgba(2,132,199,0.22) 100%) !important;
+          border: 1px solid rgba(125,211,252,0.52) !important;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 4px 14px -4px rgba(14,165,233,0.42) !important;
+          color: #f0f9ff !important;
+        }
+        @media (max-width: 480px) {
+          .cat-lbl-desk { display: none !important; }
+          .cat-lbl-mob { display: inline !important; }
+          .app-shell .ha-ov-toolbar {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 6px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+            overflow: visible !important;
+          }
+          .app-shell #haAreaFilterBar {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow: visible !important;
+            padding: 0 !important;
+            box-sizing: border-box !important;
+          }
+          .app-shell #haAreaFilterBar .ha-area-pill.is-sub-area { display: none !important; }
+          .app-shell #haAreaFilterBar .ha-area-pill {
+            width: 100% !important;
+            min-width: 0 !important;
+            min-height: 38px !important;
+            padding: 4px 4px !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            justify-content: center !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            box-sizing: border-box !important;
+          }
+          .app-shell .ha-ov-scene-row {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+          }
+          .app-shell .ha-ov-scene-row .ha-act-chip {
+            width: 100% !important;
+            min-width: 0 !important;
+            min-height: 36px !important;
+            padding: 4px 4px !important;
+            font-size: 11px !important;
+            font-weight: 800 !important;
+            justify-content: center !important;
+            text-align: center !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            box-sizing: border-box !important;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           .app-shell *, .ha-lg-sheet { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
         }
       `;
       this.appendChild(st);
+      if (typeof document !== "undefined" && !document.getElementById("haMlrsPortalSheetsCss")) {
+        const pst = document.createElement("style");
+        pst.id = "haMlrsPortalSheetsCss";
+        pst.textContent = `
+          .ha-lg-sheet-backdrop, .w7-backdrop {
+            position: fixed !important; inset: 0 !important; z-index: 2147483635 !important;
+            background: rgba(7, 19, 34, 0.56); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex !important; align-items: flex-end; justify-content: center; padding: 10px; box-sizing: border-box;
+          }
+          @media (min-width: 640px) { .ha-lg-sheet-backdrop, .w7-backdrop { align-items: center; } }
+          .ha-lg-sheet, .w7-sheet {
+            width: min(520px, 100%); max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box;
+            background: rgba(248, 252, 255, 0.96); border: 1px solid rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(32px) saturate(210%); -webkit-backdrop-filter: blur(32px) saturate(210%);
+            border-radius: 24px; box-shadow: 0 26px 56px -12px rgba(15, 23, 42, 0.44);
+            padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px)); color: #0f172a;
+            font-family: "IBM Plex Sans", "Segoe UI Variable Text", "SF Pro Text", "PingFang SC", sans-serif;
+          }
+          .ha-lg-sheet-backdrop.theme-evening .ha-lg-sheet, .w7-backdrop.theme-evening .w7-sheet,
+          html.theme-evening .w7-sheet, body.theme-evening .w7-sheet {
+            background: rgba(10, 24, 44, 0.97); border-color: rgba(125, 211, 252, 0.38); color: #f8fafc;
+          }
+          .ha-sheet-grab { display: flex; justify-content: center; padding-bottom: 8px; }
+          .ha-sheet-grab span { width: 42px; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.55); }
+          .ha-sheet-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+          .ha-sheet-title { font-size: 16px; font-weight: 800; }
+          .ha-sheet-sub { font-size: 12px; color: #334155; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+          .ha-lg-sheet-backdrop.theme-evening .ha-sheet-sub { color: #cbd5e1; }
+          .ha-sheet-close { min-width: 44px; min-height: 44px; border-radius: 999px; border: 1px solid rgba(148,163,184,0.38); background: rgba(226, 232, 240, 0.78); color: #0f172a; font-size: 15px; font-weight: 800; cursor: pointer; }
+          .ha-lg-sheet-backdrop.theme-evening .ha-sheet-close { background: rgba(30, 48, 74, 0.92); color: #f8fafc; }
+          .ha-sheet-top-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 6px 0 12px; flex-wrap: wrap; }
+          .ha-sheet-orb { width: 72px; height: 72px; border-radius: 999px; border: 2px solid rgba(2, 132, 199, 0.35); background: rgba(226, 232, 240, 0.85); color: #1e293b; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-weight: 800; }
+          .ha-sheet-orb-lbl { font-size: 11px; letter-spacing: 0.04em; }
+          .ha-sheet-wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+          .ha-sheet-wheel { position: relative; width: 156px; height: 156px; border-radius: 999px; touch-action: none; cursor: crosshair; background: radial-gradient(circle, #ffffff 0%, rgba(255,255,255,0.82) 15%, rgba(255,255,255,0) 68%), conic-gradient(from 0deg, #ff0000 0deg, #ffff00 60deg, #00ff00 120deg, #00ffff 180deg, #0000ff 240deg, #ff00ff 300deg, #ff0000 360deg); border: 2.5px solid rgba(255,255,255,0.90); box-shadow: 0 10px 24px -8px rgba(15,23,42,0.34); }
+          .ha-sheet-wheel-puck { position: absolute; width: 22px; height: 22px; border-radius: 999px; transform: translate(-50%, -50%); border: 3px solid #ffffff; box-shadow: 0 2px 8px rgba(15,23,42,0.45); pointer-events: none; }
+          .ha-sheet-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+          .ha-sheet-sw { width: 32px; height: 32px; min-width: 32px; min-height: 32px; border-radius: 999px; border: 2px solid rgba(255,255,255,0.92); box-shadow: 0 2px 6px rgba(15,23,42,0.22); cursor: pointer; padding: 0; }
+          .ha-sheet-ctrl { margin-bottom: 12px; }
+          .ha-sheet-row-lbl { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; margin-bottom: 5px; }
+          .ha-sheet-range { width: 100%; height: 34px; accent-color: #0284c7; cursor: pointer; }
+          .ha-sheet-cct-range { -webkit-appearance: none !important; appearance: none !important; height: 14px !important; margin: 10px 0 !important; padding: 0 !important; border-radius: 999px !important; background: linear-gradient(90deg, #f59e0b 0%, #fef3c7 50%, #7dd3fc 100%) !important; border: 1px solid rgba(148,163,184,0.45) !important; }
+          .ha-sheet-scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+          .ha-sheet-scene { min-height: 40px; padding: 4px 6px; border-radius: 12px; border: 1px solid rgba(2, 132, 199, 0.34); background: rgba(2, 132, 199, 0.10); color: #0c4a6e; font-size: 11px; font-weight: 800; cursor: pointer; }
+          .ha-sheet-scene.active { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+          .ha-lg-sheet-backdrop.theme-evening .ha-sheet-scene { background: rgba(2, 132, 199, 0.24); color: #e0f2fe; border-color: rgba(125, 211, 252, 0.42); }
+          .ha-sheet-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.28); }
+          .w7-backdrop .w7-btn, .ha-lg-sheet .w7-btn {
+            min-height: 38px; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; text-decoration: none; box-sizing: border-box;
+            border: 1px solid rgba(2,132,199,0.34); background: linear-gradient(180deg, rgba(255,255,255,0.92), rgba(224,242,254,0.78)); color: #0c4a6e;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 4px 12px -4px rgba(2,132,199,0.22);
+          }
+          .w7-backdrop .w7-btn.primary { background: linear-gradient(180deg, #0ea5e9, #0369a1); color: #ffffff; border-color: #38bdf8; }
+          .w7-backdrop .w7-btn.ok { background: rgba(16,185,129,0.16); color: #065f46; border-color: rgba(16,185,129,0.45); }
+          .w7-backdrop.theme-evening .w7-btn { background: rgba(15,36,62,0.88); color: #e0f2fe; border-color: rgba(125,211,252,0.38); }
+          .w7-backdrop.theme-evening .w7-btn.ok { background: rgba(16,185,129,0.24); color: #a7f3d0; border-color: rgba(52,211,153,0.48); }
+          .w12-doc-layout { display: flex; flex-direction: column; gap: 12px; }
+          @media (min-width: 641px) { .w12-doc-layout { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 14px; align-items: start; } }
+          .w12-doc-pedestal {
+            height: 172px; padding: 10px; border-radius: 16px; border: 1.5px solid rgba(2,132,199,0.38);
+            background: radial-gradient(circle at 50% 35%, rgba(56,189,248,0.16), rgba(2,132,199,0.04));
+            display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; box-sizing: border-box;
+          }
+          .w12-doc-pedestal svg { max-height: 132px !important; max-width: 100% !important; width: auto !important; height: auto !important; display: block; }
+          .w12-doc-steps { display: grid; grid-template-columns: 1fr; gap: 7px; }
+          @media (min-width: 480px) { .w12-doc-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+          .w12-xray-stage {
+            position: relative; width: 100%; height: 186px; border-radius: 16px; border: 1px solid rgba(2,132,199,0.32);
+            background: radial-gradient(circle at 50% 30%, rgba(56,189,248,0.12), rgba(15,23,42,0.04));
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+          }
+          .w12-xray-layer { position: absolute; inset: 10px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+          .w12-xray-layer svg { max-height: 160px !important; max-width: 100% !important; width: auto !important; height: auto !important; }
+        `;
+        document.head.appendChild(pst);
+      }
       if (typeof document !== "undefined" && !document.getElementById("haMlrsModalEveningFix")) {
         const mst = document.createElement("style");
         mst.id = "haMlrsModalEveningFix";
@@ -22448,321 +23796,261 @@ class MilightRemoteStudioPanel extends HTMLElement {
     };
 
     const openSheet = (title, bodyHtml, onMount) => {
-      const prev = this.querySelector(".w7-backdrop");
-      if (prev) prev.remove();
+      document.querySelectorAll(".w7-backdrop").forEach((x) => x.remove());
       const bd = document.createElement("div");
-      bd.className = "w7-backdrop";
-      bd.innerHTML = `<div class="w7-sheet" role="dialog" aria-modal="true">
+      const isEv = this.classList.contains("theme-evening") || document.documentElement.classList.contains("theme-evening") || Boolean(this.querySelector(".app-shell.theme-evening"));
+      bd.className = "w7-backdrop" + (isEv ? " theme-evening" : "");
+      bd.setAttribute("data-w12-modal", "1");
+      bd.innerHTML = `<div class="w7-sheet lg-sheet" role="dialog" aria-modal="true">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
           <strong style="font-size:15px;">${title}</strong>
-          <button type="button" class="w7-btn js-w7-close" style="min-width:40px;min-height:40px;padding:0;justify-content:center;">✕</button>
+          <button type="button" class="w7-btn js-w7-close" style="min-width:40px;min-height:40px;padding:0;justify-content:center;" aria-label="${zh ? "关闭" : "Close"}">✕</button>
         </div>
         <div class="js-w7-body">${bodyHtml}</div>
       </div>`;
       bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
       bd.querySelector(".js-w7-close").onclick = () => bd.remove();
-      (this.querySelector(".app-shell") || this).appendChild(bd);
+      document.body.appendChild(bd);
       if (typeof onMount === "function") onMount(bd);
     };
 
+    const openPairPhysicalSheet = () => {
+      openSheet(
+        zh ? "📡 配对实体 2.4 GHz Mi-Boxer 遥控器" : "📡 Pair Physical 2.4G Remote (RF Sniff)",
+        `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "按下实体遥控器或墙面面板的任意按键，网关会自动捕获其 2.4 GHz Hex ID 与协议；多分区遥控器的共享滑条与色环自动作用于当前激活分区。" : "Press any button on your physical Mi-Boxer remote or wall panel to auto-fill its 2.4 GHz Hex ID & protocol. Shared sliders and color wheel control the active zone."}</p>
+         <div style="display:grid;gap:8px;">
+           <input type="text" id="haW7PhysName" value="Hallway B8 Wall Panel" placeholder="${zh ? "遥控器名称" : "Remote Name"}" style="padding:9px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;" />
+           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+             <select id="haW7PhysModel" style="flex:1;min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
+               <option value="B8">B8 (8-Zone Wall Panel · fut089)</option>
+               <option value="FUT089">FUT089 (8-Zone Handheld · fut089)</option>
+               <option value="B4">B4 (4-Zone Wall Panel · rgb_cct)</option>
+               <option value="FUT092">FUT092 (4-Zone Handheld · rgb_cct)</option>
+               <option value="C12">C12 (4-Zone Scroll-Wheel · fut091)</option>
+               <option value="B0">B0 (1-Zone Wall Panel · rgb_cct)</option>
+             </select>
+             <button type="button" class="w7-btn" id="haW7SimSniff">📡 ${zh ? "捕获实时 2.4G 按键" : "Sniff 2.4G Press"}</button>
+           </div>
+           <div id="haW7LatchWarn" style="padding:8px 10px;border-radius:10px;background:rgba(2,132,199,0.10);border:1px solid rgba(2,132,199,0.34);font-size:11.5px;font-weight:700;">🔒 ${zh ? "分区锁存：多分区遥控器的共享滑条/色环/M/W 作用于最近选中的分区。" : "Active-Zone Latching: Shared sliders, wheel & mode keys control whichever zone was selected last."}</div>
+           <div id="haW7SniffOut" style="padding:9px 11px;border-radius:10px;background:rgba(2,132,199,0.1);font-family:monospace;font-size:12px;">${zh ? "监听 2.4 GHz Radio #2 中... 请按下实体按键" : "Listening on 2.4 GHz Radio #2... Press any physical key."}</div>
+           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+             <button type="button" class="w7-btn primary" id="haW7SavePhys">✓ ${zh ? "保存实体遥控器" : "Save Physical Remote"}</button>
+           </div>
+         </div>`,
+        (bd) => {
+          const syncTruth = () => {
+            const mv = bd.querySelector("#haW7PhysModel").value;
+            const tr = window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth ? window.MiBoxerCatalog.getModelHardwareTruth(mv) : null;
+            if (tr) bd.querySelector("#haW7LatchWarn").textContent = "🔒 " + tr.rfLatchScope + " · " + tr.latchClass + " (" + tr.sharedControls.join(", ") + ")";
+          };
+          bd.querySelector("#haW7PhysModel").onchange = syncTruth;
+          syncTruth();
+          bd.querySelector("#haW7SimSniff").onclick = () => {
+            bd.querySelector("#haW7SniffOut").textContent = "✅ Sniffed 0x45A8 (fut089 · Zone 1 ON · group_id=1 latched)";
+          };
+          bd.querySelector("#haW7SavePhys").onclick = () => { bd.remove(); };
+        }
+      );
+    };
+
+    const openAddVirtualSheet = () => {
+      openSheet(
+        zh ? "✨ 添加虚拟遥控器" : "✨ Add Virtual Remote",
+        `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "无需先购买实体面板，立即生成虚拟面板并开始设计贴膜与 HA 联动。" : "Create a virtual remote immediately to design custom stencils & map HA entities before physical hardware arrives."}</p>
+         <div style="display:grid;gap:8px;">
+           <input type="text" id="haW7VirtName" value="Guest Suite Virtual B8" style="padding:9px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;" />
+           <select id="haW7VirtModel" style="min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
+             <option value="B8">B8 (8-Zone Glass Wall Panel)</option>
+             <option value="FUT089">FUT089 (8-Zone Handheld)</option>
+             <option value="B4">B4 (4-Zone Glass Wall Panel)</option>
+             <option value="B0">B0 (1-Zone Whole-Room Panel)</option>
+           </select>
+           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+             <button type="button" class="w7-btn primary" id="haW7CreateVirtOk">✨ ${zh ? "创建虚拟遥控器" : "Create Virtual Remote"}</button>
+           </div>
+         </div>`,
+        (bd) => { bd.querySelector("#haW7CreateVirtOk").onclick = () => { bd.remove(); }; }
+      );
+    };
+
+    const openAddRemoteChoiceSheet = () => {
+      openSheet(
+        zh ? "➕ 添加遥控器" : "➕ Add Remote",
+        `<div style="display:grid;grid-template-columns:1fr;gap:10px;">
+          <button type="button" class="w7-btn primary" id="haW12PickPhys" style="border-radius:16px;padding:13px 14px;justify-content:flex-start;text-align:left;min-height:60px;width:100%;">
+            <span style="font-size:20px;">📡</span>
+            <span><strong>${zh ? "配对实体 2.4G 遥控器" : "Pair Physical 2.4G Remote"}</strong><br><small style="font-weight:600;opacity:0.92;">${zh ? "按任意实体键自动识别 Hex ID 与协议" : "Press any real key to auto-detect Hex ID & protocol"}</small></span>
+          </button>
+          <button type="button" class="w7-btn" id="haW12PickVirt" style="border-radius:16px;padding:13px 14px;justify-content:flex-start;text-align:left;min-height:60px;width:100%;">
+            <span style="font-size:20px;">✨</span>
+            <span><strong>${zh ? "添加虚拟遥控器" : "Add Virtual Remote"}</strong><br><small style="font-weight:600;opacity:0.82;">${zh ? "无需实体硬件，立即设计贴膜与设备绑定" : "No hardware yet — build stencils & smart bindings now"}</small></span>
+          </button>
+        </div>`,
+        (bd) => {
+          bd.querySelector("#haW12PickPhys").onclick = () => { bd.remove(); openPairPhysicalSheet(); };
+          bd.querySelector("#haW12PickVirt").onclick = () => { bd.remove(); openAddVirtualSheet(); };
+        }
+      );
+    };
+
+    const openRemoteDoctorModal = () => {
+      const steps = [
+        { id: "z1_on",  lbl: zh ? "1. 分区 1 开 (锁存 Z1)" : "1. Zone 1 ON (latch Z1)",         z: 1, exp: "on" },
+        { id: "z1_bri", lbl: zh ? "2. 亮度滑条 (继承 Z1)" : "2. Brightness (inherits Z1)",      z: 1, exp: "level" },
+        { id: "z1_cct", lbl: zh ? "3. 色温滑条 (继承 Z1)" : "3. CCT / Kelvin (inherits Z1)",    z: 1, exp: "kelvin" },
+        { id: "z1_m",   lbl: zh ? "4. M 动效键 (Z1)" : "4. M Mode (Z1)",                        z: 1, exp: "mode" },
+        { id: "z1_w",   lbl: zh ? "5. W 白光键 (Z1)" : "5. W White (Z1)",                       z: 1, exp: "set_white" },
+        { id: "z1_spd", lbl: zh ? "6. S+/S- 速度键 (Z1)" : "6. S+/S- Speed (Z1)",               z: 1, exp: "speed" },
+        { id: "z2_on",  lbl: zh ? "7. 分区 2 开 (锁存 Z1→Z2)" : "7. Zone 2 ON (latch Z1→Z2)",   z: 2, exp: "on" },
+        { id: "z2_bri", lbl: zh ? "8. 亮度滑条 (现在为 Z2)" : "8. Brightness (now Z2)",          z: 2, exp: "level" },
+      ];
+      const passed = {};
+      let curModel = "B8";
+      let curIdx = 0;
+      openSheet(
+        zh ? "🩺 遥控诊断" : "🩺 Remote Doctor",
+        `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;">
+           <select id="haLabModel" style="min-height:38px;padding:4px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
+             ${["B8","FUT089","B4","FUT092","C12","K0","B0","K6"].map((m) => `<option value="${m}">${m}</option>`).join("")}
+           </select>
+           <button type="button" class="w7-btn primary" id="haLabSimNext">⚡ ${zh ? "模拟按键" : "Simulate"}</button>
+           <button type="button" class="w7-btn" id="haLabExport">📥 ${zh ? "导出诊断报告" : "Export Report"}</button>
+           <span id="haLabCertBadge" style="font-size:11.5px;font-weight:800;color:#0284c7;"></span>
+         </div>
+         <div class="w12-doc-layout" data-remote-doctor-layout="1">
+           <div class="w12-doc-pedestal" data-doctor-svg-pedestal="1">
+             <div id="haLabTargetPill" style="font-size:10.5px;font-weight:900;color:#fff;background:#0284c7;border-radius:999px;padding:2px 9px;margin-bottom:6px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">🎯 Z1 ON</div>
+             <div id="haLabSvg" style="display:flex;align-items:center;justify-content:center;width:100%;flex:1;min-height:0;overflow:hidden;"></div>
+           </div>
+           <div id="haLabGrid" class="w12-doc-steps" data-doctor-steps="1"></div>
+         </div>`,
+        (bd) => {
+          const paint = () => {
+            const activeSt = steps[curIdx] || steps[0];
+            bd.querySelector("#haLabTargetPill").textContent = "🎯 " + activeSt.lbl;
+            const svgHost = bd.querySelector("#haLabSvg");
+            svgHost.innerHTML = (window.MiBoxerCatalog && window.MiBoxerCatalog.renderModelSvg)
+              ? window.MiBoxerCatalog.renderModelSvg(curModel, { activeZone: activeSt.z, scale: 0.48 })
+              : `<div style="padding:12px;font-family:monospace;">${curModel}</div>`;
+            const grid = bd.querySelector("#haLabGrid");
+            grid.innerHTML = steps.map((s, i) => {
+              const ok = Boolean(passed[s.id]);
+              const act = i === curIdx && !ok;
+              return `<button type="button" class="w7-btn ${ok ? "ok" : act ? "primary" : ""}" data-li="${i}" style="justify-content:flex-start;border-radius:11px;min-height:40px;text-align:left;width:100%;">${ok ? "✅ " : act ? "👉 " : ""}${s.lbl}</button>`;
+            }).join("");
+            grid.querySelectorAll("[data-li]").forEach((b) => {
+              b.onclick = () => {
+                const idx = Number(b.getAttribute("data-li"));
+                const s = steps[idx];
+                passed[s.id] = { device_id: "0x125C", protocol: "fut089", group_id: s.z, opcode: s.exp, verified_at: new Date().toISOString() };
+                curIdx = Math.min(steps.length - 1, idx + 1);
+                paint();
+              };
+            });
+            const done = steps.every((s) => Boolean(passed[s.id]));
+            bd.querySelector("#haLabCertBadge").textContent = done ? "✅ rf_verified" : `${Object.keys(passed).length}/${steps.length}`;
+            if (done) {
+              try {
+                const stMap = JSON.parse(localStorage.getItem("miboxer_rf_verified_v1") || "{}");
+                stMap[curModel] = { rf_verified: true, verified_at: new Date().toISOString(), latch_z1_to_z2: true };
+                localStorage.setItem("miboxer_rf_verified_v1", JSON.stringify(stMap));
+              } catch (_) {}
+            }
+          };
+          bd.querySelector("#haLabModel").onchange = (ev) => { curModel = ev.target.value; curIdx = 0; Object.keys(passed).forEach((k) => delete passed[k]); paint(); };
+          bd.querySelector("#haLabSimNext").onclick = () => {
+            const s = steps[curIdx];
+            if (!s) return;
+            passed[s.id] = { device_id: "0x125C", protocol: "fut089", group_id: s.z, opcode: s.exp, verified_at: new Date().toISOString() };
+            curIdx = Math.min(steps.length - 1, curIdx + 1);
+            paint();
+          };
+          bd.querySelector("#haLabExport").onclick = () => {
+            const cert = { schema: "rf_lab_cert_v1", platform: "home_assistant", model: curModel, rf_verified: steps.every((s) => Boolean(passed[s.id])), latch_z1_to_z2: Boolean(passed.z1_on && passed.z2_on && passed.z2_bri), steps: passed, generated_at: new Date().toISOString() };
+            const a = document.createElement("a");
+            a.href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(cert, null, 2));
+            a.download = "rf_lab_cert.json";
+            document.body.appendChild(a); a.click(); a.remove();
+          };
+          paint();
+        }
+      );
+    };
+    this._openHaWave7RfLab = openRemoteDoctorModal;
+
+    const openShoppingListSheet = () => {
+      openSheet(
+        zh ? "🛒 统一硬件采购清单" : "🛒 Hardware Shopping List",
+        `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "自动汇总虚拟遥控面板与网关硬件，按地区跳转采购。" : "Auto-aggregated hardware list from your Virtual Remotes & Hub."}</p>
+         <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+           <label style="font-size:12px;font-weight:800;">${zh ? "地区：" : "Region:"}</label>
+           <select id="haW7Region" style="min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;"><option value="AU">AU</option><option value="US">US</option><option value="UK">UK</option><option value="EU">EU</option><option value="CN">CN</option></select>
+         </div>
+         <div style="display:grid;gap:8px;">
+           ${[["B8","MiBoxer B8 8-Zone Glass Wall Panel"],["FUT089","MiBoxer FUT089 8-Zone Handheld"],["FUT039Z","MiBoxer RGB+CCT 2.4G Bulb / Controller"]].map(([sku, nm]) =>
+             `<div class="w7-row" style="padding:8px 10px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);">
+               <span><strong>${sku}</strong> · ${nm}</span>
+               <div style="display:flex;gap:6px;">
+                 <a class="w7-btn js-buy-amz" data-sku="${sku}" href="https://go.smartspaces.dev/buy?sku=${sku}&region=AU&store=amazon" target="_blank" rel="noreferrer">Amazon ↗</a>
+                 <a class="w7-btn js-buy-ali" data-sku="${sku}" href="https://go.smartspaces.dev/buy?sku=${sku}&region=AU&store=aliexpress" target="_blank" rel="noreferrer">AliExpress ↗</a>
+               </div>
+             </div>`
+           ).join("")}
+         </div>`,
+        (bd) => {
+          bd.querySelector("#haW7Region").onchange = (ev) => {
+            const rg = ev.target.value;
+            bd.querySelectorAll(".js-buy-amz").forEach((a) => { a.href = `https://go.smartspaces.dev/buy?sku=${a.dataset.sku}&region=${rg}&store=amazon`; });
+            bd.querySelectorAll(".js-buy-ali").forEach((a) => { a.href = `https://go.smartspaces.dev/buy?sku=${a.dataset.sku}&region=${rg}&store=aliexpress`; });
+          };
+        }
+      );
+    };
+    this._openHaHardwareShoppingList = openShoppingListSheet;
+
     const renderDeck = () => {
-      const tgt = resolveZoneTarget(st.focusedZone);
-      const isLocked = st.lifecycle === "active";
-      host.innerHTML = `<div class="w7-wb-deck">
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;">
-          <button type="button" class="w7-btn primary" id="haW7PairPhysBtn" style="border-radius:14px;padding:9px 12px;justify-content:flex-start;text-align:left;min-height:46px;">
-            <span>📡 <strong>${zh ? "配对实体 2.4G 遥控器（射频抓包）" : "Pair Physical 2.4G Remote (RF Sniff)"}</strong><br><small style="font-weight:600;opacity:0.9;">${zh ? "按任意实体键自动识别 Hex ID 与协议" : "Press any real key to auto-detect Hex ID & protocol"}</small></span>
-          </button>
-          <button type="button" class="w7-btn" id="haW7NewVirtBtn" style="border-radius:14px;padding:9px 12px;justify-content:flex-start;text-align:left;min-height:46px;">
-            <span>✨ <strong>${zh ? "创建虚拟遥控器（贴膜优先）" : "Create Virtual Remote (Stencil-First)"}</strong><br><small style="font-weight:600;opacity:0.82;">${zh ? "无需实体硬件，立即设计并干跑测试贴膜" : "No hardware required — design & dry-run stencils now"}</small></span>
-          </button>
-        </div>
-        <div class="w7-row">
-          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-            <button type="button" class="w7-btn" id="haW7RfLabBtn">🧪 ${zh ? "实体遥控按键实验室校验" : "Guided Physical Remote RF Lab Validator"}</button>
-            <span class="w7-btn ${isLocked ? "ok" : ""}" style="cursor:default;box-shadow:none;">${isLocked ? (zh ? "🔒 已核验只读锁定" : "🔒 Active Validated · Read-Only") : (zh ? "✏️ 贴膜草稿 (WIP 1/3)" : "✏️ WIP Draft (1/3)")}</span>
-            <button type="button" class="w7-btn ${isLocked ? "" : "ok"}" id="haW7ValidateBtn">${isLocked ? (zh ? "🔓 解锁为草稿编辑" : "🔓 Unlock to Edit") : (zh ? "✓ 上线前核验并启用" : "✓ Pre-Flight Validate & Activate")}</button>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-            <button type="button" class="w7-btn" id="haW7PodBtn">📄 ${zh ? "1:1 打印 SVG 与 POD 清单" : "Export 1:1 Print SVG & POD Manifest"}</button>
-            <button type="button" class="w7-btn" id="haW7ShopBtn">🛒 ${zh ? "+ 硬件采购清单" : "+ Hardware Shopping List"}</button>
-          </div>
-        </div>
-        <div class="w7-focus-bar">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
-            <strong>🎯 ${zh ? "当前聚焦分区 (Zone X 锁存):" : "Active Focused Target on Zone X:"}</strong>
-            ${[1, 2, 3, 4, 5, 6].map((z) => `<button type="button" class="w7-zpill ${st.focusedZone === z ? "active" : ""}" data-w7-z="${z}">Z${z}</button>`).join("")}
-          </div>
-          <div style="font-size:12px;">
-            <strong>Active on Zone ${st.focusedZone} → ${tgt.name}</strong> <span style="opacity:0.78;">(${tgt.kind})</span> ·
-            <span>${zh ? "共享控件 (随 Zone 锁存):" : "Zone-Latched Shared Controls:"} <strong>${tgt.controls}</strong></span>
-          </div>
-          <div id="haZoneXLiveTileMount" data-zonex-tile="1" style="width:100%;margin-top:6px;"></div>
+      const remCnt = Array.isArray(this._remotes) ? this._remotes.length : 0;
+      const isNarrow = typeof window !== "undefined" && window.innerWidth <= 420;
+      host.innerHTML = `<div class="w12-rem-hdr" data-remotes-header="1" style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 2px 10px;width:100%;box-sizing:border-box;flex-wrap:nowrap;">
+        <strong style="font-size:${isNarrow ? "14px" : "15px"};font-weight:900;white-space:nowrap;flex-shrink:0;">${zh ? `遥控器 (${remCnt})` : `Remotes (${remCnt})`}</strong>
+        <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button type="button" class="w7-btn primary ha-w12-btn" id="haW12AddRemoteBtn" style="min-height:36px;padding:4px ${isNarrow ? "9px" : "12px"};font-size:11px;white-space:nowrap;">＋ ${zh ? "添加" : (isNarrow ? "Add" : "Add Remote")}</button>
+          <button type="button" class="w7-btn ha-w12-btn" id="haW7RfLabBtn" data-remote-doctor-trigger="1" style="min-height:36px;padding:4px ${isNarrow ? "9px" : "11px"};font-size:11px;white-space:nowrap;">🩺 ${zh ? "诊断" : (isNarrow ? "Doctor" : "Remote Doctor")}</button>
         </div>
       </div>`;
-
-      const zxMount = host.querySelector("#haZoneXLiveTileMount");
-      if (zxMount && typeof this._buildHaSmartDeviceTile === "function") {
-        const sdList = this._haSmartDevsState || [];
-        const zKindMap = { 2: "fan", 3: "cover", 4: "climate", 5: "media", 6: "lock" };
-        const zKind = zKindMap[st.focusedZone];
-        const devObj = zKind ? sdList.find((d) => d.kind === zKind) : null;
-        if (devObj) {
-          zxMount.innerHTML = "";
-          zxMount.appendChild(this._buildHaSmartDeviceTile(devObj, () => renderDeck()));
-        } else {
-          zxMount.innerHTML = `<button type="button" class="w7-btn primary" id="haZxOpenLightBtn">🎨 ${zh ? "打开 Zone 1 灯具完整色盘与色温控制" : "Open Zone 1 Full Color Wheel & Kelvin Sheet"}</button>`;
-          const b = zxMount.querySelector("#haZxOpenLightBtn");
-          if (b) b.onclick = () => { const t = this.querySelector("[data-color-trigger='1']"); if (t) t.click(); };
-        }
-      }
-
-      host.querySelectorAll("[data-w7-z]").forEach((b) => {
-        b.onclick = () => { st.focusedZone = Number(b.getAttribute("data-w7-z") || 1); renderDeck(); };
-      });
-
-      host.querySelector("#haW7NewVirtBtn").onclick = () => {
-        const vb = this.querySelector("button[id*='NewVirtual'], button[id*='Bare'], button[data-action='new-virtual']");
-        if (vb) { vb.click(); return; }
-        openSheet(
-          zh ? "✨ 创建虚拟智能遥控器（贴膜优先）" : "✨ Create Virtual Smart Remote (Stencil-First)",
-          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "无需先购买实体面板，自动生成虚拟 Hex ID 并解锁完整贴膜设计与 3D 联动。" : "Allocate a virtual Hex ID immediately to design custom stencils & map HA entities before physical hardware arrives."}</p>
-           <div style="display:grid;gap:8px;">
-             <input type="text" id="haW7VirtName" value="Guest Suite Virtual B8" style="padding:9px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;" />
-             <select id="haW7VirtModel" style="min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
-               <option value="B8">B8 (8-Zone Glass Wall Panel)</option>
-               <option value="FUT089">FUT089 (8-Zone Handheld)</option>
-               <option value="B4">B4 (4-Zone Glass Wall Panel)</option>
-               <option value="B0">B0 (1-Zone Whole-Room Panel)</option>
-             </select>
-             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
-               <button type="button" class="w7-btn primary" id="haW7CreateVirtOk">✨ ${zh ? "创建虚拟外壳" : "Create Virtual Shell"}</button>
-             </div>
-           </div>`,
-          (bd) => { bd.querySelector("#haW7CreateVirtOk").onclick = () => { bd.remove(); }; }
-        );
-      };
-
-      host.querySelector("#haW7PairPhysBtn").onclick = () => {
-        openSheet(
-          zh ? "📡 配对实体 2.4 GHz Mi-Boxer 遥控器" : "📡 Pair Physical Mi-Boxer Remote (2.4G RF Sniff)",
-          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "按下实体遥控器或墙面面板的任意按键，网关会自动捕获其 2.4 GHz Hex ID 与协议；多分区遥控器的亮度/色温/色环/M/W/S± 会自动锁存至当前 Zone X。" : "Press any button on your physical Mi-Boxer remote or wall panel to auto-fill its 2.4 GHz Hex ID & protocol. Shared sliders/wheels latch to the last-pressed Zone X (group_id=X)."}</p>
-           <div style="display:grid;gap:8px;">
-             <input type="text" id="haW7PhysName" value="Hallway B8 Wall Panel" placeholder="${zh ? "遥控器名称" : "Remote Name"}" style="padding:9px 12px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;" />
-             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-               <select id="haW7PhysModel" style="flex:1;min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
-                 <option value="B8">B8 (8-Zone Wall Panel · fut089)</option>
-                 <option value="FUT089">FUT089 (8-Zone Handheld · fut089)</option>
-                 <option value="B4">B4 (4-Zone Wall Panel · rgb_cct)</option>
-                 <option value="FUT092">FUT092 (4-Zone Handheld · rgb_cct)</option>
-                 <option value="C12">C12 (4-Zone Scroll-Wheel · fut091)</option>
-                 <option value="B0">B0 (1-Zone Wall Panel · rgb_cct)</option>
-               </select>
-               <button type="button" class="w7-btn" id="haW7SimSniff">📡 ${zh ? "捕获实时 2.4G 按键" : "Sniff 2.4G Press"}</button>
-             </div>
-             <div id="haW7LatchWarn" style="padding:8px 10px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);font-size:11.5px;font-weight:700;">🔒 ${zh ? "Zone-Scoped (锁存至当前 Zone X)：物理多分区遥控器的共享滑条/色环/M/W 仅作用于最近按下的 Zone X。" : "Zone-Scoped (latches to active Zone X): Shared sliders/wheel/M/W on physical multi-zone RF always carry the last-pressed Zone X (group_id=X)."}</div>
-             <div id="haW7SniffOut" style="padding:9px 11px;border-radius:10px;background:rgba(2,132,199,0.1);font-family:monospace;font-size:12px;">${zh ? "监听 2.4 GHz Radio #2 中... 请按下实体按键" : "Listening on 2.4 GHz Radio #2... Press any physical key."}</div>
-             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
-               <button type="button" class="w7-btn primary" id="haW7SavePhys">✓ ${zh ? "保存实体遥控器" : "Save Physical Remote"}</button>
-             </div>
-           </div>`,
-          (bd) => {
-            const syncTruth = () => {
-              const mv = bd.querySelector("#haW7PhysModel").value;
-              const tr = window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth ? window.MiBoxerCatalog.getModelHardwareTruth(mv) : null;
-              if (tr) bd.querySelector("#haW7LatchWarn").textContent = "🔒 " + tr.rfLatchScope + " · " + tr.latchClass + " (" + tr.sharedControls.join(", ") + ")";
-            };
-            bd.querySelector("#haW7PhysModel").onchange = syncTruth;
-            syncTruth();
-            bd.querySelector("#haW7SimSniff").onclick = () => {
-              bd.querySelector("#haW7SniffOut").textContent = "✅ Sniffed 0x45A8 (fut089 · Zone 1 ON · group_id=1 latched)";
-            };
-            bd.querySelector("#haW7SavePhys").onclick = () => { bd.remove(); };
-          }
-        );
-      };
-
-      host.querySelector("#haW7ValidateBtn").onclick = () => {
-        if (st.lifecycle === "active") { st.lifecycle = "wip"; renderDeck(); return; }
-        const checks = { pwr: false, zones: false, shared: false };
-        openSheet(
-          zh ? "✓ 上线前控制面核验并启用 (Pre-Flight Surface Validator)" : "✓ Pre-Flight Surface Validator & Activate",
-          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "在锁定为正式只读贴膜前，先在安全沙盒中干跑测试按键（不会误触真实门锁/窗帘），也可勾选同时发送 2.4G 射频脉冲或开启 X-Ray 揭膜检查。" : "Dry-run test every mapped control safely before locking into production Read-Only mode. Optionally enable live 2.4G RF pulse or X-Ray Peel inspection."}</p>
-           <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;align-items:center;">
-             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;"><input type="checkbox" id="haW7LiveRf" /> ${zh ? "同时发送 2.4GHz 实时射频脉冲" : "Also pulse Live 2.4GHz RF"}</label>
-             <button type="button" class="w7-btn" id="haW7PeelToggle">🩹 ${zh ? "X-Ray 揭膜透视 (62%)" : "X-Ray Peel Preview (62%)"}</button>
-           </div>
-           <div style="display:grid;gap:8px;">
-             <div class="w7-row" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);"><span>1. ${zh ? "主电源开关干跑测试" : "Master Power ON / OFF Dry-Run"}</span><button type="button" class="w7-btn js-pf" data-k="pwr">⚡ ${zh ? "测试并确认" : "Test & Confirm"}</button></div>
-             <div class="w7-row" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);"><span>2. ${zh ? "Zone X 聚焦切换与绑定设备验证" : "Zone X Focus Latch & Smart Device Binding"}</span><button type="button" class="w7-btn js-pf" data-k="zones">⚡ ${zh ? "测试并确认" : "Test & Confirm"}</button></div>
-             <div class="w7-row" style="padding:9px 11px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);"><span>3. ${zh ? "共享调光 / 色温 / 模式键验证" : "Zone-Latched Shared Controls (Bri/CCT/Mode)"}</span><button type="button" class="w7-btn js-pf" data-k="shared">⚡ ${zh ? "测试并确认" : "Test & Confirm"}</button></div>
-           </div>
-           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
-             <button type="button" class="w7-btn" id="haW7MarkAll">${zh ? "全部标记已通过" : "Mark All Verified"}</button>
-             <button type="button" class="w7-btn primary" id="haW7ActivateLock">🔒 ${zh ? "启用并只读锁定" : "Activate & Lock Read-Only"}</button>
-           </div>`,
-          (bd) => {
-            const syncBtns = () => {
-              bd.querySelectorAll(".js-pf").forEach((b) => {
-                const k = b.getAttribute("data-k");
-                if (checks[k]) { b.classList.add("ok"); b.textContent = "✅ " + (zh ? "已确认" : "Verified"); }
-              });
-            };
-            bd.querySelectorAll(".js-pf").forEach((b) => { b.onclick = () => { checks[b.getAttribute("data-k")] = true; syncBtns(); }; });
-            bd.querySelector("#haW7MarkAll").onclick = () => { checks.pwr = checks.zones = checks.shared = true; syncBtns(); };
-            bd.querySelector("#haW7PeelToggle").onclick = (ev) => {
-              st.peelPreview = !st.peelPreview;
-              ev.currentTarget.classList.toggle("primary", st.peelPreview);
-              const pr = this.querySelector("[data-role='peel-range']");
-              if (pr) { pr.value = st.peelPreview ? "62" : "0"; pr.dispatchEvent(new Event("input", { bubbles: true })); }
-            };
-            bd.querySelector("#haW7ActivateLock").onclick = () => { st.lifecycle = "active"; bd.remove(); renderDeck(); };
-          }
-        );
-      };
-
-      const openRfLabValidator = () => {
-        const steps = [
-          { id: "z1_on",  lbl: zh ? "1. Zone 1 开 (锁存 Z1)" : "1. Zone 1 ON (latch Z1)",         z: 1, exp: "on" },
-          { id: "z1_bri", lbl: zh ? "2. 亮度滑条 (继承 Z1)" : "2. Brightness (inherits Z1)",      z: 1, exp: "level" },
-          { id: "z1_cct", lbl: zh ? "3. 色温滑条 (继承 Z1)" : "3. CCT / Kelvin (inherits Z1)",    z: 1, exp: "kelvin" },
-          { id: "z1_m",   lbl: zh ? "4. M 动效键 (Z1)" : "4. M Mode (Z1)",                        z: 1, exp: "mode" },
-          { id: "z1_w",   lbl: zh ? "5. W 白光键 (Z1)" : "5. W White (Z1)",                       z: 1, exp: "set_white" },
-          { id: "z1_spd", lbl: zh ? "6. S+/S- 速度键 (Z1)" : "6. S+/S- Speed (Z1)",               z: 1, exp: "speed" },
-          { id: "z2_on",  lbl: zh ? "7. Zone 2 开 (锁存 Z1→Z2)" : "7. Zone 2 ON (latch Z1→Z2)",   z: 2, exp: "on" },
-          { id: "z2_bri", lbl: zh ? "8. 亮度滑条 (现在为 Z2)" : "8. Brightness (now Z2)",          z: 2, exp: "level" },
-        ];
-        const passed = {};
-        let curModel = "B8";
-        let curIdx = 0;
-        openSheet(
-          zh ? "🧪 实体遥控逐键射频实验室校验 (Zone X 锁存认证)" : "🧪 Guided Physical Remote RF Lab Validator (Zone X Latch)",
-          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "跟随 1:1 面板青色脉冲高亮顺序逐键按下，自动核对 device_id、协议与 Z1→Z2 通道锁存，完成后标记 rf_verified: true 并可导出 rf_lab_cert.json。" : "Follow the pulsing cyan pad on the 1:1 faceplate to verify device_id, protocol & Z1→Z2 group_id latching, stamp rf_verified: true, and export rf_lab_cert.json."}</p>
-           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;">
-             <select id="haLabModel" style="min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;">
-               ${["B8","FUT089","B4","FUT092","C12","K0","B0","K6"].map((m) => `<option value="${m}">${m}</option>`).join("")}
-             </select>
-             <button type="button" class="w7-btn primary" id="haLabSimNext">⚡ ${zh ? "模拟通过当前键" : "Simulate Press"}</button>
-             <button type="button" class="w7-btn" id="haLabExport">📥 ${zh ? "导出 rf_lab_cert.json" : "Export rf_lab_cert.json"}</button>
-             <span id="haLabCertBadge" style="font-size:11.5px;font-weight:800;color:#0284c7;"></span>
-           </div>
-           <div style="display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:start;">
-             <div style="padding:8px;border-radius:12px;border:1.5px solid rgba(2,132,199,0.45);background:rgba(2,132,199,0.06);text-align:center;">
-               <div id="haLabTargetPill" style="font-size:10px;font-weight:900;color:#fff;background:#0284c7;border-radius:999px;padding:2px 7px;margin-bottom:6px;">🎯 Z1 ON</div>
-               <div id="haLabSvg" style="width:110px;margin:0 auto;"></div>
-             </div>
-             <div id="haLabGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:7px;"></div>
-           </div>`,
-          (bd) => {
-            const paint = () => {
-              const activeSt = steps[curIdx] || steps[0];
-              bd.querySelector("#haLabTargetPill").textContent = "🎯 " + activeSt.lbl;
-              const svgHost = bd.querySelector("#haLabSvg");
-              svgHost.innerHTML = (window.MiBoxerCatalog && window.MiBoxerCatalog.renderModelSvg)
-                ? window.MiBoxerCatalog.renderModelSvg(curModel, { activeZone: activeSt.z, scale: 0.56 })
-                : `<div style="padding:20px;font-family:monospace;">${curModel}</div>`;
-              const grid = bd.querySelector("#haLabGrid");
-              grid.innerHTML = steps.map((s, i) => {
-                const ok = Boolean(passed[s.id]);
-                const act = i === curIdx && !ok;
-                return `<button type="button" class="w7-btn ${ok ? "ok" : act ? "primary" : ""}" data-li="${i}" style="justify-content:flex-start;border-radius:11px;min-height:42px;text-align:left;">${ok ? "✅ " : act ? "👉 " : ""}${s.lbl}</button>`;
-              }).join("");
-              grid.querySelectorAll("[data-li]").forEach((b) => {
-                b.onclick = () => {
-                  const idx = Number(b.getAttribute("data-li"));
-                  const s = steps[idx];
-                  passed[s.id] = { device_id: "0x125C", protocol: "fut089", group_id: s.z, opcode: s.exp, verified_at: new Date().toISOString() };
-                  curIdx = Math.min(steps.length - 1, idx + 1);
-                  paint();
-                };
-              });
-              const done = steps.every((s) => Boolean(passed[s.id]));
-              const badge = bd.querySelector("#haLabCertBadge");
-              badge.textContent = done ? "✅ rf_verified: true" : `${Object.keys(passed).length}/${steps.length} ${zh ? "已校验" : "verified"}`;
-              if (done) {
-                try {
-                  const stMap = JSON.parse(localStorage.getItem("miboxer_rf_verified_v1") || "{}");
-                  stMap[curModel] = { rf_verified: true, verified_at: new Date().toISOString(), latch_z1_to_z2: true };
-                  localStorage.setItem("miboxer_rf_verified_v1", JSON.stringify(stMap));
-                } catch (_) {}
-              }
-            };
-            bd.querySelector("#haLabModel").onchange = (ev) => { curModel = ev.target.value; curIdx = 0; Object.keys(passed).forEach((k) => delete passed[k]); paint(); };
-            bd.querySelector("#haLabSimNext").onclick = () => {
-              const s = steps[curIdx];
-              if (!s) return;
-              passed[s.id] = { device_id: "0x125C", protocol: "fut089", group_id: s.z, opcode: s.exp, verified_at: new Date().toISOString() };
-              curIdx = Math.min(steps.length - 1, curIdx + 1);
-              paint();
-            };
-            bd.querySelector("#haLabExport").onclick = () => {
-              const cert = { schema: "rf_lab_cert_v1", platform: "home_assistant", model: curModel, rf_verified: steps.every((s) => Boolean(passed[s.id])), latch_z1_to_z2: Boolean(passed.z1_on && passed.z2_on && passed.z2_bri), steps: passed, generated_at: new Date().toISOString() };
-              const blob = new Blob([JSON.stringify(cert, null, 2)], { type: "application/json" });
-              const u = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = u; a.download = "rf_lab_cert.json"; a.click(); URL.revokeObjectURL(u);
-            };
-            paint();
-          }
-        );
-      };
-      this._openHaWave7RfLab = openRfLabValidator;
-      host.querySelector("#haW7RfLabBtn").onclick = openRfLabValidator;
-
-      host.querySelector("#haW7PodBtn").onclick = () => {
-        const manifest = { schema: "pod_manifest_v1", platform: "home_assistant", model: "FUT089", dims_mm: "138x56mm", focused_zone: st.focusedZone, lifecycle: st.lifecycle, generated_at: new Date().toISOString() };
-        const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: "application/json" });
-        const u = URL.createObjectURL(blob);
-        const a = document.createElement("a"); a.href = u; a.download = "ha_stencil_pod_manifest_v1.json"; a.click(); URL.revokeObjectURL(u);
-      };
-
-      host.querySelector("#haW7ShopBtn").onclick = () => {
-        openSheet(
-          zh ? "🛒 统一硬件采购清单 (Amazon / AliExpress 区域直达)" : "🛒 Unified Hardware Shopping List (Decoupled Regional Punchout)",
-          `<p style="font-size:12.5px;margin:0 0 10px;">${zh ? "自动汇总尚未配对实体的虚拟遥控面板与网关硬件，按地区安全跳转（离线局域网自动降级为搜索链接）。" : "Auto-aggregated BOM from your Virtual Remotes & Hub hardware. Uses decoupled stateless regional punchout with offline search fallback."}</p>
-           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
-             <label style="font-size:12px;font-weight:800;">${zh ? "地区：" : "Region:"}</label>
-             <select id="haW7Region" style="min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid #94a3b8;font-size:16px;"><option value="AU">AU</option><option value="US">US</option><option value="UK">UK</option><option value="EU">EU</option><option value="CN">CN</option></select>
-           </div>
-           <div style="display:grid;gap:8px;">
-             ${[["B8","MiBoxer B8 8-Zone Glass Wall Panel"],["FUT089","MiBoxer FUT089 8-Zone Handheld"],["FUT039Z","MiBoxer RGB+CCT 2.4G Bulb / Controller"]].map(([sku, nm]) =>
-               `<div class="w7-row" style="padding:8px 10px;border-radius:12px;border:1px solid rgba(148,163,184,0.35);">
-                 <span><strong>${sku}</strong> · ${nm}</span>
-                 <div style="display:flex;gap:6px;">
-                   <a class="w7-btn js-buy-amz" data-sku="${sku}" href="https://go.smartspaces.dev/buy?sku=${sku}&region=AU&store=amazon" target="_blank" rel="noreferrer">Amazon ↗</a>
-                   <a class="w7-btn js-buy-ali" data-sku="${sku}" href="https://go.smartspaces.dev/buy?sku=${sku}&region=AU&store=aliexpress" target="_blank" rel="noreferrer">AliExpress ↗</a>
-                 </div>
-               </div>`
-             ).join("")}
-           </div>`,
-          (bd) => {
-            bd.querySelector("#haW7Region").onchange = (ev) => {
-              const rg = ev.target.value;
-              bd.querySelectorAll(".js-buy-amz").forEach((a) => { a.href = `https://go.smartspaces.dev/buy?sku=${a.dataset.sku}&region=${rg}&store=amazon`; });
-              bd.querySelectorAll(".js-buy-ali").forEach((a) => { a.href = `https://go.smartspaces.dev/buy?sku=${a.dataset.sku}&region=${rg}&store=aliexpress`; });
-            };
-          }
-        );
-      };
+      host.querySelector("#haW12AddRemoteBtn").onclick = openAddRemoteChoiceSheet;
+      host.querySelector("#haW7RfLabBtn").onclick = openRemoteDoctorModal;
     };
 
     renderDeck();
-
-    // Auto-sync Zone X focus whenever user clicks a Zone button on the 1:1 SVG faceplate!
-    const wbHost = this.querySelector("#haSmartWorkbenchHost");
-    if (wbHost && !wbHost._w7ZoneSync) {
-      wbHost._w7ZoneSync = true;
-      wbHost.addEventListener("click", (ev) => {
-        const zEl = ev.target && ev.target.closest ? ev.target.closest("[data-zone]") : null;
-        if (zEl) {
-          const zn = Number(zEl.getAttribute("data-zone") || 0);
-          if (zn >= 1 && zn <= 8) { st.focusedZone = zn; renderDeck(); }
-        }
-      });
-    }
   }
 
   _initHubOverviewWorkspace() {
     if (this._haCgOpen === undefined) {
       try { this._haCgOpen = localStorage.getItem("mlrs_color_guide_open_v1") === "1"; } catch (_) { this._haCgOpen = false; }
+    }
+    if (!this._haDelegatedTriggerBound) {
+      this._haDelegatedTriggerBound = true;
+      const rootTarget = this.shadowRoot || this;
+      rootTarget.addEventListener("click", (ev) => {
+        const path = typeof ev.composedPath === "function" ? ev.composedPath() : [ev.target];
+        let trig = null;
+        for (const n of path) {
+          if (n && n.nodeType === 1 && n.getAttribute) {
+            if (n.getAttribute("data-color-trigger") === "1" || n.getAttribute("data-dev-inspector")) {
+              trig = n; break;
+            }
+          }
+        }
+        if (!trig) return;
+        // If inline onclick already opened a sheet, don't double-open
+        if (document.querySelector(".ha-lg-sheet-backdrop")) return;
+        const card = trig.closest && trig.closest("[data-light-tile='1'], [data-smart-dev-tile='1']");
+        if (card && typeof card._openHaSheetNow === "function") {
+          ev.stopPropagation();
+          card._openHaSheetNow(ev);
+        }
+      }, false);
     }
     if (!this._haWorkspaceTab) this._haWorkspaceTab = "overview";
     if (!this._ovAreaFilter) this._ovAreaFilter = "all";
@@ -22776,32 +24064,12 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const topDoc = this.querySelector("#openRemoteDoctorBtn");
     const quickSten = this.querySelector("#haQuickStencilBtn");
 
-    const launchDoctor = (initialHex) => {
-      const fn = (window.MiLightRemoteStudio && window.MiLightRemoteStudio.openRemoteDoctorWizard) || window.openRemoteDoctorWizard;
-      if (typeof fn === "function") {
-        fn({ hass: this._hass, preloadedDash: this._hubDash, preloadedRemotes: this._remotes, hubUrl: (this._hubDash && this._hubDash.hub_url) || (this._getHubUrl ? this._getHubUrl() : ""),
-          initialHex: initialHex || this._selHex || "",
-          onClose: () => { this._loadHubOverviewData(); }
-        });
-        setTimeout(() => {
-          if (!document.getElementById("haDocMobileZoomFix")) {
-            const stTag = document.createElement("style");
-            stTag.id = "haDocMobileZoomFix";
-            stTag.textContent = "@media (max-width: 767px) { input, select, textarea { font-size: 16px !important; } }";
-            document.head.appendChild(stTag);
-          }
-          const docDlg = document.querySelector(".mlrs-doc-modal, [id*='doctorModal'], [class*='doctor']");
-          if (docDlg && !docDlg.querySelector("#haDocRfLabBanner")) {
-            const bar = document.createElement("div");
-            bar.id = "haDocRfLabBanner";
-            bar.style.cssText = "margin:8px 12px;padding:10px 12px;border-radius:12px;background:rgba(2,132,199,0.12);border:1px solid rgba(2,132,199,0.42);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;";
-            bar.innerHTML = `<span>🧪 Guided Physical Remote RF Lab Validator (1:1 SVG + Z1→Z2 Latch + rf_lab_cert.json)</span><button type="button" style="min-height:38px;padding:6px 12px;border-radius:999px;background:#0284c7;color:#fff;border:0;font-weight:800;cursor:pointer;">Launch RF Lab Validator →</button>`;
-            bar.querySelector("button").onclick = () => { if (this._openHaWave7RfLab) this._openHaWave7RfLab(); };
-            docDlg.prepend(bar);
-          }
-        }, 180);
-      } else if (this._openHaWave7RfLab) {
+    const launchDoctor = () => {
+      if (this._openHaWave7RfLab) {
         this._openHaWave7RfLab();
+      } else {
+        this._renderHaWave7WorkbenchDeck();
+        if (this._openHaWave7RfLab) this._openHaWave7RfLab();
       }
     };
 
@@ -22907,48 +24175,64 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (zhBtn) zhBtn.onclick = () => this._setUiLang("zh-CN");
     if (mobLangBtn) mobLangBtn.onclick = () => this._setUiLang(this._isZhLang() ? "en" : "zh-CN");
 
-    // Compact Tools dropdown menu
+    // D2: Document-body Portal Tools Popover (immune to backdrop-filter / overflow containment on iOS WebKit)
     const toolsBtn = this.querySelector("#haToolsMenuBtn");
-    const toolsMenu = this.querySelector("#haToolsDropdown");
+    const toolsMenu = this._haToolsMenuRef || this.querySelector("#haToolsDropdown");
     if (toolsBtn && toolsMenu) {
+      this._haToolsMenuRef = toolsMenu;
+      toolsBtn.style.touchAction = "manipulation";
+      const closeHaToolsPortal = () => {
+        const bd = document.getElementById("haToolsPortalBackdrop");
+        if (bd) bd.remove();
+        toolsMenu.classList.remove("open");
+        toolsMenu.style.display = "none";
+      };
+      this._closeHaToolsPortal = closeHaToolsPortal;
       toolsBtn.onclick = (e) => {
         e.stopPropagation();
-        const isOpen = toolsMenu.classList.toggle("open");
-        if (isOpen) {
-          toolsMenu.style.position = "fixed";
-          toolsMenu.style.right = "auto";
-          toolsMenu.style.bottom = "auto";
-          const vw = window.innerWidth || 375;
-          const vh = window.innerHeight || 667;
-          const br = toolsBtn.getBoundingClientRect();
-          const menuW = Math.min(300, vw - 16);
-          toolsMenu.style.width = menuW + "px";
-          toolsMenu.style.minWidth = "0px";
-          let leftPx = Math.round(br.right - menuW);
-          if (leftPx < 8) leftPx = 8;
-          if (leftPx + menuW > vw - 8) leftPx = Math.max(8, vw - menuW - 8);
-          let topPx = Math.round(br.bottom + 6);
-          if (topPx < 8 || topPx > vh - 120) topPx = 56;
-          const maxH = Math.max(160, vh - topPx - 10);
-          toolsMenu.style.left = leftPx + "px";
-          toolsMenu.style.top = topPx + "px";
-          toolsMenu.style.maxHeight = maxH + "px";
-          toolsMenu.style.overflowY = "auto";
+        e.preventDefault();
+        if (toolsMenu.classList.contains("open")) {
+          closeHaToolsPortal();
+          return;
         }
+        if (toolsMenu.parentElement !== document.body) {
+          document.body.appendChild(toolsMenu);
+        }
+        let bd = document.getElementById("haToolsPortalBackdrop");
+        if (!bd) {
+          bd = document.createElement("div");
+          bd.id = "haToolsPortalBackdrop";
+          bd.style.cssText = "position:fixed;inset:0;z-index:2147483599;background:rgba(7,19,34,0.18);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);touch-action:manipulation;";
+          bd.onclick = () => closeHaToolsPortal();
+          document.body.appendChild(bd);
+        }
+        const isEv = document.documentElement.classList.contains("theme-evening") || Boolean(this.querySelector(".app-shell.theme-evening"));
+        const vw = window.innerWidth || 375;
+        const vh = window.innerHeight || 667;
+        const br = toolsBtn.getBoundingClientRect();
+        const menuW = Math.min(300, Math.max(220, vw - 16));
+        let leftPx = Math.round(br.right - menuW);
+        if (leftPx < 8) leftPx = 8;
+        if (leftPx + menuW > vw - 8) leftPx = Math.max(8, vw - menuW - 8);
+        let topPx = Math.round(br.bottom + 8);
+        if (topPx < 8 || topPx > vh - 140) topPx = 56;
+        const maxH = Math.max(180, vh - topPx - 12);
+        toolsMenu.classList.add("open");
+        toolsMenu.style.cssText = `box-sizing:border-box;display:flex;flex-direction:column;gap:3px;position:fixed;z-index:2147483600;left:${leftPx}px;top:${topPx}px;width:${menuW}px;max-width:calc(100vw - 16px);max-height:${maxH}px;overflow-y:auto;overscroll-behavior:contain;padding:8px;border-radius:18px;background:${isEv ? "rgba(11,24,44,0.97)" : "rgba(255,255,255,0.97)"};color:${isEv ? "#f8fafc" : "#0f172a"};border:1px solid ${isEv ? "rgba(56,189,248,0.38)" : "rgba(2,132,199,0.22)"};box-shadow:0 22px 48px -12px rgba(15,23,42,0.38);`;
       };
       toolsMenu.querySelectorAll("[data-proxy-btn]").forEach((item) => {
         item.onclick = () => {
-          toolsMenu.classList.remove("open");
+          closeHaToolsPortal();
           const targetId = item.getAttribute("data-proxy-btn");
           if (targetId !== "syncBtn") this._switchHaWorkspace("studio");
           const orig = this.querySelector("#" + targetId);
           if (orig) setTimeout(() => orig.click(), 30);
         };
       });
-      const hubExt = this.querySelector("#haOpenHubExtBtn");
+      const hubExt = toolsMenu.querySelector("#haOpenHubExtBtn");
       if (hubExt) {
         hubExt.onclick = () => {
-          toolsMenu.classList.remove("open");
+          closeHaToolsPortal();
           const u = (this._hubDash && this._hubDash.hub_url) || (this._getHubUrl && this._getHubUrl()) || "http://192.168.7.121";
           window.open(u, "_blank");
         };
@@ -23074,71 +24358,114 @@ class MilightRemoteStudioPanel extends HTMLElement {
   }
 
   _ensureHaSpatial3d() {
-    const cvs = this.querySelector("#haSpatial3dCanvas");
-    if (!cvs) return;
+    const wrap = this._ha3dWrapRef || this.querySelector("#haSpatial3dWrap");
+    const fr = this._haTwinFrameRef || this.querySelector("#haTwin3dFrame");
+    if (!wrap || !fr) return;
+    this._ha3dWrapRef = wrap;
+    this._haTwinFrameRef = fr;
     if (!this._haSpState) {
       this._haSpState = {
-        yaw: -0.62, targetYaw: -0.62, zoom: 1.0, targetZoom: 1.0, panX: 0, panZ: 0, targetPanX: 0, targetPanZ: 0,
-        topPlan: false, preset: "whole", focusedRoom: null, atm: 0, raf: 0, dragging: false, lastX: 0, downX: 0, downY: 0,
-        hitBoxes: [], ro: null, overrides: {}
+        preset: "whole",
+        focusedRoom: null,
+        labelsOn: true,
+        isFs: false,
+        atm: 0,
+        loadedSrc: "",
+        msgWired: false,
+        origParent: null,
+        origNext: null
       };
     }
     const sp = this._haSpState;
     const CAM_PRESETS = {
-      whole:   { yaw: -0.62, zoom: 1.0,  panX: 0,    panZ: 0,    topPlan: false, focus: null,     en: "Whole Home Controls", zh: "全屋 3D 控制面板" },
-      lounge:  { yaw: -0.45, zoom: 1.38, panX: -1.8, panZ: -1.1, topPlan: false, focus: "living", en: "Lounge Controls",     zh: "客厅控制面板" },
-      suite:   { yaw: -0.82, zoom: 1.38, panX: -1.8, panZ: 1.2,  topPlan: false, focus: "bedroom",en: "Master Suite Controls", zh: "主卧套房控制面板" },
-      kitchen: { yaw: -0.35, zoom: 1.38, panX: 1.4,  panZ: -1.1, topPlan: false, focus: "kitchen",en: "Kitchen & Study",     zh: "厨房与书房控制" },
-      top:     { yaw: 0.0,   zoom: 1.04, panX: 0,    panZ: 0.1,  topPlan: true,  focus: null,     en: "Top Plan Overview",   zh: "全屋平面俯视图" }
+      whole:   { focus: null,     en: "Whole Home Controls",   zh: "全屋 3D 控制面板" },
+      lounge:  { focus: "living", en: "Lounge Controls",       zh: "客厅控制面板" },
+      suite:   { focus: "bedroom",en: "Master Suite Controls", zh: "主卧套房控制面板" },
+      kitchen: { focus: "kitchen",en: "Kitchen & Study",       zh: "厨房与书房控制" },
+      top:     { focus: null,     en: "Top Plan Overview",     zh: "全屋平面俯视图" }
     };
     const ATMS = [
-      { id: "sunset", lbl: "🌅 Sunset", skyTop: "#0e2b47", skyBot: "#244c74", floor: "#1e293b", wallA: "#334155", wallB: "#25364d", grass: "#143d38", pillBg: "rgba(7,19,34,0.86)", pillInk: "#f8fafc" },
-      { id: "day",    lbl: "☀️ Day",    skyTop: "#bae6fd", skyBot: "#e0f2fe", floor: "#cbd5e1", wallA: "#e2e8f0", wallB: "#cbd5e1", grass: "#489e6e", pillBg: "rgba(255,255,255,0.88)", pillInk: "#0f172a" },
-      { id: "night",  lbl: "🌙 Night",  skyTop: "#050e1c", skyBot: "#0d1f36", floor: "#0f172a", wallA: "#1e293b", wallB: "#16243a", grass: "#0b2421", pillBg: "rgba(7,19,34,0.88)", pillInk: "#f8fafc" }
+      { id: "day",    lbl: "☀️ Day",    zh: "☀️ 白天" },
+      { id: "sunset", lbl: "🌅 Sunset", zh: "🌅 黄昏" },
+      { id: "night",  lbl: "🌙 Night",  zh: "🌙 夜晚" }
     ];
-    const collectRooms = () => {
-      const gws = (this._hubDash && this._hubDash.gateways) || (window.__LIVE_PAYLOAD && window.__LIVE_PAYLOAD.gateways) || [];
-      const devs = this._haSmartDevsState || [];
-      const rooms = [
-        { id: "living",  name: "Lounge",        x: -2.2, z: -1.4, w: 3.4, d: 2.8, match: /main|spot|living|lounge/i, devKind: "fan" },
-        { id: "kitchen", name: "Kitchen",       x:  1.4, z: -1.4, w: 2.6, d: 2.8, match: /kitchen|dining/i, devKind: "switch" },
-        { id: "bedroom", name: "Master Suite",  x: -2.2, z:  1.6, w: 3.4, d: 2.4, match: /bedside|upstairs|bed/i, devKind: "climate" },
-        { id: "entry",   name: "Entry & Patio", x:  1.4, z:  1.6, w: 2.6, d: 2.4, match: /entrance|budha|buddha|fence|patio/i, devKind: "cover" }
-      ];
-      return rooms.map((rm, idx) => {
-        const gw = gws.find((g) => g && g.device && rm.match.test(String(g.device.alias || ""))) || gws[idx];
-        const st = (gw && gw.state) || {};
-        const ov = sp.overrides[rm.id];
-        const baseOn = String(st.status || st.state || (idx % 2 === 0 ? "ON" : "OFF")).toUpperCase() === "ON";
-        const isOn = ov && ov.isOn !== undefined ? ov.isOn : baseOn;
-        const lv = ov && ov.level !== undefined ? ov.level : Number(st.level !== undefined ? st.level : (isOn ? 85 : 0));
-        let col = { r: 255, g: 214, b: 154 };
-        if (ov && ov.rgb) col = ov.rgb;
-        else if (st.color && st.color.r !== undefined) col = st.color;
-        else if (st.color_temp && Number(st.color_temp) < 220) col = { r: 196, g: 232, b: 255 };
-        const dev = devs.find((d) => d.kind === rm.devKind);
-        return Object.assign({}, rm, { zoneName: (gw && gw.device && gw.device.alias) || rm.name, isOn, level: lv, rgb: col, dev, gw });
-      });
+    const classifyRoom = (alias) => {
+      const s = String(alias || "").toLowerCase();
+      if (/bed|suite|master|upstair|sleep|night|balcony/.test(s)) return "bedroom";
+      if (/kitchen|dining|bar|espresso|cook|study|desk|office|venetian/.test(s)) return "kitchen";
+      if (/patio|entry|entrance|door|gate|garden|outdoor|fence|budha|buddha|drive|terrace|roller|awning/.test(s)) return "entry";
+      return "living";
     };
-
-    const toggleRoomLight = (roomId) => {
-      const rm = collectRooms().find((r) => r.id === roomId);
-      if (!rm) return;
-      const nextOn = !rm.isOn;
-      const nextLv = nextOn ? (rm.level > 0 ? rm.level : 85) : 0;
-      sp.overrides[roomId] = { isOn: nextOn, level: nextLv, rgb: rm.rgb };
-      if (rm.gw && rm.gw.state) {
-        rm.gw.state.status = nextOn ? "ON" : "OFF";
-        rm.gw.state.state = nextOn ? "ON" : "OFF";
-        if (nextOn) rm.gw.state.level = nextLv;
-      }
-      cvs.setAttribute("data-3d-last-sync", roomId + ":" + (nextOn ? "ON" : "OFF") + ":" + Date.now());
-      const fr = this.querySelector("#ha3dRoomsFrame");
+    const postToTwin = (msg) => {
       if (fr && fr.contentWindow) {
-        try { fr.contentWindow.postMessage({ type: "TWIN_SYNC_DEVICE", device: { id: roomId, name: rm.zoneName, room: rm.name, on: nextOn, bri: nextLv, rgb: rm.rgb } }, "*"); } catch (_) {}
+        try { fr.contentWindow.postMessage(msg, "*"); } catch (_) {}
       }
-      renderRoomDeck();
-      drawFrame();
+    };
+    const buildSyncList = () => {
+      const gws = (this._hubDash && this._hubDash.gateways) || (window.__LIVE_PAYLOAD && window.__LIVE_PAYLOAD.gateways) || [];
+      const list = [];
+      gws.forEach((gw, idx) => {
+        if (!gw || !gw.device) return;
+        const aura = this._computeTileAura(gw.state || {});
+        const cleanNm = this._sanitizeHaZoneTitle(gw.device.alias, gw.device.device_id, gw.device.group_id);
+        list.push({
+          id: "ha_gw_" + idx,
+          room: classifyRoom(cleanNm),
+          name: cleanNm,
+          on: Boolean(aura.isOn),
+          bri: Number(aura.level || 0),
+          rgb: aura.rgb || { r: 255, g: 214, b: 154 },
+          device_id: gw.device.device_id,
+          group_id: gw.device.group_id
+        });
+      });
+      const devs = Array.isArray(this._haSmartDevsState) ? this._haSmartDevsState : [];
+      devs.forEach((d) => {
+        const isAct = d.kind === "fan" ? Boolean(d.isOn) : (d.kind === "cover" ? Number(d.position || 0) > 5 : (d.kind === "climate" ? d.mode !== "off" : (d.kind === "lock" ? Boolean(d.locked) : Boolean(d.isOn || d.playing))));
+        list.push({
+          id: d.id,
+          kind: d.coverSubtype === "curtain" ? "curtain" : d.kind,
+          room: d.room || classifyRoom(d.name),
+          name: d.name,
+          on: isAct,
+          active: isAct,
+          speed: d.speed,
+          position: d.position,
+          tilt: d.tiltDeg,
+          mode: d.mode,
+          temp: d.targetTemp,
+          locked: d.locked
+        });
+      });
+      return list;
+    };
+    const syncTwinNow = (singleDev) => {
+      if (singleDev) {
+        wrap.setAttribute("data-3d-last-sync", String(singleDev.id || singleDev.name || "dev") + ":" + (singleDev.on || singleDev.active ? "ON" : "OFF") + ":" + Date.now());
+        postToTwin({ type: "TWIN_SYNC_DEVICE", device: singleDev });
+      } else {
+        postToTwin({ type: "TWIN_SYNC_ALL", devices: buildSyncList() });
+      }
+    };
+    const computeEstateSrc = () => {
+      const lblMode = sp.labelsOn ? "all" : "off";
+      if (window.__HA_TWIN_OVERRIDE_URL__) {
+        const sep = window.__HA_TWIN_OVERRIDE_URL__.includes("?") ? "&" : "?";
+        return window.__HA_TWIN_OVERRIDE_URL__ + sep + "embed=1&platform=ha&labels=" + encodeURIComponent(lblMode);
+      }
+      let host = (window.location && window.location.hostname) || "192.168.6.196";
+      try {
+        const cfgTwin = this.panel && this.panel.config && this.panel.config.twin_url;
+        if (cfgTwin) {
+          const u = new URL(cfgTwin);
+          if (u.hostname && !/^(localhost|127\.0\.0\.1)$/i.test(u.hostname)) host = u.hostname;
+        }
+      } catch (_) {}
+      if (host === "127.0.0.1" || host === "localhost") {
+        return `/milight_remote_studio_static/smart-twin/twin3d.html?embed=1&static=1&platform=ha&labels=${encodeURIComponent(lblMode)}&v=wave11_0`;
+      }
+      const proto = (window.location && window.location.protocol) || "http:";
+      return `${proto}//${host}:8588/?embed=1&platform=ha&src=ha&labels=${encodeURIComponent(lblMode)}&v=wave11_0`;
     };
 
     const renderRoomDeck = () => {
@@ -23149,243 +24476,205 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const tEl = this.querySelector("#ha3dDeckTitle");
       const sEl = this.querySelector("#ha3dDeckSub");
       if (tEl) tEl.textContent = "🏠 " + (zh ? pr.zh : pr.en);
-      if (sEl) sEl.textContent = zh ? "与 3D 空间视图双向实时联动" : "Synced 2-way with 3D spatial view";
+      if (sEl) sEl.textContent = zh ? "全屋配对灯区与智能设备 · 双向实时同步 3D" : "All paired zones & smart devices · Live 2-way 3D sync";
 
-      const rooms = collectRooms();
-      const filtered = sp.focusedRoom ? rooms.filter((r) => r.id === sp.focusedRoom) : rooms;
-      const tiles = [];
-      filtered.forEach((rm) => {
-        const rgbStr = `${rm.rgb.r},${rm.rgb.g},${rm.rgb.b}`;
-        tiles.push(`
-          <div class="ha3d-bento-tile ${rm.isOn ? "is-on" : ""}" data-3d-deck-tile="light:${rm.id}" style="--bt-rgb:${rgbStr};">
-            <div class="ha3d-bento-top">
-              <button type="button" class="ha3d-bento-orb js-3d-tog-light" data-room-id="${rm.id}" aria-label="Toggle ${rm.zoneName}">💡</button>
-              <button type="button" class="ha3d-bento-insp js-3d-insp-light" data-room-id="${rm.id}">${zh ? "调光" : "Tune"}</button>
-            </div>
-            <div>
-              <div class="ha3d-bento-name">${String(rm.zoneName).replace(/</g, "&lt;")}</div>
-              <div class="ha3d-bento-st">${rm.name} · ${rm.isOn ? (rm.level + "%") : (zh ? "已关" : "OFF")}</div>
-            </div>
-          </div>`);
-      });
-      const smartList = [
-        { id: "fan",     room: "living",  icon: "🌀", name: zh ? "客厅吊扇" : "Lounge Fan",   st: "65%",  rgb: "14,165,233", on: true },
-        { id: "cover",   room: "entry",   icon: "🪟", name: zh ? "露台卷帘" : "Patio Blind",  st: "75%",  rgb: "2,132,199",  on: true },
-        { id: "climate", room: "bedroom", icon: "❄️", name: zh ? "主卧空调" : "Split AC",     st: "22°C", rgb: "56,189,248", on: true },
-        { id: "switch",  room: "kitchen", icon: "⚡", name: zh ? "咖啡插座" : "Smart Outlet", st: "42W",  rgb: "16,185,129", on: true }
-      ].filter((sd) => !sp.focusedRoom || sd.room === sp.focusedRoom);
-      smartList.forEach((sd) => {
-        const ov = sp.overrides["sd_" + sd.id];
-        const isOn = ov !== undefined ? ov.isOn : sd.on;
-        tiles.push(`
-          <div class="ha3d-bento-tile ${isOn ? "is-on" : ""}" data-3d-deck-tile="dev:${sd.id}" style="--bt-rgb:${sd.rgb};">
-            <div class="ha3d-bento-top">
-              <button type="button" class="ha3d-bento-orb js-3d-tog-dev" data-dev-kind="${sd.id}" aria-label="Toggle ${sd.name}">${sd.icon}</button>
-              <button type="button" class="ha3d-bento-insp js-3d-insp-dev" data-dev-kind="${sd.id}">${zh ? "控制" : "Open"}</button>
-            </div>
-            <div>
-              <div class="ha3d-bento-name">${sd.name}</div>
-              <div class="ha3d-bento-st">${isOn ? sd.st : (zh ? "已关" : "OFF")}</div>
-            </div>
-          </div>`);
-      });
-      grid.innerHTML = tiles.join("");
-      grid.querySelectorAll(".js-3d-tog-light").forEach((b) => { b.onclick = () => toggleRoomLight(b.getAttribute("data-room-id")); });
-      grid.querySelectorAll(".js-3d-insp-light").forEach((b) => { b.onclick = () => this._openHaFirstLightSheet(); });
-      grid.querySelectorAll(".js-3d-tog-dev").forEach((b) => {
-        b.onclick = () => {
-          const k = b.getAttribute("data-dev-kind");
-          const cur = sp.overrides["sd_" + k];
-          sp.overrides["sd_" + k] = { isOn: cur ? !cur.isOn : false };
-          cvs.setAttribute("data-3d-last-sync", "dev:" + k + ":" + Date.now());
-          renderRoomDeck();
-          drawFrame();
-        };
-      });
-      grid.querySelectorAll(".js-3d-insp-dev").forEach((b) => { b.onclick = () => this._openHaDeviceByKind && this._openHaDeviceByKind(b.getAttribute("data-dev-kind")); });
-    };
+      grid.innerHTML = "";
+      const dash = this._hubDash || window.__LIVE_PAYLOAD || {};
+      const allGws = Array.isArray(dash.gateways) ? dash.gateways : [];
+      const profiles = (dash && dash.zone_profiles) || {};
+      const areas = (dash && Array.isArray(dash.areas)) ? dash.areas : [];
 
-    const drawFrame = () => {
-      const rect = cvs.getBoundingClientRect();
-      if (rect.width < 40 || rect.height < 40) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (cvs.width !== Math.round(rect.width * dpr) || cvs.height !== Math.round(rect.height * dpr)) {
-        cvs.width = Math.round(rect.width * dpr);
-        cvs.height = Math.round(rect.height * dpr);
+      let gws = allGws;
+      if (sp.focusedRoom) {
+        const matched = allGws.filter((gw) => classifyRoom(this._sanitizeHaZoneTitle(gw && gw.device && gw.device.alias, gw && gw.device && gw.device.device_id, gw && gw.device && gw.device.group_id)) === sp.focusedRoom);
+        if (matched.length) gws = matched;
       }
-      const ctx = cvs.getContext("2d");
-      if (!ctx) return;
 
-      sp.yaw += (sp.targetYaw - sp.yaw) * 0.16;
-      sp.zoom += (sp.targetZoom - sp.zoom) * 0.16;
-      sp.panX += (sp.targetPanX - sp.panX) * 0.16;
-      sp.panZ += (sp.targetPanZ - sp.panZ) * 0.16;
-
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      const W = rect.width, H = rect.height;
-      const atm = ATMS[sp.atm];
-      const t = performance.now() * 0.001;
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, atm.skyTop); sky.addColorStop(1, atm.skyBot);
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-      const scale = Math.min(W, H) * 0.092 * sp.zoom;
-      const cx = W * 0.5, cy = H * (sp.topPlan ? 0.51 : 0.55);
-      const cosY = Math.cos(sp.yaw), sinY = Math.sin(sp.yaw);
-      const tilt = sp.topPlan ? 0.92 : 0.56;
-      const elev = sp.topPlan ? 0.18 : 0.86;
-      const proj = (x, y, z) => {
-        const dx = x - sp.panX, dz = z - sp.panZ;
-        const rx = dx * cosY - dz * sinY, rz = dx * sinY + dz * cosY;
-        return { x: cx + rx * scale, y: cy + (rz * tilt - y * elev) * scale };
-      };
-      const poly = (pts, fill, stroke, lw) => {
-        ctx.beginPath();
-        pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
-        ctx.closePath();
-        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.2; ctx.stroke(); }
-      };
-      const box = (x, z, bw, bd, bh, topCol, sideCol) => {
-        const x0 = x - bw/2, x1 = x + bw/2, z0 = z - bd/2, z1 = z + bd/2;
-        poly([proj(x0, 0.02, z1), proj(x1, 0.02, z1), proj(x1, bh, z1), proj(x0, bh, z1)], sideCol, "rgba(255,255,255,0.16)", 0.9);
-        poly([proj(x0, bh, z0), proj(x1, bh, z0), proj(x1, bh, z1), proj(x0, bh, z1)], topCol, "rgba(255,255,255,0.24)", 0.9);
-      };
-      poly([proj(-5.4, -0.25, -4.4), proj(5.4, -0.25, -4.4), proj(5.4, -0.25, 4.4), proj(-5.4, -0.25, 4.4)], atm.grass, "rgba(148,163,184,0.28)");
-      poly([proj(-4.1, 0, -3.1), proj(4.1, 0, -3.1), proj(4.1, 0, 3.1), proj(-4.1, 0, 3.1)], atm.floor, "rgba(148,163,184,0.45)");
-      const wallH = sp.topPlan ? 0.42 : 1.85;
-      poly([proj(-4.1, 0, -3.1), proj(4.1, 0, -3.1), proj(4.1, wallH, -3.1), proj(-4.1, wallH, -3.1)], atm.wallA, "rgba(255,255,255,0.22)");
-      poly([proj(-4.1, 0, -3.1), proj(-4.1, 0, 3.1), proj(-4.1, wallH, 3.1), proj(-4.1, wallH, -3.1)], atm.wallB, "rgba(255,255,255,0.20)");
-      poly([proj(-0.2, 0, -3.1), proj(-0.2, 0, 3.1), proj(-0.2, wallH * 0.78, 3.1), proj(-0.2, wallH * 0.78, -3.1)], "rgba(56,189,248,0.18)", "rgba(56,189,248,0.45)");
-      box(-2.5, -2.0, 1.7, 0.65, 0.44, "rgba(56,189,248,0.42)", "rgba(2,132,199,0.48)");
-      box(1.5, -1.5, 1.4, 0.75, 0.50, "rgba(241,245,249,0.52)", "rgba(100,116,139,0.45)");
-      box(-2.3, 1.6, 1.6, 1.4, 0.40, "rgba(186,230,253,0.48)", "rgba(14,165,233,0.36)");
-
-      const rooms = collectRooms();
-      let activeCnt = 0;
-      sp.hitBoxes = [];
-      const labelMode = W <= 640 ? "rooms" : (W < 1024 ? "focused" : "all");
-      rooms.forEach((rm) => {
-        if (rm.isOn) activeCnt++;
-        const rgbStr = `${rm.rgb.r},${rm.rgb.g},${rm.rgb.b}`;
-        const isFoc = sp.focusedRoom === rm.id;
-        poly([
-          proj(rm.x - rm.w/2 + 0.15, 0.02, rm.z - rm.d/2 + 0.15),
-          proj(rm.x + rm.w/2 - 0.15, 0.02, rm.z - rm.d/2 + 0.15),
-          proj(rm.x + rm.w/2 - 0.15, 0.02, rm.z + rm.d/2 - 0.15),
-          proj(rm.x - rm.w/2 + 0.15, 0.02, rm.z + rm.d/2 - 0.15)
-        ], rm.isOn ? `rgba(${rgbStr},${(0.18 + (rm.level/100)*0.34).toFixed(2)})` : "rgba(15,23,42,0.26)", isFoc ? "#38bdf8" : (rm.isOn ? `rgba(${rgbStr},0.72)` : "rgba(148,163,184,0.32)"), isFoc ? 2.2 : 1.2);
-        const ctr = proj(rm.x, 0.55, rm.z);
-        if (rm.isOn) {
-          const rad = scale * (1.2 + (rm.level / 100) * 0.7);
-          const glow = ctx.createRadialGradient(ctr.x, ctr.y, 4, ctr.x, ctr.y, rad);
-          glow.addColorStop(0, `rgba(${rgbStr},0.62)`); glow.addColorStop(1, `rgba(${rgbStr},0)`);
-          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(ctr.x, ctr.y, rad, 0, Math.PI * 2); ctx.fill();
-        }
-        const sdFanOv = sp.overrides["sd_fan"];
-        const sdCliOv = sp.overrides["sd_climate"];
-        if (rm.devKind === "fan") {
-          const fanOn = sdFanOv !== undefined ? sdFanOv.isOn : (rm.dev ? rm.dev.isOn : true);
-          const fp = proj(rm.x + 0.7, 1.15, rm.z);
-          ctx.save(); ctx.translate(fp.x, fp.y); ctx.rotate(fanOn ? t * 4.2 : 0);
-          ctx.strokeStyle = fanOn ? "#38bdf8" : "#64748b"; ctx.lineWidth = 3;
-          for (let b = 0; b < 4; b++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(12, 0); ctx.stroke(); }
-          ctx.restore();
-        } else if (rm.devKind === "climate") {
-          const cliOn = sdCliOv !== undefined ? sdCliOv.isOn : (rm.dev ? rm.dev.isOn : true);
-          if (cliOn) {
-            const cp = proj(rm.x - 0.8, 1.1, rm.z);
-            ctx.fillStyle = "rgba(56,189,248,0.85)";
-            ctx.beginPath(); ctx.arc(cp.x, cp.y, 5.5 + Math.sin(t * 3) * 2, 0, Math.PI * 2); ctx.fill();
-          }
-        }
-        const orbP = proj(rm.x, 1.35, rm.z);
-        ctx.beginPath(); ctx.arc(orbP.x, orbP.y, 12.5, 0, Math.PI * 2);
-        ctx.fillStyle = rm.isOn ? `rgb(${rgbStr})` : "#475569"; ctx.fill();
-        ctx.lineWidth = 2.2; ctx.strokeStyle = isFoc ? "#38bdf8" : "#ffffff"; ctx.stroke();
-        sp.hitBoxes.push({ x: orbP.x, y: orbP.y, r: 22, room: rm });
-
-        const showLbl = labelMode === "all" || labelMode === "rooms" || (labelMode === "focused" && (!sp.focusedRoom || isFoc));
-        if (showLbl) {
-          const shortTxt = (labelMode === "rooms" && !isFoc) ? rm.name : rm.zoneName;
-          const lbl = `${shortTxt} · ${rm.isOn ? (rm.level + "%") : "OFF"}`;
-          ctx.font = W <= 460 ? "700 10px system-ui, -apple-system, sans-serif" : "700 11px system-ui, -apple-system, sans-serif";
-          const tw = Math.min(W * 0.44, ctx.measureText(lbl).width + 14);
-          const lx = Math.max(6, Math.min(W - tw - 6, orbP.x - tw / 2));
-          const ly = Math.max(8, orbP.y - 30);
-          ctx.fillStyle = atm.pillBg;
-          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly, tw, 20, 10) : ctx.rect(lx, ly, tw, 20); ctx.fill();
-          ctx.strokeStyle = rm.isOn ? `rgba(${rgbStr},0.85)` : "rgba(148,163,184,0.45)";
-          ctx.lineWidth = 1; ctx.stroke();
-          ctx.fillStyle = atm.pillInk; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          ctx.fillText(lbl, lx + tw / 2, ly + 10.5, tw - 6);
-        }
+      gws.forEach((gw, idx) => {
+        const d = gw.device || {};
+        const st = gw.state || {};
+        const aura = this._computeTileAura(st);
+        const hx = "0x" + Number(d.device_id || 0).toString(16).toUpperCase().padStart(4, "0");
+        const prof = profiles[`${d.device_id}:${d.group_id}`] || {};
+        const areaObj = areas.find((a) => a.id === prof.area_id);
+        const locArea = areaObj ? this._translateAreaName(areaObj.name, areaObj.id) : "";
+        const cleanTitle = this._sanitizeHaZoneTitle(d.alias, d.device_id, d.group_id);
+        const rm = classifyRoom(cleanTitle);
+        const dispatchAndSync = (cmdObj, optHsv) => {
+          this._sendSingleLightCmd(gw, cmdObj, optHsv);
+          const nextSt = Object.assign({}, gw.state || {}, cmdObj);
+          const nextAura = this._computeTileAura(nextSt);
+          syncTwinNow({
+            id: "ha_gw_" + idx,
+            room: rm,
+            name: cleanTitle,
+            on: Boolean(nextAura.isOn),
+            bri: Number(nextAura.level || 0),
+            rgb: nextAura.rgb || aura.rgb
+          });
+        };
+        const tile = this._buildRichLightTile({
+          title: cleanTitle,
+          addrText: `${locArea ? locArea + " · " : ""}${hx} Z${d.group_id}`,
+          deviceType: d.device_type || d.remote_type || "fut089",
+          zoneMode: prof.mode || d.device_type || "rgb_cct",
+          aura,
+          onToggle: () => dispatchAndSync({ status: aura.isOn ? "OFF" : "ON" }),
+          onBri: (v) => dispatchAndSync(v > 0 ? { status: "ON", level: v } : { status: "OFF", level: 0 }),
+          onCctMireds: (mireds) => dispatchAndSync({ status: "ON", command: "set_white", color_temp: mireds }),
+          onHueSat: (h, s) => {
+            if (s < 14) dispatchAndSync({ status: "ON", command: "set_white", color_temp: aura.cct.mireds });
+            else dispatchAndSync({ status: "ON", color: this._hsvToRgb(h, s, 100) }, { h, s });
+          },
+          onModeFlip: () => {
+            if (aura.isRgb) dispatchAndSync({ status: "ON", command: "set_white", color_temp: aura.cct.mireds });
+            else {
+              const h = aura.hsv.h || 30, s = Math.max(40, aura.hsv.s || 82);
+              dispatchAndSync({ status: "ON", color: this._hsvToRgb(h, s, 100) }, { h, s });
+            }
+          },
+          onNight: () => dispatchAndSync({ command: "night_mode" }),
+          onModeStep: () => dispatchAndSync({ status: "ON", command: "next_mode" }),
+          onSpeedDelta: (dir) => dispatchAndSync({ status: "ON", command: dir > 0 ? "mode_speed_up" : "mode_speed_down" }),
+          onFade: (sec, lv) => dispatchAndSync({ status: "ON", level: lv, transition: sec })
+        });
+        tile.setAttribute("data-3d-deck-tile", "light:" + rm);
+        grid.appendChild(tile);
       });
-      cvs.setAttribute("data-3d-active-count", String(activeCnt));
-      [-2.4, -0.8, 0.8, 2.4].forEach((bx) => {
-        const bp = proj(bx, 0.25, 3.65);
-        const bg = ctx.createRadialGradient(bp.x, bp.y, 1, bp.x, bp.y, 15);
-        bg.addColorStop(0, "rgba(251,191,36,0.9)"); bg.addColorStop(1, "rgba(251,191,36,0)");
-        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bp.x, bp.y, 15, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(bp.x, bp.y, 3.5, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.restore();
+
+      const smartDevs = Array.isArray(this._haSmartDevsState) ? this._haSmartDevsState : [];
+      const filtDevs = sp.focusedRoom
+        ? smartDevs.filter((sd) => !sd.room || sd.room === sp.focusedRoom || classifyRoom(sd.name) === sp.focusedRoom)
+        : smartDevs;
+      if (typeof this._buildHaSmartDeviceTile === "function") {
+        filtDevs.forEach((sd) => {
+          const el = this._buildHaSmartDeviceTile(sd, () => {
+            const isAct = sd.kind === "fan" ? Boolean(sd.isOn) : (sd.kind === "cover" ? Number(sd.position || 0) > 5 : (sd.kind === "climate" ? sd.mode !== "off" : (sd.kind === "lock" ? Boolean(sd.locked) : Boolean(sd.isOn || sd.playing))));
+            syncTwinNow({
+              id: sd.id,
+              kind: sd.coverSubtype === "curtain" ? "curtain" : sd.kind,
+              room: sd.room || classifyRoom(sd.name),
+              name: sd.name,
+              on: isAct,
+              active: isAct,
+              speed: sd.speed,
+              position: sd.position,
+              tilt: sd.tiltDeg,
+              mode: sd.mode,
+              temp: sd.targetTemp,
+              locked: sd.locked
+            });
+            renderRoomDeck();
+          });
+          el.setAttribute("data-3d-deck-tile", "dev:" + sd.kind);
+          grid.appendChild(el);
+        });
+      }
     };
+
+    this._haToggle3dLabels = () => {
+      sp.labelsOn = !sp.labelsOn;
+      const mode = sp.labelsOn ? "all" : "off";
+      document.querySelectorAll("[data-3d-labels-btn='1']").forEach((b) => {
+        b.classList.toggle("active", sp.labelsOn);
+        b.setAttribute("aria-pressed", sp.labelsOn ? "true" : "false");
+      });
+      this.querySelectorAll("[data-3d-labels-btn='1']").forEach((b) => {
+        b.classList.toggle("active", sp.labelsOn);
+        b.setAttribute("aria-pressed", sp.labelsOn ? "true" : "false");
+      });
+      postToTwin({ type: "TWIN_SET_LABELS", mode });
+    };
+
+    this._haReset3dCamera = () => {
+      sp.preset = "whole";
+      sp.focusedRoom = null;
+      this.querySelectorAll("#ha3dCameraBar .ha3d-cam-pill[data-cam-preset]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-cam-preset") === "whole");
+      });
+      postToTwin({ type: "TWIN_RESET_CAM" });
+      postToTwin({ type: "TWIN_SET_CAM", preset: "whole" });
+      renderRoomDeck();
+    };
+
+    this._haToggle3dFullscreen = () => {
+      const isDesktop = (window.innerWidth || 0) >= 1024 && !/iPad|iPhone|iPod/i.test(navigator.userAgent || "");
+      if (!sp.isFs) {
+        sp.isFs = true;
+        let hud = wrap.querySelector(".ha3d-fs-hud");
+        if (!hud) {
+          hud = document.createElement("div");
+          hud.className = "ha3d-fs-hud";
+          hud.innerHTML = `<button type="button" class="ha3d-fs-btn js-ha-fs-lbl" data-3d-labels-btn="1">🏷️ Labels</button><button type="button" class="ha3d-fs-btn js-ha-fs-exit" data-3d-fs-exit="1">✕ Exit</button>`;
+          hud.querySelector(".js-ha-fs-lbl").onclick = () => this._haToggle3dLabels();
+          hud.querySelector(".js-ha-fs-exit").onclick = () => this._haToggle3dFullscreen();
+          wrap.appendChild(hud);
+        }
+        document.documentElement.classList.add("has-3d-fs-open");
+        wrap.classList.add("is-ios-fs");
+        wrap.setAttribute("data-3d-fullscreen", "1");
+        if (isDesktop && typeof wrap.requestFullscreen === "function") {
+          wrap.requestFullscreen().catch(() => {});
+        }
+      } else {
+        sp.isFs = false;
+        document.documentElement.classList.remove("has-3d-fs-open");
+        wrap.classList.remove("is-ios-fs");
+        wrap.removeAttribute("data-3d-fullscreen");
+        if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+      setTimeout(() => postToTwin({ type: "TWIN_RESIZE" }), 60);
+    };
+
     this._haSet3dPreset = (preset) => {
       const pr = CAM_PRESETS[preset] || CAM_PRESETS.whole;
       sp.preset = preset || "whole";
-      sp.targetYaw = pr.yaw; sp.targetZoom = pr.zoom; sp.targetPanX = pr.panX; sp.targetPanZ = pr.panZ;
-      sp.topPlan = Boolean(pr.topPlan); sp.focusedRoom = pr.focus;
+      sp.focusedRoom = pr.focus;
       this.querySelectorAll("#ha3dCameraBar .ha3d-cam-pill[data-cam-preset]").forEach((b) => {
         b.classList.toggle("active", b.getAttribute("data-cam-preset") === sp.preset);
       });
-      const fr = this.querySelector("#ha3dRoomsFrame");
-      if (fr && fr.contentWindow) { try { fr.contentWindow.postMessage({ type: "TWIN_SET_CAM", preset: sp.preset }, "*"); } catch (_) {} }
+      postToTwin({ type: "TWIN_SET_CAM", preset: sp.preset });
       renderRoomDeck();
-      drawFrame();
     };
-    if (!cvs.__spWired) {
-      cvs.__spWired = true;
-      cvs.addEventListener("pointerdown", (e) => {
-        sp.dragging = true; sp.downX = e.clientX; sp.downY = e.clientY; sp.lastX = e.clientX; cvs.style.cursor = "grabbing";
-      });
-      window.addEventListener("pointermove", (e) => {
-        if (!sp.dragging) return;
-        sp.targetYaw += (e.clientX - sp.lastX) * 0.008; sp.lastX = e.clientX;
-      });
-      window.addEventListener("pointerup", (e) => {
-        if (!sp.dragging) return;
-        sp.dragging = false; cvs.style.cursor = "grab";
-        if (Math.hypot(e.clientX - sp.downX, e.clientY - sp.downY) < 9) {
-          const r = cvs.getBoundingClientRect();
-          const x = e.clientX - r.left, y = e.clientY - r.top;
-          const hit = sp.hitBoxes.find((h) => Math.hypot(x - h.x, y - h.y) <= h.r);
-          if (hit) toggleRoomLight(hit.room.id);
+
+    if (!sp.msgWired) {
+      sp.msgWired = true;
+      window.addEventListener("message", (ev) => {
+        const d = ev && ev.data;
+        if (!d || typeof d !== "object") return;
+        if (d.type === "TWIN_READY") {
+          syncTwinNow();
+          postToTwin({ type: "TWIN_SET_LABELS", mode: sp.labelsOn ? "all" : "off" });
+          postToTwin({ type: "TWIN_SET_CAM", preset: sp.preset });
+          postToTwin({ type: "TWIN_SET_AMBIENCE", scene: ATMS[sp.atm].id });
+        } else if (d.type === "TWIN_DEVICE_TOGGLED" && d.device) {
+          wrap.setAttribute("data-3d-last-sync", "twin:" + String(d.device.id || "") + ":" + Date.now());
         }
       });
       const atmBtn = this.querySelector("#haSpatialAtmBtn");
       if (atmBtn) atmBtn.onclick = () => {
         sp.atm = (sp.atm + 1) % ATMS.length;
-        atmBtn.textContent = ATMS[sp.atm].lbl;
-        const fr = this.querySelector("#ha3dRoomsFrame");
-        if (fr && fr.contentWindow) { try { fr.contentWindow.postMessage({ type: "TWIN_SET_AMBIENCE", scene: ATMS[sp.atm].id }, "*"); } catch (_) {} }
-        drawFrame();
+        atmBtn.textContent = this._isZhLang() ? ATMS[sp.atm].zh : ATMS[sp.atm].lbl;
+        postToTwin({ type: "TWIN_SET_AMBIENCE", scene: ATMS[sp.atm].id });
       };
-      if (typeof ResizeObserver !== "undefined" && !sp.ro) {
-        sp.ro = new ResizeObserver(() => drawFrame());
-        sp.ro.observe(cvs.parentElement || cvs);
-      }
+      const lblBtn = this.querySelector("#ha3dLabelsBtn");
+      if (lblBtn) lblBtn.onclick = () => this._haToggle3dLabels();
+      const rstBtn = this.querySelector("#ha3dResetBtn");
+      if (rstBtn) rstBtn.onclick = () => this._haReset3dCamera();
+      const fsBtn = this.querySelector("#ha3dPopExtBtn");
+      if (fsBtn) fsBtn.onclick = () => this._haToggle3dFullscreen();
     }
-    if (!sp.raf) {
-      const tick = () => {
-        const ws = this.querySelector("#ha3dRoomsWorkspace");
-        if (ws && ws.style.display !== "none" && (this._ha3dPort || "builtin") === "builtin") drawFrame();
-        sp.raf = requestAnimationFrame(tick);
-      };
-      sp.raf = requestAnimationFrame(tick);
+
+    const targetSrc = computeEstateSrc();
+    if (!fr.getAttribute("src") || sp.loadedSrc !== targetSrc) {
+      sp.loadedSrc = targetSrc;
+      fr.src = targetSrc;
+    } else {
+      syncTwinNow();
     }
     renderRoomDeck();
-    drawFrame();
   }
 
   _wireHa3dWorkspaceControls() {
@@ -23415,8 +24704,6 @@ class MilightRemoteStudioPanel extends HTMLElement {
         if (typeof this._haSet3dPreset === "function") this._haSet3dPreset(pr);
       };
     });
-    const popBtn = this.querySelector("#ha3dPopExtBtn");
-    if (popBtn) popBtn.onclick = () => window.open(buildSrc(false), "_blank");
     this.querySelectorAll("[data-ha-dev3d-port]").forEach((btn) => {
       btn.onclick = () => {
         const menu = this.querySelector("#haToolsDropdown");
@@ -23515,7 +24802,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           res.studio_meta = prev.studio_meta;
         }
         if (Array.isArray(res.hub_remotes) && res.hub_remotes.length > 0) {
-          this._remotes = res.hub_remotes.map((x, idx) => (typeof _normalizeRemoteRecord === "function" ? _normalizeRemoteRecord(x, idx) : x));
+          this._remotes = res.hub_remotes.map((x, idx) => (typeof this._normalizeRemoteRecord === "function" ? this._normalizeRemoteRecord(x, idx) : x));
         } else if (Array.isArray(prev.hub_remotes) && prev.hub_remotes.length > 0) {
           res.hub_remotes = prev.hub_remotes;
         }
@@ -24468,9 +25755,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
     }
 
     const openHaSheetNow = (ev) => {
-      if (ev) ev.stopPropagation();
+      if (ev) { ev.stopPropagation(); ev.preventDefault(); }
       this._openHaDimmerSheet(Object.assign({}, opts, { caps, fxSvg, liveState, syncCard: card._syncTileState }));
     };
+    card._openHaSheetNow = openHaSheetNow;
     const tuneBtn = card.querySelector(".js-tune-toggle");
     if (tuneBtn) tuneBtn.onclick = openHaSheetNow;
     if (cpPill) cpPill.onclick = openHaSheetNow;
@@ -24574,7 +25862,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       ];
       const seenHx = new Set();
       const realRemotes = rawRemPool
-        .map((r, i) => (typeof _normalizeRemoteRecord === "function" ? _normalizeRemoteRecord(r, i) : r))
+        .map((r, i) => (typeof this._normalizeRemoteRecord === "function" ? this._normalizeRemoteRecord(r, i) : r))
         .filter((r) => {
           if (!r || r.isSampleCatalog) return false;
           const hx = String(r.hex_id || r.hex || "").trim().toUpperCase();
@@ -24606,30 +25894,40 @@ class MilightRemoteStudioPanel extends HTMLElement {
         ? ("✨ 灯光组与混合组 (" + customGroups.length + ")")
         : ("✨ Groups & Hybrid (" + customGroups.length + ")");
       const haSmartStore = this._haSmartDevsState || (this._haSmartDevsState = [
-        { id: "ha_fan_lounge", entity_id: "fan.lounge_ceiling_fan", kind: "fan", name: "Lounge Ceiling Fan", nameZh: "客厅吊扇", room: "Lounge", isOn: true, speed: 65, oscillate: true, direction: "forward" },
-        { id: "ha_cover_living", entity_id: "cover.living_room_curtains", kind: "cover", name: "Living Room Curtains", nameZh: "客厅智能窗帘", room: "Living", position: 70, tilt: 45, state: "open" },
-        { id: "ha_climate_bed", entity_id: "climate.bedroom_split_ac", kind: "climate", name: "Bedroom Split AC", nameZh: "主卧分体空调", room: "Bedroom", mode: "cool", currentTemp: 24.5, targetTemp: 22.0, humidity: 52, fanSpeed: "auto", swing: true },
-        { id: "ha_media_sonos", entity_id: "media_player.sonos_living", kind: "media", name: "Sonos Living Room", nameZh: "客厅 Sonos 音箱", room: "Living", playing: true, volume: 55, muted: false, source: "AirPlay", track: "Ambient Glass · Chill" },
-        { id: "ha_lock_front", entity_id: "lock.front_entry", kind: "lock", name: "Front Entry Smart Lock", nameZh: "入户智能门锁", room: "Entry", locked: true, battery: 92, jamStatus: "Clear" },
-        { id: "ha_switch_coffee", entity_id: "switch.espresso_outlet", kind: "switch", name: "Espresso Smart Outlet", nameZh: "咖啡机智能插座", room: "Kitchen", isOn: true, watts: 42 }
+        { id: "ha_fan_lounge", entity_id: "fan.lounge_ceiling_fan", kind: "fan", name: "Lounge Ceiling Fan", nameZh: "客厅吊扇", room: "living", isOn: true, speed: 65, oscillate: true, direction: "forward" },
+        { id: "ha_cover_curtain", entity_id: "cover.living_room_curtains", kind: "cover", coverSubtype: "curtain", name: "Living Room Curtains", nameZh: "客厅对开窗帘", room: "living", position: 70, tiltDeg: 0, state: "open" },
+        { id: "ha_cover_roller", entity_id: "cover.patio_roller_blind", kind: "cover", coverSubtype: "roller_blind", name: "Patio Roller Blind", nameZh: "露台卷帘", room: "entry", position: 60, invertDirection: false, state: "open" },
+        { id: "ha_cover_venetian", entity_id: "cover.study_venetian_blinds", kind: "cover", coverSubtype: "venetian_blind", name: "Study Venetian Blinds", nameZh: "书房百叶帘", room: "kitchen", position: 55, tiltDeg: 30, state: "open" },
+        { id: "ha_cover_vertical", entity_id: "cover.balcony_vertical_blinds", kind: "cover", coverSubtype: "vertical_blind", name: "Balcony Vertical Blinds", nameZh: "阳台垂直帘", room: "bedroom", position: 65, tiltDeg: 15, state: "open" },
+        { id: "ha_cover_awning", entity_id: "cover.terrace_awning", kind: "cover", coverSubtype: "awning_shutter", name: "Terrace Awning Shutter", nameZh: "露台遮阳棚", room: "entry", position: 80, state: "open" },
+        { id: "ha_climate_bed", entity_id: "climate.bedroom_split_ac", kind: "climate", name: "Bedroom Split AC", nameZh: "主卧分体空调", room: "bedroom", mode: "cool", currentTemp: 24.5, targetTemp: 22.0, humidity: 52, fanSpeed: "auto", swing: true },
+        { id: "ha_media_sonos", entity_id: "media_player.sonos_living", kind: "media", name: "Sonos Living Room", nameZh: "客厅 Sonos 音箱", room: "living", playing: true, volume: 55, muted: false, source: "AirPlay", track: "Ambient Glass · Chill" },
+        { id: "ha_lock_front", entity_id: "lock.front_entry", kind: "lock", name: "Front Entry Smart Lock", nameZh: "入户智能门锁", room: "entry", locked: true, battery: 92, jamStatus: "Clear" },
+        { id: "ha_switch_coffee", entity_id: "switch.espresso_outlet", kind: "switch", name: "Espresso Smart Outlet", nameZh: "咖啡机智能插座", room: "kitchen", isOn: true, watts: 42 }
       ]);
+      const isCompactMob = (typeof window !== "undefined" && window.innerWidth <= 480);
+      const zhBar = this._isZhLang();
       const pills = [
-        { id: "all", name: (this._isZhLang() ? ("💡 单灯分区 (" + gws.length + ")") : ("💡 Zone Lights (" + gws.length + ")")), isGrpTab: false },
-        { id: "__groups__", name: grpTabName, isGrpTab: true },
-        { id: "__smart__", name: (this._isZhLang() ? ("⚡ 智能设备 (" + haSmartStore.length + ")") : ("⚡ Smart Devices (" + haSmartStore.length + ")")), isGrpTab: false }
+        { id: "all", primary: true, name: zhBar ? `💡 灯区 (${gws.length})` : (isCompactMob ? `💡 Lights (${gws.length})` : `💡 Zone Lights (${gws.length})`), mobLabel: zhBar ? `💡 灯区 (${gws.length})` : `💡 Lights (${gws.length})`, isGrpTab: false },
+        { id: "__groups__", primary: true, name: zhBar ? `✨ 灯组 (${customGroups.length})` : (isCompactMob ? `✨ Groups (${customGroups.length})` : `✨ Groups & Hybrid (${customGroups.length})`), mobLabel: zhBar ? `✨ 灯组 (${customGroups.length})` : `✨ Groups (${customGroups.length})`, isGrpTab: true },
+        { id: "__smart__", primary: true, name: zhBar ? `⚡ 设备 (${haSmartStore.length})` : (isCompactMob ? `⚡ Devices (${haSmartStore.length})` : `⚡ Smart Devices (${haSmartStore.length})`), mobLabel: zhBar ? `⚡ 设备 (${haSmartStore.length})` : `⚡ Devices (${haSmartStore.length})`, isGrpTab: false }
       ];
       areas.forEach((a) => {
         const cnt = gws.filter((g) => (profiles[`${g.device.device_id}:${g.device.group_id}`] || {}).area_id === a.id).length;
         const ic = String(a.id || "").includes("outdoor") ? "🌿" : "🏠";
-        pills.push({ id: a.id, name: `${ic} ${this._translateAreaName(a.name, a.id)} (${cnt})`, isGrpTab: false });
+        pills.push({ id: a.id, primary: false, name: `${ic} ${this._translateAreaName(a.name, a.id)} (${cnt})`, isGrpTab: false });
       });
       areaBar.innerHTML = "";
       pills.forEach((p) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "ha-area-pill" + (p.isGrpTab ? " grp-tab-pill" : "") + ((this._ovAreaFilter || "all") === p.id ? " active" : "");
+        b.className = "ha-area-pill" + (p.primary ? " is-primary-cat" : " is-sub-area") + (p.isGrpTab ? " grp-tab-pill" : "") + ((this._ovAreaFilter || "all") === p.id ? " active" : "");
         b.setAttribute("data-area-pill", p.id);
-        b.textContent = p.name;
+        if (p.primary && p.mobLabel) {
+          b.innerHTML = `<span class="cat-lbl-desk">${p.name}</span><span class="cat-lbl-mob">${p.mobLabel}</span>`;
+        } else {
+          b.textContent = p.name;
+        }
         b.onclick = () => { this._ovAreaFilter = p.id; this._renderHubOverviewCards(); };
         areaBar.appendChild(b);
       });
@@ -24671,8 +25969,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
           const areaObj = areas.find((a) => a.id === prof.area_id);
           const locArea = areaObj ? this._translateAreaName(areaObj.name, areaObj.id) : "";
 
+          const cleanTitle = this._sanitizeHaZoneTitle(d.alias, d.device_id, d.group_id);
           const tile = this._buildRichLightTile({
-            title: d.alias || `${hx} Z${d.group_id}`,
+            title: cleanTitle,
             addrText: `${locArea ? locArea + " · " : ""}${hx} Z${d.group_id}`,
             deviceType: d.device_type || d.remote_type || "fut089",
             zoneMode: prof.mode || d.device_type || "rgb_cct",
@@ -24958,7 +26257,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       }
     }
 
-    // 4B. Non-Lighting Smart Home Devices (Fan, Curtain/Blind, Climate/Split AC, Media/Sonos, Smart Lock, Outlet)
+    // 4B. Non-Lighting Smart Home Devices (Real HA Entities by default + Opt-in Virtual 3D Room Devices)
     const sdSec = this.querySelector("#haSmartDevicesSection");
     const sdGrid = this.querySelector("#haSmartDevicesGrid");
     if (sdSec && sdGrid) {
@@ -24967,10 +26266,69 @@ class MilightRemoteStudioPanel extends HTMLElement {
       if (showSd) {
         const isZhSd = this._isZhLang();
         const sdHdr = this.querySelector("#haSmartDevicesHdr");
-        if (sdHdr) sdHdr.textContent = isZhSd ? "⚡ 智能家居设备（风扇 · 窗帘 · 空调 · 音箱 · 门锁 · 插座）" : "⚡ Smart Home Devices (Fan · Cover · Climate · Media · Lock)";
-        const sdList = this._haSmartDevsState || [];
+        if (sdHdr) sdHdr.textContent = isZhSd ? "⚡ 智能家居设备（真实 HA 设备优先）" : "⚡ Smart Home Devices (Real Configured Entities)";
+        if (!this._haSmartTargetsLoaded && this._hass && typeof this._hass.callApi === "function") {
+          this._haSmartTargetsLoaded = true;
+          this._hass.callApi("GET", "milight_remote_studio/smart_targets").then((res) => {
+            if (res && Array.isArray(res.devices)) {
+              this._haSmartTargetsCache = res.devices;
+              this._haSmartRules = res.rules || this._haSmartRules || [];
+              this._renderHubOverviewCards();
+            }
+          }).catch(() => {});
+        }
+        const mapTargetToTile = (t) => {
+          const eid = String(t.entity_id || t.key || "");
+          const dom = String(t.kind || eid.split(".")[0] || "switch");
+          const sLow = String(t.state || "").toLowerCase();
+          const numMatch = String(t.statusBadge || "").match(/(-?\d+(?:\.\d+)?)\s*%/);
+          const posVal = numMatch ? Number(numMatch[1]) : (sLow === "open" ? 100 : (sLow === "closed" ? 0 : 50));
+          return {
+            id: eid,
+            entity_id: eid,
+            kind: dom === "media_player" ? "media" : dom,
+            coverSubtype: /venetian/i.test(t.name || "") ? "venetian_blind" : (/vertical/i.test(t.name || "") ? "vertical_blind" : (/curtain|drape/i.test(t.name || "") ? "curtain" : (/awning|shutter/i.test(t.name || "") ? "awning_shutter" : "roller_blind"))),
+            name: t.name || eid,
+            nameZh: t.name || eid,
+            room: t.room || "Whole Home",
+            isOn: sLow === "on" || sLow === "open" || sLow === "playing",
+            position: posVal,
+            speed: numMatch ? Number(numMatch[1]) : (sLow === "on" ? 65 : 0),
+            mode: ["cool", "heat", "auto", "off"].includes(sLow) ? sLow : (sLow === "unavailable" ? "off" : "cool"),
+            currentTemp: 23.0,
+            targetTemp: 22.0,
+            playing: sLow === "playing",
+            volume: numMatch ? Number(numMatch[1]) : 50,
+            locked: sLow === "locked",
+            state: t.state || "unknown",
+            is_timed_rf_default: Boolean(t.is_timed_rf_default),
+            isVirtual3d: Boolean(t.isVirtual3d || /(miboxer_3d_smart_home_twin|twincraft_|_virtual_z\d|^(light|cover|fan|climate|switch|lock|humidifier)\.(ash|gsh)_)/i.test(eid) || /^\[(Virtual|TwinCraft|ASH|GSH)\]/i.test(t.name || ""))
+          };
+        };
+        const nonLightCached = (this._haSmartTargetsCache || [])
+          .filter((t) => ["cover", "fan", "climate", "media_player", "lock", "switch", "humidifier"].includes(String(t.kind || "")))
+          .map(mapTargetToTile);
+        const rawFallback = this._haSmartDevsState || [];
+        const pool = nonLightCached.length ? nonLightCached : rawFallback.map((x) => Object.assign({}, x, { isVirtual3d: true }));
+        const realPool = pool.filter((x) => !x.isVirtual3d);
+        const virtPool = pool.filter((x) => x.isVirtual3d);
+        const showVirt = Boolean(this._showVirt3dSmartDevs);
+        const visibleList = (showVirt || realPool.length === 0 ? pool : realPool).slice().sort((a, b) => {
+          const va = a.isVirtual3d ? 1 : 0, vb = b.isVirtual3d ? 1 : 0;
+          if (va !== vb) return va - vb;
+          const ua = ["unavailable", "unknown"].includes(String(a.state || "").toLowerCase()) ? 1 : 0;
+          const ub = ["unavailable", "unknown"].includes(String(b.state || "").toLowerCase()) ? 1 : 0;
+          return ua - ub;
+        });
         sdGrid.innerHTML = "";
-        sdList.forEach((dev) => {
+        if (virtPool.length > 0) {
+          const tWrap = document.createElement("label");
+          tWrap.style.cssText = "grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;padding:2px 4px;";
+          tWrap.innerHTML = `<input type="checkbox" ${showVirt ? "checked" : ""} style="accent-color:#0369a1;width:15px;height:15px;"/> <span>${isZhSd ? `显示虚拟 3D 房间设备 (${virtPool.length})` : `Show Virtual 3D Room Devices (${virtPool.length})`}</span>`;
+          tWrap.querySelector("input").onchange = (ev) => { this._showVirt3dSmartDevs = Boolean(ev.target.checked); this._renderHubOverviewCards(); };
+          sdGrid.appendChild(tWrap);
+        }
+        visibleList.forEach((dev) => {
           sdGrid.appendChild(this._buildHaSmartDeviceTile(dev, () => this._renderHubOverviewCards()));
         });
       }
@@ -25279,7 +26637,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
             const isOn = String(st.status || st.state || "OFF").toUpperCase() === "ON";
             const bri = st.level !== undefined ? Number(st.level) : (st.brightness !== undefined ? Math.round((Number(st.brightness) / 255) * 100) : null);
             const stTxt = isOn ? (bri !== null ? `${bri}%` : (zhUi ? "开" : "ON")) : (zhUi ? "已关" : "OFF");
-            const au = this._computeAura(st);
+            const au = this._computeTileAura(st);
             const rgb = isOn ? `${au.rgb.r}, ${au.rgb.g}, ${au.rgb.b}` : "100, 116, 139";
             return { zone: zid, name: nm, status: stTxt, active: isOn, rgb, kind: "light", gw: g };
           })
@@ -25292,7 +26650,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           const isOn = String(st.status || st.state || "OFF").toUpperCase() === "ON";
           const bri = st.level !== undefined ? Number(st.level) : (st.brightness !== undefined ? Math.round((Number(st.brightness) / 255) * 100) : null);
           const stTxt = isOn ? (bri !== null ? `${bri}%` : (zhUi ? "开" : "ON")) : (zhUi ? "关" : "OFF");
-          const au = this._computeAura(st);
+          const au = this._computeTileAura(st);
           const rgb = isOn ? `${au.rgb.r}, ${au.rgb.g}, ${au.rgb.b}` : "100, 116, 139";
           return `<button type="button" class="mc-chip${isOn ? "" : " is-off"}" data-mc-interactive="1" data-mc-kind="light" style="--mc-rgb:${rgb};cursor:pointer;" title="${nm} (${stTxt})" onclick="event.stopPropagation();const p=document.querySelector('milight-remote-studio-panel');if(p&&p._openHaFirstLightSheet)p._openHaFirstLightSheet();"><span class="mc-dot" style="background:rgb(${rgb});"></span><span class="mc-lbl">${nm}</span><span class="mc-st">${stTxt}</span></button>`;
         }).join("");
@@ -25891,6 +27249,10 @@ return false;
     if (!window.MiLightRemoteStudio || !window.MiLightRemoteStudio.openFaciaDesigner) return;
     const target = rem || (this._remotes || []).find((x) => String(x.hex || "").toUpperCase() === String(this._selHex || "").toUpperCase()) || {};
     const mod = this._resolveModel(target);
+    const C = window.MiBoxerCatalog;
+    if (C && C.isStencilCapable && !C.isStencilCapable(mod)) {
+      return;
+    }
     const hubUrl = this._getHubUrl();
     window.MiLightRemoteStudio.openFaciaDesigner({
           platform: "ha",
@@ -26091,6 +27453,7 @@ return false;
 
     if (isCustom) {
       const reqShell = (window.MiBoxerCatalog && window.MiBoxerCatalog.resolveBaseHardwareId) ? window.MiBoxerCatalog.resolveBaseHardwareId(this._resolveModel(cur)) : "";
+      const curCanSt = Boolean(window.MiBoxerCatalog && (window.MiBoxerCatalog.isStencilCapable ? window.MiBoxerCatalog.isStencilCapable(this._resolveModel(cur)) : window.MiBoxerCatalog.isCapacitiveFlatPanel(this._resolveModel(cur))));
       const physList = this._remotes.filter((r) => !isRemCustom(r) && String(r.hex || "").toUpperCase() !== curHexUp && this._isCompatPair(cur, r));
       const curLinkHex = String(cur.linked_hex_id || "").toUpperCase();
       const linkedPhysObj = physList.find((p) => String(p.hex || "").toUpperCase() === curLinkHex);
@@ -26098,7 +27461,7 @@ return false;
         <div style="padding:10px 12px;border-radius:10px;border:1px solid ${curLinkHex ? '#16a34a' : 'var(--divider-color)'};background:${curLinkHex ? 'rgba(22,163,74,0.09)' : 'var(--secondary-background-color)'};font-size:12px;text-align:left;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
             <span style="font-weight:700;">${curLinkHex ? `🟢 Linked to Live Panel: ${linkedPhysObj ? linkedPhysObj.name : curLinkHex} (${curLinkHex})` : '🔗 Link Custom Stencil to Configured Panel'}</span>
-            <button id="haEditStencilBtn" class="sec" type="button" style="padding:3px 8px;font-size:11px;">🎨 Edit Stencil</button>
+            ${curCanSt ? `<button id="haEditStencilBtn" class="sec" type="button" style="padding:3px 8px;font-size:11px;">🎨 Edit Stencil</button>` : ''}
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <select id="haPhysLinkSel" style="flex:1;min-width:155px;padding:5px 8px;font-size:12px;border-radius:6px;">
@@ -26873,7 +28236,7 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
         .hdr h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
         .hdr p { margin: 2px 0 0; color: var(--secondary-text-color); font-size: 12px; }
         .actions, .pills { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
-        .app-shell button:not(.mlrs-tour-btn):not(.mlrs-tour-reopen):not(.mlrs-peel-btn) {
+        .app-shell button:not(.mlrs-tour-btn):not(.mlrs-tour-reopen):not(.mlrs-peel-btn):not(.ha-mob-rail-btn):not(.ha-area-pill):not(.ha-act-chip):not(.lg-spec-btn):not(.lg-dom-trig):not(.w7-btn):not(.ha-w12-btn) {
           padding: 7px 12px; border-radius: 8px; border: 1px solid var(--divider-color);
           background: var(--primary-color); color: var(--text-primary-color, #fff);
           cursor: pointer; font-weight: 700; font-size: 12px;
@@ -27857,8 +29220,13 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
                   <div style="margin:4px 0;border-top:1px solid #e2e8f0;"></div>
                   <div style="padding:4px 10px 2px;font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">Remotes, Stencils &amp; RF</div>
                   <button type="button" class="ha-tools-item" data-proxy-btn="openCatalogBtn">🧩 Sample Remotes &amp; Stencils</button>
+                  <button type="button" class="ha-tools-item" id="haToolsImportTplBtn" onclick="if(window.__mlrsWorkbenchActions&&window.__mlrsWorkbenchActions.importTemplate)window.__mlrsWorkbenchActions.importTemplate();this.closest('.ha-tools-menu').classList.remove('open');">📥 Import Template (.json)</button>
+                  <button type="button" class="ha-tools-item" id="haToolsExportTplBtn" onclick="if(window.__mlrsWorkbenchActions&&window.__mlrsWorkbenchActions.exportTemplate)window.__mlrsWorkbenchActions.exportTemplate();this.closest('.ha-tools-menu').classList.remove('open');">📤 Export Template (.json)</button>
+                  <button type="button" class="ha-tools-item" id="haToolsToggleSamplesBtn" onclick="if(window.__mlrsWorkbenchActions&&window.__mlrsWorkbenchActions.toggleSamples)window.__mlrsWorkbenchActions.toggleSamples();this.closest('.ha-tools-menu').classList.remove('open');">✨ Toggle Sample Stencils</button>
+                  <button type="button" class="ha-tools-item" id="haToolsRoleKeyBtn" onclick="if(window.__mlrsWorkbenchActions&&window.__mlrsWorkbenchActions.toggleRoleKey)window.__mlrsWorkbenchActions.toggleRoleKey();this.closest('.ha-tools-menu').classList.remove('open');">🎨 Toggle Role Key</button>
+                  <button type="button" class="ha-tools-item" id="haToolsShoppingListBtn" onclick="const r=document.querySelector('milight-remote-studio-panel');if(r&&r._openHaHardwareShoppingList)r._openHaHardwareShoppingList();this.closest('.ha-tools-menu').classList.remove('open');">🛒 Hardware Shopping List</button>
                   <button type="button" class="ha-tools-item" data-proxy-btn="openRecommendBtn">🪄 Recommend Remote Wizard</button>
-                  <button type="button" class="ha-tools-item" id="haTabDoctorBtn">🩺 RF Packet Sniffer &amp; Doctor</button>
+                  <button type="button" class="ha-tools-item" id="haTabDoctorBtn">🩺 Remote Doctor</button>
                   <div style="margin:4px 0;border-top:1px solid #e2e8f0;"></div>
                   <div style="padding:4px 10px 2px;font-size:11.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:0.05em;">Sync &amp; Hardware</div>
                   <button type="button" class="ha-tools-item" id="haToolsToggleHexBtn" onclick="const r=this.getRootNode().host; if(r&&r._toggleHaTechIds)r._toggleHaTechIds(); event.stopPropagation();">🔍 Detailed View (Hex &amp; IDs): <strong id="haHexStateLbl" style="margin-left:4px;color:#475569;">OFF</strong></button>
@@ -27882,21 +29250,22 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
           </div>
 <!-- === MLRS_HA_WORKSPACE_NAV_END === -->
 <!-- === MLRS_HA_3D_WORKSPACE_PANE_START === -->
-          <div id="ha3dRoomsWorkspace" data-mlrs-no-frag="1" style="display:none;margin-top:6px;">
+          <div id="ha3dRoomsWorkspace" data-mlrs-no-frag="1" style="display:none;margin-top:6px;overflow-x:clip;">
             <div class="ha3d-crystal-bar" id="ha3dCameraBar" data-3d-cam-bar="1">
               <div class="ha3d-cam-pills">
-                <button type="button" class="ha3d-cam-pill active" data-cam-preset="whole">🏠 Whole Home</button>
-                <button type="button" class="ha3d-cam-pill" data-cam-preset="lounge">🛋️ Lounge</button>
-                <button type="button" class="ha3d-cam-pill" data-cam-preset="suite">🛏️ Suite</button>
-                <button type="button" class="ha3d-cam-pill" data-cam-preset="kitchen">🍳 Kitchen</button>
-                <button type="button" class="ha3d-cam-pill" data-cam-preset="top">🗺️ Top Plan</button>
-                <button type="button" class="ha3d-cam-pill" id="haSpatialAtmBtn">🌅 Sunset</button>
-                <button type="button" class="ha3d-cam-pill" id="ha3dPopExtBtn" title="Open Fullscreen 3D">⛶ Fullscreen</button>
+                <button type="button" class="ha3d-cam-pill ha3d-desk-only active" data-cam-preset="whole">🏠 Whole Home</button>
+                <button type="button" class="ha3d-cam-pill ha3d-desk-only" data-cam-preset="lounge">🛋️ Lounge</button>
+                <button type="button" class="ha3d-cam-pill ha3d-desk-only" data-cam-preset="suite">🛏️ Suite</button>
+                <button type="button" class="ha3d-cam-pill ha3d-desk-only" data-cam-preset="kitchen">🍳 Kitchen</button>
+                <button type="button" class="ha3d-cam-pill ha3d-desk-only" data-cam-preset="top">🗺️ Top Plan</button>
+                <button type="button" class="ha3d-cam-pill active" id="ha3dLabelsBtn" data-3d-labels-btn="1">🏷️ Labels</button>
+                <button type="button" class="ha3d-cam-pill" id="haSpatialAtmBtn" data-3d-atm-btn="1">☀️ Day</button>
+                <button type="button" class="ha3d-cam-pill" id="ha3dResetBtn" data-3d-reset-btn="1">⟲ Reset</button>
+                <button type="button" class="ha3d-cam-pill" id="ha3dPopExtBtn" data-3d-fs-btn="1" title="Fullscreen 3D">⛶ Full</button>
               </div>
             </div>
             <div id="haSpatial3dWrap" class="ha3d-stage-shell">
-              <canvas id="haSpatial3dCanvas" data-spatial-3d="1" data-twin-renderer="canvas2d-iso" style="display:block;width:100%;height:100%;cursor:grab;touch-action:none;"></canvas>
-              <div class="ha3d-stage-hint">Drag to orbit · Tap any room orb to toggle</div>
+              <iframe id="haTwin3dFrame" data-twin-iframe="1" title="MiBoxer Estate 3D Smart Home" allow="autoplay; fullscreen" style="display:block;width:100%;height:100%;border:0;background:#071322;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;"></iframe>
             </div>
             <iframe id="ha3dRoomsFrame" style="width:100%;height:clamp(340px,56vh,560px);border:1px solid rgba(56,189,248,0.28);border-radius:18px;display:none;background:#071322;" allow="autoplay; fullscreen"></iframe>
             <section id="ha3dRoomDeck" class="ha3d-room-deck" data-3d-room-deck="1" aria-label="3D Room Control Deck">
@@ -27914,10 +29283,10 @@ this._renderAnalogIndicators(this.querySelector("#faceplateBox"), hx, this._selZ
             <div class="ha-ov-col">
               <div class="ha-ov-toolbar">
                 <div class="ha-area-pills" id="haAreaFilterBar"></div>
-                <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <div class="ha-ov-scene-row" style="display:flex;gap:5px;flex-wrap:wrap;">
                   <button type="button" class="ha-act-chip" id="haMasterAllOnBtn">☀️ All ON</button>
                   <button type="button" class="ha-act-chip" id="haMasterWarmBtn">🕯️ Warm</button>
-                  <button type="button" class="ha-act-chip" id="haMasterOffBtn">⚫ All OFF</button>
+                  <button type="button" class="ha-act-chip" id="haMasterOffBtn">⏻ All OFF</button>
                 </div>
               </div>
 
@@ -28857,14 +30226,49 @@ this._savedSessionBinds = (this._savedSessionBinds || []).concat([{ hex: this._s
           return self._haSmartTargetsCache;
         },
         foldExternalDevices: (body) => self._hass.callApi("POST", "milight_remote_studio/fold_external_devices", body),
-        onTestRule: (sel) => self._hass.callApi("POST", "milight_remote_studio/smart_rules", { op: "test", rule: { id: "wb_test", entity_id: sel.entity_id, ruleSpec: sel } }),
+        onTestRule: (sel) => self._hass.callApi("POST", "milight_remote_studio/smart_rules", {
+          op: "test",
+          pct: (sel && sel.blindTargetPct !== undefined && sel.blindTargetPct !== null) ? Number(sel.blindTargetPct) : ((sel && sel.testPct !== undefined) ? Number(sel.testPct) : undefined),
+          rule: { id: "wb_test", entity_id: sel.entity_id, ruleSpec: sel }
+        }),
+        onSavePanelMode: async (rem) => {
+          if (!rem || !rem.hex) return;
+          await self._hass.callApi("POST", "milight_remote_studio/studio_meta", { hex_id: rem.hex, facia: rem.facia || { enabled: true }, managed_by: "smarthome" }).catch(() => {});
+        },
         onSaveRule: async (rem, zone, slotKey, sel) => {
+          const isZA = Boolean(sel && (sel.zoneAgnostic || zone === "*"));
+          const effZ = isZA ? "*" : zone;
+          const pMode = (rem.facia && rem.facia.panelMode) || (sel && sel.panelMode) || undefined;
+          const aRooms = (rem.facia && rem.facia.activeRoomCount) || undefined;
           const res = await self._hass.callApi("POST", "milight_remote_studio/smart_rules", {
             op: "upsert",
-            rule: { replaceSlot: true, enabled: true, remoteHex: rem.hex, zone, control: slotKey, gesture: sel.gesture || "single", virtualOnly: Boolean(sel.virtualOnly), entity_id: sel.entity_id, name: rem.hex + " Z" + zone + " [" + slotKey + "] -> " + sel.deviceName + " (" + sel.summary + ")", ruleSpec: sel }
+            rule: {
+              replaceSlot: true, enabled: true, remoteHex: rem.hex, zone: effZ,
+              zoneAgnostic: isZA, dualSlider: Boolean(sel && sel.dualSlider),
+              panelMode: pMode, activeRoomCount: aRooms,
+              control: slotKey, gesture: sel.gesture || "single", virtualOnly: Boolean(sel.virtualOnly),
+              entity_id: sel.entity_id,
+              name: rem.hex + " " + (isZA ? "All Z0-8" : ("Z" + effZ)) + " [" + slotKey + "] -> " + sel.deviceName + " (" + sel.summary + ")",
+              ruleSpec: sel
+            }
           });
           self._haSmartRules = res.rules || [];
-          rem.facia = Object.assign({}, rem.facia || { enabled: true }, { pads: Object.assign({}, (rem.facia && rem.facia.pads) || {}) });
+          if (sel.autoBindBlindZone && sel.entity_id) {
+            const zHelpers = [
+              ["on", "up", "▲ Open"],
+              ["off", "down", "▼ Close"],
+              ["set_white", "stop", "■ Stop"]
+            ];
+            for (const [ctrlKey, directCmd, lbl] of zHelpers) {
+              const rH = await self._hass.callApi("POST", "milight_remote_studio/smart_rules", {
+                op: "upsert",
+                rule: { replaceSlot: true, enabled: true, remoteHex: rem.hex, zone, control: ctrlKey, gesture: "single", virtualOnly: false, entity_id: sel.entity_id, name: rem.hex + " Z" + zone + " [" + ctrlKey + "] -> " + sel.deviceName + " (" + lbl + ")", ruleSpec: Object.assign({}, sel, { behaviorMode: "binary", controlId: "cover_toggle", blindDirectCmd: directCmd, summary: lbl }) }
+              }).catch(() => null);
+              if (rH && rH.rules) self._haSmartRules = rH.rules;
+            }
+          }
+          const canSt = Boolean(window.MiBoxerCatalog && (window.MiBoxerCatalog.isStencilCapable ? window.MiBoxerCatalog.isStencilCapable(rem.visual_model || rem.model || "FUT089") : window.MiBoxerCatalog.isCapacitiveFlatPanel(rem.visual_model || rem.model || "FUT089")));
+          rem.facia = Object.assign({}, rem.facia || { enabled: canSt }, { enabled: canSt ? ((rem.facia && rem.facia.enabled) !== false) : false, pads: Object.assign({}, (rem.facia && rem.facia.pads) || {}) });
           rem.facia.pads[slotKey] = Object.assign({}, rem.facia.pads[slotKey] || {}, { smartBind: sel, label: (rem.facia.pads[slotKey] && rem.facia.pads[slotKey].label) || sel.autoLabel, sublabel: sel.autoSublabel, icon: (rem.facia.pads[slotKey] && rem.facia.pads[slotKey].icon) || sel.autoIcon });
           const anyVirt = (self._haSmartRules || []).some((ru) => String(ru.remoteHex || "").toUpperCase() === String(rem.hex || "").toUpperCase() && ru.virtualOnly);
           rem.facia.virtual_only = anyVirt; rem.virtual_only = anyVirt;

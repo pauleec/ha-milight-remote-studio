@@ -1,3 +1,48 @@
+const MBX_SVG_NS = "http://www.w3.org/2000/svg";
+const normDeg = (deg) => (((Number(deg) || 0) % 360) + 360) % 360;
+const ANALOG_ACTS = new Set(["brightness", "kelvin", "temperature", "hue", "saturation", "color_temp", "position", "tilt"]);
+const ACT_TO_SVG = {
+  on: ["on", "zone_on"],
+  off: ["off", "zone_off"],
+  set_white: ["set_white", "white"],
+  night_mode: ["night_mode", "night", "60s"],
+  mode: ["mode", "m"],
+  mode_speed_up: ["mode_speed_up", "speed_up", "s+"],
+  mode_speed_down: ["mode_speed_down", "speed_down", "s-"]
+};
+function mbxPolar(cx, cy, r, deg) {
+  const rad = ((Number(deg) - 90) * Math.PI) / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+function mbxWedgePath(cx, cy, rIn, rOut, startDeg, endDeg) {
+  const p1 = mbxPolar(cx, cy, rOut, startDeg);
+  const p2 = mbxPolar(cx, cy, rOut, endDeg);
+  const p3 = mbxPolar(cx, cy, rIn, endDeg);
+  const p4 = mbxPolar(cx, cy, rIn, startDeg);
+  const large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+  return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)} L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)} A ${rIn} ${rIn} 0 ${large} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)} Z`;
+}
+function normTouchZones(raw) {
+  const tz = (raw && typeof raw === "object") ? raw : {};
+  const mk = (obj, defSeg) => ({
+    enabled: Boolean(obj && obj.enabled),
+    segments: Math.max(1, Math.min(12, Number((obj && obj.segments) || defSeg || 4))),
+    offset_deg: Number((obj && obj.offset_deg) || 0),
+    zone_mask: (obj && obj.zone_mask !== undefined && obj.zone_mask !== null) ? Number(obj.zone_mask) : 0xFFFF,
+    labels: Array.isArray(obj && obj.labels) ? obj.labels.slice() : []
+  });
+  return {
+    hue_ring: mk(tz.hue_ring, 6),
+    cct_bar: mk(tz.cct_bar, 4),
+    sat_bar: mk(tz.sat_bar, 4),
+    bri_bar: mk(tz.bri_bar, 4)
+  };
+}
+function __mlrsSyncMainPanelHoldUi(panelInst, _a0, _a1, _a2, _a3, _meta) {
+  try {
+    if (panelInst && typeof panelInst._updateYaml === "function") panelInst._updateYaml();
+  } catch (_) {}
+}
 class MilightRemoteStudioPanel extends HTMLElement {
   constructor() {
     super();
@@ -853,7 +898,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           res.studio_meta = prev.studio_meta;
         }
         if (Array.isArray(res.hub_remotes) && res.hub_remotes.length > 0) {
-          this._remotes = res.hub_remotes.map((x, idx) => (typeof _normalizeRemoteRecord === "function" ? _normalizeRemoteRecord(x, idx) : x));
+          this._remotes = res.hub_remotes.map((x, idx) => (typeof this._normalizeRemoteRecord === "function" ? this._normalizeRemoteRecord(x, idx) : x));
         } else if (Array.isArray(prev.hub_remotes) && prev.hub_remotes.length > 0) {
           res.hub_remotes = prev.hub_remotes;
         }
@@ -1674,7 +1719,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       ];
       const seenHx = new Set();
       const realRemotes = rawRemPool
-        .map((r, i) => (typeof _normalizeRemoteRecord === "function" ? _normalizeRemoteRecord(r, i) : r))
+        .map((r, i) => (typeof this._normalizeRemoteRecord === "function" ? this._normalizeRemoteRecord(r, i) : r))
         .filter((r) => {
           if (!r || r.isSampleCatalog) return false;
           const hx = String(r.hex_id || r.hex || "").trim().toUpperCase();
