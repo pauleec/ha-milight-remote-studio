@@ -2,3 +2,20 @@ __pycache__/
 *.py[cod]
 .DS_Store
 *.swp
+
+# Secret, backup & build artifact guardrails (Waves 22-26)
+*settings_backup*.json
+*secret*
+*token*
+.env*
+*.pem
+*.key
+*credentials*
+node_modules/
+dist/
+build/
+*.bin
+*.elf
+*.tar*
+*.zip
+*.log

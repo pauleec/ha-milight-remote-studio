@@ -217,13 +217,111 @@ def _build_controls_for_state(domain: str, st: State) -> list[dict[str, Any]]:
     return ctrls
 
 
+def _extract_real_power_w(attrs: dict[str, Any]) -> float | None:
+    """Return real finite numeric power in watts ONLY when exposed by the entity."""
+    for key in ("current_power_w", "power", "load_power"):
+        raw = attrs.get(key)
+        if raw is None or isinstance(raw, bool):
+            continue
+        try:
+            val = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if val == val and abs(val) != float("inf"):
+            return round(val, 2)
+    return None
+
+
+def _extract_mapped_entity_ids(hass: HomeAssistant) -> set[str]:
+    mapped: set[str] = set()
+    store = hass.data.get(DOMAIN, {}) or {}
+    for ru in (store.get("_smart_rules") or []):
+        if not isinstance(ru, dict) or not ru.get("enabled", True):
+            continue
+        for k in ("entity_id", "target_entity_id", "targetEntityId"):
+            eid = str(ru.get(k) or "").strip()
+            if eid and "." in eid:
+                mapped.add(eid)
+        spec = ru.get("ruleSpec") or {}
+        if isinstance(spec, dict):
+            eid2 = str(spec.get("entity_id") or spec.get("target_entity_id") or "").strip()
+            if eid2 and "." in eid2:
+                mapped.add(eid2)
+    return mapped
+
+
+_OTHER_ASSISTANT_RE = re.compile(
+    r"(echo|alexa|fire_?tv|firetv|bedside_dot|do_not_disturb|_wha\b|\bwha\b|everywhere|announcements|communications)",
+    re.I,
+)
+_OTHER_HELPER_RE = re.compile(
+    r"(security_camera|_(flip|motion|video|recording|infrared|night_vision|siren|privacy|osd|ptz|watermark|ungroup|autoplay|crossfade|loudness|child_lock|auto_update|schedule|status_light|touch_controls|surround_)|night_sound|speech_enhancement|tv_autoplay|ungroup_on_autoplay|touch_controls|status_light)",
+    re.I,
+)
+_USEFUL_AUDIO_SUB_RE = re.compile(
+    r"(loudness|crossfade|night_sound|speech_enhancement|surround_enabled)",
+    re.I,
+)
+_CHILD_PARENT_DOMAINS = {"media_player", "camera", "climate", "fan", "cover"}
+
+
+def _short_sub_label(name: str, eid: str) -> str:
+    txt = str(name or eid or "").strip()
+    low = f"{eid} {txt}".lower()
+    if "crossfade" in low:
+        return "Crossfade"
+    if "loudness" in low:
+        return "Loudness"
+    if "night_sound" in low or "night sound" in low:
+        return "Night Sound"
+    if "speech_enhancement" in low or "speech enhancement" in low:
+        return "Speech"
+    if "surround_music_full_volume" in low or "surround music" in low:
+        return "Surround Full"
+    if "surround_enabled" in low or "surround enabled" in low:
+        return "Surround"
+    if "ungroup_on_autoplay" in low or "ungroup" in low:
+        return "Ungroup Auto"
+    if "tv_autoplay" in low or "autoplay" in low:
+        return "TV Autoplay"
+    if "status_light" in low or "status light" in low:
+        return "Status LED"
+    if "touch_controls" in low or "touch controls" in low:
+        return "Touch Ctrl"
+    return txt
+
+
 def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
     ent_reg = er.async_get(hass)
     dev_reg = dr.async_get(hass)
     area_reg = ar.async_get(hass)
 
+    mapped_eids = _extract_mapped_entity_ids(hass)
+    all_states = list(hass.states.async_all())
+
+    # Map device_id -> parent domains (media_player, camera, climate, fan, cover) & primary media_player eid
+    dev_parent_domains: dict[str, set[str]] = {}
+    dev_media_parent: dict[str, str] = {}
+    media_prefix_parent: list[tuple[str, str]] = []
+    for st0 in all_states:
+        e0 = ent_reg.async_get(st0.entity_id)
+        if e0 and e0.device_id and st0.domain in _CHILD_PARENT_DOMAINS:
+            dev_parent_domains.setdefault(e0.device_id, set()).add(st0.domain)
+            if st0.domain == "media_player" and e0.device_id not in dev_media_parent:
+                dev_media_parent[e0.device_id] = st0.entity_id
+        if st0.domain == "media_player":
+            obj_id = st0.entity_id.split(".", 1)[1].lower()
+            if obj_id:
+                media_prefix_parent.append((obj_id, st0.entity_id))
+                parts = [p for p in obj_id.split("_") if p]
+                # Handle duplicated Sonos slugs like kitchen_kitchen -> kitchen
+                if len(parts) >= 2 and parts[0] == parts[1]:
+                    media_prefix_parent.append((parts[0], st0.entity_id))
+    media_prefix_parent.sort(key=lambda pair: len(pair[0]), reverse=True)
+
     out: list[dict[str, Any]] = []
-    for st in hass.states.async_all():
+    by_eid: dict[str, dict[str, Any]] = {}
+    for st in all_states:
         domain = st.domain
         if domain not in CONTROLLABLE_DOMAINS:
             continue
@@ -236,10 +334,18 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             is_fan_helper = True
         e_entry = ent_reg.async_get(eid)
         platform = e_entry.platform if e_entry else str(st.attributes.get("platform") or "")
+        dev_id = e_entry.device_id if e_entry else None
+        ent_cat = (
+            str(e_entry.entity_category.value)
+            if e_entry and e_entry.entity_category is not None
+            else None
+        )
+        hidden_by = str(e_entry.hidden_by) if e_entry and e_entry.hidden_by is not None else None
+        disabled_by = str(e_entry.disabled_by) if e_entry and e_entry.disabled_by is not None else None
         uid = e_entry.unique_id if e_entry else ""
         area_id = e_entry.area_id if e_entry else None
-        if not area_id and e_entry and e_entry.device_id:
-            d_entry = dev_reg.async_get(e_entry.device_id)
+        if not area_id and dev_id:
+            d_entry = dev_reg.async_get(dev_id)
             if d_entry:
                 area_id = d_entry.area_id
         area_obj = area_reg.async_get_area(area_id) if area_id else None
@@ -251,6 +357,8 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
 
         s_val = st.state
         badge_state = s_val.capitalize()
+        vol_pct: int | None = None
+        is_muted: bool | None = None
         if domain == "climate" and s_val != "off":
             t_cur = st.attributes.get("temperature") or st.attributes.get("current_temperature")
             badge_state = f"{s_val.capitalize()} {t_cur}\u00b0C" if t_cur is not None else s_val.capitalize()
@@ -260,6 +368,17 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         elif domain == "cover":
             pos = st.attributes.get("current_position")
             badge_state = f"{pos}%" if pos is not None else s_val.capitalize()
+        elif domain == "media_player":
+            raw_vol = st.attributes.get("volume_level")
+            if raw_vol is not None:
+                try:
+                    vol_pct = max(0, min(100, int(round(float(raw_vol) * 100))))
+                except (TypeError, ValueError):
+                    vol_pct = None
+            if st.attributes.get("is_volume_muted") is not None:
+                is_muted = bool(st.attributes.get("is_volume_muted"))
+            if vol_pct is not None and s_val not in ("unavailable", "unknown"):
+                badge_state = f"{s_val.capitalize()} {vol_pct}%"
 
         sup_feat = int(st.attributes.get("supported_features") or 0)
         supports_set_pos = bool(sup_feat & 4) if domain == "cover" else False
@@ -277,6 +396,69 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             or re.search(r"^\[(Virtual|TwinCraft|ASH|GSH)\]", friendly, re.I)
             or re.search(r"^(light|cover|fan|climate|switch|lock|humidifier)\.(ash|gsh)_", eid, re.I)
         )
+        is_miboxer_light = bool(
+            domain == "light" and (
+                eid.startswith("light.milight_hub_")
+                or (platform == DOMAIN and not is_virt_3d)
+                or eid in ("light.all_lights", "light.indoor_lights", "light.outdoor_lights")
+            )
+        )
+        is_mapped = eid in mapped_eids
+        real_power_w = _extract_real_power_w(st.attributes) if domain == "switch" else None
+
+        # Detect parent entity & classify "Other" (assistants, diagnostics/config, child sub-settings)
+        parent_eid: str | None = None
+        parent_doms = dev_parent_domains.get(dev_id, set()) if dev_id else set()
+        if domain == "switch":
+            if dev_id and dev_id in dev_media_parent:
+                parent_eid = dev_media_parent[dev_id]
+            elif not (parent_doms - {"media_player"}) and not re.search(r"security_camera|_(flip|motion|video|recording|infrared|night_vision|siren|privacy|osd|ptz|watermark)", f"{eid} {friendly}", re.I):
+                if re.search(r"(crossfade|loudness|tv_autoplay|ungroup|night_sound|speech_enhancement|status_light|touch_controls|surround)", f"{eid} {friendly}", re.I):
+                    obj_sw = eid.split(".", 1)[1].lower()
+                    for pfx, mp_eid in media_prefix_parent:
+                        if obj_sw.startswith(pfx + "_"):
+                            parent_eid = mp_eid
+                            break
+
+        other_reason: str | None = None
+        if not is_mapped:
+            if ent_cat in ("config", "diagnostic"):
+                other_reason = f"entity_category:{ent_cat}"
+            elif hidden_by or disabled_by:
+                other_reason = "hidden_or_disabled"
+            elif domain == "switch" and (parent_eid or bool(parent_doms)):
+                other_reason = "child_sub_setting"
+            elif platform == "alexa_devices" or _OTHER_ASSISTANT_RE.search(f"{eid} {friendly}"):
+                other_reason = "voice_assistant"
+            elif _OTHER_HELPER_RE.search(f"{eid} {friendly}"):
+                other_reason = "helper_toggle"
+            elif is_fan_helper:
+                other_reason = "fan_helper"
+
+        is_other = bool(other_reason)
+        if is_virt_3d:
+            curated_rank = 90
+        elif is_mapped:
+            curated_rank = 0
+        elif is_other:
+            curated_rank = 80
+        elif domain == "cover":
+            curated_rank = 1
+        elif domain == "fan":
+            curated_rank = 2
+        elif domain == "climate":
+            curated_rank = 3
+        elif domain == "light":
+            curated_rank = 4
+        elif domain == "switch":
+            curated_rank = 5
+        elif domain == "lock":
+            curated_rank = 6
+        elif domain == "media_player":
+            curated_rank = 7
+        else:
+            curated_rank = 20
+
         t_rec: dict[str, Any] = {
             "key": eid,
             "entity_id": eid,
@@ -293,6 +475,19 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "supports_set_position": supports_set_pos,
             "is_timed_rf_default": (domain == "cover" and not supports_set_pos),
             "isVirtual3d": is_virt_3d,
+            "is_miboxer_light": is_miboxer_light,
+            "device_id": dev_id,
+            "platform": platform,
+            "entity_category": ent_cat,
+            "hidden_by": hidden_by,
+            "disabled_by": disabled_by,
+            "is_mapped": is_mapped,
+            "is_other_entity": is_other,
+            "other_reason": other_reason,
+            "parent_entity_id": parent_eid,
+            "curated_rank": curated_rank,
+            "power_w": real_power_w,
+            "sub_controls": [] if domain == "media_player" else None,
             "controls": _build_controls_for_state(domain, st),
         }
         if domain == "fan":
@@ -301,6 +496,18 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             t_rec["percentage_step"] = fan_pct_step or round(100.0 / (fan_speed_count or 6), 2)
             t_rec["speed_count"] = fan_speed_count
             t_rec["preset_modes"] = fan_presets
+            t_rec["percentage"] = st.attributes.get("percentage")
+        elif domain == "cover":
+            t_rec["current_position"] = st.attributes.get("current_position")
+        elif domain == "climate":
+            t_rec["current_temperature"] = st.attributes.get("current_temperature")
+            t_rec["temperature"] = st.attributes.get("temperature")
+            t_rec["hvac_mode"] = s_val
+        elif domain == "media_player":
+            t_rec["volume_level"] = vol_pct
+            t_rec["is_volume_muted"] = is_muted
+            t_rec["media_title"] = st.attributes.get("media_title")
+            t_rec["media_source"] = st.attributes.get("source")
         elif domain == "select":
             opts = list(st.attributes.get("options") or [])
             t_rec["options"] = opts
@@ -318,12 +525,30 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             t_rec["isFanHelper"] = is_fan_helper
             t_rec["speed_count"] = max(2, min(12, int(round((n_max - n_min) / n_step)) if n_step > 0 else 6))
         out.append(t_rec)
+        by_eid[eid] = t_rec
+
+    # Fold child switches onto their parent media_player tile as sub_controls
+    for item in out:
+        p_eid = item.get("parent_entity_id")
+        if p_eid and p_eid in by_eid and by_eid[p_eid].get("kind") == "media_player":
+            sub_list = by_eid[p_eid].setdefault("sub_controls", [])
+            sub_eid = item["entity_id"]
+            sub_name = item["name"]
+            sub_list.append({
+                "entity_id": sub_eid,
+                "label": sub_name,
+                "shortLabel": _short_sub_label(sub_name, sub_eid),
+                "state": item["state"],
+                "isOn": str(item["state"]).lower() == "on",
+                "useful": bool(_USEFUL_AUDIO_SUB_RE.search(f"{sub_eid} {sub_name}")),
+            })
 
     out.sort(key=lambda x: (
         1 if x.get("isVirtual3d") else 0,
+        1 if x.get("is_other_entity") else 0,
+        int(x.get("curated_rank", 20)),
         1 if str(x.get("state") or "").lower() in ("unavailable", "unknown") else 0,
-        str(x.get("room") or ""),
-        str(x.get("name") or ""),
+        str(x.get("name") or "").lower(),
     ))
     return out
 
@@ -1662,6 +1887,7 @@ async def execute_ha_smart_rule(
     runtime_mem: dict[str, dict[str, Any]],
     incoming_pct: float | None = None,
     blocking: bool = False,
+    step_dir: int = 0,
 ) -> dict[str, Any]:
     """Execute Continuous Slider, Step-Cycle, Preset-Jump, or Binary/Enum rule on any HA entity!"""
     eid = str(rule.get("entity_id") or "")
@@ -1683,7 +1909,25 @@ async def execute_ha_smart_rule(
     turn_off = False
     target_val: float | int | str | None = None
 
-    if mode == "slider_range":
+    if step_dir != 0 and mode in ("slider_range", "step_cycle"):
+        steps_n = max(2, min(12, int(spec.get("steps") or 6)))
+        step_sz = max(5.0, (max_v - min_v) / float(steps_n))
+        base_v = mem.get("lastVal")
+        if base_v is None and cur_st is not None:
+            for attr_k in ("percentage", "current_position", "temperature", "color_temp_kelvin"):
+                av = cur_st.attributes.get(attr_k)
+                if isinstance(av, (int, float)):
+                    base_v = float(av)
+                    break
+            if base_v is None and isinstance(cur_st.attributes.get("brightness"), (int, float)):
+                base_v = round((float(cur_st.attributes["brightness"]) / 255.0) * 100.0)
+        cur_num = float(base_v) if isinstance(base_v, (int, float)) else ((min_v + max_v) / 2.0)
+        nxt = max(min_v, min(max_v, cur_num + (step_dir * step_sz)))
+        target_val = int(round(nxt))
+        turn_off = target_val <= 0 and min_v == 0 and ctrl_id in ("speed", "brightness", "volume")
+        mem["isOn"] = not turn_off
+        mem["lastVal"] = target_val
+    elif mode == "slider_range":
         pct01 = max(0.0, min(100.0, float(incoming_pct if incoming_pct is not None else 50.0))) / 100.0
         target_val = round(min_v + pct01 * (max_v - min_v))
         if target_val <= 0 and min_v == 0 and ctrl_id in ("speed", "brightness", "volume"):

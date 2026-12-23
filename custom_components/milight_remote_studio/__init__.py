@@ -4,9 +4,13 @@ from .smart_home_bridge import MilightStudioBrandIconView
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import asyncio
+import hashlib
+import hmac
+import ipaddress
 import json
 import logging
 import re
+import secrets
 import time
 from pathlib import Path
 from typing import Any
@@ -1385,6 +1389,727 @@ class MilightStudioMetaView(HomeAssistantView):
             return self.json({"error": str(err)}, status_code=502)
 
 
+def _is_private_lan_request(request: web.Request) -> bool:
+    raw = str(request.remote or "").strip()
+    if raw in ("127.0.0.1", "::1"):
+        xff = str(request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+        if xff:
+            raw = xff
+    if not raw:
+        return False
+    try:
+        ip = ipaddress.ip_address(raw)
+        if ip.is_loopback or ip.is_private or ip.is_link_local:
+            return True
+    except ValueError:
+        return False
+    return False
+
+
+def _get_or_create_twin_token(hass: HomeAssistant) -> str:
+    store = hass.data.setdefault(DOMAIN, {})
+    tok = store.get("_twin_token")
+    if isinstance(tok, str) and len(tok) >= 16:
+        return tok
+    tok_path = Path(hass.config.config_dir) / ".storage" / "milight_remote_studio_twin_token"
+    try:
+        if tok_path.exists():
+            saved = tok_path.read_text(encoding="utf-8").strip()
+            if len(saved) >= 16:
+                store["_twin_token"] = saved
+                return saved
+    except Exception:
+        pass
+    new_tok = secrets.token_urlsafe(18)
+    try:
+        tok_path.parent.mkdir(parents=True, exist_ok=True)
+        tok_path.write_text(new_tok, encoding="utf-8")
+    except Exception:
+        pass
+    store["_twin_token"] = new_tok
+    return new_tok
+
+
+def _twin_registry_path(hass: HomeAssistant) -> Path:
+    return Path(hass.config.config_dir) / ".storage" / "milight_remote_studio_twin_registry.json"
+
+
+def _load_twin_registry(hass: HomeAssistant) -> dict[str, Any]:
+    store = hass.data.setdefault(DOMAIN, {})
+    reg = store.get("_twin_registry")
+    if isinstance(reg, dict):
+        return reg
+    reg = {}
+    p = _twin_registry_path(hass)
+    try:
+        if p.exists():
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                reg = raw
+    except Exception:
+        pass
+    store["_twin_registry"] = reg
+    return reg
+
+
+def _save_twin_registry(hass: HomeAssistant, reg: dict[str, Any]) -> None:
+    store = hass.data.setdefault(DOMAIN, {})
+    store["_twin_registry"] = reg
+    p = _twin_registry_path(hass)
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(reg, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _resolve_active_hub_url(hass: HomeAssistant) -> str:
+    domain_store = hass.data.get(DOMAIN, {})
+    active = next((v for k, v in domain_store.items() if not str(k).startswith("_") and isinstance(v, dict) and "config" in v), None)
+    url = str((active or {}).get("config", {}).get(CONF_HUB_URL) or "").rstrip("/")
+    if not url:
+        entries = hass.config_entries.async_entries(DOMAIN)
+        if entries:
+            e0 = entries[0]
+            url = str(e0.options.get(CONF_HUB_URL) or e0.data.get(CONF_HUB_URL) or "").rstrip("/")
+    return url or "http://192.168.7.121"
+
+
+def _lookup_twin_remote(hass: HomeAssistant, remote_id: str) -> dict[str, Any] | None:
+    key = str(remote_id or "").strip()
+    if not key:
+        return None
+    reg = _load_twin_registry(hass)
+    for k in (key, key.upper(), key.replace("0x", "0X"), re.sub(r"[^a-zA-Z0-9_-]", "_", key)):
+        if k in reg and isinstance(reg[k], dict):
+            return reg[k]
+    # Also fallback to live remotes_cache
+    store = hass.data.get(DOMAIN, {})
+    for k, v in store.items():
+        if str(k).startswith("_") or not isinstance(v, dict):
+            continue
+        rems = v.get("remotes") or {}
+        if key.upper() in rems:
+            r = rems[key.upper()]
+            return {
+                "id": key,
+                "name": r.get("name") or r.get("visual_model") or key,
+                "baseModelId": r.get("visual_model") or r.get("model") or "FUT089",
+                "model": r.get("visual_model") or r.get("model") or "FUT089",
+                "hexId": r.get("hex") or key.upper(),
+                "device_id": r.get("device_id") or 0,
+                "remote_type": r.get("remote_type") or "fut089",
+                "num_zones": r.get("num_zones") or 8,
+                "relayTargetHex": r.get("linked_hex_id") or "",
+                "facia": r.get("facia"),
+                "touchZones": r.get("touchZones") or r.get("touch_zones"),
+            }
+    return None
+
+
+def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
+    payload_json = json.dumps(rem, ensure_ascii=False).replace("</", "<\\/")
+    tok_json = json.dumps(token)
+    title = str(rem.get("name") or rem.get("baseModelId") or "Virtual Remote").replace("<", "&lt;").replace(">", "&gt;")
+    base_id = str(rem.get("baseModelId") or rem.get("model") or "FUT089").replace("<", "&lt;").replace(">", "&gt;")
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>{title} — MiBoxer Virtual Twin</title>
+<style>
+  html,body{{margin:0;padding:0;width:100%;height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;background:radial-gradient(circle at 50% 20%,#112a4a 0%,#061121 78%);color:#f8fafc;user-select:none;-webkit-tap-highlight-color:transparent}}
+  body.night{{background:radial-gradient(circle at 50% 20%,#0a0f1c 0%,#02040a 80%)}}
+  .wrap{{display:flex;flex-direction:column;height:100dvh;padding:6px 8px calc(10px + env(safe-area-inset-bottom,0px));box-sizing:border-box;gap:6px;align-items:center;justify-content:space-between}}
+  .twin-ripple{{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:999px;pointer-events:none;background:radial-gradient(circle,rgba(56,189,248,0.65) 0%,rgba(56,189,248,0) 70%);animation:twinRipple 180ms ease-out forwards;z-index:99}}
+  @keyframes twinRipple{{from{{transform:scale(0.35);opacity:0.95}}to{{transform:scale(1.65);opacity:0}}}}
+  .hdr{{width:100%;max-width:540px;min-height:36px;max-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(125,211,252,0.28);backdrop-filter:blur(12px);box-sizing:border-box;flex-shrink:0}}
+  .ttl{{font-size:13.5px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+  .sub{{font-size:10.5px;color:#94a3b8;font-family:monospace;line-height:1.1}}
+  .hdr-acts{{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}}
+  .bar{{display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:540px;width:100%;flex-shrink:0}}
+  .bar.is-open{{display:flex}}
+  .btn{{appearance:none;border:1px solid rgba(125,211,252,0.38);background:rgba(2,132,199,0.22);color:#e0f2fe;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;min-height:28px;line-height:1}}
+  .btn.active{{background:#0284c7;color:#fff;border-color:#38bdf8}}
+  .stage{{position:relative;flex:1;width:100%;max-width:none!important;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}}
+  .layer{{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}}
+  .layer svg{{display:block;max-width:100%;max-height:100%}}
+  .foot{{width:100%;max-width:540px;max-height:34px;padding:4px 10px;border-radius:10px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.22);font-size:11px;text-align:center;color:#bae6fd;font-family:ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;flex-shrink:0}}
+  .relay{{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.18);color:#bae6fd;border:1px solid rgba(56,189,248,0.35);white-space:nowrap}}
+  .cand-bar{{display:none;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;max-width:540px;width:100%;flex-shrink:0;padding:2px 4px;box-sizing:border-box}}
+  .cand-bar.is-open{{display:flex}}
+  .cand-lbl{{font-size:10.5px;font-weight:800;color:#bae6fd;white-space:nowrap}}
+  .cand-btn{{appearance:none;border:1px solid rgba(125,211,252,0.4);background:rgba(15,23,42,0.68);color:#e0f2fe;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;min-height:28px;line-height:1}}
+  .cand-btn.active{{background:#0284c7;color:#fff;border-color:#7dd3fc;box-shadow:0 0 0 1px rgba(125,211,252,0.45)}}
+  .order-cta{{display:none;align-items:center;justify-content:center;gap:6px;max-width:540px;width:100%;min-height:44px;padding:8px 12px;border-radius:999px;background:linear-gradient(135deg,#0284c7,#0369a1);border:1px solid rgba(125,211,252,0.55);color:#fff;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer;box-sizing:border-box;flex-shrink:0}}
+  .order-cta.is-open{{display:inline-flex}}
+</style>
+<script src="/{DOMAIN}_static/miboxer_catalog.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div style="min-width:0;flex:1"><div class="ttl">{title}</div><div class="sub" id="subMeta">{base_id}</div></div>
+    <div class="hdr-acts" id="hdrActs">
+      <span class="relay" id="relayBadge" style="display:none"></span>
+    </div>
+  </div>
+  <div class="cand-bar" id="twinCandidateBar" data-twin-candidate-bar="1"></div>
+  <div class="bar" id="twinToolbar"></div>
+  <div class="stage" id="twinStage">
+    <div class="layer" id="underLayer" style="display:none"></div>
+    <div class="layer" id="overLayer"></div>
+  </div>
+  <a class="order-cta" id="twinOrderCta" data-twin-order-cta="1" href="#"></a>
+  <div class="foot" id="statusBar">Tap any button or slide to control live</div>
+</div>
+<script>
+(function(){{
+  const REM = {payload_json};
+  const TOK = {tok_json};
+  const Cat = window.MiBoxerCatalog;
+  const SPI_EXCL = new Set(['B6','C6','C9','C10']);
+  const initQ = new URLSearchParams(window.location.search);
+  let twLang = (String(initQ.get('lang') || '').toLowerCase().startsWith('zh') || (String(localStorage.getItem('mlrs_ui_lang_v1') || '').toLowerCase().startsWith('zh') && !String(initQ.get('lang') || '').toLowerCase().startsWith('en'))) ? 'zh' : 'en';
+  const twT = (en, zh) => twLang === 'zh' ? zh : en;
+  function pulseFeedback(ev) {{
+    try {{ if (navigator.vibrate) navigator.vibrate(10); }} catch (_) {{}}
+    if (ev && typeof ev.clientX === 'number') {{
+      const rp = document.createElement('div');
+      rp.className = 'twin-ripple';
+      rp.style.left = ev.clientX + 'px'; rp.style.top = ev.clientY + 'px';
+      document.body.appendChild(rp);
+      setTimeout(() => rp.remove(), 200);
+    }}
+  }}
+  const sub = document.getElementById('subMeta');
+  const relayEl = document.getElementById('relayBadge');
+  if (relayEl && REM.relayTargetHex) {{
+    relayEl.style.display = 'inline-flex';
+    relayEl.textContent = '⇄ ' + REM.relayTargetHex;
+  }}
+  function resolveMod(mid) {{
+    const up = String(mid || 'FUT089').trim().toUpperCase();
+    return (Cat && Cat.MODELS && (Cat.MODELS.find(m => m.id === up && !m.isCustom) || Cat.MODELS.find(m => m.id === up) || Cat.MODELS[0])) || {{ id: up, zones: REM.num_zones || 8 }};
+  }}
+  function buildCandidateList() {{
+    const out = [];
+    const seen = new Set();
+    const q = new URLSearchParams(window.location.search);
+    const qCands = (q.get('candidates') || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    const srcCands = Array.isArray(REM.candidateModels) && REM.candidateModels.length ? REM.candidateModels
+      : (REM.facia && Array.isArray(REM.facia.candidateModels) ? REM.facia.candidateModels : []);
+    const merged = [REM.baseModelId || REM.model || 'FUT089'].concat(qCands, srcCands);
+    merged.forEach(c => {{
+      const u = String(c || '').trim().toUpperCase();
+      if (u && !SPI_EXCL.has(u) && !seen.has(u)) {{ seen.add(u); out.push(u); }}
+    }});
+    return out;
+  }}
+  const isTryOut = Boolean(REM.isVirtualTryOut || (REM.facia && REM.facia.isVirtualTryOut) || new URLSearchParams(window.location.search).get('tryout') === '1');
+  const candidateModels = buildCandidateList();
+  let activeModelId = candidateModels[0] || String(REM.baseModelId || REM.model || 'FUT089').toUpperCase();
+  let baseMod = resolveMod(activeModelId);
+  let isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod)));
+  function adaptFaciaForModel(srcFacia, targetMod) {{
+    if (!srcFacia) return null;
+    try {{
+      const f = JSON.parse(JSON.stringify(srcFacia));
+      const maxZ = Math.max(1, Math.min(8, Number((targetMod && targetMod.zones) || 4)));
+      if (f.pads && typeof f.pads === 'object') {{
+        const nextPads = {{}};
+        Object.keys(f.pads).forEach(k => {{
+          const m = /^zone_(\d+)$/.exec(k);
+          if (m && Number(m[1]) > maxZ) return;
+          nextPads[k] = f.pads[k];
+        }});
+        f.pads = nextPads;
+      }}
+      return f;
+    }} catch (_) {{ return srcFacia; }}
+  }}
+  function syncMetaAndOrderCta() {{
+    if (sub) sub.textContent = activeModelId + ' · ' + (REM.hexId || '');
+    const ord = document.getElementById('twinOrderCta');
+    if (ord) {{
+      const show = candidateModels.length > 1 || isTryOut;
+      ord.classList.toggle('is-open', show);
+      if (show) {{
+        ord.textContent = twT('🛒 Love ' + activeModelId + '? Order Panel & Glow Stencil →', '🛒 喜欢 ' + activeModelId + '？定制面板与夜光贴膜 →');
+        const href = '/milight_remote_studio?openOrderModel=' + encodeURIComponent(activeModelId) + '&remote=' + encodeURIComponent(REM.id || '');
+        ord.setAttribute('href', href);
+        ord.onclick = (ev) => {{
+          if (window.opener && typeof window.opener.postMessage === 'function') {{
+            try {{
+              window.opener.postMessage({{ type: 'MLRS_OPEN_ORDER_STEP4', model: activeModelId, remoteId: REM.id || '' }}, '*');
+              ev.preventDefault();
+              window.opener.focus();
+            }} catch (_) {{}}
+          }}
+        }};
+      }}
+    }}
+  }}
+  function renderCandidateBar() {{
+    const cb = document.getElementById('twinCandidateBar');
+    if (!cb) return;
+    if (candidateModels.length <= 1) {{ cb.classList.remove('is-open'); cb.innerHTML = ''; return; }}
+    cb.classList.add('is-open');
+    cb.innerHTML = '<span class="cand-lbl">' + twT('⇄ Try Form Factor:', '⇄ 切换面板型号:') + '</span>' + candidateModels.map(mid =>
+      '<button type="button" class="cand-btn' + (mid === activeModelId ? ' active' : '') + '" data-twin-cand="' + mid + '">' + mid + '</button>'
+    ).join('');
+    cb.querySelectorAll('[data-twin-cand]').forEach(btn => {{
+      btn.onclick = () => {{
+        const nextMid = btn.getAttribute('data-twin-cand');
+        if (!nextMid || nextMid === activeModelId) return;
+        activeModelId = nextMid;
+        baseMod = resolveMod(activeModelId);
+        isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod)));
+        vsm = makeVsm(activeModelId);
+        window.__twinVsm = vsm;
+        activeZone = 1;
+        syncMetaAndOrderCta();
+        renderCandidateBar();
+        renderToolbar();
+        renderStage();
+      }};
+    }});
+  }}
+  let night = false, peel = 0, activeZone = 1;
+  const underEl = document.getElementById('underLayer');
+  const overEl = document.getElementById('overLayer');
+  const stBar = document.getElementById('statusBar');
+  const tb = document.getElementById('twinToolbar');
+  const vsmBadge = document.createElement('div');
+  vsmBadge.style.cssText = 'display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0;flex-wrap:wrap;';
+  vsmBadge.innerHTML = '<span data-vsm-mode-pill="1" style="display:none;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(2,132,199,.18);color:#e0f2fe;border:1px solid rgba(56,189,248,.4)"></span><span data-vsm-timer="1" style="display:none;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(14,116,144,.28);color:#bae6fd;border:1px solid rgba(125,211,252,.5)"></span>';
+  if (stBar && stBar.parentElement) stBar.parentElement.insertBefore(vsmBadge, stBar);
+
+  function sendAct(act, val, z) {{
+    stBar.textContent = 'TX [' + (REM.hexId || REM.id) + ' Z' + z + '] → ' + act + (val !== undefined && val !== '' ? '=' + val : '');
+    fetch('/api/{DOMAIN}/twin_act?token=' + encodeURIComponent(TOK), {{
+      method: 'POST', headers: {{ 'Content-Type': 'application/json' }},
+      body: JSON.stringify({{ remote: REM.id, hexId: REM.hexId, zone: z, action: act, value: val }})
+    }}).then(r => r.json()).then(d => {{
+      if (d && d.ok) stBar.textContent = '✓ ' + (d.dispatched || (act + ' Z' + z));
+    }}).catch(() => {{}});
+  }}
+  function makeVsm(mid) {{
+    return (Cat && Cat.createVirtualRemoteStateMachine) ? Cat.createVirtualRemoteStateMachine(mid, {{
+      onEmit: (r) => sendAct(r.action, r.value, (r.groupId !== undefined && r.groupId !== null) ? r.groupId : activeZone),
+      onStateChange: (st) => {{
+        const pill = vsmBadge.querySelector('[data-vsm-mode-pill="1"]');
+        if (pill && st) {{
+          const showPill = /S[12]|FUT006|C3|C4|C12|K3|K5|K6|U3/i.test(mid);
+          pill.style.display = showPill ? 'inline-flex' : 'none';
+          if (showPill) pill.textContent = (mid + ' · ' + (st.ledText || st.ringMode.toUpperCase()));
+        }}
+        const tm = vsmBadge.querySelector('[data-vsm-timer="1"]');
+        if (tm && st) {{
+          tm.style.display = st.countdownSec > 0 ? 'inline-flex' : 'none';
+          if (st.countdownSec > 0) tm.textContent = '60S OFF: ' + st.countdownSec + 's';
+        }}
+      }}
+    }}) : null;
+  }}
+  let vsm = makeVsm(activeModelId);
+  window.__twinVsm = vsm;
+
+  function renderStage() {{
+    document.body.classList.toggle('night', night);
+    if (!Cat || !Cat.renderModelSvg) {{ overEl.innerHTML = '<div>Catalog unavailable</div>'; return; }}
+    if (isSt && peel > 0) {{
+      underEl.style.display = 'flex';
+      underEl.innerHTML = Cat.renderModelSvg(baseMod.id, {{ uid: 'tw_bare_' + activeModelId, activeZone, size: 'large' }});
+      overEl.style.clipPath = 'inset(0 ' + peel + '% 0 0)';
+    }} else {{
+      underEl.style.display = 'none';
+      overEl.style.clipPath = 'none';
+    }}
+    const effFacia = isSt ? adaptFaciaForModel(REM.facia, baseMod) : null;
+    overEl.innerHTML = Cat.renderModelSvg(baseMod.id, {{
+      uid: 'tw_over_' + activeModelId, activeZone, size: 'large',
+      facia: effFacia,
+      touchZones: isSt ? (REM.touchZones || REM.touch_zones) : null,
+      luminousPreview: isSt && night
+    }});
+    if (vsm) vsm.setSvgEl(overEl.querySelector('svg'));
+    overEl.querySelectorAll('[data-zone]').forEach(el => {{
+      el.style.cursor = 'pointer';
+      el.onclick = () => {{
+        activeZone = Number(el.getAttribute('data-zone')) || 1;
+        if (vsm) vsm.press('zone_' + activeZone, activeZone, activeZone);
+        renderStage();
+      }};
+    }});
+    overEl.querySelectorAll('[data-action],[data-pad-key]').forEach(el => {{
+      el.style.cursor = 'pointer';
+      let ht = null, held = false;
+      el.onpointerdown = (ev) => {{
+        pulseFeedback(ev);
+        held = false;
+        ht = setTimeout(() => {{
+          held = true;
+          const act = el.getAttribute('data-pad-key') || el.getAttribute('data-action') || 'on';
+          if (vsm) {{
+            const r = vsm.press(act, el.getAttribute('data-val'), activeZone, {{ hold: true }});
+            if (r && !r.emitRf) stBar.textContent = '◉ Local: ' + (r.reason || r.ringMode || '0 RF');
+          }} else sendAct(act + '_hold', undefined, activeZone);
+        }}, 600);
+      }};
+      const clearH = () => {{ if (ht) {{ clearTimeout(ht); ht = null; }} }};
+      el.onpointerup = clearH; el.onpointercancel = clearH; el.onpointerleave = clearH;
+      el.onclick = () => {{
+        if (held) {{ held = false; return; }}
+        const act = el.getAttribute('data-pad-key') || el.getAttribute('data-action') || 'on';
+        const val = el.getAttribute('data-val');
+        if (vsm) {{
+          const r = vsm.press(act, val !== null ? Number(val) : undefined, activeZone);
+          if (r && !r.emitRf) stBar.textContent = '◉ Local: ' + (r.reason || r.ringMode || '0 RF');
+        }} else sendAct(act, val !== null ? Number(val) : undefined, activeZone);
+      }};
+    }});
+  }}
+
+  function fitTwinSvgToViewport() {{
+    const stageEl = document.getElementById('twinStage');
+    const overSvg = overEl.querySelector('svg');
+    const underSvg = underEl.querySelector('svg');
+    if (!stageEl || !overSvg) return;
+    let vbX = 0, vbY = 0, vbW = 0, vbH = 0;
+    try {{
+      const bb = overSvg.getBBox();
+      if (bb && bb.width > 10 && bb.height > 10) {{
+        const pad = 4;
+        vbX = bb.x - pad; vbY = bb.y - pad;
+        vbW = bb.width + pad * 2; vbH = bb.height + pad * 2;
+      }}
+    }} catch (_) {{}}
+    if (!vbW || !vbH) {{
+      const parts = String(overSvg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {{
+        vbX = parts[0]; vbY = parts[1]; vbW = parts[2]; vbH = parts[3];
+      }} else {{
+        vbW = 106; vbH = 146;
+      }}
+    }}
+    const vbStr = vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH;
+    const stageRect = stageEl.getBoundingClientRect();
+    const availW = Math.max(240, (stageRect.width || window.innerWidth) - 8);
+    const availH = Math.max(300, (stageRect.height || (window.innerHeight - 96)) - 4);
+    let scale = Math.min(availW / vbW, availH / vbH);
+    if (window.innerWidth >= 768) scale = Math.min(scale, 520 / vbW);
+    const wPx = Math.floor(vbW * scale);
+    const hPx = Math.floor(vbH * scale);
+    [overSvg, underSvg].forEach(s => {{
+      if (!s) return;
+      s.setAttribute('viewBox', vbStr);
+      s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      s.removeAttribute('width');
+      s.removeAttribute('height');
+      s.style.setProperty('max-width', 'none', 'important');
+      s.style.setProperty('max-height', 'none', 'important');
+      s.style.setProperty('width', wPx + 'px', 'important');
+      s.style.setProperty('height', hPx + 'px', 'important');
+    }});
+  }}
+
+  function renderToolbar() {{
+    const hdrActs = document.getElementById('hdrActs');
+    if (hdrActs) {{
+      hdrActs.querySelectorAll('.tw-hdr-btn').forEach(x => x.remove());
+      const bl = document.createElement('button');
+      bl.type = 'button'; bl.id = 'twinLangBtn'; bl.setAttribute('data-twin-lang-btn', '1');
+      bl.className = 'btn tw-hdr-btn'; bl.textContent = twLang === 'zh' ? 'EN' : '中文';
+      bl.onclick = () => {{
+        twLang = twLang === 'zh' ? 'en' : 'zh';
+        document.documentElement.lang = twLang === 'zh' ? 'zh-CN' : 'en';
+        try {{ localStorage.setItem('mlrs_ui_lang_v1', twLang === 'zh' ? 'zh-CN' : 'en'); }} catch (_) {{}}
+        if (stBar) stBar.textContent = twT('Tap any button or slide to control live', '点击任意按键或滑动实时控制');
+        syncMetaAndOrderCta(); renderCandidateBar(); renderToolbar();
+      }};
+      hdrActs.appendChild(bl);
+      if (isSt) {{
+        const bn = document.createElement('button');
+        bn.type = 'button'; bn.className = 'btn tw-hdr-btn' + (night ? ' active' : '');
+        bn.textContent = night ? '☀️' : '🌙'; bn.title = night ? twT('Daylight', '日光') : twT('Night Glow', '夜光');
+        bn.onclick = () => {{ night = !night; renderToolbar(); renderStage(); }};
+        const bp = document.createElement('button');
+        bp.type = 'button'; bp.className = 'btn tw-hdr-btn' + (peel > 0 ? ' active' : '');
+        bp.textContent = '◫'; bp.title = twT('X-Ray Peel', '透视');
+        bp.onclick = () => {{ peel = peel > 0 ? 0 : 58; renderToolbar(); renderStage(); }};
+        hdrActs.appendChild(bn); hdrActs.appendChild(bp);
+      }}
+    }}
+    if (stBar && stBar.textContent === 'Tap any button or slide to control live' && twLang === 'zh') stBar.textContent = '点击任意按键或滑动实时控制';
+    if (!isSt || peel <= 0) {{ tb.classList.remove('is-open'); tb.innerHTML = ''; return; }}
+    tb.classList.add('is-open');
+    tb.innerHTML = '<span style="font-size:11px;font-weight:700;color:#bae6fd">' + twT('◫ X-Ray Peel', '◫ 透视对比') + '</span>' +
+      '<input type="range" id="twPeelRng" min="0" max="100" value="' + peel + '" style="flex:1;max-width:220px;accent-color:#38bdf8"/>' +
+      '<span id="twPeelVal" style="font-size:11px;font-family:monospace;min-width:34px;text-align:right">' + peel + '%</span>';
+    tb.querySelector('#twPeelRng').oninput = (e) => {{ peel = Number(e.target.value || 0); const pv = tb.querySelector('#twPeelVal'); if (pv) pv.textContent = peel + '%'; renderStage(); }};
+  }}
+  const _origRenderStage = renderStage;
+  renderStage = function() {{ _origRenderStage(); requestAnimationFrame(() => {{ fitTwinSvgToViewport(); setTimeout(fitTwinSvgToViewport, 60); }}); }};
+  window.addEventListener('resize', fitTwinSvgToViewport, {{ passive: true }});
+  window.addEventListener('orientationchange', fitTwinSvgToViewport, {{ passive: true }});
+  syncMetaAndOrderCta();
+  renderCandidateBar();
+  renderToolbar();
+  renderStage();
+}})();
+</script>
+</body>
+</html>"""
+
+
+class MilightTwinTokenView(HomeAssistantView):
+    url = f"/api/{DOMAIN}/twin_token"
+    name = f"api:{DOMAIN}:twin_token"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        return self.json({"token": _get_or_create_twin_token(hass)})
+
+
+class MilightTwinRegisterView(HomeAssistantView):
+    url = f"/api/{DOMAIN}/twin_register"
+    name = f"api:{DOMAIN}:twin_register"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            body = await request.json()
+        except Exception:
+            return self.json({"ok": False, "error": "Invalid JSON"}, status_code=400)
+        rem = body.get("remote") if isinstance(body, dict) and isinstance(body.get("remote"), dict) else body
+        if not isinstance(rem, dict):
+            return self.json({"ok": False, "error": "Missing remote payload"}, status_code=400)
+        reg = _load_twin_registry(hass)
+        keys = set()
+        for fld in ("id", "hexId", "hex"):
+            val = str(rem.get(fld) or "").strip()
+            if val:
+                keys.add(val)
+                keys.add(val.upper())
+                keys.add(re.sub(r"[^a-zA-Z0-9_-]", "_", val))
+        if not keys:
+            keys.add("default")
+        for k in keys:
+            reg[k] = rem
+        _save_twin_registry(hass, reg)
+        return self.json({"ok": True, "id": rem.get("id") or rem.get("hexId")})
+
+
+class MilightTwinPageView(HomeAssistantView):
+    url = f"/api/{DOMAIN}/twin"
+    name = f"api:{DOMAIN}:twin"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        if not _is_private_lan_request(request):
+            return web.Response(status=403, text="LAN access only")
+        expected = _get_or_create_twin_token(hass)
+        provided = str(request.query.get("token") or "")
+        if not hmac.compare_digest(provided, expected):
+            return web.Response(status=403, text="Invalid or missing twin token")
+        rem_id = str(request.query.get("remote") or "")
+        q_model = str(request.query.get("model") or "").strip().upper()
+        q_cands_raw = str(request.query.get("candidates") or "")
+        q_tryout = str(request.query.get("tryout") or "") == "1"
+        spi_excl = {"B6", "C6", "C9", "C10"}
+        q_cands = [c.strip().upper() for c in q_cands_raw.split(",") if c.strip() and c.strip().upper() not in spi_excl]
+        rem = _lookup_twin_remote(hass, rem_id)
+        if not rem:
+            if q_model or q_cands or q_tryout:
+                rem = {
+                    "id": rem_id or (q_model or "B8"),
+                    "name": rem_id or (q_model or "Virtual Panel"),
+                    "baseModelId": q_model or (q_cands[0] if q_cands else "B8"),
+                    "model": q_model or (q_cands[0] if q_cands else "B8"),
+                    "hexId": "",
+                    "num_zones": 8 if (q_model == "B8") else 4,
+                    "isVirtualTryOut": q_tryout,
+                    "candidateModels": q_cands,
+                    "facia": {"v": 2, "enabled": True, "theme": "matte_black", "panelTitle": "VIRTUAL TRY-OUT", "isVirtualTryOut": q_tryout, "candidateModels": q_cands, "pads": {}},
+                }
+            else:
+                return web.Response(status=404, text=f"Virtual remote '{rem_id}' not found")
+        rem = dict(rem)
+        if q_model:
+            rem["baseModelId"] = q_model
+            rem["model"] = q_model
+        if q_cands:
+            rem["candidateModels"] = q_cands
+        if q_tryout:
+            rem["isVirtualTryOut"] = True
+        return web.Response(text=_render_ha_twin_html(rem, expected), content_type="text/html")
+
+
+class MilightTwinActView(HomeAssistantView):
+    url = f"/api/{DOMAIN}/twin_act"
+    name = f"api:{DOMAIN}:twin_act"
+    requires_auth = False
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        if not _is_private_lan_request(request):
+            return self.json({"ok": False, "error": "LAN access only"}, status_code=403)
+        expected = _get_or_create_twin_token(hass)
+        provided = str(request.query.get("token") or request.headers.get("X-Twin-Token") or "")
+        if not hmac.compare_digest(provided, expected):
+            return self.json({"ok": False, "error": "Invalid twin token"}, status_code=403)
+        try:
+            body = await request.json()
+        except Exception:
+            return self.json({"ok": False, "error": "Invalid JSON"}, status_code=400)
+        rem_id = str(body.get("remote") or body.get("hexId") or "")
+        rem = _lookup_twin_remote(hass, rem_id) or {}
+        action = str(body.get("action") or "on").lower()
+        zone = int(body.get("zone") or 1)
+        val = body.get("value")
+        hex_id = str(rem.get("hexId") or body.get("hexId") or "").upper()
+        relay_hex = str(rem.get("relayTargetHex") or "").upper()
+        eff_hex = relay_hex if relay_hex else hex_id
+        # 1) Dispatch matching HA smart rules if any
+        dispatched = []
+        try:
+            rules = await hass.async_add_executor_job(load_smart_rules, hass)
+            for ru in rules:
+                if not ru.get("enabled", True):
+                    continue
+                ru_hx = str(ru.get("remoteHex") or "").upper()
+                if ru_hx and ru_hx not in (hex_id, eff_hex):
+                    continue
+                ru_z = ru.get("zone")
+                if ru_z not in ("*", None, "") and int(ru_z) != zone:
+                    continue
+                ru_c = str(ru.get("control") or "").lower()
+                if ru_c and ru_c not in ("*", action):
+                    continue
+                await execute_ha_smart_rule(hass, ru, {"action": action, "zone": zone, "value": val, "hex": eff_hex})
+                dispatched.append(str(ru.get("entity_id") or ru.get("name") or "rule"))
+        except Exception as err:
+            _LOGGER.debug("twin_act rule dispatch error: %s", err)
+        # 2) Forward to ESP32 Hub gateway
+        hub_url = _resolve_active_hub_url(hass)
+        try:
+            dev_id = int(eff_hex.replace("0X", ""), 16) if eff_hex.startswith("0X") else int(rem.get("device_id") or 0)
+            rtype = str(rem.get("remote_type") or "fut089")
+            if dev_id > 0:
+                payload: dict[str, Any] = {}
+                if action in ("on", "btn_on", "zone_on", "all_on"):
+                    payload = {"state": "ON"}
+                elif action in ("off", "btn_off", "zone_off", "all_off"):
+                    payload = {"state": "OFF"}
+                elif action in ("set_white", "btn_w"):
+                    payload = {"state": "ON", "command": "set_white"}
+                elif action in ("night_mode", "btn_60s"):
+                    payload = {"command": "night_mode"}
+                elif action == "brightness" and val is not None:
+                    payload = {"state": "ON", "level": max(0, min(100, int(round(float(val)))))}
+                else:
+                    payload = {"command": action}
+                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3.0)) as sess:
+                    await sess.put(f"{hub_url}/gateways/{dev_id}/{rtype}/{zone}", json=payload)
+                dispatched.append(f"hub:{eff_hex}/Z{zone}:{action}")
+        except Exception as err:
+            _LOGGER.debug("twin_act hub forward error: %s", err)
+        # 3) Broadcast event so open HA 3D Home views animate live on external phone QR taps
+        try:
+            hass.bus.async_fire(
+                "milight_remote_studio_twin_act",
+                {
+                    "remote": rem_id,
+                    "hexId": eff_hex,
+                    "zone": zone,
+                    "action": action,
+                    "value": val,
+                    "ts": int(time.time() * 1000),
+                },
+            )
+        except Exception:
+            pass
+        return self.json({"ok": True, "dispatched": ", ".join(dispatched) or f"{eff_hex} Z{zone} {action}"})
+
+
+_HUB_PROXY_ALLOWED_PREFIXES = (
+    "aliases",
+    "settings",
+    "gateways",
+    "transitions",
+    "about",
+    "api/remotes",
+    "studio/",
+)
+
+
+def _is_hub_proxy_path_allowed(subpath: str) -> bool:
+    clean = str(subpath or "").lstrip("/")
+    if not clean or ".." in clean or "\\" in clean or "\r" in clean or "\n" in clean:
+        return False
+    for pfx in _HUB_PROXY_ALLOWED_PREFIXES:
+        if pfx.endswith("/"):
+            if clean.startswith(pfx):
+                return True
+        elif clean == pfx or clean.startswith(pfx + "/"):
+            return True
+    return False
+
+
+class MilightHubProxyView(HomeAssistantView):
+    """Same-origin authenticated proxy to the ESP32 Mi-Boxer Hub (eliminates browser CORS errors)."""
+
+    url = f"/api/{DOMAIN}/hub_proxy/{{subpath:.*}}"
+    name = f"api:{DOMAIN}:hub_proxy"
+    requires_auth = True
+
+    async def _forward(self, request: web.Request, subpath: str) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        if not _is_hub_proxy_path_allowed(subpath):
+            return self.json({"ok": False, "error": "hub_proxy_path_denied", "path": subpath}, status_code=403)
+        hub_url = _resolve_active_hub_url(hass)
+        clean_sub = str(subpath or "").lstrip("/")
+        qs = request.query_string
+        target = f"{hub_url}/{clean_sub}" + (f"?{qs}" if qs else "")
+        method = request.method.upper()
+        body_bytes: bytes | None = None
+        headers: dict[str, str] = {"Connection": "close"}
+        if method in ("POST", "PUT", "PATCH"):
+            try:
+                body_bytes = await request.read()
+            except Exception:
+                body_bytes = None
+            ct = request.headers.get("Content-Type")
+            headers["Content-Type"] = ct if ct else "application/json"
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=6.0)) as sess:
+                async with sess.request(method, target, data=body_bytes, headers=headers) as resp:
+                    raw = await resp.read()
+                    ctype = resp.headers.get("Content-Type", "application/json")
+                    if ";" in ctype:
+                        ctype = ctype.split(";", 1)[0].strip()
+                    return web.Response(status=resp.status, body=raw, content_type=ctype or "application/json")
+        except Exception as err:
+            return self.json({"ok": False, "error": f"hub_proxy_error: {err}"}, status_code=502)
+
+    async def get(self, request: web.Request, subpath: str) -> web.Response:
+        return await self._forward(request, subpath)
+
+    async def post(self, request: web.Request, subpath: str) -> web.Response:
+        return await self._forward(request, subpath)
+
+    async def put(self, request: web.Request, subpath: str) -> web.Response:
+        return await self._forward(request, subpath)
+
+    async def delete(self, request: web.Request, subpath: str) -> web.Response:
+        return await self._forward(request, subpath)
+
+
 class MilightDownloadStageView(HomeAssistantView):
     url = f"/api/{DOMAIN}/download_stage"
     name = f"api:{DOMAIN}:download_stage"
@@ -1779,6 +2504,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 p.pop("hs_color", None)
                 p["color_temp_kelvin"] = 4000
                 is_instant = True
+            elif act in ("brightness_up", "ring_bri_up"):
+                p.pop("turn_off", None)
+                cur_st = hass.states.get(eid)
+                cur_bri_255 = cur_st.attributes.get("brightness") if cur_st else None
+                cur_pct = round((float(cur_bri_255) / 255.0) * 100.0) if isinstance(cur_bri_255, (int, float)) else 50
+                p["brightness_pct"] = max(1, min(100, int(p.get("brightness_pct", cur_pct)) + 15))
+                is_instant = True
+            elif act in ("brightness_down", "ring_bri_down"):
+                p.pop("turn_off", None)
+                cur_st = hass.states.get(eid)
+                cur_bri_255 = cur_st.attributes.get("brightness") if cur_st else None
+                cur_pct = round((float(cur_bri_255) / 255.0) * 100.0) if isinstance(cur_bri_255, (int, float)) else 50
+                p["brightness_pct"] = max(1, min(100, int(p.get("brightness_pct", cur_pct)) - 15))
+                is_instant = True
+            elif act in ("ring_cct_plus", "temperature_down"):
+                # V1 cct Mireds polarity: temperature_down = lower Mireds = Cooler / +Kelvin!
+                p.pop("turn_off", None)
+                p.pop("hs_color", None)
+                cur_st = hass.states.get(eid)
+                cur_k = cur_st.attributes.get("color_temp_kelvin") if cur_st else None
+                base_k = int(cur_k) if isinstance(cur_k, (int, float)) else 4000
+                p["color_temp_kelvin"] = max(2000, min(6535, int(p.get("color_temp_kelvin", base_k)) + 400))
+                is_instant = True
+            elif act in ("ring_cct_minus", "temperature_up"):
+                # V1 cct Mireds polarity: temperature_up = higher Mireds = Warmer / -Kelvin!
+                p.pop("turn_off", None)
+                p.pop("hs_color", None)
+                cur_st = hass.states.get(eid)
+                cur_k = cur_st.attributes.get("color_temp_kelvin") if cur_st else None
+                base_k = int(cur_k) if isinstance(cur_k, (int, float)) else 4000
+                p["color_temp_kelvin"] = max(2000, min(6535, int(p.get("color_temp_kelvin", base_k)) - 400))
+                is_instant = True
             elif act == "brightness" and val is not None:
                 p.pop("turn_off", None)
                 p["brightness_pct"] = _recalibrate_rf_bri_pct(float(val), src)
@@ -1877,6 +2634,110 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _schedule_zone_light_event(_ev_data)
         _dispatch_matching_smart_rules(_ev_data, is_ui, gesture_action, data)
 
+    _CERTIFIED_OPCODE_RULES: list[dict[str, Any]] = []
+    _COMPANION_HEX_MAP: dict[str, dict[str, Any]] = {}
+    try:
+        _rules_path = Path(__file__).with_name("certified_opcode_rules.json")
+        if _rules_path.exists():
+            _rjson = json.loads(_rules_path.read_text(encoding="utf-8"))
+            if isinstance(_rjson, dict):
+                if isinstance(_rjson.get("opcodeRules"), list):
+                    _CERTIFIED_OPCODE_RULES = _rjson["opcodeRules"]
+                if isinstance(_rjson.get("companionHexMap"), dict):
+                    _COMPANION_HEX_MAP = {str(k).upper(): v for k, v in _rjson["companionHexMap"].items() if isinstance(v, dict)}
+    except Exception as _r_err:
+        _LOGGER.warning("Could not load certified_opcode_rules.json: %s", _r_err)
+
+    def _match_certified_opcode_rule(proto: str, data: dict[str, Any]) -> dict[str, Any] | None:
+        if not isinstance(data, dict):
+            return None
+        raw_btn = data.get("button_id")
+        raw_arg = data.get("argument")
+        if raw_btn is None or raw_arg is None:
+            return None
+        try:
+            b_id = int(raw_btn)
+            arg = int(raw_arg)
+        except (TypeError, ValueError):
+            return None
+        p_low = str(proto or "").lower()
+        for rule in _CERTIFIED_OPCODE_RULES:
+            if not isinstance(rule, dict):
+                continue
+            r_proto = str(rule.get("proto") or "").lower()
+            if r_proto and p_low and r_proto != p_low:
+                continue
+            if rule.get("button_id") == b_id and rule.get("argument") == arg:
+                return rule
+        # Safe built-in fallbacks (scenes 0x09/0x89, C2 timers 0x0A, FUT092/FUT088 holds 0x11)
+        if b_id in (9, 137) and 0 <= arg <= 3:
+            snum = arg + 1
+            return {
+                "model": "K0",
+                "proto": p_low or "fut089",
+                "button_id": b_id,
+                "argument": arg,
+                "action": f"scene_{snum}_hold" if b_id == 137 else f"scene_{snum}",
+                "gesture": "long" if b_id == 137 else "single",
+                "isNativeHold": b_id == 137,
+            }
+        if b_id == 10 and 0 <= arg <= 4:
+            _c2_timers = ("timer_0p5h", "timer_1h", "timer_2h", "timer_4h", "timer_8h")
+            return {
+                "model": "C2",
+                "proto": p_low or "fut089",
+                "button_id": b_id,
+                "argument": arg,
+                "action": _c2_timers[arg],
+                "gesture": "single",
+                "isNativeHold": False,
+            }
+        if b_id == 17 and 0 <= arg <= 19:
+            if arg <= 8:
+                return {
+                    "model": "FUT092",
+                    "proto": p_low or "fut089",
+                    "button_id": b_id,
+                    "argument": arg,
+                    "groupId": arg,
+                    "action": "hold_on_white",
+                    "gesture": "long",
+                    "isNativeHold": True,
+                }
+            if arg <= 17:
+                return {
+                    "model": "FUT092",
+                    "proto": p_low or "fut089",
+                    "button_id": b_id,
+                    "argument": arg,
+                    "groupId": arg - 9,
+                    "action": "night_mode",
+                    "gesture": "long",
+                    "isNativeHold": True,
+                }
+            if arg == 18:
+                return {
+                    "model": "FUT088",
+                    "proto": p_low or "fut089",
+                    "button_id": b_id,
+                    "argument": arg,
+                    "action": "delay_off_10m",
+                    "aliasAction": "mode_speed_up_hold",
+                    "gesture": "long",
+                    "isNativeHold": True,
+                }
+            return {
+                "model": "FUT088",
+                "proto": p_low or "fut089",
+                "button_id": b_id,
+                "argument": arg,
+                "action": "delay_off_60s",
+                "aliasAction": "mode_speed_down_hold",
+                "gesture": "long",
+                "isNativeHold": True,
+            }
+        return None
+
     def _dispatch_matching_smart_rules(ev_data: dict[str, Any], is_ui: bool, raw_action: str = "", raw_data: dict[str, Any] | None = None) -> None:
         # Real-time Smart Home Studio rule dispatch (Physical RF = single/analog only; Web Virtual = single/double/triple/long!)
         _srules = hass.data.get(DOMAIN, {}).get("_smart_rules") or []
@@ -1888,9 +2749,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _ev_act = str(ev_data.get("action") or "").lower()
         _ev_base = str(ev_data.get("base_action") or _ev_act).lower()
         _rd = raw_data or {}
-        _ev_gest = "long" if (_ev_act.endswith("_hold") or _rd.get("gesture") in ("long", "long_hold", "hold")) else ("double" if _ev_act.endswith("_double") else ("triple" if _ev_act.endswith("_triple") else "single"))
-        if not is_ui and _ev_gest != "single":
-            return  # Physical 2.4 GHz hardware executes single-tap & analog tracks only!
+        _btn_id = _rd.get("button_id")
+        _cert_rule = _match_certified_opcode_rule(str(_rd.get("protocol") or ev_data.get("protocol") or ""), _rd)
+        _is_hw_scene_hold = bool(re.match(r"^scene_[1-4]_hold$", _ev_act)) or (_btn_id == 137) or bool(_cert_rule and _cert_rule.get("isNativeHold"))
+        _ev_gest = "long" if (_ev_act.endswith("_hold") or _rd.get("gesture") in ("long", "long_hold", "hold") or _btn_id == 137 or (_cert_rule and _cert_rule.get("gesture") == "long")) else ("double" if _ev_act.endswith("_double") else ("triple" if _ev_act.endswith("_triple") else "single"))
+        if not is_ui and _ev_gest != "single" and not _is_hw_scene_hold:
+            return  # Physical 2.4 GHz hardware executes single-tap, analog tracks, and native K0 scene holds!
         _ev_val = ev_data.get("value")
         _ev_pct: float | None = None
         if isinstance(_ev_val, (int, float)):
@@ -1907,7 +2771,31 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 _ev_pct = max(0.0, min(100.0, fv))
         _act_aliases = {_ev_act, _ev_base}
         if _ev_act in ("kelvin", "color_temp") or _ev_base in ("kelvin", "color_temp"):
-            _act_aliases.update(("kelvin", "color_temp"))
+            _act_aliases.update(("kelvin", "color_temp", "knob_cct"))
+        if _ev_act in ("brightness", "level") or _ev_base in ("brightness", "level"):
+            _act_aliases.update(("brightness", "knob_bri"))
+        if _ev_act in ("on", "off", "night_mode") or _ev_base in ("on", "off", "night_mode"):
+            _act_aliases.update(("knob_toggle", "btn_power"))
+        _step_dir = 0
+        if _ev_act in ("ring_bri_up", "brightness_up") or _ev_base in ("ring_bri_up", "brightness_up"):
+            _act_aliases.update(("ring_bri_up", "brightness_up"))
+            _step_dir = 1
+        elif _ev_act in ("ring_bri_down", "brightness_down") or _ev_base in ("ring_bri_down", "brightness_down"):
+            _act_aliases.update(("ring_bri_down", "brightness_down"))
+            _step_dir = -1
+        elif _ev_act in ("ring_cct_plus", "temperature_down") or _ev_base in ("ring_cct_plus", "temperature_down"):
+            _act_aliases.update(("ring_cct_plus", "temperature_down"))
+            _step_dir = 1
+        elif _ev_act in ("ring_cct_minus", "temperature_up") or _ev_base in ("ring_cct_minus", "temperature_up"):
+            _act_aliases.update(("ring_cct_minus", "temperature_up"))
+            _step_dir = -1
+        _sc_m = re.match(r"^scene_([1-4])(_hold)?$", _ev_act)
+        if _sc_m:
+            _sn = _sc_m.group(1)
+            if _sc_m.group(2):
+                _act_aliases.update((f"scene_{_sn}_hold", f"scene_save_{_sn}"))
+            else:
+                _act_aliases.update((f"scene_{_sn}", f"scene_recall_{_sn}"))
         for _sr in _srules:
             if _sr.get("enabled") is False:
                 continue
@@ -1927,13 +2815,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if _arc >= 2 and str(_sr.get("panelMode") or "") == "room_switcher" and _ev_z > _arc:
                 continue
             _rg = str(_sr.get("gesture") or "single")
-            if _rg != _ev_gest:
-                continue
             _rc = str(_sr.get("control") or "*").lower()
+            if _rg != _ev_gest and not (_is_hw_scene_hold and _rc in _act_aliases and _rg in ("single", "long")):
+                continue
             _is_dual_left = bool(_sr.get("dualSlider") or (_sr.get("ruleSpec") or {}).get("dualSlider"))
+            # NEVER apply dual-mode kelvin<->saturation aliasing on separate-slider models (FUT092 / FUT092-B / B4 / B4-B / T4)!
+            _rem_obj = remotes_cache.get(_ev_hx) or {}
+            _rem_mod = str(_rem_obj.get("visual_model") or _rem_obj.get("model") or "").upper()
+            if re.match(r"^(FUT092|B4|T4)(-B)?$", _rem_mod):
+                _is_dual_left = False
             _dual_match = _is_dual_left and _rc in ("kelvin", "color_temp", "saturation", "sat_bar", "left_slider") and bool(_act_aliases & {"kelvin", "color_temp", "saturation"})
-            if _rc == "*" or _rc in _act_aliases or _dual_match:
-                hass.async_create_task(execute_ha_smart_rule(hass, http_session, _sr, _rmem, _ev_pct))
+            _white_hold_match = _rc in ("hold_on_white", "white_mode", "set_white") and bool(_act_aliases & {"hold_on_white", "white_mode", "set_white"})
+            if _rc == "*" or _rc in _act_aliases or _dual_match or _white_hold_match:
+                hass.async_create_task(execute_ha_smart_rule(hass, http_session, _sr, _rmem, _ev_pct, step_dir=_step_dir))
 
     _recent_rf_sig: dict[str, float] = {}
 
@@ -1950,6 +2844,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             return
         raw_hx = parts[-3].upper()
         hx = ("0x" + raw_hx[2:]) if raw_hx.startswith("0X") else f"0x{raw_hx}"
+        _comp_entry = _COMPANION_HEX_MAP.get(hx.upper())
+        if _comp_entry and _comp_entry.get("primaryHex"):
+            hx = str(_comp_entry["primaryHex"])
+        elif hx.upper() not in remotes_cache:
+            # Universal MiBoxer ^ 0x0080 companion-hex resolution (C1, U3, Y3, C5, and hybrid fut089+rgbw/cct remotes)
+            try:
+                _hx_xor = f"0x{(int(hx.replace('0x','').replace('0X',''), 16) ^ 0x0080):04X}"
+                _xor_rem = remotes_cache.get(_hx_xor.upper())
+                if _xor_rem:
+                    _xm = str(_xor_rem.get("visual_model") or _xor_rem.get("model") or "").upper()
+                    _pkt_p = str(parts[-2]).lower() if len(parts) >= 2 else ""
+                    if _xm in ("C1", "U3", "Y3", "C5") or _pkt_p in ("rgbw", "fut089", "cct"):
+                        hx = _hx_xor
+            except Exception:
+                pass
         try:
             zone = int(parts[-1])
         except ValueError:
@@ -1957,7 +2866,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         act = None
         val: Any = None
-        if "hue" in data:
+        _pkt_proto = str(parts[-2]).lower() if len(parts) >= 2 else ""
+        _cert_rule = _match_certified_opcode_rule(_pkt_proto, data)
+        if _cert_rule:
+            act = str(_cert_rule.get("action") or "")
+            val = int(_cert_rule.get("argument", 0)) + 1 if _cert_rule.get("argument") is not None else None
+        elif "hue" in data:
             act, val = "hue", data["hue"]
         elif "saturation" in data:
             act, val = "saturation", data["saturation"]
@@ -1968,7 +2882,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             val = data["level"] if "level" in data else round((float(data["brightness"]) / 255.0) * 100.0, 1)
         elif "command" in data:
             cmd = str(data["command"]).lower()
-            act = "set_white" if cmd in ("white_mode", "set_white") else ("night_mode" if cmd == "night_mode" else cmd)
+            if cmd in ("white_mode", "set_white"):
+                act = "set_white"
+            elif cmd == "night_mode":
+                act = "night_mode"
+            elif _pkt_proto == "cct" and cmd == "temperature_down":
+                act = "ring_cct_plus"
+            elif _pkt_proto == "cct" and cmd == "temperature_up":
+                act = "ring_cct_minus"
+            elif cmd == "brightness_up":
+                act = "ring_bri_up"
+            elif cmd == "brightness_down":
+                act = "ring_bri_down"
+            else:
+                act = cmd
         elif "mode" in data:
             act, val = "mode", data["mode"]
         elif "state" in data:
@@ -2034,22 +2961,36 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightPlumbingDoctorView())
         hass.http.register_view(MilightDownloadStageView())
         hass.http.register_view(MilightDownloadFetchView())
+        hass.http.register_view(MilightTwinTokenView())
+        hass.http.register_view(MilightTwinRegisterView())
+        hass.http.register_view(MilightTwinPageView())
+        hass.http.register_view(MilightTwinActView())
+        hass.http.register_view(MilightHubProxyView())
         fe_dir = Path(__file__).parent / "frontend"
         await hass.http.async_register_static_paths([
             StaticPathConfig(f"/{DOMAIN}_static/panel.js", str(fe_dir / "panel.js"), cache_headers=False),
+            StaticPathConfig(f"/{DOMAIN}_static/miboxer_catalog.js", str(fe_dir / "miboxer_catalog.js"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/icon.png", str(fe_dir / "icon.png"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/miboxer_logo.svg", str(fe_dir / "miboxer_logo.svg"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/brand_icon.js", str(fe_dir / "brand_icon.js"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/smart-twin", str(fe_dir / "smart-twin"), cache_headers=False),
         ])
-        ver = 1797750013
+
+        def _compute_panel_hash() -> str:
+            p_file = fe_dir / "panel.js"
+            try:
+                return hashlib.md5(p_file.read_bytes()).hexdigest()[:10]
+            except Exception:
+                return str(int(time.time()))
+
+        panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
         await panel_custom.async_register_panel(
             hass=hass,
             webcomponent_name="milight-remote-studio-panel",
             frontend_url_path=DOMAIN,
             sidebar_title="MiBoxer Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=wave15_0_{ver}",
+            module_url=f"/{DOMAIN}_static/panel.js?v=wave19_{panel_hash}",
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},
