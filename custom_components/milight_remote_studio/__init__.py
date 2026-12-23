@@ -1365,7 +1365,8 @@ class MilightStudioMetaView(HomeAssistantView):
                         cmodels = await cresp.json(content_type=None)
             except Exception:
                 pass
-        return self.json({"studio_meta": meta, "custom_models": cmodels, "hub_url": hub_url})
+        panel_module_url = domain_store.get("panel_module_url") or ""
+        return self.json({"studio_meta": meta, "custom_models": cmodels, "hub_url": hub_url, "panel_module_url": panel_module_url})
 
     async def post(self, request: web.Request) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
@@ -1838,14 +1839,16 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
     const underSvg = underEl.querySelector('svg');
     if (!stageEl || !overSvg) return;
     let vbX = 0, vbY = 0, vbW = 0, vbH = 0;
-    try {{
-      const bb = overSvg.getBBox();
-      if (bb && bb.width > 10 && bb.height > 10) {{
-        const pad = 4;
-        vbX = bb.x - pad; vbY = bb.y - pad;
-        vbW = bb.width + pad * 2; vbH = bb.height + pad * 2;
-      }}
-    }} catch (_) {{}}
+    if (overSvg.isConnected && (typeof overSvg.getClientRects !== 'function' || overSvg.getClientRects().length > 0)) {{
+      try {{
+        const bb = overSvg.getBBox();
+        if (bb && bb.width > 10 && bb.height > 10) {{
+          const pad = 4;
+          vbX = bb.x - pad; vbY = bb.y - pad;
+          vbW = bb.width + pad * 2; vbH = bb.height + pad * 2;
+        }}
+      }} catch (_) {{}}
+    }}
     if (!vbW || !vbH) {{
       const parts = String(overSvg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
       if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {{
@@ -2224,6 +2227,32 @@ class MilightDownloadFetchView(HomeAssistantView):
                 "Connection": "close",
             },
         )
+
+class MilightPanelJsView(HomeAssistantView):
+    url = f"/{DOMAIN}_static/panel.js"
+    name = f"api:{DOMAIN}:panel_js"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        p_file = Path(__file__).parent / "frontend" / "panel.js"
+        def _read_panel():
+            raw = p_file.read_bytes()
+            h = hashlib.sha256(raw).hexdigest()[:10]
+            return raw, f"w32_{h}"
+        try:
+            raw, ver = await hass.async_add_executor_job(_read_panel)
+        except Exception:
+            return web.Response(status=404, text="panel.js not found")
+        return web.Response(
+            body=raw,
+            headers={
+                "Content-Type": "text/javascript; charset=utf-8",
+                "Cache-Control": "no-cache",
+                "X-MLRS-Panel-Version": ver,
+            },
+        )
+
 
 class MilightCalibrationView(HomeAssistantView):
     url = f"/api/{DOMAIN}/calibration"
@@ -3036,9 +3065,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightTwinPageView())
         hass.http.register_view(MilightTwinActView())
         hass.http.register_view(MilightHubProxyView())
+        hass.http.register_view(MilightPanelJsView())
         fe_dir = Path(__file__).parent / "frontend"
         await hass.http.async_register_static_paths([
-            StaticPathConfig(f"/{DOMAIN}_static/panel.js", str(fe_dir / "panel.js"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/miboxer_catalog.js", str(fe_dir / "miboxer_catalog.js"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/icon.png", str(fe_dir / "icon.png"), cache_headers=False),
             StaticPathConfig(f"/{DOMAIN}_static/miboxer_logo.svg", str(fe_dir / "miboxer_logo.svg"), cache_headers=False),
@@ -3049,18 +3078,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         def _compute_panel_hash() -> str:
             p_file = fe_dir / "panel.js"
             try:
-                return hashlib.md5(p_file.read_bytes()).hexdigest()[:10]
+                return hashlib.sha256(p_file.read_bytes()).hexdigest()[:10]
             except Exception:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w32_{panel_hash}"
+        domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
             webcomponent_name="milight-remote-studio-panel",
             frontend_url_path=DOMAIN,
             sidebar_title="MiBoxer Studio",
             sidebar_icon="mdi:remote",
-            module_url=f"/{DOMAIN}_static/panel.js?v=wave19_{panel_hash}",
+            module_url=panel_module_url,
             embed_iframe=False,
             require_admin=False,
             config={"hub_url": hub_url, "twin_url": twin_url},

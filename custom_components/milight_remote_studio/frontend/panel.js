@@ -8613,6 +8613,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     if (window.__mlrsMountedStages) {
       window.__mlrsMountedStages.forEach(stApi => {
         if (!stApi || !stApi.svgEl || !stApi.svgEl.isConnected) return;
+        if (typeof stApi.svgEl.getClientRects === 'function' && stApi.svgEl.getClientRects().length === 0) return;
         const isModalEditor = stApi.svgEl.closest && Boolean(stApi.svgEl.closest('.mlrs-modal'));
         const matchHex = !stApi.hexId || stApi.hexId === '0X0000' || stApi.hexId === hex
           || (payload.linkedHex && stApi.hexId === payload.linkedHex)
@@ -8644,6 +8645,8 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
       });
     }
     targets.forEach(t => {
+      if (!t || !t.isConnected) return;
+      if (typeof t.getClientRects === 'function' && t.getClientRects().length === 0) return;
       t.classList.remove('mlrs-rf-pulse');
       try { void t.getBoundingClientRect(); } catch (_) {}
       t.classList.add('mlrs-rf-pulse');
@@ -9594,6 +9597,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     }
 
     function pulseAction(action, zone, isRf, value) {
+      if (!svgEl || !svgEl.isConnected || (typeof svgEl.getClientRects === 'function' && svgEl.getClientRects().length === 0)) return;
       if (!isRf && (Date.now() - lastLocalScrubMs < 400)) {
         if (zone !== undefined && zone !== null && !isNaN(Number(zone))) {
           activeZone = Number(zone);
@@ -36251,6 +36255,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     }
     this._applyWorkspaceVisibility();
     if (this._haWorkspaceTab === "studio" && typeof this._refreshStudioView === "function") {
+      if (this._pendingAnalogSync) this._pendingAnalogSync = false;
       setTimeout(() => { try { this._refreshStudioView(); } catch (_) {} }, 30);
     } else {
       this._applyOverviewStaticLabels();
@@ -36994,7 +36999,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       }
       return out;
     } catch (e) {
-      console.warn("[MLRS] Peel SVG preview error:", e);
+      if (window.__MLRS_DEBUG_SVG) console.warn("[MLRS] Peel SVG preview error:", e);
     }
     return null;
   }
@@ -39164,6 +39169,35 @@ return false;
     return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
   }
 
+  _isSvgVisible(el) {
+    if (!el || !el.isConnected) return false;
+    if (typeof el.getClientRects === "function" && el.getClientRects().length === 0) return false;
+    const svg = (el.tagName && el.tagName.toLowerCase() === "svg") ? el : (el.ownerSVGElement || (el.querySelector && el.querySelector("svg")));
+    if (svg && (!svg.isConnected || (typeof svg.getClientRects === "function" && svg.getClientRects().length === 0))) return false;
+    return true;
+  }
+
+  _watchVisibleSync(container) {
+    if (!container || typeof ResizeObserver !== "function") return;
+    if (!this._analogVisRo) {
+      this._analogVisRo = new ResizeObserver((entries) => {
+        if (!this._pendingAnalogSync) return;
+        for (const en of entries) {
+          if (en && en.contentRect && en.contentRect.width > 0 && en.contentRect.height > 0) {
+            this._pendingAnalogSync = false;
+            try { if (this._haWorkspaceTab === "studio" && typeof this._refreshStudioView === "function") this._refreshStudioView(); } catch (_) {}
+            break;
+          }
+        }
+      });
+    }
+    if (!this._analogVisObserved) this._analogVisObserved = new WeakSet();
+    if (!this._analogVisObserved.has(container)) {
+      this._analogVisObserved.add(container);
+      try { this._analogVisRo.observe(container); } catch (_) {}
+    }
+  }
+
   _wheelGeometry(svgEl) {
     const hueEl = svgEl.querySelector('circle.mbx-hit[data-act="hue"]') || svgEl.querySelector('.mbx-hit[data-act="hue"]');
     if (!hueEl) return null;
@@ -39174,7 +39208,10 @@ return false;
       const sw = parseFloat(hueEl.getAttribute("stroke-width") || "16");
       return { cx, cy, rTrack: r, rIn: Math.max(8, r - sw / 2), rOut: r + sw / 2 };
     }
-    const bb = hueEl.getBBox();
+    if (!this._isSvgVisible(hueEl)) return null;
+    let bb = null;
+    try { bb = hueEl.getBBox(); } catch (_) { return null; }
+    if (!bb || bb.width <= 0.5 || bb.height <= 0.5) return null;
     const r = Math.max(bb.width, bb.height) / 2;
     return { cx: bb.x + bb.width / 2, cy: bb.y + bb.height / 2, rTrack: r * 0.78, rIn: r * 0.54, rOut: r };
   }
@@ -39190,24 +39227,29 @@ return false;
   }
 
   _barBBox(barEl) {
-if (!barEl) return null;
-const candidates = [
-  barEl.querySelector(":scope > rect"),
-  barEl.querySelector(":scope > g > rect"),
-  barEl
-];
-for (const el of candidates) {
-  if (!el || typeof el.getBBox !== "function") continue;
-  const bb = el.getBBox();
-  if (bb && bb.width > 0.5 && bb.height > 0.5) return bb;
-}
-return null;
-}
+    if (!barEl || !this._isSvgVisible(barEl)) return null;
+    const candidates = [
+      barEl.querySelector(":scope > rect"),
+      barEl.querySelector(":scope > g > rect"),
+      barEl
+    ];
+    for (const el of candidates) {
+      if (!el || typeof el.getBBox !== "function") continue;
+      let bb = null;
+      try { bb = el.getBBox(); } catch (_) { continue; }
+      if (bb && bb.width > 0.5 && bb.height > 0.5) return bb;
+    }
+    return null;
+  }
 
   _renderAnalogIndicators(container, hex, zone, activePulseAct) {
     if (!container) return;
     const svgEl = container.querySelector("svg");
-    if (!svgEl) return;
+    if (!svgEl || !this._isSvgVisible(svgEl)) {
+      this._pendingAnalogSync = true;
+      this._watchVisibleSync(container);
+      return;
+    }
     let layer = svgEl.querySelector(".mbx-analog-pucks");
     if (!layer) {
       layer = document.createElementNS(MBX_SVG_NS, "g");
@@ -39283,8 +39325,10 @@ sliderDefs.forEach(({ key, sel }) => {
   }
   const barEl = svgEl.querySelector(sel);
   if (!barEl) {
-    const acts = Array.from(svgEl.querySelectorAll("[data-act]")).map((n) => n.getAttribute("data-act"));
-    console.debug("[MiLightStudio] No slider element for", key, "selector:", sel, "available data-act:", [...new Set(acts)]);
+    if (window.__MLRS_DEBUG_SVG) {
+      const acts = Array.from(svgEl.querySelectorAll("[data-act]")).map((n) => n.getAttribute("data-act"));
+      console.debug("[MiLightStudio] No slider element for", key, "selector:", sel, "available data-act:", [...new Set(acts)]);
+    }
     return;
   }
   const arcPath = this._findArcPath(barEl);
@@ -39299,7 +39343,7 @@ sliderDefs.forEach(({ key, sel }) => {
   } else {
     const bb = this._barBBox(barEl);
     if (!bb) {
-      console.debug("[MiLightStudio] Zero bbox for slider", key, barEl);
+      if (window.__MLRS_DEBUG_SVG) console.debug("[MiLightStudio] Zero bbox for slider", key, barEl);
       return;
     }
     const horiz = bb.width >= bb.height;
@@ -39329,7 +39373,7 @@ sliderDefs.forEach(({ key, sel }) => {
 });
 }
   _pulseHits(container, act, zone, cls) {
-    if (!container) return;
+    if (!container || !this._isSvgVisible(container)) return;
     const cleanAct = String(act || "").replace(/_(double|triple)$/, "");
     if (ANALOG_ACTS.has(cleanAct)) return;
 
@@ -39481,6 +39525,7 @@ sliderDefs.forEach(({ key, sel }) => {
     }
 
     this.querySelectorAll(`.rem-card[data-hex-up="${hx}"]`).forEach((cEl) => {
+      if (!this._isSvgVisible(cEl)) return;
       cEl.classList.remove("mlrs-rf-pulse");
       void cEl.offsetWidth;
       cEl.classList.add("mlrs-rf-pulse");
