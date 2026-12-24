@@ -1706,9 +1706,21 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
     if (REM.surfaceBindings && REM.surfaceBindings[k]) return REM.surfaceBindings[k];
     return null;
   }}
+  function getTwinSharedMode() {{
+    return String((REM.facia && REM.facia.sharedSurfaceMode) || REM.sharedSurfaceMode || '').toLowerCase();
+  }}
+  function resolveTwinSharedPad(slotKey) {{
+    const allP = getAllTwinPads();
+    const sm = getTwinSharedMode();
+    if (Cat && typeof Cat.resolveMultiZoneSharedPad === 'function') {{
+      return Cat.resolveMultiZoneSharedPad(activeModelId, {{ pads: allP, sharedSurfaceMode: sm }}, activeZone, slotKey);
+    }}
+    return allP[slotKey] || null;
+  }}
   function resolveTwinRotaryPad(gKey) {{
     const allP = getAllTwinPads();
-    if (Cat && typeof Cat.resolveZoneRotaryPad === 'function') return Cat.resolveZoneRotaryPad(allP, activeZone, gKey);
+    const sm = getTwinSharedMode();
+    if (Cat && typeof Cat.resolveZoneRotaryPad === 'function') return Cat.resolveZoneRotaryPad(allP, activeZone, gKey, {{ model: activeModelId, sharedSurfaceMode: sm }});
     return allP[gKey] || null;
   }}
   function isDeviceOrSceneKnobPadTw(p) {{
@@ -1721,12 +1733,14 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
   function buildTwinK0sKnobBadge(zn) {{
     if (!/^K0S(-B|-W)?$/i.test(String(activeModelId || ''))) return null;
     const allP = getAllTwinPads();
-    const kp = (Cat && typeof Cat.resolveZoneRotaryPad === 'function') ? Cat.resolveZoneRotaryPad(allP, zn, 'rotary_turn_free') : allP['rotary_turn_free'];
-    if (!kp || (!kp.targetPreset && !kp.label)) return {{ zone: zn, text: twLang === 'zh' ? '未绑定' : 'Unassigned' }};
+    const sm = getTwinSharedMode();
+    const kp = (Cat && typeof Cat.resolveZoneRotaryPad === 'function') ? Cat.resolveZoneRotaryPad(allP, zn, 'rotary_turn_free', {{ model: activeModelId, sharedSurfaceMode: sm }}) : allP['rotary_turn_free'];
+    const hdr = sm === 'pinned_stencil' ? 'PINNED KNOB' : ('Z' + zn + ' KNOB');
+    if (!kp || (!kp.targetPreset && !kp.label)) return {{ zone: zn, header: hdr, text: twLang === 'zh' ? '未绑定' : 'Unassigned' }};
     const em = (kp.smartBind && kp.smartBind.emoji) ? (kp.smartBind.emoji + ' ') : '';
     const nm = String((kp.smartBind && kp.smartBind.deviceName) || kp.label || '').slice(0, 8);
     const u = /^(position|position_inv|blind|tilt|brightness|fan|volume)$/i.test(String(kp.aspect || '')) ? ' %' : (String(kp.aspect || '') === 'kelvin' ? ' K' : '');
-    return {{ zone: zn, text: em + nm + u }};
+    return {{ zone: zn, header: hdr, text: em + nm + u }};
   }}
   function toggleTwinDeviceKnobPad(pCfg, prefixLbl, z) {{
     if (!pCfg) return false;
@@ -1867,16 +1881,19 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
           const rotKeyTw = (stPre && stPre.tempMode) ? 'rotary_turn_pushed' : 'rotary_turn_free';
           const rotPad = resolveTwinRotaryPad(rotKeyTw);
           if (rotPad && !isScenePad(rotPad) && Cat && typeof Cat.stepContinuousRotaryBinding === 'function') {{
-            const gLbl = isK0sTw
-              ? (rotKeyTw === 'rotary_turn_pushed' ? ('Z' + activeZone + ' Shift') : ('Z' + activeZone + ' Knob'))
-              : ((stPre && stPre.tempMode) ? (twLang === 'zh' ? '⬇↻ 按下旋转' : '⬇↻ Push & Turn') : (twLang === 'zh' ? '○↻ 轻转调节' : '○↻ No-Push Turn'));
+            const isPinTwR = getTwinSharedMode() === 'pinned_stencil';
+            const gLbl = isPinTwR
+              ? (rotKeyTw === 'rotary_turn_pushed' ? '🏷️ Shift' : '🏷️ Knob')
+              : (isK0sTw
+                  ? (rotKeyTw === 'rotary_turn_pushed' ? ('Z' + activeZone + ' Shift') : ('Z' + activeZone + ' Knob'))
+                  : ((stPre && stPre.tempMode) ? (twLang === 'zh' ? '⬇↻ 按下旋转' : '⬇↻ Push & Turn') : (twLang === 'zh' ? '○↻ 轻转调节' : '○↻ No-Push Turn')));
             const cRes = Cat.stepContinuousRotaryBinding(rotPad, dir, {{ stateStore: twinSceneEngine, isZh: twLang === 'zh', gestureLabel: gLbl, userGesture: true }});
             if (cRes && cRes.handled) {{
               if (stBar) stBar.textContent = '● ' + cRes.hudText;
               if (actionHud) actionHud.show(cRes.hudText);
               fetch('/api/{DOMAIN}/twin_act?token=' + encodeURIComponent(TOK), {{
                 method: 'POST', headers: {{ 'Content-Type': 'application/json' }},
-                body: JSON.stringify({{ remote: REM.id, hexId: REM.hexId, zone: activeZone, action: cRes.dispatchAction, targetId: cRes.targetId, kind: cRes.kind, aspect: cRes.aspect, value: cRes.value }})
+                body: JSON.stringify({{ remote: REM.id, hexId: REM.hexId, zone: activeZone, acceptGroups: rotPad.acceptGroups || null, action: cRes.dispatchAction, targetId: cRes.targetId, targetHint: cRes.targetHint || '', kind: cRes.kind, aspect: cRes.aspect, value: cRes.value }})
               }}).catch(() => {{}});
               return;
             }}
@@ -1914,6 +1931,90 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
     overEl.querySelectorAll('[data-act],[data-action],[data-pad-key]').forEach(el => {{
       if (el.hasAttribute('data-zone')) return;
       el.style.cursor = 'pointer';
+      const elAct = String(el.getAttribute('data-act') || el.getAttribute('data-action') || '');
+      const elTag = String(el.tagName || '').toLowerCase();
+      const elPk = String(el.getAttribute('data-pad-key') || elAct);
+      const isDiscRgbTw = (elAct === 'hue' && (el.getAttribute('data-val') === '0' || el.getAttribute('data-val') === '120' || el.getAttribute('data-val') === '240') && elTag === 'rect');
+      const isDiscPushTw = isDiscRgbTw || /_mode_rotate$/i.test(elPk) || /^(btn_|center_|zone_|stk_)/i.test(elPk) || elTag === 'text' || elTag === 'polygon' || el.hasAttribute('data-rotary-ring');
+      const isContTw = /^(brightness|kelvin|saturation|hue)$/i.test(elAct) && !isDiscPushTw;
+      if (isContTw && overSvg) {{
+        let draggingTw = false, lastTxTw = 0, lastCueTw = -999, lastPtrScrubMs = 0;
+        const clientToSvgTw = (cx, cy) => {{
+          try {{
+            const pt = overSvg.createSVGPoint();
+            pt.x = cx; pt.y = cy;
+            const ctm = overSvg.getScreenCTM();
+            if (ctm) return pt.matrixTransform(ctm.inverse());
+          }} catch (_) {{}}
+          return {{ x: 0, y: 0 }};
+        }};
+        const scrubTw = (ev, forceTx) => {{
+          const ce = cueEng(); if (ce) ce.unlock();
+          const bb = el.getBBox();
+          const sp = clientToSvgTw(ev.clientX, ev.clientY);
+          let outVal = 50;
+          if (elAct === 'hue' && (elTag === 'circle' || bb.height > bb.width * 0.75)) {{
+            const cx = elTag === 'circle' && el.hasAttribute('cx') ? parseFloat(el.getAttribute('cx')) : (bb.x + bb.width / 2);
+            const cy = elTag === 'circle' && el.hasAttribute('cy') ? parseFloat(el.getAttribute('cy')) : (bb.y + bb.height / 2);
+            outVal = Math.round(((Math.atan2(sp.y - cy, sp.x - cx) * 180) / Math.PI + 90 + 360) % 360) % 360;
+          }} else if (bb.width > 0 && bb.height > 0) {{
+            const vert = bb.height > bb.width * 1.3;
+            const frac = Math.max(0, Math.min(1, vert ? (1 - (sp.y - bb.y) / bb.height) : ((sp.x - bb.x) / bb.width)));
+            outVal = Math.round(frac * 100);
+          }}
+          if (ce) {{
+            if (elAct === 'hue' && Math.abs(outVal - lastCueTw) >= 15) {{ ce.play('wheel_hue_tick', {{ hueDeg: outVal }}); lastCueTw = outVal; }}
+            else if (elAct !== 'hue' && Math.abs(outVal - lastCueTw) >= 5) {{ ce.play((outVal <= 0 || outVal >= 100) ? 'slider_rail_limit' : 'slider_scrub_tick', {{ valuePct: outVal }}); lastCueTw = outVal; }}
+          }}
+          const nowT = Date.now();
+          if (!forceTx && nowT - lastTxTw < 135) return;
+          lastTxTw = nowT;
+          const sharedPadTw = resolveTwinSharedPad(elAct);
+          if (sharedPadTw && isDeviceOrSceneKnobPadTw(sharedPadTw) && !isScenePad(sharedPadTw) && Cat && typeof Cat.applyContinuousSurfaceValue === 'function') {{
+            const smTw = getTwinSharedMode();
+            const cRes = Cat.applyContinuousSurfaceValue(sharedPadTw, outVal, {{
+              stateStore: twinSceneEngine,
+              isZh: twLang === 'zh',
+              sourceSlot: elAct,
+              gestureLabel: smTw === 'pinned_stencil' ? '🏷️ Stencil' : ('Z' + activeZone),
+              skipCue: true
+            }});
+            if (cRes && cRes.handled) {{
+              if (stBar) stBar.textContent = '● ' + cRes.hudText;
+              if (actionHud) actionHud.show(cRes.hudText);
+              fetch('/api/{DOMAIN}/twin_act?token=' + encodeURIComponent(TOK), {{
+                method: 'POST', headers: {{ 'Content-Type': 'application/json' }},
+                body: JSON.stringify({{ remote: REM.id, hexId: REM.hexId, zone: activeZone, acceptGroups: sharedPadTw.acceptGroups || null, targetId: cRes.targetId, targetHint: cRes.targetHint || '', kind: cRes.kind, aspect: cRes.aspect, action: cRes.dispatchAction, value: cRes.value }})
+              }}).catch(() => {{}});
+              return;
+            }}
+          }}
+          if (actionHud) actionHud.show('🎚️ ' + elAct + ' ' + outVal + (elAct === 'hue' ? '°' : '%'));
+          sendAct(elAct, outVal, activeZone);
+        }};
+        const onMoveTw = (ev) => {{ if (draggingTw) scrubTw(ev, false); }};
+        const onUpTw = (ev) => {{
+          if (!draggingTw) return;
+          draggingTw = false;
+          lastPtrScrubMs = Date.now();
+          window.removeEventListener('pointermove', onMoveTw, true);
+          window.removeEventListener('pointerup', onUpTw, true);
+          window.removeEventListener('pointercancel', onUpTw, true);
+          scrubTw(ev, true);
+        }};
+        el.style.touchAction = 'none';
+        el.onpointerdown = (ev) => {{
+          ev.preventDefault(); ev.stopPropagation();
+          draggingTw = true;
+          lastPtrScrubMs = Date.now();
+          window.addEventListener('pointermove', onMoveTw, true);
+          window.addEventListener('pointerup', onUpTw, true);
+          window.addEventListener('pointercancel', onUpTw, true);
+          scrubTw(ev, true);
+        }};
+        el.onclick = (ev) => {{ if (Date.now() - lastPtrScrubMs < 400) return; scrubTw(ev, true); }};
+        return;
+      }}
       let ht = null, ct = null, held = false, clearWinBound = false;
       const clearH = () => {{
         if (ct) {{ clearTimeout(ct); ct = null; }}
@@ -1942,9 +2043,10 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
           const act = el.getAttribute('data-pad-key') || el.getAttribute('data-action') || el.getAttribute('data-act') || 'on';
           if (isK0sTw && (act === 'knob_center' || act === 'rotary_hold')) {{
             const hPad = resolveTwinRotaryPad('rotary_hold');
+            const hPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Hold · ' : ('Z' + activeZone + ' Knob Hold · ');
             if (isDeviceOrSceneKnobPadTw(hPad)) {{
-              if (isScenePad(hPad) && triggerTwinScenePad(hPad, activeZone, 'Z' + activeZone + ' Knob Hold · ')) {{ renderStage(); return; }}
-              if (toggleTwinDeviceKnobPad(hPad, 'Z' + activeZone + ' Knob Hold · ', activeZone)) return;
+              if (isScenePad(hPad) && triggerTwinScenePad(hPad, activeZone, hPfx)) {{ renderStage(); return; }}
+              if (toggleTwinDeviceKnobPad(hPad, hPfx, activeZone)) return;
             }}
           }}
           if (ce) ce.play('button_hold_latch');
@@ -1964,9 +2066,18 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
         const val = el.getAttribute('data-val');
         if (isK0sTw && (act === 'knob_center' || act === 'rotary_push_1x')) {{
           const pPad = resolveTwinRotaryPad('rotary_push_1x');
+          const pPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Push · ' : ('Z' + activeZone + ' Knob Push · ');
           if (isDeviceOrSceneKnobPadTw(pPad)) {{
-            if (isScenePad(pPad) && triggerTwinScenePad(pPad, activeZone, 'Z' + activeZone + ' Knob Push · ')) {{ renderStage(); return; }}
-            if (toggleTwinDeviceKnobPad(pPad, 'Z' + activeZone + ' Knob Push · ', activeZone)) return;
+            if (isScenePad(pPad) && triggerTwinScenePad(pPad, activeZone, pPfx)) {{ renderStage(); return; }}
+            if (toggleTwinDeviceKnobPad(pPad, pPfx, activeZone)) return;
+          }}
+        }}
+        if (/^(mode|btn_m|mode_pad|set_white|btn_w|white_pad|center_w|mode_speed_up|speed_up|btn_sup|mode_speed_down|speed_dn|btn_sdn|(?:hue|bri|cct|sat)_seg_\d+|(?:left|right)_bar(?:_\d+)?)$/i.test(act)) {{
+          const shDisc = resolveTwinSharedPad(act);
+          if (shDisc && isDeviceOrSceneKnobPadTw(shDisc)) {{
+            const sPfx = (getTwinSharedMode() === 'pinned_stencil' ? '🏷️ ' : '') + (shDisc.label || act) + ' · ';
+            if (isScenePad(shDisc) && triggerTwinScenePad(shDisc, activeZone, sPfx)) {{ renderStage(); return; }}
+            if (toggleTwinDeviceKnobPad(shDisc, sPfx, activeZone)) return;
           }}
         }}
         const pCfg = getPadForKey(act);
@@ -2255,26 +2366,53 @@ class MilightTwinActView(HomeAssistantView):
             except Exception:
                 pass
             return self.json({"ok": True, "dispatched": ", ".join(dispatched) or str(body.get("sceneId") or "smart_scene"), "state": body.get("state")})
-        if action in ("set_cover_position", "position", "position_inv", "blind") and body.get("targetId"):
+        if action in ("set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "volume", "ac", "brightness", "kelvin", "hue", "saturation") and body.get("targetId"):
             target_id = str(body.get("targetId") or "")
+            target_hint = str(body.get("targetHint") or "")
             try:
                 f_val = float(val) if val is not None and not isinstance(val, bool) else 50.0
                 if not math.isfinite(f_val):
                     f_val = 50.0
             except (TypeError, ValueError, OverflowError):
                 f_val = 50.0
-            pos = max(0, min(100, int(round(f_val))))
+            out_val: float | int = max(0, min(100, int(round(f_val))))
+            if action == "ac":
+                out_val = round(max(16.0, min(30.0, f_val)), 1)
+            elif action == "kelvin":
+                out_val = max(2700, min(6500, int(round(f_val))))
+            elif action == "hue":
+                out_val = int(round(f_val)) % 360
             if "." in target_id:
                 try:
-                    await hass.services.async_call("cover", "set_cover_position", {"entity_id": target_id, "position": pos})
-                    dispatched.append(f"cover.set_cover_position {target_id}={pos}%")
+                    if action in ("set_cover_position", "position", "position_inv", "blind"):
+                        await hass.services.async_call("cover", "set_cover_position", {"entity_id": target_id, "position": int(out_val)})
+                    elif action == "tilt":
+                        await hass.services.async_call("cover", "set_cover_tilt_position", {"entity_id": target_id, "tilt_position": int(out_val)})
+                    elif action == "fan":
+                        await hass.services.async_call("fan", "set_percentage", {"entity_id": target_id, "percentage": int(out_val)})
+                    elif action == "volume":
+                        await hass.services.async_call("media_player", "volume_set", {"entity_id": target_id, "volume_level": round(float(out_val) / 100.0, 2)})
+                    elif action == "ac":
+                        await hass.services.async_call("climate", "set_temperature", {"entity_id": target_id, "temperature": float(out_val)})
+                    elif action == "brightness":
+                        if int(out_val) <= 0:
+                            await hass.services.async_call("light", "turn_off", {"entity_id": target_id})
+                        else:
+                            await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "brightness_pct": int(out_val)})
+                    elif action == "kelvin":
+                        await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "color_temp_kelvin": int(out_val)})
+                    elif action == "hue":
+                        await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "hs_color": [int(out_val), 100]})
+                    elif action == "saturation":
+                        await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "hs_color": [0, int(out_val)]})
+                    dispatched.append(f"{action} {target_id}={out_val}")
                 except Exception as err:
-                    _LOGGER.debug("twin_act cover position error %s: %s", target_id, err)
+                    _LOGGER.debug("twin_act %s error %s: %s", action, target_id, err)
             try:
-                hass.bus.async_fire("milight_remote_studio_twin_act", {"remote": rem_id, "hexId": eff_hex, "zone": zone, "action": "set_cover_position", "targetId": target_id, "value": pos, "ts": int(time.time() * 1000)})
+                hass.bus.async_fire("milight_remote_studio_twin_act", {"remote": rem_id, "hexId": eff_hex, "zone": zone, "acceptGroups": body.get("acceptGroups"), "action": action, "targetId": target_id, "targetHint": target_hint, "value": out_val, "ts": int(time.time() * 1000)})
             except Exception:
                 pass
-            return self.json({"ok": True, "dispatched": ", ".join(dispatched) or f"virtual {target_id}={pos}%", "targetId": target_id, "value": pos})
+            return self.json({"ok": True, "dispatched": ", ".join(dispatched) or f"virtual {target_id}={out_val}", "targetId": target_id, "targetHint": target_hint, "value": out_val})
         # 2) Dispatch matching HA smart rules if any
         try:
             rules = await hass.async_add_executor_job(load_smart_rules, hass)
@@ -2284,8 +2422,18 @@ class MilightTwinActView(HomeAssistantView):
                 ru_hx = str(ru.get("remoteHex") or "").upper()
                 if ru_hx and ru_hx not in (hex_id, eff_hex):
                     continue
+                ru_ag = ru.get("acceptGroups") or (ru.get("ruleSpec") or {}).get("acceptGroups")
                 ru_z = ru.get("zone")
-                if ru_z not in ("*", None, "") and int(ru_z) != zone:
+                valid_ag: list[int] = []
+                if isinstance(ru_ag, list) and ru_ag:
+                    try:
+                        valid_ag = [int(g) for g in ru_ag]
+                    except Exception:
+                        valid_ag = []
+                if valid_ag:
+                    if zone not in valid_ag:
+                        continue
+                elif ru_z not in ("*", None, "") and int(ru_z) != zone:
                     continue
                 ru_c = str(ru.get("control") or "").lower()
                 if ru_c and ru_c not in ("*", action):
@@ -2326,6 +2474,9 @@ class MilightTwinActView(HomeAssistantView):
                     "remote": rem_id,
                     "hexId": eff_hex,
                     "zone": zone,
+                    "acceptGroups": body.get("acceptGroups"),
+                    "targetId": body.get("targetId"),
+                    "targetHint": body.get("targetHint"),
                     "action": action,
                     "value": val,
                     "ts": int(time.time() * 1000),
@@ -2465,7 +2616,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w43_{h}"
+            return raw, f"w43_1_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3129,10 +3280,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             _rhx = str(_sr.get("remoteHex") or "*").upper()
             if _rhx != "*" and _rhx != _ev_hx:
                 continue
-            # Mode A: zoneAgnostic matches incoming group_id 0..8
+            # Mode A: zoneAgnostic or compiled acceptGroups matches incoming group_id 0..8
             _rz = _sr.get("zone", "*")
             _is_za = bool(_sr.get("zoneAgnostic") or (_sr.get("ruleSpec") or {}).get("zoneAgnostic"))
-            if not _is_za and _rz != "*":
+            _rag = _sr.get("acceptGroups") or (_sr.get("ruleSpec") or {}).get("acceptGroups")
+            _valid_rag: list[int] = []
+            if not _is_za and isinstance(_rag, list) and _rag:
+                try:
+                    _valid_rag = [int(_g) for _g in _rag]
+                except Exception:
+                    _valid_rag = []
+            if not _is_za and _valid_rag:
+                if _ev_z not in _valid_rag:
+                    continue
+            elif not _is_za and _rz != "*":
                 if int(_rz) != _ev_z:
                     continue
             # Mode B: skip unused silent zones above activeRoomCount
@@ -3309,7 +3470,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w43_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w43_1_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
