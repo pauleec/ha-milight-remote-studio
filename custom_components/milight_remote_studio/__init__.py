@@ -9,6 +9,7 @@ import hmac
 import ipaddress
 import json
 import logging
+import math
 import re
 import secrets
 import time
@@ -1812,6 +1813,21 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
         actionHud,
         onStep: (dir, deg) => {{
           const ce = cueEng(); if (ce) ce.unlock();
+          const stPre = (vsm && vsm.getState) ? vsm.getState() : null;
+          const rotPad = getPadForKey(stPre && stPre.tempMode ? 'rotary_turn_pushed' : 'rotary_turn_free') || getPadForKey('rotary_turn_free');
+          if (rotPad && !isScenePad(rotPad) && Cat && typeof Cat.stepContinuousRotaryBinding === 'function') {{
+            const gLbl = (stPre && stPre.tempMode) ? (twLang === 'zh' ? '⬇↻ 按下旋转' : '⬇↻ Push & Turn') : (twLang === 'zh' ? '○↻ 轻转调节' : '○↻ No-Push Turn');
+            const cRes = Cat.stepContinuousRotaryBinding(rotPad, dir, {{ stateStore: twinSceneEngine, isZh: twLang === 'zh', gestureLabel: gLbl, userGesture: true }});
+            if (cRes && cRes.handled) {{
+              if (stBar) stBar.textContent = '● ' + cRes.hudText;
+              if (actionHud) actionHud.show(cRes.hudText);
+              fetch('/api/{DOMAIN}/twin_act?token=' + encodeURIComponent(TOK), {{
+                method: 'POST', headers: {{ 'Content-Type': 'application/json' }},
+                body: JSON.stringify({{ remote: REM.id, hexId: REM.hexId, zone: activeZone, action: cRes.dispatchAction, targetId: cRes.targetId, kind: cRes.kind, aspect: cRes.aspect, value: cRes.value }})
+              }}).catch(() => {{}});
+              return;
+            }}
+          }}
           if (!vsm) return;
           const res = vsm.press('rotary_step', dir, activeZone, {{ dialAngleDeg: deg }});
           const stNow = vsm.getState ? vsm.getState() : null;
@@ -2149,6 +2165,26 @@ class MilightTwinActView(HomeAssistantView):
             except Exception:
                 pass
             return self.json({"ok": True, "dispatched": ", ".join(dispatched) or str(body.get("sceneId") or "smart_scene"), "state": body.get("state")})
+        if action in ("set_cover_position", "position", "position_inv", "blind") and body.get("targetId"):
+            target_id = str(body.get("targetId") or "")
+            try:
+                f_val = float(val) if val is not None and not isinstance(val, bool) else 50.0
+                if not math.isfinite(f_val):
+                    f_val = 50.0
+            except (TypeError, ValueError, OverflowError):
+                f_val = 50.0
+            pos = max(0, min(100, int(round(f_val))))
+            if "." in target_id:
+                try:
+                    await hass.services.async_call("cover", "set_cover_position", {"entity_id": target_id, "position": pos})
+                    dispatched.append(f"cover.set_cover_position {target_id}={pos}%")
+                except Exception as err:
+                    _LOGGER.debug("twin_act cover position error %s: %s", target_id, err)
+            try:
+                hass.bus.async_fire("milight_remote_studio_twin_act", {"remote": rem_id, "hexId": eff_hex, "zone": zone, "action": "set_cover_position", "targetId": target_id, "value": pos, "ts": int(time.time() * 1000)})
+            except Exception:
+                pass
+            return self.json({"ok": True, "dispatched": ", ".join(dispatched) or f"virtual {target_id}={pos}%", "targetId": target_id, "value": pos})
         # 2) Dispatch matching HA smart rules if any
         try:
             rules = await hass.async_add_executor_job(load_smart_rules, hass)
@@ -2339,7 +2375,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w38_1_{h}"
+            return raw, f"w39_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3183,7 +3219,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w38_1_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w39_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
