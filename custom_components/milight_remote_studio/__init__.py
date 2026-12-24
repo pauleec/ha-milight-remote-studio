@@ -1349,23 +1349,31 @@ class MilightStudioMetaView(HomeAssistantView):
 
     async def get(self, request: web.Request) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
-        hub_url = self._resolve_hub_url(hass)
+        hub_url = ""
         meta: dict[str, Any] = {}
         cmodels: list[Any] = []
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
-            try:
-                async with session.get(f"{hub_url}/api/remotes/studio_meta") as resp:
-                    if resp.status < 400:
-                        meta = await resp.json(content_type=None)
-            except Exception:
-                pass
-            try:
-                async with session.get(f"{hub_url}/api/remotes/custom_models") as cresp:
-                    if cresp.status < 400:
-                        cmodels = await cresp.json(content_type=None)
-            except Exception:
-                pass
-        panel_module_url = domain_store.get("panel_module_url") or ""
+        panel_module_url = ""
+        try:
+            domain_store = hass.data.get(DOMAIN, {}) if isinstance(hass.data, dict) else {}
+            panel_module_url = str(domain_store.get("panel_module_url") or "")
+            hub_url = self._resolve_hub_url(hass)
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
+                try:
+                    async with session.get(f"{hub_url}/api/remotes/studio_meta") as resp:
+                        if resp.status < 400:
+                            parsed = await resp.json(content_type=None)
+                            meta = parsed if isinstance(parsed, dict) else {}
+                except Exception:
+                    pass
+                try:
+                    async with session.get(f"{hub_url}/api/remotes/custom_models") as cresp:
+                        if cresp.status < 400:
+                            parsed_c = await cresp.json(content_type=None)
+                            cmodels = parsed_c if isinstance(parsed_c, list) else []
+                except Exception:
+                    pass
+        except Exception:
+            pass
         return self.json({"studio_meta": meta, "custom_models": cmodels, "hub_url": hub_url, "panel_module_url": panel_module_url})
 
     async def post(self, request: web.Request) -> web.Response:
@@ -2239,7 +2247,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w33_{h}"
+            return raw, f"w34_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3083,7 +3091,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w33_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w34_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
