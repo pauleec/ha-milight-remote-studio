@@ -1571,7 +1571,7 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
     <div class="layer" id="overLayer"></div>
   </div>
   <a class="order-cta" id="twinOrderCta" data-twin-order-cta="1" href="#"></a>
-  <div id="twinActionHudHost" style="width:100%;max-width:540px;flex-shrink:0"></div>
+  <div id="twinActionHudHost" data-virtual-action-hud="1" style="width:100%;max-width:540px;flex-shrink:0"></div>
   <div class="foot" id="statusBar">Tap any button or slide to control live</div>
 </div>
 <script>
@@ -1694,6 +1694,46 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
   const cueEng = () => window.MiBoxerCueEngine || (Cat && Cat.MiBoxerCueEngine) || null;
   const hudHost = document.getElementById('twinActionHudHost');
   const actionHud = (hudHost && cueEng() && cueEng().createActionHud) ? cueEng().createActionHud(hudHost, {{ isZh: () => twLang === 'zh', dark: true, showProfileBtn: false }}) : null;
+  const twinSceneEngine = (Cat && typeof Cat.createSmartSceneToggleEngine === 'function') ? Cat.createSmartSceneToggleEngine({{ scenes: Array.isArray(REM.smartScenes) ? REM.smartScenes : [] }}) : null;
+  window.__twinSceneEngine = twinSceneEngine;
+  function getPadForKey(k) {{
+    if (!k) return null;
+    if (REM.facia && REM.facia.pads && REM.facia.pads[k]) return REM.facia.pads[k];
+    if (REM.surfaceBindings && REM.surfaceBindings[k]) return REM.surfaceBindings[k];
+    return null;
+  }}
+  function isScenePad(p) {{
+    if (!p || typeof p !== 'object') return false;
+    return Boolean((p.smartBind && p.smartBind.kind === 'scene') || String(p.targetPreset || '').startsWith('scene:'));
+  }}
+  function buildTwinK0sBadges() {{
+    if (!/^K0S(-B|-W)?$/i.test(String(activeModelId || ''))) return null;
+    const out = {{}};
+    [1, 2, 3, 4].forEach(zn => {{
+      const p = getPadForKey('zone_' + zn);
+      if (!p || !p.targetPreset) return;
+      if (isScenePad(p)) {{
+        const sid = (p.smartBind && p.smartBind.sceneId) || String(p.targetPreset || '').slice(6);
+        const isOn = Boolean(twinSceneEngine && twinSceneEngine.isActive(sid));
+        const seen = Boolean(twinSceneEngine && twinSceneEngine.getSnapshot(sid));
+        out[zn] = {{ emoji: (p.smartBind && p.smartBind.emoji) || '✨', name: String(p.label || (p.smartBind && p.smartBind.deviceName) || ('Zone ' + zn)).slice(0, 11), state: isOn ? '● ON · Tap=Off' : (seen ? '○ OFF · Tap=On' : '○ READY'), active: isOn }};
+      }} else {{
+        out[zn] = {{ name: String(p.label || ('Zone ' + zn)).slice(0, 11), state: String(p.aspect || 'READY').toUpperCase().slice(0, 10) }};
+      }}
+    }});
+    return out;
+  }}
+  function triggerTwinScenePad(pCfg, z, labelPrefix) {{
+    if (!twinSceneEngine) return false;
+    const res = twinSceneEngine.trigger(pCfg, {{ isZh: twLang === 'zh', prefix: labelPrefix || '', zone: z, userGesture: true }});
+    if (stBar && res.hudText) stBar.textContent = res.hudText;
+    if (actionHud && res.hudText) actionHud.show(res.hudText);
+    fetch('/api/{DOMAIN}/twin_act?token=' + encodeURIComponent(TOK), {{
+      method: 'POST', headers: {{ 'Content-Type': 'application/json' }},
+      body: JSON.stringify({{ remote: REM.id, hexId: REM.hexId, zone: z, action: 'smart_scene', sceneId: res.sceneId, state: res.phase, offMode: res.offMode, actions: res.actions }})
+    }}).catch(() => {{}});
+    return true;
+  }}
   let prevTempModeOn = false;
   const vsmBadge = document.createElement('div');
   vsmBadge.style.cssText = 'display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0;flex-wrap:wrap;';
@@ -1754,12 +1794,14 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
       underEl.style.display = 'none';
       overEl.style.clipPath = 'none';
     }}
-    const effFacia = isSt ? adaptFaciaForModel(REM.facia, baseMod) : null;
+    const isK0sTw = /^K0S(-B|-W)?$/i.test(String(baseMod.id || ''));
+    const effFacia = (isSt && !isK0sTw) ? adaptFaciaForModel(REM.facia, baseMod) : null;
     overEl.innerHTML = Cat.renderModelSvg(baseMod.id, {{
       uid: 'tw_over_' + activeModelId, activeZone, size: 'large',
       facia: effFacia,
-      touchZones: isSt ? (REM.touchZones || REM.touch_zones) : null,
-      luminousPreview: isSt && night
+      quadrantBadges: isK0sTw ? (buildTwinK0sBadges() || undefined) : undefined,
+      touchZones: (isSt && !isK0sTw) ? (REM.touchZones || REM.touch_zones) : null,
+      luminousPreview: isSt && !isK0sTw && night
     }});
     const overSvg = overEl.querySelector('svg');
     if (vsm) vsm.setSvgEl(overSvg);
@@ -1789,6 +1831,11 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
         if (overSvg && overSvg.getAttribute('data-rotary-suppress-click') === '1') return;
         const ce = cueEng(); if (ce) ce.unlock();
         activeZone = Number(el.getAttribute('data-zone')) || 1;
+        const zPad = getPadForKey('zone_' + activeZone);
+        if (isScenePad(zPad) && triggerTwinScenePad(zPad, activeZone, 'Zone ' + activeZone + ' · ')) {{
+          renderStage();
+          return;
+        }}
         if (vsm) vsm.press('zone_' + activeZone, activeZone, activeZone);
         if (actionHud) actionHud.show('🔘 Zone ' + activeZone + ' Armed · ' + activeModelId);
         renderStage();
@@ -1824,6 +1871,11 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
         const ce = cueEng();
         const act = el.getAttribute('data-pad-key') || el.getAttribute('data-action') || el.getAttribute('data-act') || 'on';
         const val = el.getAttribute('data-val');
+        const pCfg = getPadForKey(act);
+        if (isScenePad(pCfg) && triggerTwinScenePad(pCfg, activeZone, '')) {{
+          renderStage();
+          return;
+        }}
         const nowT = Date.now();
         const isDbl = (act === lastTapAct && (nowT - lastTapMs) < 360);
         lastTapMs = nowT; lastTapAct = act;
@@ -2056,8 +2108,48 @@ class MilightTwinActView(HomeAssistantView):
         hex_id = str(rem.get("hexId") or body.get("hexId") or "").upper()
         relay_hex = str(rem.get("relayTargetHex") or "").upper()
         eff_hex = relay_hex if relay_hex else hex_id
-        # 1) Dispatch matching HA smart rules if any
+        # 1) Wave 37: Direct smart_scene action list dispatch (with HA entities)
         dispatched = []
+        if action == "smart_scene" and isinstance(body.get("actions"), list):
+            for a in body.get("actions") or []:
+                if not isinstance(a, dict):
+                    continue
+                eid = str(a.get("entityId") or a.get("id") or "")
+                if "." not in eid:
+                    continue
+                kind = str(a.get("kind") or "light").lower()
+                try:
+                    if kind == "cover":
+                        await hass.services.async_call("cover", "set_cover_position", {"entity_id": eid, "position": max(0, min(100, int(round(float(a.get("position") or 0)))))})
+                    elif kind == "climate":
+                        if a.get("on") is False or a.get("mode") == "off":
+                            await hass.services.async_call("climate", "turn_off", {"entity_id": eid})
+                        else:
+                            await hass.services.async_call("climate", "set_temperature", {"entity_id": eid, "temperature": float(a.get("temp") or 22)})
+                    elif kind == "fan":
+                        if a.get("on") is False or not (float(a.get("speed") or 0) > 0):
+                            await hass.services.async_call("fan", "turn_off", {"entity_id": eid})
+                        else:
+                            await hass.services.async_call("fan", "set_percentage", {"entity_id": eid, "percentage": max(1, min(100, int(round(float(a.get("speed") or 25)))))})
+                    elif kind == "light":
+                        if a.get("on") is False or not (float(a.get("bri") or 0) > 0):
+                            await hass.services.async_call("light", "turn_off", {"entity_id": eid})
+                        else:
+                            await hass.services.async_call("light", "turn_on", {"entity_id": eid, "brightness_pct": max(1, min(100, int(round(float(a.get("bri") or 30)))))})
+                    elif kind in ("gate", "lock"):
+                        await hass.services.async_call("lock", "lock" if (a.get("locked") or float(a.get("position") or 0) <= 2) else "unlock", {"entity_id": eid})
+                    else:
+                        dom = eid.split(".")[0]
+                        await hass.services.async_call(dom, "turn_off" if a.get("on") is False else "turn_on", {"entity_id": eid})
+                    dispatched.append(eid)
+                except Exception as err:
+                    _LOGGER.debug("twin_act smart_scene dispatch error %s: %s", eid, err)
+            try:
+                hass.bus.async_fire("milight_remote_studio_twin_act", {"remote": rem_id, "hexId": eff_hex, "zone": zone, "action": "smart_scene", "sceneId": body.get("sceneId"), "state": body.get("state"), "ts": int(time.time() * 1000)})
+            except Exception:
+                pass
+            return self.json({"ok": True, "dispatched": ", ".join(dispatched) or str(body.get("sceneId") or "smart_scene"), "state": body.get("state")})
+        # 2) Dispatch matching HA smart rules if any
         try:
             rules = await hass.async_add_executor_job(load_smart_rules, hass)
             for ru in rules:
@@ -2247,7 +2339,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w36_{h}"
+            return raw, f"w37_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3091,7 +3183,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w36_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w37_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,

@@ -1454,11 +1454,15 @@ var MBX_SVG_NS = "http://www.w3.org/2000/svg";
       const padSvg = pads.map((pd, i) => {
         const isActiveQ = isZone && Number(az) === pd.z;
         const rawB = qBadges[pd.z] || qBadges[String(pd.z)] || (fPads[pd.key] && fPads[pd.key].label ? { name: fPads[pd.key].label, state: fPads[pd.key].stateText || '' } : null);
+        const qIsOn = Boolean(rawB && (rawB.active === true || /^●\s*ON/i.test(String(rawB.state || ''))));
+        const qBgFill = qIsOn ? 'rgba(5,150,105,0.92)' : (isActiveQ ? 'rgba(14,116,144,0.88)' : 'rgba(15,23,42,0.72)');
+        const qBgStroke = qIsOn ? '#6ee7b7' : (isActiveQ ? '#7dd3fc' : 'rgba(148,163,184,0.38)');
+        const qStateCol = qIsOn ? '#d1fae5' : (isActiveQ ? '#bae6fd' : '#94a3b8');
         const badgeSvg = (isZone && rawB && (rawB.name || rawB.emoji || rawB.state))
-          ? `<g data-quadrant-badge="${pd.z}" pointer-events="none">
-              <rect x="${pd.bx - 31}" y="${pd.by - 12}" width="62" height="24" rx="6" fill="${isActiveQ ? 'rgba(14,116,144,0.88)' : 'rgba(15,23,42,0.72)'}" stroke="${isActiveQ ? '#7dd3fc' : 'rgba(148,163,184,0.38)'}" stroke-width="0.9"/>
-              <text x="${pd.bx}" y="${pd.by - 2}" text-anchor="middle" fill="#f8fafc" font-size="6.4" font-weight="800">${escQ(((rawB.emoji ? rawB.emoji + ' ' : '') + String(rawB.name || '')).slice(0, 11))}</text>
-              <text x="${pd.bx}" y="${pd.by + 7.5}" text-anchor="middle" fill="${isActiveQ ? '#bae6fd' : '#94a3b8'}" font-size="5.6" font-weight="700">${escQ(String(rawB.state || (isActiveQ ? 'ACTIVE' : 'READY')).slice(0, 12))}</text>
+          ? `<g data-quadrant-badge="${pd.z}" data-qbadge-on="${qIsOn ? '1' : '0'}" pointer-events="none">
+              <rect data-qbadge-bg="1" x="${pd.bx - 33}" y="${pd.by - 12}" width="66" height="24" rx="6" fill="${qBgFill}" stroke="${qBgStroke}" stroke-width="${qIsOn ? '1.3' : '0.9'}"/>
+              <text data-qbadge-name="1" x="${pd.bx}" y="${pd.by - 2}" text-anchor="middle" fill="#f8fafc" font-size="6.4" font-weight="800">${escQ(((rawB.emoji ? rawB.emoji + ' ' : '') + String(rawB.name || '')).slice(0, 12))}</text>
+              <text data-qbadge-state="1" x="${pd.bx}" y="${pd.by + 7.5}" text-anchor="middle" fill="${qStateCol}" font-size="5.3" font-weight="700">${escQ(String(rawB.state || (isActiveQ ? 'ACTIVE' : '○ READY')).slice(0, 14))}</text>
             </g>`
           : '';
         return `
@@ -6800,6 +6804,209 @@ Do NOT render any text, letters, numbers, logos, drop shadows, or perspective mo
     return { text: txt, mode: activeMode, haloColor: haloCol };
   }
 
+  // === Wave 37: Shared Two-State Smart Scene Toggle & Snapshot/Restore Engine ===
+  function normalizeSceneActionMode(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (s === 'activate_scene') return 'activate_scene';
+    if (s === 'deactivate_scene') return 'deactivate_scene';
+    return 'toggle_scene';
+  }
+  function normalizeSceneOffMode(raw) {
+    const s = String(raw || '').trim();
+    const lo = s.toLowerCase();
+    if (lo === 'restore' || lo === 'restore_prev') return 'restore_prev';
+    if (lo === 'exit_open' || lo === 'exit_scene') return 'exit_scene';
+    if (lo === 'quiet_off') return 'quiet_off';
+    if (/^scene:[A-Za-z0-9_-]+$/.test(s)) return s;
+    return 'quiet_off';
+  }
+  function formatSceneOffLabel(offMode, allScenes, zh, short) {
+    const m = normalizeSceneOffMode(offMode);
+    if (m === 'restore_prev') return zh ? (short ? '↩️ 恢复原状' : '↩️ 恢复场景前状态') : (short ? '↩️ Restore Previous' : '↩️ Restore Previous Room State');
+    if (m === 'exit_scene') return zh ? (short ? '☀️ 退出/开窗' : '☀️ 退出场景 / 打开窗帘') : (short ? '☀️ Exit / Open Up' : '☀️ Exit / Open Up Scene');
+    if (m.startsWith('scene:')) {
+      const cid = m.slice(6);
+      const list = Array.isArray(allScenes) ? allScenes : [];
+      const cs = list.find(x => x && x.id === cid);
+      const cn = (cs && cs.name) || cid;
+      return `🎬 ${short ? cn.slice(0, 14) : ((zh ? '切换场景: ' : 'Scene: ') + cn)}`;
+    }
+    return zh ? (short ? '🌙 静音全关' : '🌙 静音关闭 (保持窗帘关闭)') : (short ? '🌙 Quiet Off' : '🌙 Quiet Off (Keep Blinds Closed)');
+  }
+  function buildSceneInactiveActions(scene, offMode, priorSnap, allScenes) {
+    const mode = normalizeSceneOffMode(offMode || (scene && scene.inactiveMode));
+    const acts = (scene && Array.isArray(scene.actions)) ? scene.actions : [];
+    if (mode.startsWith('scene:')) {
+      const cid = mode.slice(6);
+      const cs = (Array.isArray(allScenes) ? allScenes : []).find(x => x && x.id === cid);
+      if (cs && Array.isArray(cs.actions)) return cs.actions.map(a => Object.assign({}, a));
+    }
+    if (mode === 'restore_prev' && Array.isArray(priorSnap) && priorSnap.length) {
+      return priorSnap.map(p => Object.assign({}, p));
+    }
+    if (mode === 'exit_scene') {
+      return acts.map(a => {
+        const k = String((a && a.kind) || 'light').toLowerCase();
+        if (k === 'cover' || k === 'blind' || k === 'shade') return Object.assign({}, a, { on: true, position: 100, tilt: 'up' });
+        if (k === 'gate' || k === 'lock') return Object.assign({}, a, { on: false, locked: true, position: 0 });
+        if (k === 'climate') return Object.assign({}, a, { on: false, active: false, mode: 'off' });
+        if (k === 'fan') return Object.assign({}, a, { on: false, active: false, speed: 0 });
+        if (k === 'water') return Object.assign({}, a, { on: false, active: false });
+        if (k === 'light') return Object.assign({}, a, { on: true, bri: 75, lightMode: 'cct', colorTemp: 5500, colorPreset: 'daylight' });
+        return Object.assign({}, a, { on: false, active: false });
+      });
+    }
+    return acts.map(a => {
+      const k = String((a && a.kind) || 'light').toLowerCase();
+      if (k === 'cover' || k === 'blind' || k === 'shade') return Object.assign({}, a, { on: false, position: 0, tilt: 'closed' });
+      if (k === 'gate' || k === 'lock') return Object.assign({}, a, { on: false, locked: true, position: 0 });
+      if (k === 'fan') return Object.assign({}, a, { on: false, active: false, speed: 0 });
+      if (k === 'climate') return Object.assign({}, a, { on: false, active: false, mode: 'off' });
+      if (k === 'light') return Object.assign({}, a, { on: false, bri: 0, colorPreset: 'off' });
+      return Object.assign({}, a, { on: false, active: false });
+    });
+  }
+  function createSmartSceneToggleEngine(engOpts) {
+    const eo = engOpts || {};
+    const activeMap = Object.create(null);
+    const snapshots = Object.create(null);
+    const deviceStates = Object.create(null);
+    let scenePool = Array.isArray(eo.scenes) ? eo.scenes.slice() : [];
+    const _dk = (a) => String((a && (a.id || a.targetHint || a.entityId)) || '');
+    const _getDev = (id, hint) => (id && deviceStates[id]) || (hint && deviceStates[hint]) || null;
+    const _setDev = (id, patch, hint) => {
+      if (!patch || typeof patch !== 'object') return null;
+      const cur = _getDev(id, hint) || {};
+      const next = Object.assign({}, cur, patch);
+      if (id) deviceStates[id] = next;
+      if (hint && hint !== id) deviceStates[hint] = next;
+      return next;
+    };
+    const _seed = (mapOrArr) => {
+      if (!mapOrArr || typeof mapOrArr !== 'object') return;
+      if (Array.isArray(mapOrArr)) {
+        mapOrArr.forEach(d => { if (d && d.id) _setDev(d.id, d, d.targetHint); });
+      } else {
+        Object.keys(mapOrArr).forEach(k => _setDev(k, mapOrArr[k]));
+      }
+    };
+    if (eo.deviceStates) _seed(eo.deviceStates);
+    const _snapAction = (a, callOpts) => {
+      const id = _dk(a);
+      const ext = (callOpts && typeof callOpts.getDeviceState === 'function' ? callOpts.getDeviceState(a) : null)
+        || (typeof eo.getDeviceState === 'function' ? eo.getDeviceState(a) : null);
+      if (ext && typeof ext === 'object') return Object.assign({}, a, ext);
+      const hs = callOpts && callOpts.hass && callOpts.hass.states && a.entityId ? callOpts.hass.states[a.entityId] : null;
+      if (hs && hs.attributes) {
+        return Object.assign({}, a, {
+          on: hs.state !== 'off' && hs.state !== 'closed' && hs.state !== 'locked',
+          position: hs.attributes.current_position !== undefined ? Number(hs.attributes.current_position) : (hs.state === 'open' ? 100 : 0),
+          bri: hs.attributes.brightness !== undefined ? Math.round((Number(hs.attributes.brightness) / 255) * 100) : (hs.state === 'off' ? 0 : 60),
+          colorTemp: hs.attributes.color_temp_kelvin !== undefined ? Number(hs.attributes.color_temp_kelvin) : a.colorTemp,
+          speed: hs.attributes.percentage !== undefined ? Number(hs.attributes.percentage) : a.speed
+        });
+      }
+      const loc = _getDev(a.id, a.targetHint) || (a.entityId && _getDev(a.entityId));
+      if (loc) return Object.assign({}, a, loc);
+      const k = String(a.kind || 'light').toLowerCase();
+      return Object.assign({}, a, { on: k === 'cover', position: k === 'cover' ? 100 : 0, bri: k === 'light' ? 60 : 0, speed: 0, locked: k === 'gate' || k === 'lock', _fallback: true, id });
+    };
+    const _applyToStore = (acts) => {
+      (acts || []).forEach(a => {
+        const k = String(a.kind || 'light').toLowerCase();
+        const patch = { on: a.on !== false, active: a.on !== false };
+        if (a.bri !== undefined) patch.bri = Number(a.bri);
+        if (a.position !== undefined) patch.position = Number(a.position);
+        if (a.tilt !== undefined) patch.tilt = a.tilt;
+        if (a.lightMode !== undefined) patch.lightMode = a.lightMode;
+        if (a.hue !== undefined) patch.hue = a.hue;
+        if (a.sat !== undefined) patch.sat = a.sat;
+        if (a.colorTemp !== undefined) patch.colorTemp = a.colorTemp;
+        if (a.speed !== undefined) patch.speed = Number(a.speed);
+        if (a.mode !== undefined) patch.mode = a.mode;
+        if (a.temp !== undefined) patch.temp = Number(a.temp);
+        if (a.locked !== undefined || k === 'gate' || k === 'lock') patch.locked = Boolean(a.locked);
+        _setDev(a.id || a.entityId, patch, a.targetHint);
+      });
+    };
+    const trigger = (bindOrScene, callOpts) => {
+      const co = callOpts || {};
+      const list = Array.isArray(co.sceneList) ? co.sceneList : scenePool;
+      if (Array.isArray(co.sceneList) && co.sceneList.length) scenePool = co.sceneList.slice();
+      const sb = (bindOrScene && bindOrScene.smartBind) || {};
+      const tp = String((bindOrScene && bindOrScene.targetPreset) || '');
+      const sid = String(sb.sceneId || (bindOrScene && bindOrScene.sceneId) || (tp.startsWith('scene:') ? tp.slice(6) : (tp.startsWith('scene_id:') ? tp.slice(9) : '')) || (bindOrScene && bindOrScene.id) || '');
+      const found = list.find(x => x && x.id === sid) || null;
+      const baseSc = (bindOrScene && Array.isArray(bindOrScene.actions)) ? bindOrScene : null;
+      const scene = found || baseSc || { id: sid, name: sb.deviceName || (bindOrScene && (bindOrScene.name || bindOrScene.label)) || sid || 'Scene', emoji: sb.emoji || '🎬', world: sb.world || '3d', inactiveMode: sb.offMode || sb.inactiveMode || 'quiet_off', actions: Array.isArray(sb.actions) ? sb.actions : [] };
+      const effId = scene.id || sid;
+      const actMode = normalizeSceneActionMode(co.actionMode || (bindOrScene && (bindOrScene.actionMode || bindOrScene.aspect)) || sb.actionMode || 'toggle_scene');
+      const offMode = normalizeSceneOffMode(co.offMode || (bindOrScene && bindOrScene.offMode) || sb.offMode || scene.inactiveMode || 'quiet_off');
+      const isCurOn = Boolean(activeMap[effId]);
+      const nextPhase = co.forcePhase === 'active' || co.forcePhase === 'inactive'
+        ? co.forcePhase
+        : (actMode === 'activate_scene' ? 'active' : (actMode === 'deactivate_scene' ? 'inactive' : (isCurOn ? 'inactive' : 'active')));
+      const zh = Boolean(co.isZh);
+      const pref = co.prefix ? String(co.prefix) : '';
+      const shortOff = formatSceneOffLabel(offMode, list, zh, true);
+      const cueEng = (typeof MiBoxerCueEngine !== 'undefined') ? MiBoxerCueEngine : null;
+      let res;
+      if (nextPhase === 'active') {
+        const snap = (scene.actions || []).map(a => _snapAction(a, co));
+        snapshots[effId] = snap;
+        const runActs = (scene.actions || []).map(a => Object.assign({}, a));
+        _applyToStore(runActs);
+        activeMap[effId] = true;
+        if (cueEng && co.skipCue !== true) { try { cueEng.play('button_tap_on', { userGesture: co.userGesture !== false }); } catch (_) {} }
+        const hint = actMode === 'activate_scene' ? (zh ? '单向激活' : '1-Way') : (zh ? `再按 → ${shortOff}` : `2nd tap → ${shortOff}`);
+        res = { ok: true, sceneId: effId, scene, phase: 'active', active: true, actionMode: actMode, offMode, actions: runActs, snapshot: snap, count: runActs.length, cuePlayed: Boolean(cueEng && co.skipCue !== true), hudText: `🎬 ${pref}${scene.name} · ON (${hint})` };
+      } else if (offMode.startsWith('scene:')) {
+        const cid = offMode.slice(6);
+        const cs = list.find(x => x && x.id === cid);
+        activeMap[effId] = false;
+        if (cs) {
+          snapshots[cid] = (cs.actions || []).map(a => _snapAction(a, co));
+          const cActs = (cs.actions || []).map(a => Object.assign({}, a));
+          _applyToStore(cActs);
+          activeMap[cid] = true;
+          if (cueEng && co.skipCue !== true) { try { cueEng.play('button_tap_on', { userGesture: co.userGesture !== false }); } catch (_) {} }
+          res = { ok: true, sceneId: effId, counterSceneId: cid, scene, phase: 'counter_scene', active: false, actionMode: actMode, offMode, actions: cActs, count: cActs.length, cuePlayed: Boolean(cueEng && co.skipCue !== true), hudText: `🎬 ${pref}${scene.name} → ${cs.name} · ON` };
+        } else {
+          const runActs = buildSceneInactiveActions(scene, 'quiet_off', snapshots[effId], list);
+          _applyToStore(runActs);
+          if (cueEng && co.skipCue !== true) { try { cueEng.play('button_tap_off', { userGesture: co.userGesture !== false }); } catch (_) {} }
+          res = { ok: true, sceneId: effId, scene, phase: 'inactive', active: false, actionMode: actMode, offMode: 'quiet_off', actions: runActs, count: runActs.length, cuePlayed: Boolean(cueEng && co.skipCue !== true), hudText: `🌙 ${pref}${scene.name} · OFF (${zh ? '静音全关' : 'Quiet Off Applied'})` };
+        }
+      } else {
+        const runActs = buildSceneInactiveActions(scene, offMode, snapshots[effId], list);
+        _applyToStore(runActs);
+        activeMap[effId] = false;
+        if (cueEng && co.skipCue !== true) { try { cueEng.play('button_tap_off', { userGesture: co.userGesture !== false }); } catch (_) {} }
+        const offMsg = offMode === 'restore_prev'
+          ? `↩️ ${pref}${scene.name} · OFF (${zh ? '已恢复场景前状态' : 'Restored Previous State'})`
+          : (offMode === 'exit_scene'
+            ? `☀️ ${pref}${scene.name} · OFF (${zh ? '已执行退出/开窗' : 'Exit Scene Applied'})`
+            : `🌙 ${pref}${scene.name} · OFF (${zh ? '静音全关已执行' : 'Quiet Off Applied'})`);
+        res = { ok: true, sceneId: effId, scene, phase: 'inactive', active: false, actionMode: actMode, offMode, actions: runActs, count: runActs.length, cuePlayed: Boolean(cueEng && co.skipCue !== true), hudText: offMsg };
+      }
+      if (typeof co.onDispatch === 'function') { try { co.onDispatch(res); } catch (_) {} }
+      else if (typeof eo.onDispatch === 'function') { try { eo.onDispatch(res); } catch (_) {} }
+      return res;
+    };
+    return {
+      trigger,
+      isActive: (sid) => Boolean(activeMap[String(sid || '')]),
+      setActive: (sid, flag) => { if (sid) activeMap[String(sid)] = Boolean(flag); },
+      getSnapshot: (sid) => snapshots[String(sid || '')] || null,
+      getDeviceState: _getDev,
+      setDeviceState: _setDev,
+      seedDeviceStates: _seed,
+      setScenes: (arr) => { if (Array.isArray(arr)) scenePool = arr.slice(); },
+      getScenes: () => scenePool.slice(),
+      getStateSummary: () => ({ active: Object.assign({}, activeMap), snapshotKeys: Object.keys(snapshots) })
+    };
+  }
+
   root.MiBoxerCatalog = {
     MODELS,
     FACTORY_MODELS,
@@ -6818,6 +7025,11 @@ Do NOT render any text, letters, numbers, logos, drop shadows, or perspective mo
     MIBOXER_CUE_REGISTRY,
     MiBoxerCueEngine,
     MIBOXER_ROTARY_PROFILES,
+    normalizeSceneActionMode,
+    normalizeSceneOffMode,
+    formatSceneOffLabel,
+    buildSceneInactiveActions,
+    createSmartSceneToggleEngine,
     attachCircularRotaryTwist,
     getRotaryProfile: _getRotaryProfile,
     createVirtualRemoteStateMachine,
@@ -9811,7 +10023,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     function attachPadInteraction(el, pKey, baseAct, fixedZone, fixedVal) {
       const padCfg = (facia && facia.pads && facia.pads[pKey]) || {};
       const mf = padCfg.multifunc && padCfg.multifunc.enabled ? padCfg.multifunc : null;
-      let holdTimer = null, holdChargeTimer = null, heldFired = false, sliderDragging = false, lastSlideTx = 0, lastSegCueVal = -999, pressActive = false, lastTapMs = 0;
+      let holdTimer = null, holdChargeTimer = null, heldFired = false, sliderDragging = false, lastSlideTx = 0, lastSegCueVal = -999, pressActive = false, lastTapMs = 0, lastPointerUpTapMs = 0;
 
       if (padCfg.segmentMode === 'slider' && !/^(btn_|center_|zone_|stk_)/i.test(String(pKey || ''))) {
         const runSegScrub = (ev, forceTx) => {
@@ -9958,11 +10170,12 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
         const hwTruth = (window.MiBoxerCatalog && window.MiBoxerCatalog.getModelHardwareTruth) ? window.MiBoxerCatalog.getModelHardwareTruth(model) : null;
         const isSilentLatch = Boolean(hwTruth && hwTruth.silentZoneLatchPads && baseAct === 'zone' && !/^btn_60s$/i.test(String(pKey || '')));
         let zNext = activeZone;
+        const zMetaTap = { fromTap: true, sceneCuePlayed: false };
         if (fixedZone !== null) {
           zNext = fixedZone;
           activeZone = zNext;
           updateZoneHighlight();
-          if (typeof opts.onZoneChange === 'function') opts.onZoneChange(zNext, { fromTap: true });
+          if (typeof opts.onZoneChange === 'function') opts.onZoneChange(zNext, zMetaTap);
         }
         const sp = clientToSvgPoint(ev.clientX, ev.clientY);
         const bb = el.getBBox ? el.getBBox() : null;
@@ -10000,11 +10213,13 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
           : `${shortLbl} · ${gestBadge}`;
         showFingerPuck(px, py, shortLbl.slice(0, 10), false, 'ui_btn');
         const ceT = cueEng();
-        let playedTap = false;
-        if (gestKey === 'double_tap' && ceT) { ceT.play('button_double_push', { userGesture: true }); playedTap = true; }
-        else if (baseAct === 'zone' && ceT) { ceT.play('zone_latch_pip', { stepIndex: zNext, stepCount: Number(model.zones || 8), userGesture: true }); playedTap = true; }
+        let playedTap = Boolean(zMetaTap.sceneCuePlayed);
+        if (!zMetaTap.sceneCuePlayed) {
+          if (gestKey === 'double_tap' && ceT) { ceT.play('button_double_push', { userGesture: true }); playedTap = true; }
+          else if (baseAct === 'zone' && ceT) { ceT.play('zone_latch_pip', { stepIndex: zNext, stepCount: Number(model.zones || 8), userGesture: true }); playedTap = true; }
+        }
         const hudTap = gestKey === 'double_tap' ? `👆👆 2× Push · ${shortLbl}` : (baseAct === 'zone' ? `🔘 Zone ${zNext === 0 ? 'All' : zNext} Armed · ${model.id}` : `👆 ${shortLbl}`);
-        notifyActionWithModeSync(baseAct, fixedVal !== null ? fixedVal : 100, zNext, niceMsg, { gesture: gestKey, tapCount: tapStreak, padKey: pKey, zoneSelectOnly: baseAct === 'zone', cuePlayed: playedTap, hudText: hudTap });
+        notifyActionWithModeSync(baseAct, fixedVal !== null ? fixedVal : 100, zNext, niceMsg, { gesture: gestKey, tapCount: tapStreak, padKey: pKey, zoneSelectOnly: baseAct === 'zone', cuePlayed: playedTap, sceneCueHandled: Boolean(zMetaTap.sceneCuePlayed), hudText: hudTap });
       };
 
       const clr = (ev) => {
@@ -10022,6 +10237,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
         if (svgEl.getAttribute('data-rotary-suppress-click') === '1' || svgEl.getAttribute('data-rotary-twisting') === '1') return;
         if (wasPress && !heldFired) {
           ev.stopPropagation();
+          lastPointerUpTapMs = Date.now();
           fireShortTap(ev);
         }
       });
@@ -10040,6 +10256,8 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
           heldFired = false;
           return;
         }
+        // Ignore the synthetic click event emitted immediately after pointerup already ran fireShortTap
+        if (Date.now() - lastPointerUpTapMs < 400) return;
         fireShortTap(ev);
         return;
         let zNext = activeZone;
@@ -11234,6 +11452,25 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
         else if (sm) gLbl = `${sm[1].toUpperCase()} #${sm[2]}`;
         else gLbl = k.replace(/_/g, ' ');
       }
+      const tpStr = String(p.targetPreset || '');
+      const isScPad = tpStr.startsWith('scene:') || tpStr.startsWith('scene_id:') || Boolean(p.smartBind && p.smartBind.kind === 'scene') || /^(scene|toggle_scene|activate_scene|deactivate_scene)$/i.test(String(p.aspect || ''));
+      const CatS = root.MiBoxerCatalog;
+      const allScSum = (typeof loadSmartScenes === 'function') ? loadSmartScenes() : [];
+      if (isScPad) {
+        const scId = (p.smartBind && p.smartBind.sceneId) || p.sceneId || (tpStr.startsWith('scene:') ? tpStr.slice(6) : (tpStr.startsWith('scene_id:') ? tpStr.slice(9) : ''));
+        const scObj = allScSum.find(x => x && x.id === scId) || null;
+        const scName = (scObj && scObj.name) || (p.smartBind && p.smartBind.deviceName) || p.label || (zh ? '智能场景' : 'Smart Scene');
+        const actMode = (CatS && CatS.normalizeSceneActionMode) ? CatS.normalizeSceneActionMode(p.actionMode || p.aspect || (p.smartBind && p.smartBind.actionMode)) : 'toggle_scene';
+        const offMode = (CatS && CatS.normalizeSceneOffMode) ? CatS.normalizeSceneOffMode(p.offMode || (p.smartBind && (p.smartBind.offMode || p.smartBind.inactiveMode)) || (scObj && scObj.inactiveMode) || 'quiet_off') : 'quiet_off';
+        const offLbl = (CatS && CatS.formatSceneOffLabel) ? CatS.formatSceneOffLabel(offMode, allScSum, zh, true) : offMode;
+        const actTxt = actMode === 'activate_scene'
+          ? (zh ? '单向: 仅激活场景' : '1-Way: Activate Only')
+          : (actMode === 'deactivate_scene'
+            ? (zh ? `仅关闭规则: ${offLbl}` : `Off Rule Only: ${offLbl}`)
+            : (zh ? `首次: 开 · 再次: ${offLbl}` : `1st Tap: ON · 2nd Tap: ${offLbl}`));
+        rows.push({ gesture: gLbl, target: `✨ ${shortFn(scName, 20)}`, action: actTxt });
+        return;
+      }
       const tgt = shortFn((p.smartBind && p.smartBind.deviceName) || p.label || (r.zoneAliases && r.zoneAliases[k]) || '', 18);
       const act = aMap[String(p.aspect || '').toLowerCase()] || (p.sublabel ? String(p.sublabel) : (p.segmentMode === 'slider' ? (zh ? '连续滑条' : 'Continuous Slider') : (zh ? '点按控制' : 'Tap Control')));
       rows.push({ gesture: gLbl, target: tgt || (zh ? '已绑定分区' : 'Linked Zone'), action: act });
@@ -11478,7 +11715,42 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     const hexId = String((rem && (rem.hex || rem.hex_id)) || ('0x' + Number((rem && rem.device_id) || 0).toString(16).toUpperCase().padStart(4, '0'))).toUpperCase();
     const relayTargetHex = String((rem && (rem.linked_hex_id || rem.relay_target_hex || rem.relayTarget)) || '').trim().toUpperCase();
     const canSt = Boolean(Cat && (Cat.isStencilCapable ? Cat.isStencilCapable(baseMod) : (Cat.isCapacitiveFlatPanel && Cat.isCapacitiveFlatPanel(baseMod))));
-    const effFacia = (canSt && rem && rem.facia && rem.facia.enabled !== false) ? JSON.parse(JSON.stringify(rem.facia)) : null;
+    const rawPads = (rem && rem.facia && rem.facia.pads && typeof rem.facia.pads === 'object') ? JSON.parse(JSON.stringify(rem.facia.pads)) : ((rem && rem.surfaceBindings && typeof rem.surfaceBindings === 'object') ? JSON.parse(JSON.stringify(rem.surfaceBindings)) : null);
+    const allScQr = (typeof loadSmartScenes === 'function') ? loadSmartScenes() : [];
+    const referencedSceneIds = new Set();
+    if (rawPads) {
+      Object.keys(rawPads).forEach(pk => {
+        const p = rawPads[pk];
+        if (!p || typeof p !== 'object') return;
+        const tp = String(p.targetPreset || '');
+        const sid = (p.smartBind && p.smartBind.sceneId) || p.sceneId || (tp.startsWith('scene:') ? tp.slice(6) : (tp.startsWith('scene_id:') ? tp.slice(9) : ''));
+        if (!sid) return;
+        const scObj = allScQr.find(x => x && x.id === sid) || null;
+        const actMode = (Cat && Cat.normalizeSceneActionMode) ? Cat.normalizeSceneActionMode(p.actionMode || p.aspect || (p.smartBind && p.smartBind.actionMode)) : 'toggle_scene';
+        const offMode = (Cat && Cat.normalizeSceneOffMode) ? Cat.normalizeSceneOffMode(p.offMode || (p.smartBind && (p.smartBind.offMode || p.smartBind.inactiveMode)) || (scObj && scObj.inactiveMode) || 'quiet_off') : 'quiet_off';
+        p.actionMode = actMode;
+        p.offMode = offMode;
+        p.smartBind = Object.assign({}, p.smartBind || {}, {
+          kind: 'scene',
+          sceneId: sid,
+          deviceName: (scObj && scObj.name) || (p.smartBind && p.smartBind.deviceName) || p.label || sid,
+          emoji: (scObj && scObj.emoji) || '✨',
+          world: (scObj && scObj.world) || (p.smartBind && p.smartBind.world) || '3d',
+          actionMode: actMode,
+          offMode,
+          inactiveMode: offMode,
+          actions: (scObj && Array.isArray(scObj.actions)) ? scObj.actions : ((p.smartBind && Array.isArray(p.smartBind.actions)) ? p.smartBind.actions : [])
+        });
+        referencedSceneIds.add(sid);
+        if (offMode.startsWith('scene:')) referencedSceneIds.add(offMode.slice(6));
+      });
+    }
+    const pubSmartScenes = [];
+    referencedSceneIds.forEach(sid => {
+      const scObj = allScQr.find(x => x && x.id === sid);
+      if (scObj) pubSmartScenes.push(JSON.parse(JSON.stringify(scObj)));
+    });
+    const effFacia = (canSt && rem && rem.facia && rem.facia.enabled !== false) ? Object.assign(JSON.parse(JSON.stringify(rem.facia)), rawPads ? { pads: rawPads } : {}) : null;
     const effTz = (canSt && rem && (rem.touchZones || rem.touch_zones)) ? JSON.parse(JSON.stringify(rem.touchZones || rem.touch_zones)) : null;
     const pubId = String((rem && (rem.id || rem.hex || rem.hex_id)) || baseMod.id).replace(/[^a-zA-Z0-9_-]/g, '_');
 
@@ -11502,6 +11774,8 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
       num_zones: (rem && rem.num_zones) || baseMod.zones || 8,
       relayTargetHex: (relayTargetHex && relayTargetHex !== hexId) ? relayTargetHex : '',
       facia: effFacia,
+      surfaceBindings: rawPads || null,
+      smartScenes: pubSmartScenes,
       touchZones: effTz,
       zoneAliases: o.zoneAliases || (rem && rem.zoneAliases) || {},
       publishedAt: new Date().toISOString()
@@ -11783,12 +12057,10 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
         actionHudHost: overlay.querySelector('#mlrsWebHudHost'),
         showHudProfileBtn: false,
         onAction: async (act, val, z, customMsg, meta) => {
-          const padCfg = (entry.facia && entry.facia.pads && meta && meta.padKey && entry.facia.pads[meta.padKey]) || null;
-          if (padCfg && padCfg.smartBind && padCfg.smartBind.kind === 'scene' && typeof executeSmartScene === 'function') {
-            const scList = typeof loadSmartScenes === 'function' ? loadSmartScenes() : [];
-            const scObj = scList.find(x => x.id === padCfg.smartBind.sceneId) || { id: padCfg.smartBind.sceneId || padCfg.smartBind.targetKey, name: padCfg.smartBind.deviceName || padCfg.label, world: (entry.conciergeScope && entry.conciergeScope.source === '3d') ? '3d' : 'real', inactiveMode: padCfg.smartBind.inactiveMode || 'quiet_off', actions: padCfg.smartBind.actions || [] };
-            const sRes = await executeSmartScene(scObj, 'toggle', { hass: o.hass || null, onSendTo3d: o.onSendTo3d || null });
-            if (readout) readout.textContent = `${sRes.state === 'active' ? '🟢' : '⏹️'} ${scObj.name} · ${sRes.state === 'active' ? 'ACTIVE' : 'OFF'} (${sRes.count} devices)`;
+          const padCfg = (entry.facia && entry.facia.pads && meta && meta.padKey && entry.facia.pads[meta.padKey]) || (entry.surfaceBindings && meta && meta.padKey && entry.surfaceBindings[meta.padKey]) || null;
+          if (padCfg && ((padCfg.smartBind && padCfg.smartBind.kind === 'scene') || String(padCfg.targetPreset || '').startsWith('scene:')) && typeof mlrsExecuteSmartSceneBinding === 'function') {
+            const sRes = await mlrsExecuteSmartSceneBinding(padCfg, { hass: o.hass || null, onSendTo3d: o.onSendTo3d || null, sceneList: entry.smartScenes || undefined });
+            if (readout && sRes && sRes.hudText) readout.textContent = sRes.hudText;
             return;
           }
           const twinRes = await mlrsDispatchTo3dTwin(entry, baseMod, act, val, z, meta);
@@ -14342,7 +14614,14 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
             ['fan', zhNow ? '风扇档位 1–4' : 'Fan Speed 1–4'],
             ['ac', zhNow ? '空调温度 °C' : 'AC Temp °C'],
             ['toggle', zhNow ? '开关切换' : 'Toggle On/Off'],
-            ['scene', zhNow ? '运行智能场景' : 'Run Smart Scene']
+            ['toggle_scene', zhNow ? '🔄 切换场景 (首次开 · 再次关)' : '🔄 Toggle Scene (1st Tap ON · 2nd Tap OFF)'],
+            ['activate_scene', zhNow ? '▶️ 仅激活场景 (单向开启)' : '▶️ Activate Scene Only (1-Way ON)'],
+            ['deactivate_scene', zhNow ? '⏹️ 仅执行关闭规则 (复位/关闭)' : '⏹️ Deactivate / Off Rule Only']
+          ];
+          const w30SceneAspList = [
+            ['toggle_scene', zhNow ? '🔄 切换场景 (首次开 · 再次关)' : '🔄 Toggle Scene (1st Tap ON · 2nd Tap OFF)'],
+            ['activate_scene', zhNow ? '▶️ 仅激活场景 (单向开启)' : '▶️ Activate Scene Only (1-Way ON)'],
+            ['deactivate_scene', zhNow ? '⏹️ 仅执行关闭规则 (复位/关闭)' : '⏹️ Deactivate / Off Rule Only']
           ];
           const selDevOpts = (Array.isArray(opts.selectedDevices) ? opts.selectedDevices : []).map(d => [`dev:${d.id}`, `${d.emoji || '⚡'} ${d.name || d.id}`]);
           const allMatrixOpts = [...targetOpts, ...selDevOpts.filter(([v]) => !targetOpts.some(([tv]) => tv === v))];
@@ -14360,10 +14639,14 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
                 ${slotListW23.slice(0, 10).map(sk => {
                   const pItem = (draft.pads && draft.pads[sk]) || {};
                   const isAct = sk === selectedPadKey;
-                  const curAsp = pItem.aspect || (/turn/.test(sk) ? (sk.includes('pushed') ? 'kelvin' : 'brightness') : 'toggle');
+                  const curAspRaw = pItem.actionMode || pItem.aspect || (/turn/.test(sk) ? (sk.includes('pushed') ? 'kelvin' : 'brightness') : 'toggle');
                   const rawTgtF = String(pItem.targetPreset || '');
                   const fSceneId = rawTgtF.startsWith('scene_id:') ? rawTgtF.slice('scene_id:'.length) : (rawTgtF.startsWith('scene:') ? rawTgtF.slice('scene:'.length) : '');
                   const fSceneObj = fSceneId ? savedScenesW28.find(x => x.id === fSceneId) : null;
+                  const fIsSc = Boolean(fSceneObj || fSceneId);
+                  const normActF = (Cat && Cat.normalizeSceneActionMode) ? Cat.normalizeSceneActionMode(curAspRaw) : 'toggle_scene';
+                  const curAsp = fIsSc ? normActF : curAspRaw;
+                  const fOffMode = (Cat && Cat.normalizeSceneOffMode) ? Cat.normalizeSceneOffMode(pItem.offMode || (fSceneObj && fSceneObj.inactiveMode) || 'quiet_off') : 'quiet_off';
                   return `<div data-w30-mat-row="${sk}" style="display:grid;grid-template-columns:1fr;gap:4px;padding:6px 7px;border-radius:10px;border:1.2px solid ${isAct ? '#0284c7' : 'var(--mlrs-border)'};background:${isAct ? 'rgba(2,132,199,0.08)' : 'var(--mlrs-muted)'};cursor:pointer;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
                       <strong style="font-size:11px;color:${isAct ? '#0369a1' : 'inherit'};">${humanizeSlotName(sk, baseModel, tz, zhNow)}</strong>
@@ -14377,9 +14660,10 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
                         ${allMatrixOpts.map(([val, txt]) => `<option value="${val}" ${pItem.targetPreset === val ? 'selected' : ''}>${txt}</option>`).join('')}
                       </select>
                       <select class="mlrs-select w36-surf-sel" data-w30-mat-asp="${sk}">
-                        ${w30AspectList.map(([ak, al]) => `<option value="${ak}" ${curAsp === ak ? 'selected' : ''}>${al}</option>`).join('')}
+                        ${(fIsSc ? w30SceneAspList : w30AspectList).map(([ak, al]) => `<option value="${ak}" ${curAsp === ak ? 'selected' : ''}>${al}</option>`).join('')}
                       </select>
                     </div>
+                    ${(fIsSc && curAsp !== 'activate_scene') ? w37RenderSceneOffRowHtml(sk, fSceneObj || { id: fSceneId, name: pItem.label || 'Scene', actions: [] }, curAsp, fOffMode, savedScenesW28, zhNow, 'data-w30-mat-off') : ''}
                   </div>`;
                 }).join('')}
               </div>
@@ -14491,7 +14775,28 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
               pushUndo();
               const sk = sel.getAttribute('data-w30-mat-asp');
               if (!draft.pads) draft.pads = {};
-              draft.pads[sk] = Object.assign({}, draft.pads[sk] || {}, { aspect: sel.value });
+              const isScAct = /^(toggle_scene|activate_scene|deactivate_scene)$/i.test(sel.value);
+              draft.pads[sk] = Object.assign({}, draft.pads[sk] || {}, { aspect: sel.value }, isScAct ? { actionMode: sel.value } : {});
+              selectedPadKey = sk;
+              scheduleWipAutoSave(); renderModal();
+            };
+          });
+          deckEl.querySelectorAll('[data-w30-mat-off]').forEach(sel => {
+            sel.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
+            sel.addEventListener('click', (ev) => { ev.stopPropagation(); });
+            sel.onchange = () => {
+              pushUndo();
+              const sk = sel.getAttribute('data-w30-mat-off');
+              const offVal = sel.value;
+              if (!draft.pads) draft.pads = {};
+              const pCur = draft.pads[sk] || {};
+              draft.pads[sk] = Object.assign({}, pCur, { offMode: offVal });
+              const rawTp = String(pCur.targetPreset || '');
+              const sid = pCur.sceneId || (rawTp.startsWith('scene_id:') ? rawTp.slice(9) : (rawTp.startsWith('scene:') ? rawTp.slice(6) : ''));
+              if (sid && typeof loadSmartScenes === 'function' && typeof saveSmartScene === 'function') {
+                const scHit = loadSmartScenes().find(x => x && x.id === sid);
+                if (scHit) saveSmartScene(Object.assign({}, scHit, { inactiveMode: offVal }));
+              }
               selectedPadKey = sk;
               scheduleWipAutoSave(); renderModal();
             };
@@ -18479,8 +18784,44 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     } catch (_) {}
   }
 
+  function w37RenderSceneOffRowHtml(sk, scObj, actMode, curOffMode, allScenes, zh, dataAttrName) {
+    const Cat = root.MiBoxerCatalog;
+    const normOff = (Cat && Cat.normalizeSceneOffMode) ? Cat.normalizeSceneOffMode(curOffMode) : String(curOffMode || 'quiet_off');
+    const scId = scObj && scObj.id ? String(scObj.id) : '';
+    const dCnt = scObj && Array.isArray(scObj.actions) ? scObj.actions.length : 0;
+    const sameWorld = (Array.isArray(allScenes) ? allScenes : []).filter(x => x && x.id && x.id !== scId && (!scObj || !scObj.world || x.world === scObj.world));
+    const attr = dataAttrName || 'data-surf-scene-off';
+    const isDeactOnly = actMode === 'deactivate_scene';
+    const offDesc = normOff === 'restore_prev'
+      ? (zh ? '记住开启前状态并还原' : 'snapshots & restores prior room state')
+      : (normOff === 'exit_scene'
+        ? (zh ? '拉开窗帘100%并开明亮白光' : 'opens blinds 100% & bright daylight')
+        : (normOff.startsWith('scene:')
+          ? ((zh ? '切换至 ' : 'switches to ') + ((sameWorld.find(x => `scene:${x.id}` === normOff) || {}).name || normOff.slice(6)))
+          : (zh ? '关闭灯光空调并保持窗帘闭合' : 'turns off lights/AC, keeps blinds closed')));
+    const hintTxt = isDeactOnly
+      ? (zh ? `按下时: ${offDesc}` : `On tap: ${offDesc}`)
+      : (zh ? `首次点击: ${dCnt ? `${dCnt} 个设备开启` : '激活场景'} · 再次点击: ${offDesc}` : `1st tap: ${dCnt ? `${dCnt} devices ON` : 'scene ON'} · 2nd tap: ${offDesc}`);
+    return `<div class="w37-off-row" data-surf-scene-off-row="${sk}">
+      <div class="w37-off-lbl">${zh ? '再按一次 (关闭):' : '2nd Tap (Off):'}</div>
+      <select class="mlrs-select w36-surf-sel" ${attr}="${sk}">
+        <option value="restore_prev" ${normOff === 'restore_prev' ? 'selected' : ''}>${zh ? '↩️ 恢复场景前房间状态' : '↩️ Restore Previous Room State'}</option>
+        <option value="quiet_off" ${normOff === 'quiet_off' ? 'selected' : ''}>${zh ? '🌙 静音关闭 (保持窗帘闭合)' : '🌙 Quiet Off (Keep Blinds Closed)'}</option>
+        <option value="exit_scene" ${normOff === 'exit_scene' ? 'selected' : ''}>${zh ? '☀️ 退出场景 / 打开窗帘' : '☀️ Exit / Open Up Scene'}</option>
+        ${sameWorld.length ? `<optgroup label="${zh ? '切换至对应场景' : 'Switch to Counter-Scene'}">${sameWorld.map(cs => `<option value="scene:${cs.id}" ${normOff === `scene:${cs.id}` ? 'selected' : ''}>🎬 ${zh ? '场景: ' : 'Scene: '}${cs.name || cs.id}</option>`).join('')}</optgroup>` : ''}
+      </select>
+      <div class="w37-off-hint" data-surf-scene-hint="${sk}">${hintTxt}</div>
+    </div>`;
+  }
+
   function w34AspectOptsForDomain(kind, isScene, zh) {
-    if (isScene) return [['scene', zh ? '运行智能场景' : 'Run Smart Scene']];
+    if (isScene) {
+      return [
+        ['toggle_scene', zh ? '🔄 切换场景 (首次开 · 再次关)' : '🔄 Toggle Scene (1st Tap ON · 2nd Tap OFF)'],
+        ['activate_scene', zh ? '▶️ 仅激活场景 (单向开启)' : '▶️ Activate Scene Only (1-Way ON)'],
+        ['deactivate_scene', zh ? '⏹️ 仅执行关闭规则 (复位/关闭)' : '⏹️ Deactivate / Off Rule Only']
+      ];
+    }
     const k = String(kind || 'light').toLowerCase();
     if (k === 'cover' || k === 'blind' || k === 'shade') {
       return [
@@ -18525,7 +18866,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       ['kelvin', zh ? '色温 2700–6500K' : 'Kelvin 2700–6500K'],
       ['hue', zh ? 'RGB 色相' : 'Hue Spectrum'],
       ['toggle', zh ? '开关切换' : 'Toggle On/Off'],
-      ['scene', zh ? '运行智能场景' : 'Run Smart Scene']
+      ['toggle_scene', zh ? '🔄 切换场景 (首次开 · 再次关)' : '🔄 Toggle Scene (1st Tap ON · 2nd Tap OFF)']
     ];
   }
 
@@ -19630,12 +19971,18 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         const w34ActiveSurfKey = opts._w34ActiveSurfKey && surfKeys.includes(opts._w34ActiveSurfKey) ? opts._w34ActiveSurfKey : surfKeys[0];
         opts._w34ActiveSurfKey = w34ActiveSurfKey;
         const w34ZoneBadges = {};
+        const _scEngB = w37GetSceneEngine();
         if (isK0sModel) {
           [1, 2, 3, 4].forEach(zn => {
             const p = opts._w30SurfacePads[`zone_${zn}`];
             if (p && p.targetPreset) {
               const tm = resolveTargetMeta(p.targetPreset);
-              w34ZoneBadges[zn] = { emoji: tm.emoji, name: shortFn(p.label || tm.name, 9), state: String(p.aspect || 'ready').toUpperCase().slice(0, 10) };
+              if (tm.isScene) {
+                const isOn = Boolean(_scEngB && tm.sceneId && _scEngB.isActive(tm.sceneId));
+                w34ZoneBadges[zn] = { emoji: tm.emoji, name: shortFn(p.label || tm.name, 9), state: isOn ? '● ON · Tap=Off' : '○ READY', active: isOn };
+              } else {
+                w34ZoneBadges[zn] = { emoji: tm.emoji, name: shortFn(p.label || tm.name, 9), state: String(p.aspect || 'ready').toUpperCase().slice(0, 10) };
+              }
             }
           });
         }
@@ -19649,7 +19996,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               <button type="button" class="w36-sound-pill" data-surfaces-sound-btn="1" data-cue-profile-btn="1" data-cue-zh="${zh ? '1' : '0'}" title="${zh ? '切换音效与触感震动' : 'Sound & Haptics settings'}">${pMeta.icon} ${pMeta.short} ▾</button>
             </div>
             <div id="w34SurfLiveStage" data-w34-live-stage="1" style="width:206px;height:206px;display:flex;align-items:center;justify-content:center;position:relative;"></div>
-            <div class="w36-live-hud" data-surfaces-live-hud="1">🔊 ${zh ? '点击面板分区或旋转拨盘实时测试' : 'Tap a quadrant or twist the dial to test'}</div>
+            <div class="w36-live-hud" data-surfaces-live-hud="1" data-virtual-action-hud="1">🔊 ${zh ? '点击面板分区或旋转拨盘实时测试' : 'Tap a quadrant or twist the dial to test'}</div>
           </div>
           <div class="w23-card" data-w30-surface-matrix="1" style="margin:0;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:6px;">
@@ -19670,10 +20017,20 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 };
                 const tm = resolveTargetMeta(cur.targetPreset);
                 const rowAspOpts = w34AspectOptsForDomain(tm.kind, tm.isScene, zh);
-                const effAsp = rowAspOpts.some(([ak]) => ak === cur.aspect) ? cur.aspect : rowAspOpts[0][0];
-                if (opts._w30SurfacePads[sk]) opts._w30SurfacePads[sk].aspect = effAsp;
+                const normCurAsp = tm.isScene && CatS && CatS.normalizeSceneActionMode ? CatS.normalizeSceneActionMode(cur.actionMode || cur.aspect) : cur.aspect;
+                const effAsp = rowAspOpts.some(([ak]) => ak === normCurAsp) ? normCurAsp : rowAspOpts[0][0];
+                if (opts._w30SurfacePads[sk]) {
+                  opts._w30SurfacePads[sk].aspect = effAsp;
+                  if (tm.isScene) opts._w30SurfacePads[sk].actionMode = effAsp;
+                }
                 const isFoc = sk === w34ActiveSurfKey;
                 const rowScObj = tm.isScene && tm.sceneId ? (surfScenePool.find(x => x.id === tm.sceneId) || (typeof loadSmartScenes === 'function' ? loadSmartScenes().find(x => x.id === tm.sceneId) : null)) : null;
+                const rowOffMode = tm.isScene
+                  ? ((CatS && CatS.normalizeSceneOffMode) ? CatS.normalizeSceneOffMode(cur.offMode || (rowScObj && rowScObj.inactiveMode) || 'quiet_off') : 'quiet_off')
+                  : '';
+                if (tm.isScene && opts._w30SurfacePads[sk] && !opts._w30SurfacePads[sk].offMode) {
+                  opts._w30SurfacePads[sk].offMode = rowOffMode;
+                }
                 return `<div data-w30-mat-row="${sk}" class="${isFoc ? 'is-row-focused' : ''}" style="display:flex;flex-direction:column;gap:5px;padding:7px 8px;border-radius:10px;border:1.5px solid ${isFoc ? '#0284c7' : 'rgba(148,163,184,.34)'};background:${isFoc ? 'rgba(224,242,254,.92)' : 'rgba(255,255,255,.88)'};cursor:pointer;min-width:0;box-sizing:border-box;">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:800;color:#0c4a6e;">
                     <span>${surfNames[sk] || (`Zone ${idx + 1}`)}</span>
@@ -19690,6 +20047,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                       ${rowAspOpts.map(([ak, al]) => `<option value="${ak}" ${effAsp === ak ? 'selected' : ''}>${al}</option>`).join('')}
                     </select>
                   </div>
+                  ${(tm.isScene && effAsp !== 'activate_scene') ? w37RenderSceneOffRowHtml(sk, rowScObj || { id: tm.sceneId, name: tm.name, world: worldKey, actions: [] }, effAsp, rowOffMode, surfScenePool, zh, 'data-surf-scene-off') : ''}
                 </div>`;
               }).join('')}
             </div>
@@ -20111,8 +20469,43 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         const topCodes = matchRes.topMatches.slice(0, 4).map(r => r.id);
         savedTryOutResult = createAndSaveRemote(activeRec, picked, chosenFinish, topCodes, usageMode === 'qr_only' || hardwareIntent === 'try_virtual', pickedScenes);
         if (savedTryOutResult && savedTryOutResult.virtRem && opts._w30SurfacePads) {
+          const allScSv = typeof loadSmartScenes === 'function' ? loadSmartScenes() : [];
+          const CatSv = root.MiBoxerCatalog;
+          const hydrated = {};
+          const scRefs = [];
+          const seenSc = new Set();
+          Object.keys(opts._w30SurfacePads).forEach(sk => {
+            const p = Object.assign({}, opts._w30SurfacePads[sk] || {});
+            const tp = String(p.targetPreset || '');
+            if (tp.startsWith('scene:')) {
+              const sid = tp.slice(6);
+              const scObj = allScSv.find(x => x && x.id === sid) || null;
+              const actM = (CatSv && CatSv.normalizeSceneActionMode) ? CatSv.normalizeSceneActionMode(p.actionMode || p.aspect) : 'toggle_scene';
+              const offM = (CatSv && CatSv.normalizeSceneOffMode) ? CatSv.normalizeSceneOffMode(p.offMode || (scObj && scObj.inactiveMode) || 'quiet_off') : 'quiet_off';
+              p.aspect = actM;
+              p.actionMode = actM;
+              p.offMode = offM;
+              p.smartBind = {
+                kind: 'scene', sceneId: sid, targetKey: sid, entityId: sid,
+                deviceName: (scObj && scObj.name) || p.label || sid,
+                emoji: (scObj && scObj.emoji) || '✨',
+                world: (scObj && scObj.world) || worldKey,
+                actionMode: actM, offMode: offM, inactiveMode: offM,
+                actions: (scObj && Array.isArray(scObj.actions)) ? scObj.actions : []
+              };
+              if (scObj && !seenSc.has(sid)) { seenSc.add(sid); scRefs.push(scObj); }
+              if (offM.startsWith('scene:')) {
+                const cid = offM.slice(6);
+                const cObj = allScSv.find(x => x && x.id === cid);
+                if (cObj && !seenSc.has(cid)) { seenSc.add(cid); scRefs.push(cObj); }
+              }
+            }
+            hydrated[sk] = p;
+          });
           savedTryOutResult.virtRem.facia = Object.assign({ enabled: true, pads: {} }, savedTryOutResult.virtRem.facia || {});
-          savedTryOutResult.virtRem.facia.pads = Object.assign({}, savedTryOutResult.virtRem.facia.pads || {}, opts._w30SurfacePads);
+          savedTryOutResult.virtRem.facia.pads = Object.assign({}, savedTryOutResult.virtRem.facia.pads || {}, hydrated);
+          savedTryOutResult.virtRem.surfaceBindings = hydrated;
+          if (scRefs.length) savedTryOutResult.virtRem.smartScenes = scRefs;
           if (typeof saveVirtualTryOutRemote === 'function') saveVirtualTryOutRemote(savedTryOutResult.virtRem);
         }
         visited.add('SURFACES'); visited.add('READY');
@@ -20138,6 +20531,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         };
         const syncK0sQuadrantInPlace = (sv, zNum) => {
           if (!sv) return;
+          const scEngQ = w37GetSceneEngine();
           sv.querySelectorAll('[data-quadrant-active]').forEach(g => {
             const gz = Number(g.getAttribute('data-zone') || '0');
             const isA = gz === Number(zNum);
@@ -20150,6 +20544,30 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             }
             const dot = g.querySelector('circle');
             if (dot) dot.setAttribute('fill', isA ? '#38bdf8' : '#475569');
+          });
+          // Sync live ON/OFF badge states for all 4 scene-bound quadrants
+          [1, 2, 3, 4].forEach(zn => {
+            const bgG = sv.querySelector(`[data-quadrant-badge="${zn}"]`);
+            if (!bgG) return;
+            const pZ = (opts._w30SurfacePads && opts._w30SurfacePads[`zone_${zn}`]) || null;
+            const tpZ = pZ ? String(pZ.targetPreset || '') : '';
+            if (!tpZ.startsWith('scene:')) return;
+            const sidZ = tpZ.slice(6);
+            const isOnZ = Boolean(scEngQ && scEngQ.isActive(sidZ));
+            const wasInteracted = Boolean(scEngQ && scEngQ.getSnapshot(sidZ));
+            bgG.setAttribute('data-qbadge-on', isOnZ ? '1' : '0');
+            const rectB = bgG.querySelector('[data-qbadge-bg="1"]') || bgG.querySelector('rect');
+            const stTxt = bgG.querySelector('[data-qbadge-state="1"]');
+            const isA = zn === Number(zNum);
+            if (rectB) {
+              rectB.setAttribute('fill', isOnZ ? 'rgba(5,150,105,0.92)' : (isA ? 'rgba(14,116,144,0.88)' : 'rgba(15,23,42,0.72)'));
+              rectB.setAttribute('stroke', isOnZ ? '#6ee7b7' : (isA ? '#7dd3fc' : 'rgba(148,163,184,0.38)'));
+              rectB.setAttribute('stroke-width', isOnZ ? '1.3' : '0.9');
+            }
+            if (stTxt) {
+              stTxt.setAttribute('fill', isOnZ ? '#d1fae5' : (isA ? '#bae6fd' : '#94a3b8'));
+              stTxt.textContent = isOnZ ? '● ON · Tap=Off' : (wasInteracted ? '○ OFF · Tap=On' : '○ READY');
+            }
           });
         };
         _w36CueListener = (ev) => {
@@ -20192,13 +20610,31 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               onZoneChange: (z, zMeta) => {
                 const zk = `zone_${z}`;
                 const sv = liveHost.querySelector('svg');
+                const pNow = (opts._w30SurfacePads && opts._w30SurfacePads[zk]) || {};
+                const tpNow = String(pNow.targetPreset || '');
+                if (zMeta && zMeta.fromTap && tpNow.startsWith('scene:') && typeof mlrsExecuteSmartSceneBinding === 'function') {
+                  const sRes = mlrsExecuteSmartSceneBinding(pNow, {
+                    sceneList: (typeof loadSmartScenes === 'function' ? loadSmartScenes(worldKey) : worldScenes),
+                    hass: opts.hass || null,
+                    onSendTo3d: opts.onSendTo3d || null,
+                    isZh: zh,
+                    prefix: zh ? `分区 ${z} · ` : `Zone ${z} · `,
+                    zone: z,
+                    userGesture: true
+                  });
+                  if (sRes && sRes.cuePlayed) zMeta.sceneCuePlayed = true;
+                  syncK0sQuadrantInPlace(sv, z);
+                  if (sv) mlrsHighlightSurfaceOnSvg(sv, zk);
+                  updateRowFocusInPlace(zk, false);
+                  if (sRes && sRes.hudText) setLiveHud(sRes.hudText);
+                  return;
+                }
                 syncK0sQuadrantInPlace(sv, z);
                 if (sv) mlrsHighlightSurfaceOnSvg(sv, zk);
                 updateRowFocusInPlace(zk, false);
                 if ((!zMeta || !zMeta.fromTap) && cueEngS && Date.now() - lastCuePlayedTs > 150) {
                   try { cueEngS.play('zone_latch_pip', { stepIndex: z, stepCount: Number(activeRec.zones || 4), userGesture: true }); } catch (_) {}
                 }
-                const pNow = (opts._w30SurfacePads && opts._w30SurfacePads[zk]) || {};
                 const lblNow = pNow.label ? ` (${pNow.label})` : '';
                 setLiveHud(zh ? `🔊 点击 · 分区 ${z} 已锁定${lblNow}` : `🔊 Click · Zone ${z} Latched${lblNow}`);
               },
@@ -20320,7 +20756,27 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           const sk = sel.getAttribute('data-w30-c-asp');
           opts._w34ActiveSurfKey = sk;
           if (!opts._w30SurfacePads) opts._w30SurfacePads = {};
-          opts._w30SurfacePads[sk] = Object.assign({}, opts._w30SurfacePads[sk] || {}, { aspect: sel.value });
+          const isScAct = /^(toggle_scene|activate_scene|deactivate_scene)$/i.test(sel.value);
+          opts._w30SurfacePads[sk] = Object.assign({}, opts._w30SurfacePads[sk] || {}, { aspect: sel.value }, isScAct ? { actionMode: sel.value } : {});
+          render();
+        };
+      });
+      dlg.querySelectorAll('[data-surf-scene-off]').forEach(sel => {
+        sel.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); });
+        sel.addEventListener('click', (ev) => { ev.stopPropagation(); });
+        sel.onchange = () => {
+          const sk = sel.getAttribute('data-surf-scene-off');
+          const offVal = sel.value;
+          opts._w34ActiveSurfKey = sk;
+          if (!opts._w30SurfacePads) opts._w30SurfacePads = {};
+          const pCur = opts._w30SurfacePads[sk] || {};
+          opts._w30SurfacePads[sk] = Object.assign({}, pCur, { offMode: offVal });
+          const tp = String(pCur.targetPreset || '');
+          const sid = tp.startsWith('scene:') ? tp.slice(6) : (pCur.sceneId || '');
+          if (sid && typeof loadSmartScenes === 'function' && typeof saveSmartScene === 'function') {
+            const scHit = loadSmartScenes().find(x => x && x.id === sid);
+            if (scHit) saveSmartScene(Object.assign({}, scHit, { inactiveMode: offVal }));
+          }
           render();
         };
       });
@@ -20351,7 +20807,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         keysA.forEach((sk, idx) => {
           if (sk === 'rotary_hold') {
             const hs = picked.length > 0 ? pickedScenes[0] : (pickedScenes.length > 4 ? pickedScenes[4] : null);
-            if (hs) opts._w30SurfacePads[sk] = { targetPreset: `scene:${hs.id}`, label: hs.name || hs.id, aspect: 'scene' };
+            if (hs) opts._w30SurfacePads[sk] = { targetPreset: `scene:${hs.id}`, label: hs.name || hs.id, aspect: 'toggle_scene', actionMode: 'toggle_scene', offMode: hs.inactiveMode || 'quiet_off' };
             return;
           }
           if (sk === 'rotary_turn_free') {
@@ -20361,7 +20817,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           }
           const it = zoneItemsA[idx];
           if (!it) return;
-          if (it.isScene) opts._w30SurfacePads[sk] = { targetPreset: `scene:${it.s.id}`, label: it.s.name || it.s.id, aspect: 'scene' };
+          if (it.isScene) opts._w30SurfacePads[sk] = { targetPreset: `scene:${it.s.id}`, label: it.s.name || it.s.id, aspect: 'toggle_scene', actionMode: 'toggle_scene', offMode: it.s.inactiveMode || 'quiet_off' };
           else opts._w30SurfacePads[sk] = { targetPreset: `dev:${it.d.id}`, label: it.d.name || it.d.id, aspect: sk === 'rotary_turn_pushed' ? 'kelvin' : domAspA(it.d) };
         });
         render();
@@ -21153,7 +21609,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       updatedAt: new Date().toISOString(),
       createdAt: sceneObj.createdAt || new Date().toISOString(),
       actions: Array.isArray(sceneObj.actions) ? sceneObj.actions : [],
-      inactiveMode: ['quiet_off', 'restore_prev', 'exit_scene'].includes(sceneObj.inactiveMode) ? sceneObj.inactiveMode : 'quiet_off'
+      inactiveMode: (root.MiBoxerCatalog && root.MiBoxerCatalog.normalizeSceneOffMode)
+        ? root.MiBoxerCatalog.normalizeSceneOffMode(sceneObj.inactiveMode)
+        : (['quiet_off', 'restore_prev', 'exit_scene'].includes(sceneObj.inactiveMode) || /^scene:[A-Za-z0-9_-]+$/.test(String(sceneObj.inactiveMode || '')) ? sceneObj.inactiveMode : 'quiet_off')
     });
     const all = loadSmartScenes();
     const existIdx = all.findIndex(x => x.id === id);
@@ -21329,6 +21787,12 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       .w36-live-hud { width:100%; box-sizing:border-box; padding:5px 10px; border-radius:999px; background:rgba(15,23,42,.88); color:#e0f2fe; border:1px solid rgba(56,189,248,.38); font:700 10.5px/1.25 ui-monospace,SFMono-Regular,Menlo,monospace; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .w36-dup-warn { margin-bottom:6px; padding:6px 9px; border-radius:10px; background:rgba(254,243,199,.94); border:1px solid rgba(217,119,6,.42); color:#92400e; font-size:11px; font-weight:800; line-height:1.3; }
       .w22-bd.mlrs-dark .w36-dup-warn { background:rgba(120,53,15,.44); border-color:rgba(251,191,36,.46); color:#fde68a; }
+      .w37-off-row { display:flex; flex-direction:column; gap:4px; margin-top:2px; padding:6px 7px; border-radius:9px; background:rgba(240,249,255,.92); border:1px solid rgba(2,132,199,.24); box-sizing:border-box; min-width:0; width:100%; }
+      .w22-bd.mlrs-dark .w37-off-row, .mlrs-dark .w37-off-row { background:rgba(15,23,42,.66); border-color:rgba(56,189,248,.32); }
+      .w37-off-lbl { font-size:10px; font-weight:800; color:#0c4a6e; letter-spacing:0.01em; }
+      .w22-bd.mlrs-dark .w37-off-lbl, .mlrs-dark .w37-off-lbl { color:#bae6fd; }
+      .w37-off-hint { font-size:10px; font-weight:600; line-height:1.3; color:#334155; word-break:break-word; overflow-wrap:anywhere; }
+      .w22-bd.mlrs-dark .w37-off-hint, .mlrs-dark .w37-off-hint { color:#cbd5e1; }
     `;
     document.head.appendChild(st);
   }
@@ -21489,6 +21953,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
   }
 
   function w26BuildInactiveActions(scene, priorSnap) {
+    if (root.MiBoxerCatalog && typeof root.MiBoxerCatalog.buildSceneInactiveActions === 'function') {
+      return root.MiBoxerCatalog.buildSceneInactiveActions(scene, scene && scene.inactiveMode, priorSnap, (typeof loadSmartScenes === 'function' ? loadSmartScenes() : []));
+    }
     const mode = scene.inactiveMode || 'quiet_off';
     const acts = Array.isArray(scene.actions) ? scene.actions : [];
     if (mode === 'restore_prev' && Array.isArray(priorSnap) && priorSnap.length) {
@@ -21835,40 +22302,38 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     return tile;
   }
 
-  async function executeSmartScene(sceneOrId, desiredState, ctx) {
-    ctx = ctx || {};
-    const scene = (typeof sceneOrId === 'string')
-      ? loadSmartScenes().find(x => x.id === sceneOrId)
-      : sceneOrId;
-    if (!scene) return { ok: false, reason: 'scene_not_found' };
-    const curState = getActiveSceneState(scene.id);
-    const nextState = (desiredState === 'active' || desiredState === 'inactive')
-      ? desiredState
-      : (curState === 'active' ? 'inactive' : 'active');
-
-    let actionsToRun;
-    if (nextState === 'active') {
-      if (!W26_PRIOR_STATE_MAP.has(scene.id)) {
-        const snap = (scene.actions || []).map(a => {
-          const hs = ctx.hass && ctx.hass.states && ctx.hass.states[a.entityId];
-          if (hs) {
-            return Object.assign({}, a, {
-              on: hs.state !== 'off' && hs.state !== 'closed',
-              position: hs.attributes && hs.attributes.current_position !== undefined ? Number(hs.attributes.current_position) : (hs.state === 'open' ? 100 : 0),
-              bri: hs.attributes && hs.attributes.brightness !== undefined ? Math.round((Number(hs.attributes.brightness) / 255) * 100) : 60
-            });
-          }
-          return Object.assign({}, a, { on: a.kind === 'cover' ? true : false, position: a.kind === 'cover' ? 100 : 0, bri: a.kind === 'light' ? 60 : 0 });
-        });
-        W26_PRIOR_STATE_MAP.set(scene.id, snap);
-      }
-      actionsToRun = (scene.actions || []).map(a => Object.assign({}, a));
-    } else {
-      actionsToRun = w26BuildInactiveActions(scene, W26_PRIOR_STATE_MAP.get(scene.id));
+  let __w37SceneEngineInst = null;
+  function w37GetSceneEngine() {
+    if (__w37SceneEngineInst) return __w37SceneEngineInst;
+    const Cat = root.MiBoxerCatalog;
+    if (Cat && typeof Cat.createSmartSceneToggleEngine === 'function') {
+      __w37SceneEngineInst = Cat.createSmartSceneToggleEngine({
+        scenes: (typeof loadSmartScenes === 'function') ? loadSmartScenes() : []
+      });
+      if (typeof window !== 'undefined') window.mlrsSceneToggleEngine = __w37SceneEngineInst;
     }
-
+    return __w37SceneEngineInst;
+  }
+  function mlrsSetVirtualDeviceState(idOrMap, patch, hint) {
+    const eng = w37GetSceneEngine();
+    if (!eng) return null;
+    if (idOrMap && typeof idOrMap === 'object' && patch === undefined) {
+      eng.seedDeviceStates(idOrMap);
+      return idOrMap;
+    }
+    return eng.setDeviceState(String(idOrMap || ''), patch, hint);
+  }
+  function mlrsGetVirtualDeviceState(id, hint) {
+    const eng = w37GetSceneEngine();
+    return eng ? eng.getDeviceState(String(id || ''), hint) : null;
+  }
+  function w37DispatchSceneResult(scene, res, ctx) {
+    ctx = ctx || {};
+    const nextState = res.active ? 'active' : 'inactive';
     setActiveSceneState(scene.id, nextState);
-
+    if (res.counterSceneId) setActiveSceneState(res.counterSceneId, 'active');
+    if (res.snapshot) W26_PRIOR_STATE_MAP.set(scene.id, res.snapshot);
+    const actionsToRun = Array.isArray(res.actions) ? res.actions : [];
     if (scene.world === '3d') {
       const msg = {
         type: 'TWIN_EXEC_SCENE',
@@ -21876,7 +22341,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         sceneName: scene.name,
         emoji: scene.emoji || '🎬',
         state: nextState,
-        inactiveMode: scene.inactiveMode || 'quiet_off',
+        offMode: res.offMode || scene.inactiveMode || 'quiet_off',
+        inactiveMode: res.offMode || scene.inactiveMode || 'quiet_off',
+        hudText: res.hudText || '',
         actions: actionsToRun.map(a => ({
           id: a.targetHint === 'z8_fountain' ? 'patio_fountain' : (a.targetHint || a.id),
           name: a.name,
@@ -21908,45 +22375,65 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       } else if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
         try { window.dispatchEvent(new CustomEvent('mlrs-twin-exec-scene', { detail: msg })); } catch (_) {}
       }
-      return { ok: true, world: '3d', sceneId: scene.id, state: nextState, count: actionsToRun.length, actions: actionsToRun };
+      return { ok: true, world: '3d', sceneId: scene.id, counterSceneId: res.counterSceneId || '', state: nextState, active: Boolean(res.active), offMode: res.offMode, actionMode: res.actionMode, count: actionsToRun.length, actions: actionsToRun, snapshot: res.snapshot || null, cuePlayed: Boolean(res.cuePlayed), hudText: res.hudText || '' };
     }
-
     const hass = ctx.hass || (typeof window !== 'undefined' && window.__mlrsActiveHass) || null;
     const dispatched = [];
     if (hass && typeof hass.callService === 'function') {
-      for (const a of actionsToRun) {
+      actionsToRun.forEach(a => {
         const eid = String(a.entityId || a.id || '');
-        if (!eid.includes('.')) continue;
+        if (!eid.includes('.')) return;
+        dispatched.push(eid);
         try {
-          if (a.kind === 'cover') {
-            await hass.callService('cover', 'set_cover_position', { entity_id: eid, position: Math.max(0, Math.min(100, Number(a.position || 0))) });
-          } else if (a.kind === 'climate') {
-            if (a.on === false || a.mode === 'off') await hass.callService('climate', 'turn_off', { entity_id: eid });
-            else await hass.callService('climate', 'set_temperature', { entity_id: eid, temperature: Number(a.temp || 22), hvac_mode: ['cool', 'heat', 'dry', 'auto'].includes(a.mode) ? a.mode : 'cool' });
+          if (a.kind === 'cover') hass.callService('cover', 'set_cover_position', { entity_id: eid, position: Math.max(0, Math.min(100, Number(a.position || 0))) });
+          else if (a.kind === 'climate') {
+            if (a.on === false || a.mode === 'off') hass.callService('climate', 'turn_off', { entity_id: eid });
+            else hass.callService('climate', 'set_temperature', { entity_id: eid, temperature: Number(a.temp || 22), hvac_mode: ['cool', 'heat', 'dry', 'auto'].includes(a.mode) ? a.mode : 'cool' });
           } else if (a.kind === 'fan') {
-            if (a.on === false || !(a.speed > 0)) await hass.callService('fan', 'turn_off', { entity_id: eid });
-            else await hass.callService('fan', 'set_percentage', { entity_id: eid, percentage: Math.max(1, Math.min(100, Number(a.speed || 25))) });
+            if (a.on === false || !(a.speed > 0)) hass.callService('fan', 'turn_off', { entity_id: eid });
+            else hass.callService('fan', 'set_percentage', { entity_id: eid, percentage: Math.max(1, Math.min(100, Number(a.speed || 25))) });
           } else if (a.kind === 'light') {
-            if (!a.on || !(Number(a.bri) > 0)) await hass.callService('light', 'turn_off', { entity_id: eid });
+            if (!a.on || !(Number(a.bri) > 0)) hass.callService('light', 'turn_off', { entity_id: eid });
             else {
               const svcData = { entity_id: eid, brightness_pct: Math.max(1, Math.min(100, Number(a.bri || 30))) };
               if (a.lightMode === 'rgb' && a.hue !== undefined) {
                 const rg = a.rgb || w27HsvToRgb(a.hue, a.sat !== undefined ? a.sat : 90, 100);
                 svcData.rgb_color = [rg.r, rg.g, rg.b];
               } else if (a.colorTemp) svcData.color_temp_kelvin = Number(a.colorTemp);
-              await hass.callService('light', 'turn_on', svcData);
+              hass.callService('light', 'turn_on', svcData);
             }
           } else if (a.kind === 'gate' || a.kind === 'lock') {
-            await hass.callService('lock', (a.locked || Number(a.position || 0) <= 2) ? 'lock' : 'unlock', { entity_id: eid });
+            hass.callService('lock', (a.locked || Number(a.position || 0) <= 2) ? 'lock' : 'unlock', { entity_id: eid });
           } else {
             const dom = eid.split('.')[0];
-            await hass.callService(dom, a.on === false ? 'turn_off' : 'turn_on', { entity_id: eid });
+            hass.callService(dom, a.on === false ? 'turn_off' : 'turn_on', { entity_id: eid });
           }
-          dispatched.push(eid);
         } catch (_) {}
-      }
+      });
     }
-    return { ok: true, world: 'real', sceneId: scene.id, state: nextState, count: actionsToRun.length, dispatched, actions: actionsToRun };
+    return { ok: true, world: 'real', sceneId: scene.id, counterSceneId: res.counterSceneId || '', state: nextState, active: Boolean(res.active), offMode: res.offMode, actionMode: res.actionMode, count: actionsToRun.length, dispatched, actions: actionsToRun, snapshot: res.snapshot || null, cuePlayed: Boolean(res.cuePlayed), hudText: res.hudText || '' };
+  }
+  function mlrsExecuteSmartSceneBinding(bindOrPad, ctx) {
+    ctx = ctx || {};
+    const eng = w37GetSceneEngine();
+    const list = Array.isArray(ctx.sceneList) ? ctx.sceneList : (typeof loadSmartScenes === 'function' ? loadSmartScenes() : []);
+    if (!eng) return { ok: false, reason: 'engine_unavailable' };
+    const r = eng.trigger(bindOrPad, Object.assign({}, ctx, { sceneList: list, hass: ctx.hass || (typeof window !== 'undefined' && window.__mlrsActiveHass) || null }));
+    return w37DispatchSceneResult(r.scene || { id: r.sceneId, world: '3d', inactiveMode: r.offMode }, r, ctx);
+  }
+
+  async function executeSmartScene(sceneOrId, desiredState, ctx) {
+    ctx = ctx || {};
+    const list = Array.isArray(ctx.sceneList) ? ctx.sceneList : loadSmartScenes();
+    const scene = (typeof sceneOrId === 'string') ? list.find(x => x.id === sceneOrId) : sceneOrId;
+    if (!scene) return { ok: false, reason: 'scene_not_found' };
+    const eng = w37GetSceneEngine();
+    if (eng) {
+      const forcePhase = (desiredState === 'active' || desiredState === 'inactive') ? desiredState : undefined;
+      const r = eng.trigger(scene, Object.assign({}, ctx, { sceneList: list, forcePhase, hass: ctx.hass || (typeof window !== 'undefined' && window.__mlrsActiveHass) || null }));
+      return w37DispatchSceneResult(scene, r, ctx);
+    }
+    return { ok: false, reason: 'engine_unavailable' };
   }
 
   function openGuidedSceneComposer(opts) {
@@ -22196,6 +22683,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
               <span style="font-size:11px;opacity:.76;">${zh ? '拉开窗帘至 100%，开启明亮日光并关闭空调风扇。' : 'Opens blinds to 100%, turns on bright daylight & shuts off climate.'}</span>
             </div>
           </button>
+          ${String(inactiveMode || '').startsWith('scene:') ? `<div class="w37-off-row" data-w37-counter-scene-badge="1"><div class="w37-off-lbl">🎬 ${zh ? '当前反向切换场景:' : 'Active Counter-Scene:'}</div><div class="w37-off-hint">${(root.MiBoxerCatalog && root.MiBoxerCatalog.formatSceneOffLabel) ? root.MiBoxerCatalog.formatSceneOffLabel(inactiveMode, loadSmartScenes(), zh, false) : inactiveMode} (${zh ? '点击上方卡片可切回预设' : 'tap any card above to switch back'})</div></div>` : ''}
           <div class="w24-two-col">
             <button type="button" class="w22-btn ${previewPhase === 'active' ? 'pri' : 'sub-cta'}" id="w26TestActiveBtn" data-w26-test-active="1">▶️ ${zh ? '测试开启状态' : 'Test Active State'}</button>
             <button type="button" class="w22-btn ${previewPhase === 'inactive' ? 'pri' : ''}" id="w26TestInactiveBtn" data-w26-test-inactive="1">⏹️ ${zh ? '测试关闭状态' : 'Test Inactive State'}</button>
@@ -22371,6 +22859,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       openGuidedSceneComposer,
       openSmartSceneComposer: openGuidedSceneComposer,
       executeSmartScene,
+      mlrsExecuteSmartSceneBinding,
+      mlrsSetVirtualDeviceState,
+      mlrsGetVirtualDeviceState,
+      getSmartSceneToggleEngine: w37GetSceneEngine,
       renderDeviceCapabilityConfiguratorTile,
       openStencilVersionsSheet,
       loadStencilVersions,
@@ -22383,6 +22875,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     if (typeof window !== 'undefined') {
       window.MiLightRemoteStudio = root.MiLightRemoteStudio;
       window.MiBoxerStudio = root.MiLightRemoteStudio;
+      window.mlrsExecuteSmartSceneBinding = mlrsExecuteSmartSceneBinding;
+      window.mlrsSetVirtualDeviceState = mlrsSetVirtualDeviceState;
+      window.mlrsGetVirtualDeviceState = mlrsGetVirtualDeviceState;
     }
   }
   if (typeof window !== 'undefined' && window.MiLightRemoteStudio) {
@@ -32379,18 +32874,10 @@ span > button {
           let effAct = String(act || 'on').toLowerCase();
           let effVal = val;
           let targetHint = (meta && meta.targetHint) || '';
-          const padObj = (entry.facia && entry.facia.pads && meta && meta.padKey) ? entry.facia.pads[meta.padKey] : null;
-          if (padObj && padObj.smartBind && padObj.smartBind.kind === 'scene' && Studio && typeof Studio.executeSmartScene === 'function') {
-            const scList = typeof Studio.loadSmartScenes === 'function' ? Studio.loadSmartScenes() : [];
-            const scObj = scList.find(x => x.id === padObj.smartBind.sceneId) || {
-              id: padObj.smartBind.sceneId || padObj.smartBind.targetKey,
-              name: padObj.smartBind.deviceName || padObj.label,
-              world: (entry.conciergeScope && entry.conciergeScope.source === '3d') ? '3d' : 'real',
-              inactiveMode: padObj.smartBind.inactiveMode || 'quiet_off',
-              actions: padObj.smartBind.actions || []
-            };
-            const sRes = await Studio.executeSmartScene(scObj, 'toggle', { onSendTo3d: opts.onSendTo3d, hass: opts.hass || null });
-            if (telMsgEl) telMsgEl.textContent = `🎬 ${scObj.name} · ${sRes.state === 'active' ? (zh ? '开启' : 'Active') : (zh ? '关闭' : 'Off')} (${sRes.count})`;
+          const padObj = (entry.facia && entry.facia.pads && meta && meta.padKey) ? entry.facia.pads[meta.padKey] : ((entry.surfaceBindings && meta && meta.padKey) ? entry.surfaceBindings[meta.padKey] : null);
+          if (padObj && ((padObj.smartBind && padObj.smartBind.kind === 'scene') || String(padObj.targetPreset || '').startsWith('scene:')) && Studio && typeof Studio.mlrsExecuteSmartSceneBinding === 'function') {
+            const sRes = await Studio.mlrsExecuteSmartSceneBinding(padObj, { onSendTo3d: opts.onSendTo3d, hass: opts.hass || null, isZh: zh, sceneList: entry.smartScenes || undefined });
+            if (telMsgEl && sRes && sRes.hudText) telMsgEl.textContent = sRes.hudText;
             applyFocusedBarAndTwinFocus(entry);
             return;
           }
