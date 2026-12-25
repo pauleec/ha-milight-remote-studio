@@ -1734,8 +1734,9 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
     if (!/^K0S(-B|-W)?$/i.test(String(activeModelId || ''))) return null;
     const allP = getAllTwinPads();
     const sm = getTwinSharedMode();
+    const isScComTw = sm !== 'pinned_stencil' && Cat && typeof Cat.isZoneUsingScenesCommonKnob === 'function' && Cat.isZoneUsingScenesCommonKnob(allP, zn, sm);
     const kp = (Cat && typeof Cat.resolveZoneRotaryPad === 'function') ? Cat.resolveZoneRotaryPad(allP, zn, 'rotary_turn_free', {{ model: activeModelId, sharedSurfaceMode: sm }}) : allP['rotary_turn_free'];
-    const hdr = sm === 'pinned_stencil' ? 'PINNED KNOB' : ('Z' + zn + ' KNOB');
+    const hdr = sm === 'pinned_stencil' ? 'PINNED KNOB' : (isScComTw ? 'SCENES KNOB' : ('Z' + zn + ' KNOB'));
     if (!kp || (!kp.targetPreset && !kp.label)) return {{ zone: zn, header: hdr, text: twLang === 'zh' ? '未绑定' : 'Unassigned' }};
     const em = (kp.smartBind && kp.smartBind.emoji) ? (kp.smartBind.emoji + ' ') : '';
     const nm = String((kp.smartBind && kp.smartBind.deviceName) || kp.label || '').slice(0, 8);
@@ -1882,11 +1883,14 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
           const rotPad = resolveTwinRotaryPad(rotKeyTw);
           if (rotPad && !isScenePad(rotPad) && Cat && typeof Cat.stepContinuousRotaryBinding === 'function') {{
             const isPinTwR = getTwinSharedMode() === 'pinned_stencil';
+            const isScComTwR = Boolean(rotPad._scenesCommonKnob);
             const gLbl = isPinTwR
               ? (rotKeyTw === 'rotary_turn_pushed' ? '🏷️ Shift' : '🏷️ Knob')
-              : (isK0sTw
-                  ? (rotKeyTw === 'rotary_turn_pushed' ? ('Z' + activeZone + ' Shift') : ('Z' + activeZone + ' Knob'))
-                  : ((stPre && stPre.tempMode) ? (twLang === 'zh' ? '⬇↻ 按下旋转' : '⬇↻ Push & Turn') : (twLang === 'zh' ? '○↻ 轻转调节' : '○↻ No-Push Turn')));
+              : (isScComTwR
+                  ? (rotKeyTw === 'rotary_turn_pushed' ? (twLang === 'zh' ? '🎬 场景切档' : '🎬 Scenes Shift') : (twLang === 'zh' ? '🎬 场景共用旋钮' : '🎬 Scenes Knob'))
+                  : (isK0sTw
+                      ? (rotKeyTw === 'rotary_turn_pushed' ? ('Z' + activeZone + ' Shift') : ('Z' + activeZone + ' Knob'))
+                      : ((stPre && stPre.tempMode) ? (twLang === 'zh' ? '⬇↻ 按下旋转' : '⬇↻ Push & Turn') : (twLang === 'zh' ? '○↻ 轻转调节' : '○↻ No-Push Turn'))));
             const cRes = Cat.stepContinuousRotaryBinding(rotPad, dir, {{ stateStore: twinSceneEngine, isZh: twLang === 'zh', gestureLabel: gLbl, userGesture: true }});
             if (cRes && cRes.handled) {{
               if (stBar) stBar.textContent = '● ' + cRes.hudText;
@@ -2043,7 +2047,7 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
           const act = el.getAttribute('data-pad-key') || el.getAttribute('data-action') || el.getAttribute('data-act') || 'on';
           if (isK0sTw && (act === 'knob_center' || act === 'rotary_hold')) {{
             const hPad = resolveTwinRotaryPad('rotary_hold');
-            const hPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Hold · ' : ('Z' + activeZone + ' Knob Hold · ');
+            const hPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Hold · ' : (hPad && hPad._scenesCommonKnob ? '🎬 Scenes Knob Hold · ' : ('Z' + activeZone + ' Knob Hold · '));
             if (isDeviceOrSceneKnobPadTw(hPad)) {{
               if (isScenePad(hPad) && triggerTwinScenePad(hPad, activeZone, hPfx)) {{ renderStage(); return; }}
               if (toggleTwinDeviceKnobPad(hPad, hPfx, activeZone)) return;
@@ -2066,7 +2070,7 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
         const val = el.getAttribute('data-val');
         if (isK0sTw && (act === 'knob_center' || act === 'rotary_push_1x')) {{
           const pPad = resolveTwinRotaryPad('rotary_push_1x');
-          const pPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Push · ' : ('Z' + activeZone + ' Knob Push · ');
+          const pPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Push · ' : (pPad && pPad._scenesCommonKnob ? '🎬 Scenes Knob Push · ' : ('Z' + activeZone + ' Knob Push · '));
           if (isDeviceOrSceneKnobPadTw(pPad)) {{
             if (isScenePad(pPad) && triggerTwinScenePad(pPad, activeZone, pPfx)) {{ renderStage(); return; }}
             if (toggleTwinDeviceKnobPad(pPad, pPfx, activeZone)) return;
@@ -2099,7 +2103,8 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
             if (isDeviceOrSceneKnobPadTw(shPad)) {{
               const shEm = (shPad.smartBind && shPad.smartBind.emoji) ? (shPad.smartBind.emoji + ' ') : '';
               const shNm = (shPad.smartBind && shPad.smartBind.deviceName) || shPad.label || 'Secondary';
-              actionHud.startCountdown(3000, twT('🎡 Z' + activeZone + ' Shift Turn · ' + shEm + shNm, '🎡 Z' + activeZone + ' 切档旋钮 · ' + shEm + shNm), twT('↩ Default Z' + activeZone + ' Knob', '↩ 返回 Z' + activeZone + ' 默认旋钮'));
+              const shLbl = shPad._scenesCommonKnob ? twT('Scenes', '场景') : ('Z' + activeZone);
+              actionHud.startCountdown(3000, twT('🎡 ' + shLbl + ' Shift Turn · ' + shEm + shNm, '🎡 ' + shLbl + ' 切档旋钮 · ' + shEm + shNm), twT('↩ Default ' + shLbl + ' Knob', '↩ 返回 ' + shLbl + ' 默认旋钮'));
             }}
           }}
         }} else sendAct(act, val !== null ? Number(val) : undefined, activeZone);
@@ -2616,7 +2621,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w43_1_{h}"
+            return raw, f"w45_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3470,7 +3475,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w43_1_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w45_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,

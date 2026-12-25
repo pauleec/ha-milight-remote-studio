@@ -198,6 +198,724 @@ class SmartHomeTwinEngine extends EventEmitter {
   }
 
   // [PATCH_DIRECT_3D_VIRTUAL_EXEC_V2]
+  _getOrCreateTwinToken() {
+    if (this._twinToken && this._twinToken.length >= 16) return this._twinToken;
+    const tokPath = fs.existsSync('/var/lib/homebridge')
+      ? path.join('/var/lib/homebridge', 'milight_twin_token')
+      : path.join(__dirname, '.milight_twin_token');
+    try {
+      if (fs.existsSync(tokPath)) {
+        const saved = String(fs.readFileSync(tokPath, 'utf8') || '').trim();
+        if (saved.length >= 16) { this._twinToken = saved; return saved; }
+      }
+    } catch (_) {}
+    const cryptoMod = require('crypto');
+    this._twinToken = cryptoMod.randomBytes(18).toString('base64url');
+    try { fs.writeFileSync(tokPath, this._twinToken, 'utf8'); } catch (_) {}
+    return this._twinToken;
+  }
+
+  _renderTwinRemoteHtml(rem, token) {
+    const safeTitle = String((rem && rem.name) || (rem && rem.baseModelId) || 'Virtual Remote').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const safeBase = String((rem && (rem.baseModelId || rem.model)) || 'FUT089').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const remJson = JSON.stringify(rem || {}).replace(/<\//g, '<\\/');
+    const tokJson = JSON.stringify(String(token || ''));
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>${safeTitle} — MiBoxer Virtual Twin</title>
+<style>
+  html,body{margin:0;padding:0;width:100%;height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC",sans-serif;background:radial-gradient(circle at 50% 20%,#112a4a 0%,#061121 78%);color:#f8fafc;user-select:none;-webkit-tap-highlight-color:transparent}
+  body.night{background:radial-gradient(circle at 50% 20%,#0a0f1c 0%,#02040a 80%)}
+  .wrap{display:flex;flex-direction:column;height:100dvh;padding:6px 8px calc(10px + env(safe-area-inset-bottom,0px));box-sizing:border-box;gap:6px;align-items:center;justify-content:space-between}
+  .twin-ripple{position:fixed;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:999px;pointer-events:none;background:radial-gradient(circle,rgba(56,189,248,0.65) 0%,rgba(56,189,248,0) 70%);animation:twinRipple 180ms ease-out forwards;z-index:99}
+  @keyframes twinRipple{from{transform:scale(0.35);opacity:0.95}to{transform:scale(1.65);opacity:0}}
+  .hdr{width:100%;max-width:540px;min-height:36px;max-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(125,211,252,0.28);backdrop-filter:blur(12px);box-sizing:border-box;flex-shrink:0}
+  .ttl{font-size:13.5px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{font-size:10.5px;color:#94a3b8;font-family:monospace;line-height:1.1}
+  .hdr-acts{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+  .bar{display:none;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:540px;width:100%;flex-shrink:0}
+  .bar.is-open{display:flex}
+  .btn{appearance:none;border:1px solid rgba(125,211,252,0.38);background:rgba(2,132,199,0.22);color:#e0f2fe;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;min-height:28px;line-height:1}
+  .btn.active{background:#0284c7;color:#fff;border-color:#38bdf8}
+  .stage{position:relative;flex:1;width:100%;max-width:none!important;display:flex;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+  .layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .layer svg{display:block;max-width:100%;max-height:100%}
+  .foot{width:100%;max-width:540px;max-height:34px;padding:4px 10px;border-radius:10px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.22);font-size:11px;text-align:center;color:#bae6fd;font-family:ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;flex-shrink:0}
+  .relay{font-size:10px;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.18);color:#bae6fd;border:1px solid rgba(56,189,248,0.35);white-space:nowrap}
+  .cand-bar{display:none;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;max-width:540px;width:100%;flex-shrink:0;padding:2px 4px;box-sizing:border-box}
+  .cand-bar.is-open{display:flex}
+  .cand-lbl{font-size:10.5px;font-weight:800;color:#bae6fd;white-space:nowrap}
+  .cand-btn{appearance:none;border:1px solid rgba(125,211,252,0.4);background:rgba(15,23,42,0.68);color:#e0f2fe;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;min-height:28px;line-height:1}
+  .cand-btn.active{background:#0284c7;color:#fff;border-color:#7dd3fc;box-shadow:0 0 0 1px rgba(125,211,252,0.45)}
+  .order-cta{display:none;align-items:center;justify-content:center;gap:6px;max-width:540px;width:100%;min-height:44px;padding:8px 12px;border-radius:999px;background:linear-gradient(135deg,#0284c7,#0369a1);border:1px solid rgba(125,211,252,0.55);color:#fff;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer;box-sizing:border-box;flex-shrink:0}
+  .order-cta.is-open{display:inline-flex}
+</style>
+<script src="/miboxer_catalog.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div style="min-width:0;flex:1"><div class="ttl">${safeTitle}</div><div class="sub" id="subMeta">${safeBase}</div></div>
+    <div class="hdr-acts" id="hdrActs">
+      <span class="relay" id="relayBadge" style="display:none"></span>
+    </div>
+  </div>
+  <div class="cand-bar" id="twinCandidateBar" data-twin-candidate-bar="1"></div>
+  <div class="bar" id="twinToolbar"></div>
+  <div class="stage" id="twinStage">
+    <div class="layer" id="underLayer" style="display:none"></div>
+    <div class="layer" id="overLayer"></div>
+  </div>
+  <a class="order-cta" id="twinOrderCta" data-twin-order-cta="1" href="#"></a>
+  <div id="twinActionHudHost" data-virtual-action-hud="1" style="width:100%;max-width:540px;flex-shrink:0"></div>
+  <div class="foot" id="statusBar">Tap any button or slide to control live</div>
+</div>
+<script>
+(function(){
+  const REM = ${remJson};
+  const TOK = ${tokJson};
+  const Cat = window.MiBoxerCatalog;
+  const SPI_EXCL = new Set(['B6','C6','C9','C10']);
+  const initQ = new URLSearchParams(window.location.search);
+  let twLang = (String(initQ.get('lang') || '').toLowerCase().startsWith('zh') || (String(localStorage.getItem('mlrs_ui_lang_v1') || '').toLowerCase().startsWith('zh') && !String(initQ.get('lang') || '').toLowerCase().startsWith('en'))) ? 'zh' : 'en';
+  const twT = (en, zh) => twLang === 'zh' ? zh : en;
+  function pulseFeedback(ev) {
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (_) {}
+    if (ev && typeof ev.clientX === 'number') {
+      const rp = document.createElement('div');
+      rp.className = 'twin-ripple';
+      rp.style.left = ev.clientX + 'px'; rp.style.top = ev.clientY + 'px';
+      document.body.appendChild(rp);
+      setTimeout(() => rp.remove(), 200);
+    }
+  }
+  const sub = document.getElementById('subMeta');
+  const relayEl = document.getElementById('relayBadge');
+  if (relayEl && REM.relayTargetHex) { relayEl.style.display = 'inline-flex'; relayEl.textContent = '⇄ ' + REM.relayTargetHex; }
+  function resolveMod(mid) {
+    const up = String(mid || 'FUT089').trim().toUpperCase();
+    return (Cat && Cat.MODELS && (Cat.MODELS.find(m => m.id === up && !m.isCustom) || Cat.MODELS.find(m => m.id === up) || Cat.MODELS[0])) || { id: up, zones: REM.num_zones || 8 };
+  }
+  function buildCandidateList() {
+    const out = [];
+    const seen = new Set();
+    const q = new URLSearchParams(window.location.search);
+    const qCands = (q.get('candidates') || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    const srcCands = Array.isArray(REM.candidateModels) && REM.candidateModels.length ? REM.candidateModels
+      : (REM.facia && Array.isArray(REM.facia.candidateModels) ? REM.facia.candidateModels : []);
+    const merged = [REM.baseModelId || REM.model || 'FUT089'].concat(qCands, srcCands);
+    merged.forEach(c => {
+      const u = String(c || '').trim().toUpperCase();
+      if (u && !SPI_EXCL.has(u) && !seen.has(u)) { seen.add(u); out.push(u); }
+    });
+    return out;
+  }
+  const isTryOut = Boolean(REM.isVirtualTryOut || (REM.facia && REM.facia.isVirtualTryOut) || new URLSearchParams(window.location.search).get('tryout') === '1');
+  const candidateModels = buildCandidateList();
+  let activeModelId = candidateModels[0] || String(REM.baseModelId || REM.model || 'FUT089').toUpperCase();
+  let baseMod = resolveMod(activeModelId);
+  let isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod)));
+  function adaptFaciaForModel(srcFacia, targetMod) {
+    if (!srcFacia) return null;
+    try {
+      const f = JSON.parse(JSON.stringify(srcFacia));
+      const maxZ = Math.max(1, Math.min(8, Number((targetMod && targetMod.zones) || 4)));
+      if (f.pads && typeof f.pads === 'object') {
+        const nextPads = {};
+        Object.keys(f.pads).forEach(k => {
+          const m = /^zone_(\d+)$/.exec(k);
+          if (m && Number(m[1]) > maxZ) return;
+          nextPads[k] = f.pads[k];
+        });
+        f.pads = nextPads;
+      }
+      return f;
+    } catch (_) { return srcFacia; }
+  }
+  function syncMetaAndOrderCta() {
+    if (sub) sub.textContent = activeModelId + ' · ' + (REM.hexId || '');
+    const ord = document.getElementById('twinOrderCta');
+    if (ord) {
+      const show = candidateModels.length > 1 || isTryOut;
+      ord.classList.toggle('is-open', show);
+      if (show) {
+        ord.textContent = twT('🛒 Love ' + activeModelId + '? Order Panel & Glow Stencil →', '🛒 喜欢 ' + activeModelId + '？定制面板与夜光贴膜 →');
+        const href = 'http://' + location.hostname + ':8581/?openOrderModel=' + encodeURIComponent(activeModelId) + '&remote=' + encodeURIComponent(REM.id || '');
+        ord.setAttribute('href', href);
+        ord.onclick = (ev) => {
+          if (window.opener && typeof window.opener.postMessage === 'function') {
+            try {
+              window.opener.postMessage({ type: 'MLRS_OPEN_ORDER_STEP4', model: activeModelId, remoteId: REM.id || '' }, '*');
+              ev.preventDefault();
+              window.opener.focus();
+            } catch (_) {}
+          }
+        };
+      }
+    }
+  }
+  function renderCandidateBar() {
+    const cb = document.getElementById('twinCandidateBar');
+    if (!cb) return;
+    if (candidateModels.length <= 1) { cb.classList.remove('is-open'); cb.innerHTML = ''; return; }
+    cb.classList.add('is-open');
+    cb.innerHTML = '<span class="cand-lbl">' + twT('⇄ Try Form Factor:', '⇄ 切换面板型号:') + '</span>' + candidateModels.map(mid =>
+      '<button type="button" class="cand-btn' + (mid === activeModelId ? ' active' : '') + '" data-twin-cand="' + mid + '">' + mid + '</button>'
+    ).join('');
+    cb.querySelectorAll('[data-twin-cand]').forEach(btn => {
+      btn.onclick = () => {
+        const nextMid = btn.getAttribute('data-twin-cand');
+        if (!nextMid || nextMid === activeModelId) return;
+        activeModelId = nextMid;
+        baseMod = resolveMod(activeModelId);
+        isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod)));
+        vsm = makeVsm(activeModelId);
+        window.__twinVsm = vsm;
+        activeZone = 1;
+        syncMetaAndOrderCta();
+        renderCandidateBar();
+        renderToolbar();
+        renderStage();
+      };
+    });
+  }
+  let night = false, peel = 0, activeZone = 1;
+  const underEl = document.getElementById('underLayer');
+  const overEl = document.getElementById('overLayer');
+  const stBar = document.getElementById('statusBar');
+  const tb = document.getElementById('twinToolbar');
+  const cueEng = () => window.MiBoxerCueEngine || (Cat && Cat.MiBoxerCueEngine) || null;
+  const hudHost = document.getElementById('twinActionHudHost');
+  const actionHud = (hudHost && cueEng() && cueEng().createActionHud) ? cueEng().createActionHud(hudHost, { isZh: () => twLang === 'zh', dark: true, showProfileBtn: false }) : null;
+  const twinSceneEngine = (Cat && typeof Cat.createSmartSceneToggleEngine === 'function') ? Cat.createSmartSceneToggleEngine({ scenes: Array.isArray(REM.smartScenes) ? REM.smartScenes : [] }) : null;
+  window.__twinSceneEngine = twinSceneEngine;
+  function getAllTwinPads() {
+    return Object.assign({}, (REM.facia && REM.facia.pads) || {}, REM.surfaceBindings || {});
+  }
+  function getPadForKey(k) {
+    if (!k) return null;
+    if (REM.facia && REM.facia.pads && REM.facia.pads[k]) return REM.facia.pads[k];
+    if (REM.surfaceBindings && REM.surfaceBindings[k]) return REM.surfaceBindings[k];
+    return null;
+  }
+  function getTwinSharedMode() {
+    return String((REM.facia && REM.facia.sharedSurfaceMode) || REM.sharedSurfaceMode || '').toLowerCase();
+  }
+  function resolveTwinSharedPad(slotKey) {
+    const allP = getAllTwinPads();
+    const sm = getTwinSharedMode();
+    if (Cat && typeof Cat.resolveMultiZoneSharedPad === 'function') {
+      return Cat.resolveMultiZoneSharedPad(activeModelId, { pads: allP, sharedSurfaceMode: sm }, activeZone, slotKey);
+    }
+    return allP[slotKey] || null;
+  }
+  function resolveTwinRotaryPad(gKey) {
+    const allP = getAllTwinPads();
+    const sm = getTwinSharedMode();
+    if (Cat && typeof Cat.resolveZoneRotaryPad === 'function') return Cat.resolveZoneRotaryPad(allP, activeZone, gKey, { model: activeModelId, sharedSurfaceMode: sm });
+    return allP[gKey] || null;
+  }
+  function isDeviceOrSceneKnobPadTw(p) {
+    if (!p || typeof p !== 'object') return false;
+    const tp = String(p.targetPreset || '');
+    const asp = String(p.aspect || p.actionMode || '');
+    if (tp === '__shift_3s__' || asp === 'shift_knob_3s' || (p.smartBind && p.smartBind.kind === 'knob_shift')) return false;
+    return Boolean(tp.startsWith('dev:') || tp.startsWith('scene:') || tp.startsWith('scene_id:') || (p.smartBind && (p.smartBind.id || p.smartBind.entityId || p.smartBind.sceneId)));
+  }
+  function buildTwinK0sKnobBadge(zn) {
+    if (!/^K0S(-B|-W)?$/i.test(String(activeModelId || ''))) return null;
+    const allP = getAllTwinPads();
+    const sm = getTwinSharedMode();
+    const isScComTw = sm !== 'pinned_stencil' && Cat && typeof Cat.isZoneUsingScenesCommonKnob === 'function' && Cat.isZoneUsingScenesCommonKnob(allP, zn, sm);
+    const kp = (Cat && typeof Cat.resolveZoneRotaryPad === 'function') ? Cat.resolveZoneRotaryPad(allP, zn, 'rotary_turn_free', { model: activeModelId, sharedSurfaceMode: sm }) : allP['rotary_turn_free'];
+    const hdr = sm === 'pinned_stencil' ? 'PINNED KNOB' : (isScComTw ? 'SCENES KNOB' : ('Z' + zn + ' KNOB'));
+    if (!kp || (!kp.targetPreset && !kp.label)) return { zone: zn, header: hdr, text: twLang === 'zh' ? '未绑定' : 'Unassigned' };
+    const em = (kp.smartBind && kp.smartBind.emoji) ? (kp.smartBind.emoji + ' ') : '';
+    const nm = String((kp.smartBind && kp.smartBind.deviceName) || kp.label || '').slice(0, 8);
+    const u = /^(position|position_inv|blind|tilt|brightness|fan|volume)$/i.test(String(kp.aspect || '')) ? ' %' : (String(kp.aspect || '') === 'kelvin' ? ' K' : '');
+    return { zone: zn, header: hdr, text: em + nm + u };
+  }
+  function toggleTwinDeviceKnobPad(pCfg, prefixLbl, z) {
+    if (!pCfg) return false;
+    const tp = String(pCfg.targetPreset || '');
+    const sb = pCfg.smartBind && typeof pCfg.smartBind === 'object' ? pCfg.smartBind : null;
+    const targetId = (sb && (sb.entityId || sb.id || sb.targetKey)) || (tp.startsWith('dev:') ? tp.slice(4) : '');
+    if (!targetId) return false;
+    const tHint = (sb && sb.targetHint) || pCfg.targetHint || '';
+    const curSt = (twinSceneEngine && typeof twinSceneEngine.getDeviceState === 'function') ? twinSceneEngine.getDeviceState(targetId, tHint || undefined) : null;
+    const nextOn = !(curSt && curSt.on === true);
+    if (twinSceneEngine && typeof twinSceneEngine.setDeviceState === 'function') {
+      twinSceneEngine.setDeviceState(targetId, { on: nextOn }, tHint || undefined);
+    }
+    const ce = cueEng(); if (ce && ce.play) ce.play(nextOn ? 'button_tap_on' : 'button_tap_off', { userGesture: true });
+    const em = (sb && sb.emoji) ? (sb.emoji + ' ') : '';
+    const nm = (sb && sb.deviceName) || pCfg.label || targetId;
+    const hTxt = prefixLbl + em + nm + ' · ' + (nextOn ? 'ON' : 'OFF');
+    if (stBar) stBar.textContent = '● ' + hTxt;
+    if (actionHud) actionHud.show(hTxt);
+    const effHexR = REM.relayTargetHex || REM.hexId || '';
+    fetch('/api/virtual_send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Twin-Token': TOK },
+      body: JSON.stringify({ hex: effHexR, zone: z, action: nextOn ? 'on' : 'off', targetId: targetId, targetHint: tHint, value: nextOn ? 100 : 0 })
+    }).catch(() => {});
+    return true;
+  }
+  function isScenePad(p) {
+    if (!p || typeof p !== 'object') return false;
+    return Boolean((p.smartBind && p.smartBind.kind === 'scene') || String(p.targetPreset || '').startsWith('scene:'));
+  }
+  function buildTwinK0sBadges() {
+    if (!/^K0S(-B|-W)?$/i.test(String(activeModelId || ''))) return null;
+    const out = {};
+    [1, 2, 3, 4].forEach(zn => {
+      const p = getPadForKey('zone_' + zn);
+      if (!p || !p.targetPreset) return;
+      if (isScenePad(p)) {
+        const sid = (p.smartBind && p.smartBind.sceneId) || String(p.targetPreset || '').slice(6);
+        const isOn = Boolean(twinSceneEngine && twinSceneEngine.isActive(sid));
+        const seen = Boolean(twinSceneEngine && twinSceneEngine.getSnapshot(sid));
+        out[zn] = { emoji: (p.smartBind && p.smartBind.emoji) || '✨', name: String(p.label || (p.smartBind && p.smartBind.deviceName) || ('Zone ' + zn)).slice(0, 11), state: isOn ? '● ON · Tap=Off' : (seen ? '○ OFF · Tap=On' : '○ READY'), active: isOn };
+      } else {
+        out[zn] = { name: String(p.label || ('Zone ' + zn)).slice(0, 11), state: String(p.aspect || 'READY').toUpperCase().slice(0, 10) };
+      }
+    });
+    return out;
+  }
+  function triggerTwinScenePad(pCfg, z, labelPrefix) {
+    if (!twinSceneEngine) return false;
+    const res = twinSceneEngine.trigger(pCfg, { isZh: twLang === 'zh', prefix: labelPrefix || '', zone: z, userGesture: true });
+    if (stBar && res.hudText) stBar.textContent = res.hudText;
+    if (actionHud && res.hudText) actionHud.show(res.hudText);
+    const effHex = REM.relayTargetHex || REM.hexId || '';
+    fetch('/api/virtual_send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Twin-Token': TOK },
+      body: JSON.stringify({ hex: effHex, zone: z, action: 'smart_scene', sceneId: res.sceneId, state: res.phase, offMode: res.offMode, actions: res.actions })
+    }).catch(() => {});
+    return true;
+  }
+  let prevTempModeOn = false;
+  const vsmBadge = document.createElement('div');
+  vsmBadge.style.cssText = 'display:flex;gap:6px;justify-content:center;align-items:center;margin:4px 0;flex-wrap:wrap;';
+  vsmBadge.innerHTML = '<span data-vsm-mode-pill="1" style="display:none;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(37,99,235,.22);color:#e0f2fe;border:1px solid rgba(96,165,250,.45)"></span><span data-vsm-timer="1" style="display:none;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(14,116,144,.28);color:#bae6fd;border:1px solid rgba(125,211,252,.5)"></span>';
+  if (stBar && stBar.parentElement) stBar.parentElement.insertBefore(vsmBadge, stBar);
+  function sendAct(act, val, z) {
+    const effHex = REM.relayTargetHex || REM.hexId || '';
+    const effDevId = parseInt(String(effHex || '').replace(/^0x/i, ''), 16) || Number(REM.device_id || 0);
+    stBar.textContent = 'TX [' + (REM.hexId || REM.id) + (REM.relayTargetHex ? ('→' + REM.relayTargetHex) : '') + ' Z' + z + '] → ' + act;
+    fetch('/api/virtual_send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Twin-Token': TOK },
+      body: JSON.stringify({ hex: effHex, device_id: effDevId, remote_type: REM.remote_type || 'fut089', group_id: z, zone: z, action: act, value: val })
+    }).then(() => { stBar.textContent = '✓ Sent ' + act + ' (Z' + z + ')'; }).catch(() => {});
+  }
+  function makeVsm(mid) {
+    return (Cat && Cat.createVirtualRemoteStateMachine) ? Cat.createVirtualRemoteStateMachine(mid, {
+      onEmit: (r) => sendAct(r.action, r.value, (r.groupId !== undefined && r.groupId !== null) ? r.groupId : activeZone),
+      onStateChange: (st) => {
+        const pill = vsmBadge.querySelector('[data-vsm-mode-pill="1"]');
+        if (pill && st) {
+          const showPill = /S[12]|FUT006|C3|C4|C12|K3|K5|K6|U3/i.test(mid);
+          pill.style.display = showPill ? 'inline-flex' : 'none';
+          if (showPill) pill.textContent = (mid + ' · ' + (st.ledText || st.ringMode.toUpperCase()));
+        }
+        const tm = vsmBadge.querySelector('[data-vsm-timer="1"]');
+        if (tm && st) {
+          tm.style.display = st.countdownSec > 0 ? 'inline-flex' : 'none';
+          if (st.countdownSec > 0) tm.textContent = '60S OFF: ' + st.countdownSec + 's';
+        }
+        if (actionHud && st) {
+          if (st.tempMode) {
+            prevTempModeOn = true;
+            const rem = Math.max(400, (st.tempMode.expiresAt || (Date.now() + 3000)) - Date.now());
+            actionHud.startCountdown(rem, twLang === 'zh' ? st.tempMode.labelZh : st.tempMode.label, twLang === 'zh' ? st.tempMode.revertLabelZh : st.tempMode.revertLabel);
+          } else if (prevTempModeOn) {
+            prevTempModeOn = false;
+            actionHud.clearCountdown(twT('↩ Default Brightness Mode', '↩ 默认亮度模式'));
+          }
+        }
+      }
+    }) : null;
+  }
+  let vsm = makeVsm(activeModelId);
+  let rotCtrl = null;
+  window.__twinVsm = vsm;
+  window.__twinRotary = null;
+  function renderStage() {
+    if (rotCtrl && typeof rotCtrl.destroy === 'function') { try { rotCtrl.destroy(); } catch (_) {} rotCtrl = null; window.__twinRotary = null; }
+    document.body.classList.toggle('night', night);
+    if (!Cat || !Cat.renderModelSvg) { overEl.innerHTML = '<div>Catalog unavailable</div>'; return; }
+    if (isSt && peel > 0) {
+      underEl.style.display = 'flex';
+      underEl.innerHTML = Cat.renderModelSvg(baseMod.id, { uid: 'tw_bare_' + activeModelId, activeZone, size: 'large' });
+      overEl.style.clipPath = 'inset(0 ' + peel + '% 0 0)';
+    } else {
+      underEl.style.display = 'none';
+      overEl.style.clipPath = 'none';
+    }
+    const isK0sTw = /^K0S(-B|-W)?$/i.test(String(baseMod.id || ''));
+    const effFacia = (isSt && !isK0sTw) ? adaptFaciaForModel(REM.facia, baseMod) : null;
+    overEl.innerHTML = Cat.renderModelSvg(baseMod.id, {
+      uid: 'tw_over_' + activeModelId, activeZone, size: 'large',
+      facia: effFacia,
+      quadrantBadges: isK0sTw ? (buildTwinK0sBadges() || undefined) : undefined,
+      knobBadge: isK0sTw ? (buildTwinK0sKnobBadge(activeZone) || undefined) : undefined,
+      touchZones: (isSt && !isK0sTw) ? (REM.touchZones || REM.touch_zones) : null,
+      luminousPreview: isSt && !isK0sTw && night
+    });
+    const overSvg = overEl.querySelector('svg');
+    if (vsm) vsm.setSvgEl(overSvg);
+    if (overSvg && Cat && typeof Cat.attachCircularRotaryTwist === 'function' && /K0|K1|K2|K3|K5|K6|FUT087/i.test(String(activeModelId || ''))) {
+      rotCtrl = Cat.attachCircularRotaryTwist(overSvg, {
+        modelId: activeModelId,
+        vsm,
+        actionHud,
+        onStep: (dir, deg) => {
+          const ce = cueEng(); if (ce) ce.unlock();
+          const stPre = (vsm && vsm.getState) ? vsm.getState() : null;
+          const rotKeyTw = (stPre && stPre.tempMode) ? 'rotary_turn_pushed' : 'rotary_turn_free';
+          const rotPad = resolveTwinRotaryPad(rotKeyTw);
+          if (rotPad && !isScenePad(rotPad) && Cat && typeof Cat.stepContinuousRotaryBinding === 'function') {
+            const isPinTwR = getTwinSharedMode() === 'pinned_stencil';
+            const isScComTwR = Boolean(rotPad._scenesCommonKnob);
+            const gLbl = isPinTwR
+              ? (rotKeyTw === 'rotary_turn_pushed' ? '🏷️ Shift' : '🏷️ Knob')
+              : (isScComTwR
+                  ? (rotKeyTw === 'rotary_turn_pushed' ? (twLang === 'zh' ? '🎬 场景切档' : '🎬 Scenes Shift') : (twLang === 'zh' ? '🎬 场景共用旋钮' : '🎬 Scenes Knob'))
+                  : (isK0sTw
+                      ? (rotKeyTw === 'rotary_turn_pushed' ? ('Z' + activeZone + ' Shift') : ('Z' + activeZone + ' Knob'))
+                      : ((stPre && stPre.tempMode) ? (twLang === 'zh' ? '⬇↻ 按下旋转' : '⬇↻ Push & Turn') : (twLang === 'zh' ? '○↻ 轻转调节' : '○↻ No-Push Turn'))));
+            const cRes = Cat.stepContinuousRotaryBinding(rotPad, dir, { stateStore: twinSceneEngine, isZh: twLang === 'zh', gestureLabel: gLbl, userGesture: true });
+            if (cRes && cRes.handled) {
+              if (stBar) stBar.textContent = '● ' + cRes.hudText;
+              if (actionHud) actionHud.show(cRes.hudText);
+              const effHexR = REM.relayTargetHex || REM.hexId || '';
+              const effDevIdR = parseInt(String(effHexR || '').replace(/^0x/i, ''), 16) || Number(REM.device_id || 0);
+              fetch('/api/virtual_send', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Twin-Token': TOK },
+                body: JSON.stringify({ hex: effHexR, device_id: effDevIdR, group_id: activeZone, zone: activeZone, acceptGroups: rotPad.acceptGroups || null, action: cRes.dispatchAction, targetId: cRes.targetId, targetHint: cRes.targetHint || '', kind: cRes.kind, aspect: cRes.aspect, value: cRes.value })
+              }).catch(() => {});
+              return;
+            }
+          }
+          if (!vsm) return;
+          const res = vsm.press('rotary_step', dir, activeZone, { dialAngleDeg: deg });
+          const stNow = vsm.getState ? vsm.getState() : null;
+          const lbl = (res && res.ledText)
+            ? (activeModelId + ' · ' + res.ledText)
+            : (res && res.action === 'kelvin' ? ('🎡 CCT ' + (res.kelvin || (2700 + Math.round((res.value || 0) * 38))) + 'K') : ('○↻ Brightness ' + (res && res.value !== undefined ? res.value : 0) + '%'));
+          if (stBar) stBar.textContent = (res && res.emitRf ? '● ' : '◉ ') + lbl;
+          if (actionHud && !(stNow && stNow.tempMode)) actionHud.show(lbl);
+          if (res && res.emitRf) sendAct(res.action, res.value, res.groupId !== undefined ? res.groupId : activeZone);
+        }
+      });
+      window.__twinRotary = rotCtrl;
+    }
+    overEl.querySelectorAll('[data-zone]').forEach(el => {
+      el.style.cursor = 'pointer';
+      el.onclick = () => {
+        if (overSvg && overSvg.getAttribute('data-rotary-suppress-click') === '1') return;
+        const ce = cueEng(); if (ce) ce.unlock();
+        activeZone = Number(el.getAttribute('data-zone')) || 1;
+        const zPad = getPadForKey('zone_' + activeZone);
+        if (isScenePad(zPad) && triggerTwinScenePad(zPad, activeZone, 'Zone ' + activeZone + ' · ')) {
+          renderStage();
+          return;
+        }
+        if (vsm) vsm.press('zone_' + activeZone, activeZone, activeZone);
+        if (actionHud) actionHud.show('🔘 Zone ' + activeZone + ' Armed · ' + activeModelId);
+        renderStage();
+      };
+    });
+    let lastTapMs = 0, lastTapAct = '';
+    overEl.querySelectorAll('[data-act],[data-action],[data-pad-key]').forEach(el => {
+      if (el.hasAttribute('data-zone')) return;
+      el.style.cursor = 'pointer';
+      const elAct = String(el.getAttribute('data-act') || el.getAttribute('data-action') || '');
+      const elTag = String(el.tagName || '').toLowerCase();
+      const elPk = String(el.getAttribute('data-pad-key') || elAct);
+      const isDiscRgbTw = (elAct === 'hue' && (el.getAttribute('data-val') === '0' || el.getAttribute('data-val') === '120' || el.getAttribute('data-val') === '240') && elTag === 'rect');
+      const isDiscPushTw = isDiscRgbTw || /_mode_rotate$/i.test(elPk) || /^(btn_|center_|zone_|stk_)/i.test(elPk) || elTag === 'text' || elTag === 'polygon' || el.hasAttribute('data-rotary-ring');
+      const isContTw = /^(brightness|kelvin|saturation|hue)$/i.test(elAct) && !isDiscPushTw;
+      if (isContTw && overSvg) {
+        let draggingTw = false, lastTxTw = 0, lastCueTw = -999, lastPtrScrubMs = 0;
+        const clientToSvgTw = (cx, cy) => {
+          try {
+            const pt = overSvg.createSVGPoint();
+            pt.x = cx; pt.y = cy;
+            const ctm = overSvg.getScreenCTM();
+            if (ctm) return pt.matrixTransform(ctm.inverse());
+          } catch (_) {}
+          return { x: 0, y: 0 };
+        };
+        const scrubTw = (ev, forceTx) => {
+          const ce = cueEng(); if (ce) ce.unlock();
+          const bb = el.getBBox();
+          const sp = clientToSvgTw(ev.clientX, ev.clientY);
+          let outVal = 50;
+          if (elAct === 'hue' && (elTag === 'circle' || bb.height > bb.width * 0.75)) {
+            const cx = elTag === 'circle' && el.hasAttribute('cx') ? parseFloat(el.getAttribute('cx')) : (bb.x + bb.width / 2);
+            const cy = elTag === 'circle' && el.hasAttribute('cy') ? parseFloat(el.getAttribute('cy')) : (bb.y + bb.height / 2);
+            outVal = Math.round(((Math.atan2(sp.y - cy, sp.x - cx) * 180) / Math.PI + 90 + 360) % 360) % 360;
+          } else if (bb.width > 0 && bb.height > 0) {
+            const vert = bb.height > bb.width * 1.3;
+            const frac = Math.max(0, Math.min(1, vert ? (1 - (sp.y - bb.y) / bb.height) : ((sp.x - bb.x) / bb.width)));
+            outVal = Math.round(frac * 100);
+          }
+          if (ce) {
+            if (elAct === 'hue' && Math.abs(outVal - lastCueTw) >= 15) { ce.play('wheel_hue_tick', { hueDeg: outVal }); lastCueTw = outVal; }
+            else if (elAct !== 'hue' && Math.abs(outVal - lastCueTw) >= 5) { ce.play((outVal <= 0 || outVal >= 100) ? 'slider_rail_limit' : 'slider_scrub_tick', { valuePct: outVal }); lastCueTw = outVal; }
+          }
+          const nowT = Date.now();
+          if (!forceTx && nowT - lastTxTw < 135) return;
+          lastTxTw = nowT;
+          const sharedPadTw = resolveTwinSharedPad(elAct);
+          if (sharedPadTw && isDeviceOrSceneKnobPadTw(sharedPadTw) && !isScenePad(sharedPadTw) && Cat && typeof Cat.applyContinuousSurfaceValue === 'function') {
+            const smTw = getTwinSharedMode();
+            const cRes = Cat.applyContinuousSurfaceValue(sharedPadTw, outVal, {
+              stateStore: twinSceneEngine,
+              isZh: twLang === 'zh',
+              sourceSlot: elAct,
+              gestureLabel: smTw === 'pinned_stencil' ? '🏷️ Stencil' : ('Z' + activeZone),
+              skipCue: true
+            });
+            if (cRes && cRes.handled) {
+              if (stBar) stBar.textContent = '● ' + cRes.hudText;
+              if (actionHud) actionHud.show(cRes.hudText);
+              const effHexC = REM.relayTargetHex || REM.hexId || '';
+              const effDevIdC = parseInt(String(effHexC || '').replace(/^0x/i, ''), 16) || Number(REM.device_id || 0);
+              fetch('/api/virtual_send', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Twin-Token': TOK },
+                body: JSON.stringify({ hex: effHexC, device_id: effDevIdC, group_id: activeZone, zone: activeZone, acceptGroups: sharedPadTw.acceptGroups || null, targetId: cRes.targetId, targetHint: cRes.targetHint || '', kind: cRes.kind, aspect: cRes.aspect, action: cRes.dispatchAction, value: cRes.value })
+              }).catch(() => {});
+              return;
+            }
+          }
+          if (actionHud) actionHud.show('🎚️ ' + elAct + ' ' + outVal + (elAct === 'hue' ? '°' : '%'));
+          sendAct(elAct, outVal, activeZone);
+        };
+        const onMoveTw = (ev) => { if (draggingTw) scrubTw(ev, false); };
+        const onUpTw = (ev) => {
+          if (!draggingTw) return;
+          draggingTw = false;
+          lastPtrScrubMs = Date.now();
+          window.removeEventListener('pointermove', onMoveTw, true);
+          window.removeEventListener('pointerup', onUpTw, true);
+          window.removeEventListener('pointercancel', onUpTw, true);
+          scrubTw(ev, true);
+        };
+        el.style.touchAction = 'none';
+        el.onpointerdown = (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          draggingTw = true;
+          lastPtrScrubMs = Date.now();
+          window.addEventListener('pointermove', onMoveTw, true);
+          window.addEventListener('pointerup', onUpTw, true);
+          window.addEventListener('pointercancel', onUpTw, true);
+          scrubTw(ev, true);
+        };
+        el.onclick = (ev) => { if (Date.now() - lastPtrScrubMs < 400) return; scrubTw(ev, true); };
+        return;
+      }
+      let ht = null, ct = null, held = false, clearWinBound = false;
+      const clearH = () => {
+        if (ct) { clearTimeout(ct); ct = null; }
+        if (ht) { clearTimeout(ht); ht = null; }
+        if (clearWinBound) {
+          clearWinBound = false;
+          window.removeEventListener('pointerup', clearH, true);
+          window.removeEventListener('pointercancel', clearH, true);
+        }
+      };
+      el.onpointerdown = (ev) => {
+        clearH();
+        const ce = cueEng(); if (ce) ce.unlock();
+        pulseFeedback(ev);
+        held = false;
+        if (!clearWinBound) {
+          clearWinBound = true;
+          window.addEventListener('pointerup', clearH, true);
+          window.addEventListener('pointercancel', clearH, true);
+        }
+        ct = setTimeout(() => { if (overSvg && overSvg.getAttribute('data-rotary-twisting') === '1') return; if (ce) ce.play('button_hold_charge'); }, 160);
+        ht = setTimeout(() => {
+          clearH();
+          if (overSvg && (overSvg.getAttribute('data-rotary-twisting') === '1' || overSvg.getAttribute('data-rotary-suppress-click') === '1')) return;
+          held = true;
+          const act = el.getAttribute('data-pad-key') || el.getAttribute('data-action') || el.getAttribute('data-act') || 'on';
+          if (isK0sTw && (act === 'knob_center' || act === 'rotary_hold')) {
+            const hPad = resolveTwinRotaryPad('rotary_hold');
+            const hPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Hold · ' : (hPad && hPad._scenesCommonKnob ? '🎬 Scenes Knob Hold · ' : ('Z' + activeZone + ' Knob Hold · '));
+            if (isDeviceOrSceneKnobPadTw(hPad)) {
+              if (isScenePad(hPad) && triggerTwinScenePad(hPad, activeZone, hPfx)) { renderStage(); return; }
+              if (toggleTwinDeviceKnobPad(hPad, hPfx, activeZone)) return;
+            }
+          }
+          if (ce) ce.play('button_hold_latch');
+          if (vsm) {
+            const r = vsm.press(act, el.getAttribute('data-val'), activeZone, { hold: true, suppressCue: true });
+            if (r && !r.emitRf) stBar.textContent = '◉ Local: ' + (r.reason || r.ringMode || '0 RF');
+          } else sendAct(act + '_hold', undefined, activeZone);
+          if (actionHud && !(vsm && vsm.getState && vsm.getState().tempMode)) actionHud.show('⏱️ Hold Latched · ' + act);
+        }, 600);
+      };
+      el.onpointerup = clearH; el.onpointercancel = clearH; el.onpointerleave = clearH;
+      el.onclick = () => {
+        if (overSvg && overSvg.getAttribute('data-rotary-suppress-click') === '1') return;
+        if (held) { held = false; return; }
+        const ce = cueEng();
+        const act = el.getAttribute('data-pad-key') || el.getAttribute('data-action') || el.getAttribute('data-act') || 'on';
+        const val = el.getAttribute('data-val');
+        if (isK0sTw && (act === 'knob_center' || act === 'rotary_push_1x')) {
+          const pPad = resolveTwinRotaryPad('rotary_push_1x');
+          const pPfx = getTwinSharedMode() === 'pinned_stencil' ? '🏷️ Knob Push · ' : (pPad && pPad._scenesCommonKnob ? '🎬 Scenes Knob Push · ' : ('Z' + activeZone + ' Knob Push · '));
+          if (isDeviceOrSceneKnobPadTw(pPad)) {
+            if (isScenePad(pPad) && triggerTwinScenePad(pPad, activeZone, pPfx)) { renderStage(); return; }
+            if (toggleTwinDeviceKnobPad(pPad, pPfx, activeZone)) return;
+          }
+        }
+        if (/^(mode|btn_m|mode_pad|set_white|btn_w|white_pad|center_w|mode_speed_up|speed_up|btn_sup|mode_speed_down|speed_dn|btn_sdn|(?:hue|bri|cct|sat)_seg_\d+|(?:left|right)_bar(?:_\d+)?)$/i.test(act)) {
+          const shDisc = resolveTwinSharedPad(act);
+          if (shDisc && isDeviceOrSceneKnobPadTw(shDisc)) {
+            const sPfx = (getTwinSharedMode() === 'pinned_stencil' ? '🏷️ ' : '') + (shDisc.label || act) + ' · ';
+            if (isScenePad(shDisc) && triggerTwinScenePad(shDisc, activeZone, sPfx)) { renderStage(); return; }
+            if (toggleTwinDeviceKnobPad(shDisc, sPfx, activeZone)) return;
+          }
+        }
+        const pCfg = getPadForKey(act);
+        if (isScenePad(pCfg) && triggerTwinScenePad(pCfg, activeZone, '')) {
+          renderStage();
+          return;
+        }
+        const nowT = Date.now();
+        const isDbl = (act === lastTapAct && (nowT - lastTapMs) < 360);
+        lastTapMs = nowT; lastTapAct = act;
+        if (isDbl && ce) ce.play('button_double_push');
+        else if (ce && /^(brightness|kelvin|saturation|color_temp|level)$/i.test(act)) ce.play('slider_scrub_tick', { valuePct: val !== null ? Number(val) : 50 });
+        else if (ce && /^hue$/i.test(act)) ce.play('wheel_hue_tick', { hueDeg: val !== null ? Number(val) : 180 });
+        if (vsm) {
+          const r = vsm.press(act, val !== null ? Number(val) : undefined, activeZone, { suppressCue: isDbl });
+          if (r && !r.emitRf) stBar.textContent = '◉ Local: ' + (r.reason || r.ringMode || '0 RF');
+          if (isK0sTw && (act === 'knob_center' || act === 'rotary_push_1x') && actionHud && vsm.getState && vsm.getState().tempMode) {
+            const shPad = resolveTwinRotaryPad('rotary_turn_pushed');
+            if (isDeviceOrSceneKnobPadTw(shPad)) {
+              const shEm = (shPad.smartBind && shPad.smartBind.emoji) ? (shPad.smartBind.emoji + ' ') : '';
+              const shNm = (shPad.smartBind && shPad.smartBind.deviceName) || shPad.label || 'Secondary';
+              const shLbl = shPad._scenesCommonKnob ? twT('Scenes', '场景') : ('Z' + activeZone);
+              actionHud.startCountdown(3000, twT('🎡 ' + shLbl + ' Shift Turn · ' + shEm + shNm, '🎡 ' + shLbl + ' 切档旋钮 · ' + shEm + shNm), twT('↩ Default ' + shLbl + ' Knob', '↩ 返回 ' + shLbl + ' 默认旋钮'));
+            }
+          }
+        } else sendAct(act, val !== null ? Number(val) : undefined, activeZone);
+        if (actionHud && !(vsm && vsm.getState && vsm.getState().tempMode)) {
+          actionHud.show(isDbl ? ('👆👆 2× Push · ' + act) : ('👆 ' + act + (val !== null ? (' ' + val) : '')));
+        }
+      };
+    });
+  }
+  function fitTwinSvgToViewport() {
+    const stageEl = document.getElementById('twinStage');
+    const overSvg = overEl.querySelector('svg');
+    const underSvg = underEl.querySelector('svg');
+    if (!stageEl || !overSvg) return;
+    let vbX = 0, vbY = 0, vbW = 0, vbH = 0;
+    if (overSvg.isConnected && (typeof overSvg.getClientRects !== 'function' || overSvg.getClientRects().length > 0)) {
+      try {
+        const bb = overSvg.getBBox();
+        if (bb && bb.width > 10 && bb.height > 10) {
+          const pad = 4;
+          vbX = bb.x - pad; vbY = bb.y - pad;
+          vbW = bb.width + pad * 2; vbH = bb.height + pad * 2;
+        }
+      } catch (_) {}
+    }
+    if (!vbW || !vbH) {
+      const parts = String(overSvg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+        vbX = parts[0]; vbY = parts[1]; vbW = parts[2]; vbH = parts[3];
+      } else {
+        vbW = 106; vbH = 146;
+      }
+    }
+    const vbStr = vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH;
+    const stageRect = stageEl.getBoundingClientRect();
+    const availW = Math.max(240, (stageRect.width || window.innerWidth) - 8);
+    const availH = Math.max(300, (stageRect.height || (window.innerHeight - 96)) - 4);
+    let scale = Math.min(availW / vbW, availH / vbH);
+    if (window.innerWidth >= 768) scale = Math.min(scale, 520 / vbW);
+    const wPx = Math.floor(vbW * scale);
+    const hPx = Math.floor(vbH * scale);
+    [overSvg, underSvg].forEach(s => {
+      if (!s) return;
+      s.setAttribute('viewBox', vbStr);
+      s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      s.removeAttribute('width');
+      s.removeAttribute('height');
+      s.style.setProperty('max-width', 'none', 'important');
+      s.style.setProperty('max-height', 'none', 'important');
+      s.style.setProperty('width', wPx + 'px', 'important');
+      s.style.setProperty('height', hPx + 'px', 'important');
+    });
+  }
+  function renderToolbar() {
+    const hdrActs = document.getElementById('hdrActs');
+    if (hdrActs) {
+      hdrActs.querySelectorAll('.tw-hdr-btn').forEach(x => x.remove());
+      const ceB = cueEng();
+      if (ceB) {
+        const bc = document.createElement('button');
+        bc.type = 'button'; bc.className = 'btn tw-hdr-btn';
+        bc.setAttribute('data-cue-profile-btn', '1'); bc.setAttribute('data-cue-compact', '1');
+        bc.textContent = ceB.getProfileMeta(undefined, twLang === 'zh').icon;
+        bc.title = twT('Sound & Haptics', '触感音效与震动');
+        bc.onclick = () => ceB.openAuditionPopover(bc, { isZh: () => twLang === 'zh' });
+        hdrActs.appendChild(bc);
+      }
+      const bl = document.createElement('button');
+      bl.type = 'button'; bl.id = 'twinLangBtn'; bl.setAttribute('data-twin-lang-btn', '1');
+      bl.className = 'btn tw-hdr-btn'; bl.textContent = twLang === 'zh' ? 'EN' : '中文';
+      bl.onclick = () => {
+        twLang = twLang === 'zh' ? 'en' : 'zh';
+        document.documentElement.lang = twLang === 'zh' ? 'zh-CN' : 'en';
+        try { localStorage.setItem('mlrs_ui_lang_v1', twLang === 'zh' ? 'zh-CN' : 'en'); } catch (_) {}
+        if (stBar) stBar.textContent = twT('Tap any button or slide to control live', '点击任意按键或滑动实时控制');
+        syncMetaAndOrderCta(); renderCandidateBar(); renderToolbar();
+      };
+      hdrActs.appendChild(bl);
+      if (isSt) {
+        const bn = document.createElement('button');
+        bn.type = 'button'; bn.className = 'btn tw-hdr-btn' + (night ? ' active' : '');
+        bn.textContent = night ? '☀️' : '🌙'; bn.title = night ? twT('Daylight', '日光') : twT('Night Glow', '夜光');
+        bn.onclick = () => { night = !night; renderToolbar(); renderStage(); };
+        const bp = document.createElement('button');
+        bp.type = 'button'; bp.className = 'btn tw-hdr-btn' + (peel > 0 ? ' active' : '');
+        bp.textContent = '◫'; bp.title = twT('X-Ray Peel', '透视');
+        bp.onclick = () => { peel = peel > 0 ? 0 : 58; renderToolbar(); renderStage(); };
+        hdrActs.appendChild(bn); hdrActs.appendChild(bp);
+      }
+    }
+    if (stBar && stBar.textContent === 'Tap any button or slide to control live' && twLang === 'zh') stBar.textContent = '点击任意按键或滑动实时控制';
+    if (!isSt || peel <= 0) { tb.classList.remove('is-open'); tb.innerHTML = ''; return; }
+    tb.classList.add('is-open');
+    tb.innerHTML = '<span style="font-size:11px;font-weight:700;color:#bae6fd">' + twT('◫ X-Ray Peel', '◫ 透视对比') + '</span>' +
+      '<input type="range" id="twPeelRng" min="0" max="100" value="' + peel + '" style="flex:1;max-width:220px;accent-color:#38bdf8"/>' +
+      '<span id="twPeelVal" style="font-size:11px;font-family:monospace;min-width:34px;text-align:right">' + peel + '%</span>';
+    tb.querySelector('#twPeelRng').oninput = (e) => { peel = Number(e.target.value || 0); const pv = tb.querySelector('#twPeelVal'); if (pv) pv.textContent = peel + '%'; renderStage(); };
+  }
+  const _origRenderStage = renderStage;
+  renderStage = function() { _origRenderStage(); requestAnimationFrame(() => { fitTwinSvgToViewport(); setTimeout(fitTwinSvgToViewport, 60); }); };
+  window.addEventListener('resize', fitTwinSvgToViewport, { passive: true });
+  window.addEventListener('orientationchange', fitTwinSvgToViewport, { passive: true });
+  syncMetaAndOrderCta();
+  renderCandidateBar();
+  renderToolbar();
+  renderStage();
+})();
+</script>
+</body>
+</html>`;
+  }
+
   _loadPublishedRemotesStore() {
     if (this._pubStoreLoaded) return this._publishedRemotes;
     this._pubStoreLoaded = true;
@@ -229,7 +947,7 @@ class SmartHomeTwinEngine extends EventEmitter {
     const devId = Number(p.device_id || 0);
     const hex = '0x' + devId.toString(16).toUpperCase().padStart(4, '0');
     const hexUp = hex.toUpperCase();
-    const z = Number(p.group_id ?? 1);
+    const z = Number(p.group_id ?? p.zone ?? 1);
     const act = String(p.action || 'on').toLowerCase();
     const rawVal = p.value;
     const numVal = (rawVal !== undefined && rawVal !== null && rawVal !== '') ? Number(rawVal) : undefined;
@@ -245,6 +963,59 @@ class SmartHomeTwinEngine extends EventEmitter {
       if (curDev && !updated.some(u => u.id === id)) updated.push(curDev);
       return curDev;
     };
+
+    if (act === 'smart_scene' && Array.isArray(p.actions)) {
+      p.actions.forEach(a => {
+        if (!a || typeof a !== 'object') return;
+        const aid = String(a.targetHint === 'z8_fountain' ? 'patio_fountain' : (a.targetHint || a.id || ''));
+        const patch = { on: a.on !== false, active: a.on !== false };
+        if (a.bri !== undefined) patch.brightness = Number(a.bri);
+        if (a.position !== undefined) patch.position = Number(a.position);
+        if (a.speed !== undefined) patch.speed = Number(a.speed);
+        if (a.temp !== undefined) patch.temp = Number(a.temp);
+        if (a.mode !== undefined) patch.mode = a.mode;
+        if (a.locked !== undefined) patch.locked = Boolean(a.locked);
+        if (a.colorTemp !== undefined) patch.colorTemp = Number(a.colorTemp);
+        patchDev(aid, patch);
+      });
+      return updated;
+    }
+
+    if ((act === 'set_cover_position' || act === 'position' || act === 'position_inv' || act === 'blind' || act === 'tilt' || act === 'fan' || act === 'volume' || act === 'ac' || act === 'brightness' || act === 'kelvin' || act === 'hue' || act === 'saturation') && (p.targetHint || p.targetId || p.target_id)) {
+      const rawKey = String(p.targetHint || p.target_id || p.targetId);
+      const virtAlias = { virt_blind_patio: 'z2_blinds', virt_blind_lounge: 'z2_blinds', virt_blind_right_master: 'z1_curtains', virt_blind_left_master: 'z1_curtains' };
+      const tKey = this.devices.has(rawKey) ? rawKey : (virtAlias[rawKey] || rawKey);
+      const safeNum = Number.isFinite(numVal) ? numVal : 50;
+      if (act === 'set_cover_position' || act === 'position' || act === 'position_inv' || act === 'blind') {
+        const posVal = Math.max(0, Math.min(100, Math.round(safeNum)));
+        patchDev(tKey, { position: posVal, open: posVal > 0, on: posVal > 0, active: posVal > 0 });
+      } else if (act === 'tilt') {
+        const tVal = Math.max(0, Math.min(100, Math.round(safeNum)));
+        patchDev(tKey, { tilt: tVal, on: true, active: true });
+      } else if (act === 'fan') {
+        const fVal = Math.max(0, Math.min(100, Math.round(safeNum)));
+        patchDev(tKey, { speed: fVal, on: fVal > 0, active: fVal > 0 });
+      } else if (act === 'volume') {
+        const vVal = Math.max(0, Math.min(100, Math.round(safeNum)));
+        patchDev(tKey, { volume: vVal, on: true, active: true });
+      } else if (act === 'ac') {
+        const acVal = Math.max(16, Math.min(30, Number(safeNum.toFixed(1))));
+        patchDev(tKey, { temp: acVal, on: true, active: true });
+      } else if (act === 'brightness') {
+        const bVal = Math.max(0, Math.min(100, Math.round(safeNum)));
+        patchDev(tKey, { brightness: bVal, bri: bVal, on: bVal > 0, active: bVal > 0 });
+      } else if (act === 'kelvin') {
+        const kVal = Math.max(2700, Math.min(6500, Math.round(safeNum)));
+        patchDev(tKey, { colorTemp: kVal, kelvin: kVal, on: true, active: true });
+      } else if (act === 'hue') {
+        const hVal = ((Math.round(safeNum) % 360) + 360) % 360;
+        patchDev(tKey, { hue: hVal, on: true, active: true });
+      } else if (act === 'saturation') {
+        const sVal = Math.max(0, Math.min(100, Math.round(safeNum)));
+        patchDev(tKey, { saturation: sVal, on: true, active: true });
+      }
+      return updated;
+    }
 
     let tid = p.target_id ? String(p.target_id) : null;
     if (!tid && (hexUp === '0X3DB0' || hexUp === '0X3DB4') && /^hue_seg_[1-6]$/.test(act)) {
@@ -632,29 +1403,145 @@ class SmartHomeTwinEngine extends EventEmitter {
     return chosen.map((b) => b.targetId).filter((t) => t && t !== 'none');
   }
 
+  _getCertifiedOpcodeRules() {
+    if (this._certOpcodeRules) return this._certOpcodeRules;
+    let rules = [];
+    let compMap = {};
+    try {
+      const p = path.join(__dirname, 'certified_opcode_rules.json');
+      if (fs.existsSync(p)) {
+        const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
+        if (parsed && Array.isArray(parsed.opcodeRules)) rules = parsed.opcodeRules;
+        if (parsed && parsed.companionHexMap && typeof parsed.companionHexMap === 'object') {
+          for (const [k, v] of Object.entries(parsed.companionHexMap)) compMap[String(k).toUpperCase()] = v;
+        }
+      }
+    } catch (_) {}
+    this._certOpcodeRules = rules;
+    this._companionHexMap = compMap;
+    return rules;
+  }
+
+  _resolveCompanionPrimaryHex(hex) {
+    this._getCertifiedOpcodeRules();
+    const hxUp = String(hex || '').toUpperCase();
+    const hit = this._companionHexMap && this._companionHexMap[hxUp];
+    if (hit && hit.primaryHex) return String(hit.primaryHex);
+    // Universal MiBoxer ^ 0x0080 companion-hex resolution (C1, U3, Y3, C5, and hybrid remotes)
+    if (hxUp.startsWith('0X') && Array.isArray(this.remotes)) {
+      const hasDirect = this.remotes.some(r => r && String(r.hex || '').toUpperCase() === hxUp);
+      if (!hasDirect) {
+        const n = parseInt(hxUp.slice(2), 16);
+        if (Number.isFinite(n) && n > 0) {
+          const xorHex = '0x' + (n ^ 0x0080).toString(16).toUpperCase().padStart(4, '0');
+          const parent = this.remotes.find(r => r && String(r.hex || '').toUpperCase() === xorHex.toUpperCase());
+          if (parent) return xorHex;
+        }
+      }
+    }
+    return hex;
+  }
+
+  _matchCertifiedOpcodeRule(proto, d) {
+    if (!d || typeof d !== 'object') return null;
+    if (d.button_id === undefined || d.argument === undefined) return null;
+    const bId = Number(d.button_id);
+    const arg = Number(d.argument);
+    if (!Number.isFinite(bId) || !Number.isFinite(arg)) return null;
+    const pLow = String(proto || '').toLowerCase();
+    const rules = this._getCertifiedOpcodeRules();
+    for (let i = 0; i < rules.length; i++) {
+      const r = rules[i];
+      if (!r || typeof r !== 'object') continue;
+      const rProto = String(r.proto || '').toLowerCase();
+      if (rProto && pLow && rProto !== pLow) continue;
+      if (Number(r.button_id) === bId && Number(r.argument) === arg) return r;
+    }
+    // Safe built-in fallbacks for K0/C1/FUT089S scenes (0x09/0x89), C2 timers (0x0A), and FUT092 long-press (0x11)
+    if ((bId === 9 || bId === 137) && arg >= 0 && arg <= 3) {
+      const sNum = arg + 1;
+      return {
+        model: 'K0',
+        proto: pLow || 'fut089',
+        button_id: bId,
+        argument: arg,
+        action: bId === 137 ? `scene_${sNum}_hold` : `scene_${sNum}`,
+        gesture: bId === 137 ? 'long' : 'single',
+        isNativeHold: bId === 137
+      };
+    }
+    if (bId === 10 && arg >= 0 && arg <= 4) {
+      const kTimers = ['timer_0p5h', 'timer_1h', 'timer_2h', 'timer_4h', 'timer_8h'];
+      return { model: 'C2', proto: pLow || 'fut089', button_id: bId, argument: arg, action: kTimers[arg], gesture: 'single', isNativeHold: false };
+    }
+    if (bId === 17 && arg >= 0 && arg <= 19) {
+      if (arg <= 17) {
+        return {
+          model: 'FUT092',
+          proto: pLow || 'fut089',
+          button_id: bId,
+          argument: arg,
+          action: arg <= 8 ? 'hold_on_white' : 'night_mode',
+          groupId: arg <= 8 ? arg : (arg - 9),
+          gesture: 'long',
+          isNativeHold: true
+        };
+      }
+      return {
+        model: 'FUT088',
+        proto: pLow || 'fut089',
+        button_id: bId,
+        argument: arg,
+        action: arg === 18 ? 'delay_off_10m' : 'delay_off_60s',
+        aliasAction: arg === 18 ? 'mode_speed_up_hold' : 'mode_speed_down_hold',
+        gesture: 'long',
+        isNativeHold: true
+      };
+    }
+    return null;
+  }
+
   _onHubRawUpdate(topic, payload) {
     const parts = String(topic || '').trim().split('/');
     if (parts.length < 5 || parts[1] !== 'updates') return false;
     let d; try { d = JSON.parse(payload); } catch (_) { return true; }
     if (!d || typeof d !== 'object') return true;
     const rawHx = parts[2].toUpperCase();
-    const hex = rawHx.startsWith('0X') ? ('0x' + rawHx.slice(2)) : ('0x' + rawHx);
+    const origHex = rawHx.startsWith('0X') ? ('0x' + rawHx.slice(2)) : ('0x' + rawHx);
+    const hex = this._resolveCompanionPrimaryHex(origHex);
+    const proto = String(parts[3] || '').toLowerCase();
     const z = parseInt(parts[4], 10) || 1;
+    const certRule = this._matchCertifiedOpcodeRule(proto, d);
+    const isCertOpcodePkt = Boolean(certRule);
     let rem = null;
     for (const r of this.remotesByPrefix.values()) {
       if (String(r.hex || '').toUpperCase() === hex.toUpperCase()) {
+        if (isCertOpcodePkt) { rem = r; break; }
         // Registered remotes ALREADY publish classified events on <prefix>/zone/<z>/event!
         // Ignoring milight/updates/<hex> here prevents updates (which arrives 2ms earlier) from double-firing!
         return true;
       }
     }
-    if (!rem) rem = { hex, hex_id: hex, device_id: parseInt(hex.slice(2), 16) || 0, model: 'B8', name: hex, remote_type: parts[3] || 'fut089' };
-    let act = null, val = undefined;
-    if (d.hue !== undefined) { act = 'hue'; val = Number(d.hue); }
+    if (!rem) rem = { hex, hex_id: hex, device_id: parseInt(hex.slice(2), 16) || 0, model: isCertOpcodePkt ? (certRule.model || 'K0') : 'B8', name: hex, remote_type: proto || 'fut089' };
+    let act = null, val = undefined, rawGest = 'single';
+    if (certRule) {
+      act = String(certRule.action || '');
+      val = Number.isFinite(Number(certRule.argument)) ? Number(certRule.argument) + 1 : undefined;
+      rawGest = certRule.gesture || (certRule.isNativeHold ? 'long' : 'single');
+    }
+    else if (d.hue !== undefined) { act = 'hue'; val = Number(d.hue); }
     else if (d.saturation !== undefined) { act = 'saturation'; val = Number(d.saturation); }
     else if (d.color_temp !== undefined || d.kelvin !== undefined) { act = 'kelvin'; val = Number(d.color_temp ?? d.kelvin); }
     else if (d.level !== undefined || d.brightness !== undefined) { act = 'brightness'; val = d.level !== undefined ? Number(d.level) : Math.round((Number(d.brightness) / 255) * 100); }
-    else if (d.command) { const c = String(d.command).toLowerCase(); act = (c === 'white_mode' || c === 'set_white') ? 'set_white' : c; }
+    else if (d.command) {
+      const c = String(d.command).toLowerCase();
+      if (c === 'white_mode' || c === 'set_white') act = 'set_white';
+      else if (proto === 'cct' && c === 'temperature_down') act = 'ring_cct_plus';
+      else if (proto === 'cct' && c === 'temperature_up') act = 'ring_cct_minus';
+      else if (c === 'brightness_up') act = 'ring_bri_up';
+      else if (c === 'brightness_down') act = 'ring_bri_down';
+      else act = c;
+    }
     else if (d.mode !== undefined) { act = 'mode'; val = Number(d.mode); }
     else if (d.state) { act = String(d.state).toUpperCase() === 'ON' ? 'on' : 'off'; }
     if (!act) return true;
@@ -667,7 +1554,7 @@ class SmartHomeTwinEngine extends EventEmitter {
     const mark = this.uiTxMarks.get(`${hex.toUpperCase()}:${z}`) || this.uiTxMarks.get(`${hex}:${z}`);
     if (mark && (now - mark.ts < 950)) return true;
     const normPct = act === 'brightness' && val !== undefined ? Math.max(0, Math.min(100, val <= 25 ? 0 : Math.round(((val - 25) / 73) * 100))) : undefined;
-    this._dispatchClassifiedEvent(rem, z, act, val, normPct, 'rf', 'single', topic, {});
+    this._dispatchClassifiedEvent(rem, z, act, val, normPct, 'rf', rawGest, topic, isCertOpcodePkt ? { button_id: d.button_id, argument: Number(d.argument) } : {});
     return true;
   }
 
@@ -685,6 +1572,11 @@ class SmartHomeTwinEngine extends EventEmitter {
       rawActHold = rawActHold.slice(0, -5);
       data.gesture = 'long';
     }
+    const remProto = String((rem && rem.remote_type) || data.protocol || '').toLowerCase();
+    if (remProto === 'cct' && rawActHold === 'temperature_down') rawActHold = 'ring_cct_plus';
+    else if (remProto === 'cct' && rawActHold === 'temperature_up') rawActHold = 'ring_cct_minus';
+    else if (rawActHold === 'brightness_up') rawActHold = 'ring_bri_up';
+    else if (rawActHold === 'brightness_down') rawActHold = 'ring_bri_down';
     const act = rawActHold;
     const val = (data.value !== undefined) ? Number(data.value) : undefined;
 
@@ -796,7 +1688,7 @@ class SmartHomeTwinEngine extends EventEmitter {
         const gap = nowMs - st.lastSeen;
         const sinceFire = nowMs - st.firedAt;
         st.lastSeen = nowMs;
-        if (gap < 700 || sinceFire < 650 || gesture === 'long') {
+        if (gap < 700 || sinceFire < 650 || (gesture === 'long' && !/^scene_[1-4]_hold$/.test(normAct))) {
           return false;
         }
       }
@@ -1207,6 +2099,12 @@ class SmartHomeTwinEngine extends EventEmitter {
         touch(tid, { open: true, position: 50 });
       } else if (act === 'brightness' && val !== undefined) {
         touch(tid, { open: pct > 2, position: pct });
+      } else if (act === 'ring_bri_up' || act === 'ring_cct_plus' || act === 'brightness_up') {
+        const np = Math.min(100, (Number(dev.position) || 0) + 15);
+        touch(tid, { open: np > 2, position: np });
+      } else if (act === 'ring_bri_down' || act === 'ring_cct_minus' || act === 'brightness_down') {
+        const np = Math.max(0, (Number(dev.position) || 0) - 15);
+        touch(tid, { open: np > 2, position: np });
       }
     } else if (dev.kind === 'ac') {
       if (act === 'on') {
@@ -1226,6 +2124,12 @@ class SmartHomeTwinEngine extends EventEmitter {
         const cctPct = val > 100 ? Math.max(0, Math.min(100, Math.round(((val - 153) / 217) * 100))) : Math.max(0, Math.min(100, val));
         const t = Math.round(16 + (cctPct / 100) * 12);
         touch(tid, { active: true, targetTemp: t, hvacMode: t >= 23 ? 'heat' : 'cool' });
+      } else if (act === 'ring_bri_up' || act === 'ring_cct_plus' || act === 'brightness_up') {
+        const t = Math.min(30, (Number(dev.targetTemp) || 21) + 1);
+        touch(tid, { active: true, targetTemp: t, hvacMode: dev.hvacMode === 'off' ? 'cool' : dev.hvacMode });
+      } else if (act === 'ring_bri_down' || act === 'ring_cct_minus' || act === 'brightness_down') {
+        const t = Math.max(16, (Number(dev.targetTemp) || 21) - 1);
+        touch(tid, { active: true, targetTemp: t, hvacMode: dev.hvacMode === 'off' ? 'cool' : dev.hvacMode });
       }
     } else if (dev.kind === 'fan') {
       if (act === 'on') {
@@ -1236,9 +2140,9 @@ class SmartHomeTwinEngine extends EventEmitter {
         touch(tid, { active: false, speed: 0 });
       } else if (act === 'brightness' && val !== undefined) {
         touch(tid, { active: pct > 0, speed: pct });
-      } else if (act === 'mode_speed_up') {
+      } else if (act === 'mode_speed_up' || act === 'ring_bri_up' || act === 'ring_cct_plus' || act === 'brightness_up') {
         touch(tid, { active: true, speed: gesture === 'double' ? 100 : Math.min(100, (dev.speed || 40) + 20) });
-      } else if (act === 'mode_speed_down') {
+      } else if (act === 'mode_speed_down' || act === 'ring_bri_down' || act === 'ring_cct_minus' || act === 'brightness_down') {
         touch(tid, { active: true, speed: gesture === 'double' ? 20 : Math.max(15, (dev.speed || 40) - 20) });
       }
     } else if (dev.kind === 'radiator') {
@@ -1278,6 +2182,16 @@ class SmartHomeTwinEngine extends EventEmitter {
         touch(tid, { on: pct > 0, bri: pct });
       } else if (act === 'hue' && val !== undefined) {
         touch(tid, { on: true, hue: val, sat: 90, colorMode: 'hs', presetName: 'Hue ' + val + '°' });
+      } else if (act === 'ring_bri_up' || act === 'brightness_up') {
+        touch(tid, { on: true, bri: Math.min(100, (Number(dev.bri) || 50) + 15) });
+      } else if (act === 'ring_bri_down' || act === 'brightness_down') {
+        touch(tid, { on: true, bri: Math.max(5, (Number(dev.bri) || 50) - 15) });
+      } else if (act === 'ring_cct_plus') {
+        // Cooler (+Kelvin) = lower Mireds
+        touch(tid, { on: true, colorMode: 'ct', ct: Math.max(153, (Number(dev.ct) || 260) - 30) });
+      } else if (act === 'ring_cct_minus') {
+        // Warmer (-Kelvin) = higher Mireds
+        touch(tid, { on: true, colorMode: 'ct', ct: Math.min(370, (Number(dev.ct) || 260) + 30) });
       }
     }
   }
@@ -1338,10 +2252,33 @@ class SmartHomeTwinEngine extends EventEmitter {
     for (const rule of (this.routing.realRules || [])) {
       if (rule.enabled === false) continue;
       const rOk = (!rule.remoteHex || rule.remoteHex === '*' || String(rule.remoteHex).toUpperCase() === String(remoteHex).toUpperCase());
-      const zOk = (rule.zone === '*' || Number(rule.zone) === Number(z));
+      const isZA = Boolean(rule.zoneAgnostic || (rule.ruleSpec && rule.ruleSpec.zoneAgnostic));
+      const zOk = isZA || rule.zone === '*' || Number(rule.zone) === Number(z);
+      const arc = Number(rule.activeRoomCount || 0);
+      const modeBOk = !(arc >= 2 && rule.panelMode === 'room_switcher' && Number(z) > arc);
       const gAct = (gesture === 'double' || gesture === 'triple') ? `${act}_${gesture}` : act;
-      const aOk = (rule.control === '*' || rule.control === gAct || (gesture === 'single' && rule.control === act));
-      if (rOk && zOk && aOk) { this.executeSingleRealRule(rule, act, val, normPct); fired.push(rule.name || rule.id); }
+      let isDualLeft = Boolean(rule.dualSlider || (rule.ruleSpec && rule.ruleSpec.dualSlider));
+      // NEVER apply dual-mode kelvin<->saturation aliasing on separate-slider models (FUT092 / FUT092-B / B4 / B4-B / T4)!
+      const remObjMatch = Array.isArray(this.remotes) ? this.remotes.find(r => r && String(r.hex || '').toUpperCase() === String(remoteHex || '').toUpperCase()) : null;
+      const remModUp = String((remObjMatch && (remObjMatch.visual_model || remObjMatch.model)) || rule.model || '').toUpperCase();
+      if (/^(FUT092|B4|T4)(-B)?$/.test(remModUp)) isDualLeft = false;
+      const dualLeftOk = isDualLeft && ['kelvin', 'color_temp', 'saturation', 'sat_bar', 'left_slider'].includes(String(rule.control || '').toLowerCase()) && ['kelvin', 'color_temp', 'saturation'].includes(String(act || '').toLowerCase());
+      const rc = String(rule.control || '').toLowerCase();
+      const actLow = String(act || '').toLowerCase();
+      const aliasOk = (rc === 'btn_power' && ['on', 'off', 'night_mode'].includes(actLow))
+        || (['hold_on_white', 'white_mode', 'set_white'].includes(rc) && ['hold_on_white', 'white_mode', 'set_white'].includes(actLow))
+        || (['ring_cct_plus', 'temperature_down'].includes(rc) && ['ring_cct_plus', 'temperature_down'].includes(actLow))
+        || (['ring_cct_minus', 'temperature_up'].includes(rc) && ['ring_cct_minus', 'temperature_up'].includes(actLow))
+        || (['ring_bri_up', 'brightness_up'].includes(rc) && ['ring_bri_up', 'brightness_up'].includes(actLow))
+        || (['ring_bri_down', 'brightness_down'].includes(rc) && ['ring_bri_down', 'brightness_down'].includes(actLow));
+      const aOk = (rule.control === '*' || rule.control === gAct || (gesture === 'single' && rule.control === act) || dualLeftOk || aliasOk);
+      if (rOk && zOk && modeBOk && aOk) {
+        const effNormPct = (act === 'hue' && val !== undefined && !isNaN(Number(val)))
+          ? Math.round((((Number(val) === 360 ? 360 : (Number(val) % 360)) / 360) * 100))
+          : normPct;
+        this.executeSingleRealRule(rule, act, val, effNormPct);
+        fired.push(rule.name || rule.id);
+      }
     }
     return fired;
   }
@@ -1417,7 +2354,7 @@ class SmartHomeTwinEngine extends EventEmitter {
         if (fs.existsSync(fp) && fs.statSync(fp).isFile()) {
           const ext = path.extname(safeName).toLowerCase();
           const mime = ext === '.glb' ? 'model/gltf-binary' : (ext === '.json' ? 'application/json' : 'application/javascript; charset=utf-8');
-          res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': ext === '.json' ? 'no-cache' : 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' });
+          res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': (ext === '.json' || ext === '.js' || ext === '.html') ? 'no-cache' : 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' });
           fs.createReadStream(fp).pipe(res);
           return;
         }
@@ -1510,8 +2447,28 @@ class SmartHomeTwinEngine extends EventEmitter {
       } else if (req.method === 'GET' && u.pathname === '/api/real_devices') {
         res.writeHead(200, { 'Content-Type': 'application/json', "Connection": "close" }); res.end(JSON.stringify({ devices: await this.listRealHomebridgeDevices(u.searchParams.get('sandboxes') === '1'), externalHomeKitLan: this.externalHomeKitLan || [] }));
       } else if (req.method === 'POST' && u.pathname === '/api/test_rule') {
-        const b = await readJson(); if (b && b.rule) this.executeSingleRealRule(b.rule, b.rule.control === '*' ? 'on' : (b.rule.control || 'on'), (b.rule.ruleSpec && typeof b.rule.ruleSpec.testPct === 'number') ? Math.round((b.rule.ruleSpec.testPct / 100) * 255) : 180);
-        res.writeHead(200, { 'Content-Type': 'application/json', "Connection": "close" }); res.end(JSON.stringify({ ok: true }));
+        const b = await readJson();
+        if (!b || !b.rule) {
+          res.writeHead(400, { 'Content-Type': 'application/json', "Connection": "close" });
+          res.end(JSON.stringify({ ok: false, error: 'Missing rule payload' }));
+        } else {
+          const rs = b.rule.ruleSpec || {};
+          const direct = String(rs.blindDirectCmd || '').toLowerCase();
+          const hasFanB = (rs.fanTestBucket !== undefined && rs.fanTestBucket !== null);
+          const fanN = Math.max(2, Math.min(12, Number((rs.fanConfig && rs.fanConfig.speedCount) || rs.fanSpeedCount || 6) || 6));
+          const effCtrl = direct === 'up' ? 'on' : (direct === 'down' ? 'off' : (direct === 'stop' ? 'stop' : (b.rule.control === '*' ? 'on' : (b.rule.control || 'on'))));
+          const effPct = hasFanB
+            ? (Number(rs.fanTestBucket) <= 0 ? 0 : Math.round((Number(rs.fanTestBucket) * 100) / fanN))
+            : ((typeof rs.blindTargetPct === 'number') ? rs.blindTargetPct : ((typeof rs.testPct === 'number') ? rs.testPct : null));
+          const rawVal = direct === 'up' ? 255 : (direct === 'down' ? 0 : (effPct !== null ? Math.round((effPct / 100) * 255) : 180));
+          this.executeSingleRealRule(b.rule, effCtrl, rawVal, effPct !== null ? effPct : undefined);
+          const tName = (b.rule.hapTarget && b.rule.hapTarget.name) || rs.deviceName || b.rule.entity_id || 'target';
+          const svc = hasFanB
+            ? (Number(rs.fanTestBucket) <= 0 ? (`HAP fan.turn_off → ${tName}`) : (`HAP fan.set_percentage(${effPct}%) → ${tName}`))
+            : (direct ? (`HAP cover.${direct} → ${tName}`) : (effPct !== null ? (`HAP TargetPosition(${effPct}%) → ${tName}`) : (`HAP ${effCtrl} → ${tName}`)));
+          res.writeHead(200, { 'Content-Type': 'application/json', "Connection": "close" });
+          res.end(JSON.stringify({ ok: true, service: svc, pct: effPct }));
+        }
       } else if (req.method === 'GET' && (u.pathname === '/miboxer_catalog.js' || u.pathname === '/remote_studio.js')) {
         const jsFile = path.join(__dirname, u.pathname.slice(1));
         fs.readFile(jsFile, 'utf8', (err, jsTxt) => {
@@ -1520,8 +2477,88 @@ class SmartHomeTwinEngine extends EventEmitter {
           res.end(jsTxt);
         });
       } else if (req.method === 'OPTIONS' && u.pathname.startsWith('/api/')) {
-        res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' });
+        res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' });
         res.end();
+      } else if (u.pathname.startsWith('/api/hub_proxy/')) {
+        const cleanSub = u.pathname.slice('/api/hub_proxy/'.length).replace(/^\/+/, '');
+        const allowed = ['aliases', 'settings', 'gateways', 'transitions', 'about', 'api/remotes', 'studio/'];
+        const okPath = Boolean(cleanSub) && !cleanSub.includes('..') && !cleanSub.includes('\\') && allowed.some((p) => p.endsWith('/') ? cleanSub.startsWith(p) : (cleanSub === p || cleanSub.startsWith(p + '/')));
+        if (!okPath) {
+          res.writeHead(403, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+          res.end(JSON.stringify({ ok: false, error: 'hub_proxy_path_denied' }));
+          return;
+        }
+        const rawBodyChunks = [];
+        if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
+          await new Promise((rDone) => { req.on('data', (c) => rawBodyChunks.push(c)); req.on('end', rDone); });
+        }
+        const bodyBuf = Buffer.concat(rawBodyChunks);
+        try {
+          const hu = new URL(`${String(this.hubUrl || 'http://192.168.7.121').replace(/\/+$/, '')}/${cleanSub}${u.search || ''}`);
+          const hReq = http.request({
+            hostname: hu.hostname,
+            port: Number(hu.port || 80),
+            path: hu.pathname + hu.search,
+            method: req.method,
+            timeout: 6000,
+            headers: Object.assign(
+              { Connection: 'close' },
+              bodyBuf.length ? { 'Content-Type': req.headers['content-type'] || 'application/json', 'Content-Length': bodyBuf.length } : {}
+            )
+          }, (hRes) => {
+            const outChunks = [];
+            hRes.on('data', (c) => outChunks.push(c));
+            hRes.on('end', () => {
+              const ct = String((hRes.headers && hRes.headers['content-type']) || 'application/json');
+              res.writeHead(hRes.statusCode || 200, { 'Content-Type': ct, 'Connection': 'close', 'Access-Control-Allow-Origin': '*' });
+              res.end(Buffer.concat(outChunks));
+            });
+          });
+          hReq.on('timeout', () => { hReq.destroy(); res.writeHead(504, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify({ ok: false, error: 'timeout' })); });
+          hReq.on('error', (err) => { res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify({ ok: false, error: err.message })); });
+          if (bodyBuf.length) hReq.write(bodyBuf);
+          hReq.end();
+        } catch (err) {
+          res.writeHead(500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+          res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+        return;
+      } else if (req.method === 'GET' && u.pathname === '/api/twin_token') {
+        const tok = this._getOrCreateTwinToken();
+        res.writeHead(200, { 'Content-Type': 'application/json', "Connection": "close", 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ ok: true, token: tok }));
+      } else if (req.method === 'GET' && u.pathname === '/twin') {
+        const map = this._loadPublishedRemotesStore();
+        const qId = String(u.searchParams.get('remote') || '').trim();
+        const qModel = String(u.searchParams.get('model') || '').trim().toUpperCase();
+        const qCands = String(u.searchParams.get('candidates') || '').split(',').map(x => x.trim().toUpperCase()).filter(x => x && !['B6','C6','C9','C10'].includes(x));
+        const qTryOut = String(u.searchParams.get('tryout') || '') === '1';
+        const found = map.get(qId.toUpperCase())
+          || map.get(qId.replace(/[^a-zA-Z0-9_-]/g, '_').toUpperCase())
+          || (Array.isArray(this.remotes) ? this.remotes.find(r => r && (String(r.hex || '').toUpperCase() === qId.toUpperCase() || String(r.id || '').toUpperCase() === qId.toUpperCase())) : null)
+          || { id: qId || 'FUT089', name: qId || 'Virtual Remote', baseModelId: qModel || (qCands[0] || (/^B\d|^FUT|^K\d|^S\d/i.test(qId) ? qId.toUpperCase() : 'FUT089')), hexId: qId.toUpperCase(), facia: qTryOut ? { v: 2, enabled: true, theme: 'matte_black', panelTitle: 'VIRTUAL TRY-OUT', isVirtualTryOut: true, candidateModels: qCands, pads: {} } : null };
+        const srcCands = qCands.length ? qCands : (Array.isArray(found.candidateModels) ? found.candidateModels : (found.facia && Array.isArray(found.facia.candidateModels) ? found.facia.candidateModels : []));
+        const normRem = {
+          id: found.id || found.hex || qId,
+          name: found.name || qModel || found.visual_model || found.baseModelId || qId,
+          baseModelId: qModel || found.visual_model || found.baseModelId || found.base_model || found.model || 'FUT089',
+          model: qModel || found.visual_model || found.model || found.baseModelId || 'FUT089',
+          hexId: String(found.hexId || found.hex || qId || '').toUpperCase(),
+          device_id: found.device_id || 0,
+          remote_type: found.remote_type || 'fut089',
+          num_zones: found.num_zones || 8,
+          relayTargetHex: String(found.relayTargetHex || found.linked_hex_id || '').toUpperCase(),
+          isVirtualTryOut: Boolean(qTryOut || found.isVirtualTryOut || (found.facia && found.facia.isVirtualTryOut)),
+          candidateModels: srcCands,
+          facia: found.facia || null,
+          sharedSurfaceMode: found.sharedSurfaceMode || (found.facia && found.facia.sharedSurfaceMode) || '',
+          groupAcceptMap: found.groupAcceptMap || (found.facia && found.facia.groupAcceptMap) || null,
+          surfaceBindings: found.surfaceBindings || null,
+          smartScenes: Array.isArray(found.smartScenes) ? found.smartScenes : [],
+          touchZones: found.touchZones || found.touch_zones || null
+        };
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(this._renderTwinRemoteHtml(normRem, this._getOrCreateTwinToken()));
       } else if (u.pathname === '/api/published_remote') {
         const map = this._loadPublishedRemotesStore();
         if (req.method === 'POST') {
@@ -1596,9 +2633,14 @@ class SmartHomeTwinEngine extends EventEmitter {
         });
       } else if (req.method === 'POST' && u.pathname === '/api/virtual_send') {
         const p = await readJson();
-        const devId = Number(p.device_id || 0), hex = '0x' + devId.toString(16).toUpperCase().padStart(4, '0'), z = Number(p.group_id ?? 1);
+        const devId = Number(p.device_id || 0), hex = '0x' + devId.toString(16).toUpperCase().padStart(4, '0'), z = Number(p.group_id ?? p.zone ?? 1);
         this.uiTxMarks.set(`${hex}:${z}`, { ts: Date.now(), act: String(p.action || '').toLowerCase(), uiPct: p.value !== undefined ? Number(p.value) : null });
         const updated = this.executeLocalVirtualSend(p);
+        try {
+          if (typeof this._broadcastSse === 'function') {
+            this._broadcastSse('twin_act', { hexId: hex, zone: z, action: String(p.action || '').toLowerCase(), value: p.value, remote: p.remote || p.id || hex, ts: Date.now() });
+          }
+        } catch (_) {}
         res.writeHead(200, { 'Content-Type': 'application/json', "Connection": "close", 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ ok: true, updated }));
         if (devId > 0 && devId < 0x8A11) {
