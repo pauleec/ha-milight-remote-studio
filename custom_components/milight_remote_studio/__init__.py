@@ -254,10 +254,16 @@ def _norm_rem_dual(r: dict[str, Any]) -> dict[str, Any]:
                 dev_id = int(hx[2:], 16)
             except ValueError:
                 pass
-    rtype = str(out.get("remote_type") or out.get("type") or "fut089")
-    vmod = str(out.get("visual_model") or out.get("model") or "FUT089")
+    rtype = str(out.get("remote_type") or out.get("protocol") or out.get("type") or "fut089")
+    vmod = str(out.get("visual_model") or out.get("model_id") or out.get("model") or "FUT089")
     nz = int(out.get("num_zones") or out.get("zones") or 8)
     pfx = str(out.get("topic_prefix") or out.get("prefix") or f"milight/actions/rem_{hx[2:].lower()}")
+    purpose = str(out.get("purpose") or "hub_lights")
+    studio_ready = bool(out.get("studio_ready")) if "studio_ready" in out else (purpose in ("smart_home", "hybrid"))
+    try:
+        obs_z = max(0, min(16, int(out.get("observed_zones") or 0)))
+    except (TypeError, ValueError):
+        obs_z = 0
     out.update({
         "id": dev_id,
         "device_id": dev_id,
@@ -265,12 +271,17 @@ def _norm_rem_dual(r: dict[str, Any]) -> dict[str, Any]:
         "hex_id": hx,
         "type": rtype,
         "remote_type": rtype,
+        "protocol": rtype,
         "model": vmod,
         "visual_model": vmod,
+        "model_id": vmod,
         "zones": nz,
         "num_zones": nz,
         "prefix": pfx,
         "topic_prefix": pfx,
+        "purpose": purpose,
+        "studio_ready": studio_ready,
+        "observed_zones": obs_z,
     })
     return out
 
@@ -2787,7 +2798,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w45_1_{h}"
+            return raw, f"w47b_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3641,7 +3652,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w45_1_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w47b_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
