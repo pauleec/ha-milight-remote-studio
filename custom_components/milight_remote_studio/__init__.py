@@ -1675,7 +1675,7 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
   const candidateModels = buildCandidateList();
   let activeModelId = candidateModels[0] || String(REM.baseModelId || REM.model || 'FUT089').toUpperCase();
   let baseMod = resolveMod(activeModelId);
-  let isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod)));
+  let isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (Cat.isStencilEditable ? Cat.isStencilEditable(baseMod) : (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod))));
   function adaptFaciaForModel(srcFacia, targetMod) {{
     if (!srcFacia) return null;
     try {{
@@ -1700,7 +1700,9 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
       const show = candidateModels.length > 1 || isTryOut;
       ord.classList.toggle('is-open', show);
       if (show) {{
-        ord.textContent = twT('🛒 Love ' + activeModelId + '? Order Panel & Glow Stencil →', '🛒 喜欢 ' + activeModelId + '？定制面板与夜光贴膜 →');
+        ord.textContent = isSt
+          ? twT('🛒 Love ' + activeModelId + '? Order Panel & Glow Stencil →', '🛒 喜欢 ' + activeModelId + '？定制面板与夜光贴膜 →')
+          : twT('🛒 Love ' + activeModelId + '? Order Official MiBoxer ' + activeModelId + ' →', '🛒 喜欢 ' + activeModelId + '？选购原装 MiBoxer ' + activeModelId + ' →');
         const href = '/milight_remote_studio?openOrderModel=' + encodeURIComponent(activeModelId) + '&remote=' + encodeURIComponent(REM.id || '');
         ord.setAttribute('href', href);
         ord.onclick = (ev) => {{
@@ -1729,7 +1731,8 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
         if (!nextMid || nextMid === activeModelId) return;
         activeModelId = nextMid;
         baseMod = resolveMod(activeModelId);
-        isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod)));
+        isSt = Boolean(REM.facia && REM.facia.enabled !== false && Cat && (Cat.isStencilEditable ? Cat.isStencilEditable(baseMod) : (!Cat.isStencilCapable || Cat.isStencilCapable(baseMod))));
+        if (!isSt) {{ night = false; peel = 0; }}
         vsm = makeVsm(activeModelId);
         window.__twinVsm = vsm;
         activeZone = 1;
@@ -2823,7 +2826,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w49a_{h}"
+            return raw, f"w49b_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3678,7 +3681,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w49a_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w49b_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
