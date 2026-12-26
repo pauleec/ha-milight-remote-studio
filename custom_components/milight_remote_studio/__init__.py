@@ -2787,6 +2787,31 @@ class MilightDownloadFetchView(HomeAssistantView):
             },
         )
 
+class MilightStudioResetView(HomeAssistantView):
+    """Wave 49A: Clear Studio-only caches without touching real HA entities or RF Hub."""
+    url = f"/api/{DOMAIN}/studio_reset"
+    name = f"api:{DOMAIN}:studio_reset"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if str(body.get("confirm") or "").strip().upper() != "RESET":
+            return self.json({"ok": False, "error": "Confirmation RESET required"}, status_code=400)
+        domain_store = hass.data.get(DOMAIN, {}) if isinstance(hass.data, dict) else {}
+        if isinstance(domain_store, dict):
+            domain_store.pop("_smart_runtime_mem", None)
+        try:
+            MilightHubDashboardView._hub_mem_cache.clear()
+            MilightHubDashboardView._hub_last_full_ts = 0.0
+        except Exception:
+            pass
+        return self.json({"ok": True, "scope": "studio_only", "real_entities_untouched": True})
+
+
 class MilightPanelJsView(HomeAssistantView):
     url = f"/{DOMAIN}_static/panel.js"
     name = f"api:{DOMAIN}:panel_js"
@@ -2798,7 +2823,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w47b_{h}"
+            return raw, f"w49a_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3634,6 +3659,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightTwinPageView())
         hass.http.register_view(MilightTwinActView())
         hass.http.register_view(MilightHubProxyView())
+        hass.http.register_view(MilightStudioResetView())
         hass.http.register_view(MilightPanelJsView())
         fe_dir = Path(__file__).parent / "frontend"
         await hass.http.async_register_static_paths([
@@ -3652,7 +3678,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w47b_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w49a_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
