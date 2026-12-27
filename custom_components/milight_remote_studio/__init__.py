@@ -1343,6 +1343,46 @@ class MilightHubDashboardView(HomeAssistantView):
 
         return self.json({"ok": False, "error": f"Unsupported op: {op}"}, status_code=400)
 
+def _device_profiles_path(hass: HomeAssistant) -> str:
+    return hass.config.path(".storage", "milight_remote_studio_device_profiles.json")
+
+
+def _load_device_profiles(hass: HomeAssistant) -> dict[str, Any]:
+    p = _device_profiles_path(hass)
+    try:
+        if os.path.exists(p):
+            with open(p, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+                if isinstance(data, dict):
+                    return data
+    except Exception:
+        pass
+    return {}
+
+
+def _save_device_profiles(hass: HomeAssistant, patch: dict[str, Any]) -> dict[str, Any]:
+    cur = _load_device_profiles(hass)
+    if isinstance(patch, dict):
+        for k, v in patch.items():
+            sk = str(k or "").strip().lower()
+            if not sk:
+                continue
+            if v is None:
+                cur.pop(sk, None)
+            elif isinstance(v, dict):
+                cur[sk] = v
+    p = _device_profiles_path(hass)
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        tmp = p + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(cur, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, p)
+    except Exception as err:
+        _LOGGER.debug("device_profiles save error: %s", err)
+    return cur
+
+
 class MilightStudioMetaView(HomeAssistantView):
     url = f"/api/{DOMAIN}/studio_meta"
     name = f"api:{DOMAIN}:studio_meta"
@@ -1386,17 +1426,30 @@ class MilightStudioMetaView(HomeAssistantView):
                     pass
         except Exception:
             pass
-        return self.json({"studio_meta": meta, "custom_models": cmodels, "hub_url": hub_url, "panel_module_url": panel_module_url})
+        if not isinstance(meta, dict):
+            meta = {}
+        dev_profiles = await hass.async_add_executor_job(_load_device_profiles, hass)
+        meta["deviceProfiles"] = dev_profiles
+        return self.json({"studio_meta": meta, "deviceProfiles": dev_profiles, "custom_models": cmodels, "hub_url": hub_url, "panel_module_url": panel_module_url})
 
     async def post(self, request: web.Request) -> web.Response:
         hass: HomeAssistant = request.app["hass"]
         body = await request.json()
+        if not isinstance(body, dict):
+            body = {}
+        saved_profiles: dict[str, Any] | None = None
+        if isinstance(body.get("deviceProfiles"), dict):
+            saved_profiles = await hass.async_add_executor_job(_save_device_profiles, hass, body["deviceProfiles"])
+        has_hub_keys = any(k in body for k in ("hex_id", "device_id", "_house_org", "facia", "visual_model", "purpose", "studio_ready", "linked_hex", "touch_zones"))
+        if saved_profiles is not None and not has_hub_keys:
+            return self.json({"success": True, "deviceProfiles": saved_profiles})
         domain_store = hass.data.get(DOMAIN, {})
         active = next((v for k, v in domain_store.items() if not str(k).startswith("_") and isinstance(v, dict) and "config" in v), None)
         hub_url = self._resolve_hub_url(hass)
         try:
+            hub_body = {k: v for k, v in body.items() if k != "deviceProfiles"}
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=4)) as session:
-                async with session.post(f"{hub_url}/api/remotes/studio_meta", json=body) as resp:
+                async with session.post(f"{hub_url}/api/remotes/studio_meta", json=hub_body) as resp:
                     res = await resp.json(content_type=None)
                 if active and "remotes" in active:
                     live = await _fetch_or_heal_hub_remotes(hass, hub_url)
@@ -1405,7 +1458,10 @@ class MilightStudioMetaView(HomeAssistantView):
                         if hx:
                             rem["hex"] = rem.get("hex") or rem.get("hex_id") or hx
                             active["remotes"][hx] = {**active["remotes"].get(hx, {}), **rem}
-            return self.json(res if isinstance(res, dict) else {"success": True})
+            out = res if isinstance(res, dict) else {"success": True}
+            if saved_profiles is not None:
+                out["deviceProfiles"] = saved_profiles
+            return self.json(out)
         except Exception as err:
             return self.json({"error": str(err)}, status_code=502)
 
@@ -2522,7 +2578,18 @@ class MilightTwinActView(HomeAssistantView):
                 kind = str(a.get("kind") or "light").lower()
                 try:
                     if kind == "cover":
-                        await hass.services.async_call("cover", "set_cover_position", {"entity_id": eid, "position": max(0, min(100, int(round(float(a.get("position") or 0)))))})
+                        c_act = str(a.get("coverAction") or "").lower()
+                        c_mode = str(a.get("controlMode") or "").lower()
+                        if c_act == "stop":
+                            await hass.services.async_call("cover", "stop_cover", {"entity_id": eid})
+                        elif c_mode == "up_stop_down":
+                            await hass.services.async_call("cover", "open_cover" if (c_act == "open" or float(a.get("position") or 0) > 50) else "close_cover", {"entity_id": eid})
+                        else:
+                            await hass.services.async_call("cover", "set_cover_position", {"entity_id": eid, "position": max(0, min(100, int(round(float(a.get("position") or 0)))))})
+                            if str(a.get("coverSubtype") or "").lower() == "venetian" and a.get("tilt") is not None:
+                                t_raw = a.get("tilt")
+                                t_pos = 0 if t_raw == "closed" else (100 if t_raw == "up" else (50 if t_raw == "view" else max(0, min(100, int(round(float(t_raw)))))))
+                                await hass.services.async_call("cover", "set_cover_tilt_position", {"entity_id": eid, "tilt_position": t_pos})
                     elif kind == "climate":
                         if a.get("on") is False or a.get("mode") == "off":
                             await hass.services.async_call("climate", "turn_off", {"entity_id": eid})
@@ -2551,7 +2618,7 @@ class MilightTwinActView(HomeAssistantView):
             except Exception:
                 pass
             return self.json({"ok": True, "dispatched": ", ".join(dispatched) or str(body.get("sceneId") or "smart_scene"), "state": body.get("state")})
-        if action in ("set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "volume", "ac", "brightness", "kelvin", "hue", "saturation") and body.get("targetId"):
+        if action in ("open_cover", "stop_cover", "close_cover", "set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "volume", "ac", "brightness", "kelvin", "hue", "saturation") and body.get("targetId"):
             target_id = str(body.get("targetId") or "")
             target_hint = str(body.get("targetHint") or "")
             try:
@@ -2569,7 +2636,9 @@ class MilightTwinActView(HomeAssistantView):
                 out_val = int(round(f_val)) % 360
             if "." in target_id:
                 try:
-                    if action in ("set_cover_position", "position", "position_inv", "blind"):
+                    if action in ("open_cover", "stop_cover", "close_cover"):
+                        await hass.services.async_call("cover", action, {"entity_id": target_id})
+                    elif action in ("set_cover_position", "position", "position_inv", "blind"):
                         await hass.services.async_call("cover", "set_cover_position", {"entity_id": target_id, "position": int(out_val)})
                     elif action == "tilt":
                         await hass.services.async_call("cover", "set_cover_tilt_position", {"entity_id": target_id, "tilt_position": int(out_val)})
@@ -2827,7 +2896,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w56_{h}"
+            return raw, f"w57_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3682,7 +3751,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w56_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w57_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,

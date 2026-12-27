@@ -20620,7 +20620,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     </div>`;
   }
 
-  function w34AspectOptsForDomain(kind, isScene, zh, isContinuous) {
+  function w34AspectOptsForDomain(kind, isScene, zh, isContinuous, devObj) {
     if (isScene) {
       return [
         ['toggle_scene', zh ? '🔄 切换场景 (首次开 · 再次关)' : '🔄 Toggle Scene (1st Tap ON · 2nd Tap OFF)'],
@@ -20629,13 +20629,22 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       ];
     }
     const k = String(kind || 'light').toLowerCase();
+    const covProf = ((k === 'cover' || k === 'blind' || k === 'shade') && typeof mlrsResolveCoverProfile === 'function')
+      ? mlrsResolveCoverProfile(devObj || { kind: k, name: '' })
+      : null;
     if (isContinuous) {
       if (k === 'cover' || k === 'blind' || k === 'shade') {
-        return [
+        if (covProf && covProf.controlMode === 'up_stop_down') {
+          return [['toggle', zh ? '▲ 上 / ■ 停 / ▼ 下' : '▲ Open / ■ Stop / ▼ Close']];
+        }
+        const out = [
           ['position', zh ? '🪟 卷帘高度 (0–100%)' : '🪟 Blind Height (0–100%)'],
-          ['position_inv', zh ? '🪟 反向高度 (100–0%)' : '🪟 Blind Height Inverted (100–0%)'],
-          ['tilt', zh ? '🪟 百叶角度 (0–100%)' : '🪟 Slat Tilt (0–100%)']
+          ['position_inv', zh ? '🪟 反向高度 (100–0%)' : '🪟 Blind Height Inverted (100–0%)']
         ];
+        if (!covProf || covProf.subtype === 'venetian') {
+          out.push(['tilt', zh ? '🪟 百叶角度 (0–100%)' : '🪟 Slat Tilt (0–100%)']);
+        }
+        return out;
       }
       if (k === 'fan') {
         return [['fan', zh ? '🌀 风扇转速 (0–100%)' : '🌀 Fan Speed (0–100%)']];
@@ -20659,13 +20668,17 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       ];
     }
     if (k === 'cover' || k === 'blind' || k === 'shade') {
-      return [
+      if (covProf && covProf.controlMode === 'up_stop_down') {
+        return [['toggle', zh ? '▲ 上 / ■ 停 / ▼ 下' : '▲ Open / ■ Stop / ▼ Close']];
+      }
+      const outD = [
         ['blind', zh ? '🪟 卷帘高度 (0–100%)' : '🪟 Blind Height (0–100%)'],
         ['position', zh ? '🪟 卷帘位置 (0–100%)' : '🪟 Blind Position (0–100%)'],
-        ['position_inv', zh ? '🪟 反向高度 (100–0%)' : '🪟 Blind Height Inverted (100–0%)'],
-        ['tilt', zh ? '叶片角度' : 'Slat Tilt'],
-        ['toggle', zh ? '开/关/停' : 'Open / Stop / Close']
+        ['position_inv', zh ? '🪟 反向高度 (100–0%)' : '🪟 Blind Height Inverted (100–0%)']
       ];
+      if (!covProf || covProf.subtype === 'venetian') outD.push(['tilt', zh ? '叶片角度' : 'Slat Tilt']);
+      outD.push(['toggle', zh ? '▲ 上 / ■ 停 / ▼ 下' : '▲ Open / ■ Stop / ▼ Close']);
+      return outD;
     }
     if (k === 'gate' || k === 'lock') {
       return [
@@ -22708,7 +22721,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           const tm = resolveTargetMeta(cur.targetPreset);
           const rowAspOpts = tm.isShift
             ? [['shift_knob_3s', zh ? '🔄 切换旋钮至按下旋转目标 (3秒窗口)' : '🔄 Shift Knob to Secondary Turn (3.0s Window)']]
-            : w34AspectOptsForDomain(tm.kind, tm.isScene, zh, isContSurfKey(sk));
+            : w34AspectOptsForDomain(tm.kind, tm.isScene, zh, isContSurfKey(sk), pool.find(x => ('dev:' + (x.id || x.entity_id)) === cur.targetPreset) || tm);
           const normCurAsp = tm.isScene && CatS && CatS.normalizeSceneActionMode ? CatS.normalizeSceneActionMode(cur.actionMode || cur.aspect) : cur.aspect;
           const effAsp = rowAspOpts.some(([ak]) => ak === normCurAsp) ? normCurAsp : rowAspOpts[0][0];
           if (opts._w30SurfacePads[sk]) {
@@ -23906,7 +23919,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             const devIdN = nextTp.slice(4);
             const dvN = pool.find(x => x.id === devIdN || x.entity_id === devIdN);
             const kN = String((dvN && dvN.kind) || 'light').toLowerCase();
-            const optsN = w34AspectOptsForDomain(kN, false, zh, isContSk);
+            const optsN = w34AspectOptsForDomain(kN, false, zh, isContSk, dvN);
             nextAspPatch = { aspect: optsN[0][0] };
           } else if (nextTp.startsWith('scene:')) {
             nextAspPatch = { aspect: 'toggle_scene', actionMode: 'toggle_scene' };
@@ -25314,6 +25327,27 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       .w27-range.w27-hue-range { background:linear-gradient(90deg,#ef4444 0%,#eab308 17%,#22c55e 33%,#06b6d4 50%,#2563eb 67%,#a855f7 83%,#ef4444 100%); }
       .w27-range.w27-cct-range { background:linear-gradient(90deg,#ff9a3c 0%,#ffd9a0 30%,#fff7ed 56%,#dbeafe 82%,#93c5fd 100%); }
       .w27-swatch-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+      .w57-cov-chip { appearance:none; display:inline-flex; align-items:center; gap:4px; min-height:30px; padding:3px 9px; border-radius:999px; border:1px solid rgba(2,132,199,.34); background:rgba(224,242,254,.72); color:#0369a1; font-size:10.5px; font-weight:800; cursor:pointer; touch-action:manipulation; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+      .w57-cov-chip:hover { background:rgba(186,230,253,.88); }
+      .w22-bd.mlrs-dark .w57-cov-chip { background:rgba(2,132,199,.24); border-color:rgba(56,189,248,.42); color:#bae6fd; }
+      .w57-cov-orb { width:40px; height:40px; min-width:40px; border-radius:12px; border:1.5px solid rgba(2,132,199,.32); background:linear-gradient(180deg,rgba(224,242,254,.9),rgba(255,255,255,.94)); display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
+      .w22-bd.mlrs-dark .w57-cov-orb { background:rgba(15,23,42,.86); border-color:rgba(56,189,248,.4); }
+      .w57-cov-svg { display:block; }
+      .w57-cov-svg * { transition:all 320ms cubic-bezier(.22,1,.36,1); }
+      .w57-cov-transport { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+      .w57-cov-tr-btn { appearance:none; min-height:42px; padding:6px 8px; border-radius:12px; border:1.5px solid rgba(148,163,184,.36); background:rgba(255,255,255,.92); color:#0f172a; font-size:11.5px; font-weight:800; cursor:pointer; touch-action:manipulation; white-space:nowrap; }
+      .w57-cov-tr-btn.sel { border-color:#0284c7; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; }
+      .w22-bd.mlrs-dark .w57-cov-tr-btn { background:rgba(15,23,42,.82); border-color:rgba(148,163,184,.32); color:#f1f5f9; }
+      .w22-bd.mlrs-dark .w57-cov-tr-btn.sel { background:#0284c7; border-color:#38bdf8; color:#fff; }
+      .w57-picker-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      @media (max-width:340px) { .w57-picker-grid { grid-template-columns:1fr; } }
+      .w57-picker-card { appearance:none; display:flex; flex-direction:column; align-items:center; gap:5px; padding:11px 8px; border-radius:14px; border:1.5px solid rgba(148,163,184,.36); background:rgba(255,255,255,.94); color:#0f172a; text-align:center; cursor:pointer; touch-action:manipulation; min-height:112px; }
+      .w57-picker-card.sel { border-color:#0284c7; background:linear-gradient(180deg,rgba(224,242,254,.92),rgba(255,255,255,.96)); box-shadow:0 6px 16px rgba(2,132,199,.18); }
+      .w22-bd.mlrs-dark .w57-picker-card { background:rgba(30,41,59,.88); border-color:rgba(148,163,184,.3); color:#f8fafc; }
+      .w22-bd.mlrs-dark .w57-picker-card.sel { background:rgba(2,132,199,.3); border-color:#38bdf8; color:#fff; }
+      .w57-cov-act-badge { appearance:none; min-height:32px; padding:3px 10px; border-radius:999px; border:1px solid rgba(2,132,199,.38); background:rgba(224,242,254,.82); color:#0369a1; font-size:11px; font-weight:900; cursor:pointer; touch-action:manipulation; white-space:nowrap; flex-shrink:0; }
+      .w57-cov-act-badge.is-open { background:#0284c7; border-color:#0284c7; color:#fff; }
+      .w57-cov-act-badge.is-stop { background:#0ea5e9; border-color:#0284c7; color:#fff; }
       @media (max-width:335px) { .w27-swatch-row { grid-template-columns:repeat(2,minmax(0,1fr)); } }
       .w27-swatch-btn { appearance:none; display:flex; align-items:center; gap:5px; min-height:32px; padding:4px 7px; border-radius:999px; border:1px solid rgba(148,163,184,.38); background:rgba(255,255,255,.94); color:#0f172a; font-size:10px; font-weight:800; cursor:pointer; text-align:left; min-width:0; touch-action:manipulation; }
       .w27-swatch-btn.sel { border-color:#0284c7; background:rgba(224,242,254,.92); color:#0c4a6e; }
@@ -25562,9 +25596,343 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     return 'rgb_cct';
   }
 
-  function w27RemoteMapHint(kind, cap, zh, isBinaryFanSwitch) {
+  // === WAVE57_COVER_PROFILES_AND_ANIM_SVG_START ===
+  const MLRS_DEV_PROFILES_KEY = 'mlrs_device_profiles_v1';
+  let __mlrsDevProfilesMem = null;
+
+  function mlrsGetDeviceProfiles() {
+    if (__mlrsDevProfilesMem && typeof __mlrsDevProfilesMem === 'object') return __mlrsDevProfilesMem;
+    let map = {};
+    try {
+      const raw = localStorage.getItem(MLRS_DEV_PROFILES_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') map = parsed;
+      }
+    } catch (_) {}
+    __mlrsDevProfilesMem = map;
+    return __mlrsDevProfilesMem;
+  }
+
+  function mlrsHydrateDeviceProfiles(map) {
+    if (!map || typeof map !== 'object') return mlrsGetDeviceProfiles();
+    const cur = Object.assign({}, mlrsGetDeviceProfiles());
+    Object.keys(map).forEach((k) => {
+      const lk = String(k || '').trim().toLowerCase();
+      if (!lk) return;
+      if (map[k] === null) delete cur[lk];
+      else if (map[k] && typeof map[k] === 'object') cur[lk] = Object.assign({}, map[k]);
+    });
+    __mlrsDevProfilesMem = cur;
+    try { localStorage.setItem(MLRS_DEV_PROFILES_KEY, JSON.stringify(cur)); } catch (_) {}
+    try { window.dispatchEvent(new CustomEvent('mlrs-device-profiles-changed', { detail: { profiles: cur } })); } catch (_) {}
+    return cur;
+  }
+
+  function _w57CoverKey(dev) {
+    if (!dev) return '';
+    if (typeof dev === 'string') return dev.trim().toLowerCase();
+    return String(dev.entity_id || dev.entityId || dev.key || dev.id || '').trim().toLowerCase();
+  }
+
+  function _w57NormSubtype(raw) {
+    const s = String(raw || '').toLowerCase();
+    if (/venetian|slat|louver|百叶/.test(s)) return 'venetian';
+    if (/curtain|drape|布帘|窗帘布/.test(s)) return 'curtain';
+    if (/shutter|卷闸/.test(s)) return 'shutter';
+    if (/awning|遮阳/.test(s)) return 'awning';
+    if (/garage|车库/.test(s)) return 'garage';
+    if (/gate|大门/.test(s)) return 'gate';
+    if (/roller|shade|blind|卷帘/.test(s)) return 'roller';
+    return '';
+  }
+
+  function mlrsResolveCoverProfile(dev, studioMeta) {
+    const d = (dev && typeof dev === 'object') ? dev : { id: String(dev || ''), name: String(dev || '') };
+    const attrs = (d.attributes && typeof d.attributes === 'object') ? d.attributes : {};
+    const key = _w57CoverKey(d);
+    const metaProfiles = (studioMeta && studioMeta.deviceProfiles && typeof studioMeta.deviceProfiles === 'object')
+      ? studioMeta.deviceProfiles
+      : (studioMeta && typeof studioMeta === 'object' && !studioMeta.facia ? studioMeta : null);
+    const localProfiles = mlrsGetDeviceProfiles();
+    const ov = (metaProfiles && key && (metaProfiles[key] || metaProfiles[String(d.entity_id || d.id || '')]))
+      || (localProfiles && key && localProfiles[key])
+      || null;
+    if (ov && typeof ov === 'object' && ov.subtype) {
+      const sub = _w57NormSubtype(ov.subtype) || 'roller';
+      const cm = (ov.controlMode === 'up_stop_down' || ov.controlMode === 'position')
+        ? ov.controlMode
+        : (sub === 'venetian' ? 'position' : 'position');
+      return { subtype: sub, controlMode: cm, source: 'user', invertDirection: Boolean(ov.invertDirection) };
+    }
+    const sfRaw = d.supported_features !== undefined ? d.supported_features : attrs.supported_features;
+    const sf = Number.isFinite(Number(sfRaw)) ? Number(sfRaw) : 0;
+    const curPos = d.current_position !== undefined ? d.current_position : attrs.current_position;
+    const curTilt = d.current_tilt_position !== undefined ? d.current_tilt_position : attrs.current_tilt_position;
+    const hasPos = (curPos !== undefined && curPos !== null && curPos !== '') || (sf & 4) !== 0;
+    const hasTilt = (curTilt !== undefined && curTilt !== null && curTilt !== '') || (sf & (16 | 32 | 128)) !== 0;
+    const dc = String(d.device_class || attrs.device_class || '').toLowerCase();
+    const nm = String(d.name || d.friendly_name || d.entity_id || d.id || '');
+    let subtype = 'roller';
+    if (dc === 'garage' || /\bgarage\b|车库/i.test(nm)) subtype = 'garage';
+    else if (dc === 'gate' || /\bgate\b|大门/i.test(nm)) subtype = 'gate';
+    else if (dc === 'awning' || /\bawning\b|遮阳棚/i.test(nm)) subtype = 'awning';
+    else if (dc === 'shutter' || /\bshutter\b|卷闸/i.test(nm)) subtype = 'shutter';
+    else if (dc === 'curtain' || /\b(curtain|drape)s?\b|布帘|窗帘布/i.test(nm)) subtype = 'curtain';
+    else if (hasTilt || /\b(venetian|slat|slatted|louver)s?\b|百叶/i.test(nm)) subtype = 'venetian';
+    else subtype = 'roller';
+    const controlMode = (subtype === 'venetian')
+      ? 'position'
+      : (hasPos ? 'position' : 'up_stop_down');
+    return { subtype, controlMode, source: 'auto', invertDirection: Boolean(d.invertDirection) };
+  }
+
+  function mlrsCoverProfileLabel(prof, zh, isShort) {
+    const p = prof || { subtype: 'roller', controlMode: 'up_stop_down' };
+    const s = p.subtype || 'roller';
+    if (s === 'venetian') return zh ? (isShort ? '百叶帘' : '百叶帘 (升降 + 调叶)') : (isShort ? 'Venetian' : 'Venetian (Lift + Tilt)');
+    if (s === 'curtain') return zh ? (isShort ? '对开布帘' : '对开布帘 (开合)') : (isShort ? 'Curtain' : 'Curtain (Split Draw)');
+    if (s === 'shutter') return zh ? '卷闸' : 'Shutter';
+    if (s === 'awning') return zh ? '遮阳棚' : 'Awning';
+    if (s === 'garage') return zh ? '车库门' : 'Garage Door';
+    if (s === 'gate') return zh ? '电动大门' : 'Gate';
+    if (p.controlMode === 'up_stop_down') {
+      return zh ? (isShort ? '卷帘 (上/停/下)' : '卷帘 (上 / 停 / 下)') : (isShort ? 'Roller (Up/Stop/Down)' : 'Roller (Up / Stop / Down)');
+    }
+    return zh ? (isShort ? '卷帘 (0–100%)' : '卷帘 (0–100% 位置)') : (isShort ? 'Roller (0–100%)' : 'Roller (0–100% Position)');
+  }
+
+  async function mlrsSaveCoverProfile(devOrList, profilePatch, opts) {
+    opts = opts || {};
+    const list = Array.isArray(devOrList) ? devOrList : [devOrList];
+    const patch = {
+      subtype: _w57NormSubtype(profilePatch && profilePatch.subtype) || 'roller',
+      controlMode: (profilePatch && profilePatch.controlMode === 'up_stop_down') ? 'up_stop_down' : 'position',
+      updatedAt: Date.now()
+    };
+    const delta = {};
+    list.forEach((d) => {
+      const k = _w57CoverKey(d);
+      if (k) delta[k] = Object.assign({}, patch);
+    });
+    const merged = mlrsHydrateDeviceProfiles(delta);
+    const hass = opts.hass || (typeof window !== 'undefined' && (window.__mlrsActiveHass || window.__mlrsHaHass || window.hass)) || null;
+    const plat = String(opts.platform || (typeof window !== 'undefined' && window.__MLRS_PLATFORM) || (window.homebridge ? 'hb' : 'ha')).toLowerCase();
+    try {
+      if (plat === 'hb' && typeof window !== 'undefined' && window.homebridge && typeof window.homebridge.request === 'function') {
+        await window.homebridge.request('/studio-meta', { deviceProfiles: delta });
+      } else if (hass && typeof hass.callApi === 'function') {
+        await hass.callApi('POST', 'milight_remote_studio/studio_meta', { deviceProfiles: delta });
+      } else if (typeof fetch === 'function' && hass && hass.auth && hass.auth.data && hass.auth.data.access_token) {
+        await fetch('/api/milight_remote_studio/studio_meta', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + hass.auth.data.access_token },
+          body: JSON.stringify({ deviceProfiles: delta })
+        });
+      }
+    } catch (_) {}
+    if (typeof opts.onSaved === 'function') opts.onSaved(merged, delta, patch);
+    return merged;
+  }
+
+  function mlrsRenderAnimatedCoverSvg(cfg) {
+    const c = cfg || {};
+    const sub = _w57NormSubtype(c.subtype) || 'roller';
+    const mode = c.controlMode === 'up_stop_down' ? 'up_stop_down' : 'position';
+    const rawAct = String(c.action || '').toLowerCase();
+    let openPct = Number.isFinite(Number(c.openPct)) ? Math.max(0, Math.min(100, Number(c.openPct))) : 0;
+    if (mode === 'up_stop_down' && rawAct) {
+      if (rawAct === 'open' || rawAct === 'up') openPct = 100;
+      else if (rawAct === 'stop') openPct = 50;
+      else if (rawAct === 'close' || rawAct === 'down') openPct = 0;
+    }
+    const tiltMode = String(c.tiltMode || c.tilt || 'view').toLowerCase();
+    const px = Number(c.size || 34);
+    const closedFrac = (100 - openPct) / 100;
+    const isLit = openPct > 12;
+    const paneFill = isLit ? '#bae6fd' : '#cbd5e1';
+    const arrowTxt = rawAct === 'open' || openPct >= 95 ? '▲' : (rawAct === 'stop' || (openPct > 5 && openPct < 95) ? '■' : '▼');
+
+    if (sub === 'venetian') {
+      const stackH = Math.max(5, Math.round(closedFrac * 26));
+      const slatCount = 5;
+      const thick = tiltMode === 'closed' ? 3.8 : (tiltMode === 'up' ? 1.5 : 2.2);
+      const tiltCol = tiltMode === 'closed' ? '#075985' : (tiltMode === 'up' ? '#38bdf8' : '#0284c7');
+      const skew = tiltMode === 'up' ? -1.4 : (tiltMode === 'closed' ? 0 : 0.7);
+      let slats = '';
+      for (let i = 0; i < slatCount; i++) {
+        const y = +(10 + (i / (slatCount - 1)) * Math.max(2, stackH - 3)).toFixed(1);
+        slats += `<rect data-cover-svg-part="venetian-slat" x="7.5" y="${y}" width="29" height="${thick}" rx="1" fill="${tiltCol}" transform="translate(0,${skew})"/>`;
+      }
+      return `<svg class="w57-cov-svg" data-cover-svg-subtype="venetian" data-cover-tilt="${tiltMode}" data-cover-open="${openPct}" viewBox="0 0 44 44" width="${px}" height="${px}" fill="none" aria-hidden="true">
+        <rect x="6" y="7" width="32" height="31" rx="3.5" fill="${paneFill}" stroke="#0284c7" stroke-width="2"/>
+        <line x1="12" y1="8" x2="12" y2="37" stroke="rgba(15,23,42,.2)" stroke-width="1"/>
+        <line x1="32" y1="8" x2="32" y2="37" stroke="rgba(15,23,42,.2)" stroke-width="1"/>
+        <rect x="4.5" y="5" width="35" height="4.2" rx="2" fill="#0f172a"/>
+        ${slats}
+      </svg>`;
+    }
+
+    if (sub === 'curtain') {
+      const panelW = +(2.6 + closedFrac * 12.8).toFixed(1);
+      const rxP = 1.4;
+      const rightX = +(37 - panelW).toFixed(1);
+      return `<svg class="w57-cov-svg" data-cover-svg-subtype="curtain" data-cover-open="${openPct}" viewBox="0 0 44 44" width="${px}" height="${px}" fill="none" aria-hidden="true">
+        <rect x="6" y="9" width="32" height="29" rx="3" fill="${paneFill}" stroke="#0284c7" stroke-width="1.8"/>
+        <line x1="4" y1="6.5" x2="40" y2="6.5" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+        <rect data-cover-svg-part="curtain-left" x="7" y="8" width="${panelW}" height="29" rx="${rxP}" fill="#0284c7"/>
+        <line x1="${+(7 + panelW * 0.45).toFixed(1)}" y1="9" x2="${+(7 + panelW * 0.45).toFixed(1)}" y2="36" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+        <rect data-cover-svg-part="curtain-right" x="${rightX}" y="8" width="${panelW}" height="29" rx="${rxP}" fill="#0284c7"/>
+        <line x1="${+(rightX + panelW * 0.55).toFixed(1)}" y1="9" x2="${+(rightX + panelW * 0.55).toFixed(1)}" y2="36" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+      </svg>`;
+    }
+
+    // Default Roller Blind (also covers shutter / awning / garage / gate with clean continuous shade/door geometry, ZERO Venetian slats)
+    const sheetH = +(2.6 + closedFrac * 25.4).toFixed(1);
+    const hemY = +(9 + sheetH).toFixed(1);
+    const sheetCol = sub === 'garage' || sub === 'gate' ? '#0369a1' : (sub === 'awning' ? '#0ea5e9' : '#0284c7');
+    const arrowFill = sheetH >= 13 ? '#ffffff' : '#0369a1';
+    const arrowY = sheetH >= 13 ? Math.min(35, Math.max(18, hemY - 2.2)) : 26;
+    return `<svg class="w57-cov-svg" data-cover-svg-subtype="${sub}" data-cover-open="${openPct}" viewBox="0 0 44 44" width="${px}" height="${px}" fill="none" aria-hidden="true">
+      <rect x="6" y="9" width="32" height="29" rx="3.2" fill="${paneFill}" stroke="#0284c7" stroke-width="1.8"/>
+      <rect data-cover-svg-part="roller-sheet" x="7" y="9" width="30" height="${sheetH}" rx="1" fill="${sheetCol}" fill-opacity="0.9"/>
+      <rect x="4" y="4.5" width="36" height="5.5" rx="2.75" fill="#1e293b"/>
+      <line x1="6.5" y1="6.2" x2="37.5" y2="6.2" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+      <rect data-cover-svg-part="roller-hem" x="6" y="${hemY}" width="32" height="3.2" rx="1.6" fill="#0f172a"/>
+      <text x="22" y="${arrowY.toFixed(1)}" text-anchor="middle" fill="${arrowFill}" font-size="7.5" font-weight="900" opacity="${c.moving ? '1' : '0.88'}">${arrowTxt}</text>
+    </svg>`;
+  }
+
+  function openBlindTypePickerSheet(opts) {
+    opts = opts || {};
+    if (typeof w22InjectCss === 'function') w22InjectCss();
+    w26InjectCss();
+    const zh = w26IsZh(opts);
+    const dev = opts.device || {};
+    const allCovers = Array.isArray(opts.allCovers) ? opts.allCovers : [];
+    const curProf = mlrsResolveCoverProfile(dev, opts.studioMeta);
+    const choices = [
+      { subtype: 'roller', controlMode: 'up_stop_down', title: zh ? '卷帘 (上/停/下)' : 'Roller (Up / Stop / Down)', sub: zh ? '3键射频电机 · 无百分比' : '3-button RF/relay motor', openPct: 50, action: 'stop' },
+      { subtype: 'roller', controlMode: 'position', title: zh ? '卷帘 (0–100%)' : 'Roller (0–100%)', sub: zh ? '支持百分比定位滑条' : 'Positional roller motor', openPct: 35, action: 'open' },
+      { subtype: 'venetian', controlMode: 'position', title: zh ? '百叶帘 (升降+调叶)' : 'Venetian (Lift + Tilt)', sub: zh ? '可调水平叶片透光角度' : 'Slatted blinds with tilt', openPct: 45, tiltMode: 'view' },
+      { subtype: 'curtain', controlMode: 'position', title: zh ? '对开布帘' : 'Curtain (Split Draw)', sub: zh ? '左右对开轨道窗帘' : 'Center-split drapes', openPct: 55 }
+    ];
+    document.querySelectorAll('.w22-bd[data-w57-blind-picker="1"]').forEach(e => e.remove());
+    const bd = document.createElement('div');
+    bd.className = 'w22-bd' + (isHostDark() ? ' mlrs-dark' : '');
+    bd.setAttribute('data-w57-blind-picker', '1');
+    bd.style.zIndex = String(mlrsNextTopModalZ(100120));
+    const nm = String(dev.name || dev.entity_id || dev.id || (zh ? '窗帘' : 'Blind'));
+    bd.innerHTML = `<div class="w22-dlg" style="max-width:420px;" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+      <div class="w22-hdr">
+        <h3>🪟 ${zh ? '选择窗帘类型' : 'Set Blind Type'}</h3>
+        <button type="button" class="w22-x" data-w57-x="1" aria-label="Close">✕</button>
+      </div>
+      <div class="w22-body" style="gap:10px;">
+        <div style="font-size:12px;opacity:.8;">${zh ? `为 <b>${nm}</b> 选择与实际硬件匹配的图标与控制方式。` : `Pick the icon and controls matching <b>${nm}</b>.`}</div>
+        <div class="w57-picker-grid">
+          ${choices.map((ch) => {
+            const isSel = curProf.subtype === ch.subtype && curProf.controlMode === ch.controlMode;
+            return `<button type="button" class="w57-picker-card ${isSel ? 'sel' : ''}" data-w57-pick="${ch.subtype}:${ch.controlMode}">
+              ${mlrsRenderAnimatedCoverSvg({ subtype: ch.subtype, controlMode: ch.controlMode, openPct: ch.openPct, tiltMode: ch.tiltMode, action: ch.action, size: 46 })}
+              <strong style="font-size:11.5px;line-height:1.25;">${ch.title}</strong>
+              <span style="font-size:10px;opacity:.72;line-height:1.2;">${ch.sub}</span>
+            </button>`;
+          }).join('')}
+        </div>
+        ${allCovers.length > 1 ? `<label style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:rgba(2,132,199,.08);border:1px solid rgba(2,132,199,.25);font-size:12px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" data-w57-apply-all="1" style="width:18px;height:18px;accent-color:#0284c7;"/>
+          <span>${zh ? `同时应用到全部窗帘 (${allCovers.length})` : `Apply to all Blinds (${allCovers.length})`}</span>
+        </label>` : ''}
+      </div>
+    </div>`;
+    const close = () => { try { bd.remove(); } catch (_) {} };
+    bd.onclick = (e) => { if (e.target === bd) close(); };
+    bd.querySelector('[data-w57-x="1"]').onclick = close;
+    bd.querySelectorAll('[data-w57-pick]').forEach((btn) => {
+      btn.onclick = async () => {
+        const [subtype, controlMode] = String(btn.getAttribute('data-w57-pick') || 'roller:position').split(':');
+        const applyAll = Boolean(bd.querySelector('[data-w57-apply-all="1"]')?.checked);
+        const targets = applyAll && allCovers.length > 1 ? allCovers : [dev];
+        await mlrsSaveCoverProfile(targets, { subtype, controlMode }, { hass: opts.hass, platform: opts.platform, onSaved: opts.onSaved });
+        close();
+      };
+    });
+    document.body.appendChild(bd);
+    return bd;
+  }
+
+  function openBlindTypesManagerModal(opts) {
+    opts = opts || {};
+    if (typeof w22InjectCss === 'function') w22InjectCss();
+    w26InjectCss();
+    const zh = w26IsZh(opts);
+    const pool = (Array.isArray(opts.devices) ? opts.devices : (Array.isArray(opts.devicePool) ? opts.devicePool : []))
+      .filter((d) => {
+        if (!d) return false;
+        const vis = (typeof mlrsClassifyApplianceVisual === 'function') ? mlrsClassifyApplianceVisual(d, zh) : null;
+        return (vis && vis.kind === 'cover') || String(d.kind || d.entity_id || '').toLowerCase().startsWith('cover');
+      });
+    document.querySelectorAll('.w22-bd[data-w57-blind-mgr="1"]').forEach(e => e.remove());
+    const bd = document.createElement('div');
+    bd.className = 'w22-bd' + (isHostDark() ? ' mlrs-dark' : '');
+    bd.setAttribute('data-w57-blind-mgr', '1');
+    bd.style.zIndex = String(mlrsNextTopModalZ(100080));
+    const render = () => {
+      bd.innerHTML = `<div class="w22-dlg" style="max-width:480px;" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+        <div class="w22-hdr">
+          <h3>🪟 ${zh ? '设置窗帘与遮阳类型' : 'Set Blind & Cover Types'}</h3>
+          <button type="button" class="w22-x" data-w57m-x="1" aria-label="Close">✕</button>
+        </div>
+        <div class="w22-body" style="gap:9px;">
+          ${pool.length === 0 ? `<div style="padding:18px;text-align:center;font-size:12.5px;opacity:.78;">${zh ? '暂未发现窗帘/卷帘设备。请在连接 Home Assistant 或 Homebridge 后重试。' : 'No blind or cover devices found yet. Connect Home Assistant or Homebridge first.'}</div>` : pool.map((d, idx) => {
+            const prof = mlrsResolveCoverProfile(d, opts.studioMeta);
+            return `<div data-w57m-row="${_w57CoverKey(d)}" style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;border:1px solid rgba(2,132,199,.25);background:rgba(255,255,255,.9);">
+              <span class="w57-cov-orb">${mlrsRenderAnimatedCoverSvg({ subtype: prof.subtype, controlMode: prof.controlMode, openPct: 40, tiltMode: 'view', size: 32 })}</span>
+              <div style="flex:1;min-width:0;">
+                <strong style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${String(d.name || d.entity_id || d.id)}</strong>
+                <span style="font-size:10.5px;opacity:.72;">${mlrsCoverProfileLabel(prof, zh, false)}</span>
+              </div>
+              <button type="button" class="w57-cov-chip" data-w57m-edit="${idx}" style="min-height:36px;">${zh ? '切换 ▾' : 'Change ▾'}</button>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>`;
+      bd.querySelector('[data-w57m-x="1"]').onclick = () => bd.remove();
+      bd.querySelectorAll('[data-w57m-edit]').forEach((btn) => {
+        btn.onclick = () => {
+          const dev = pool[Number(btn.getAttribute('data-w57m-edit'))];
+          if (!dev) return;
+          openBlindTypePickerSheet({
+            device: dev,
+            allCovers: pool,
+            studioMeta: opts.studioMeta,
+            hass: opts.hass,
+            platform: opts.platform,
+            isZh: zh,
+            onSaved: () => render()
+          });
+        };
+      });
+    };
+    bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
+    render();
+    document.body.appendChild(bd);
+    return bd;
+  }
+  // === WAVE57_COVER_PROFILES_AND_ANIM_SVG_END ===
+
+  function w27RemoteMapHint(kind, cap, zh, isBinaryFanSwitch, coverProfile) {
     const k = String(kind || 'light').toLowerCase();
-    if (k === 'cover') return zh ? '🎛️ 遥控映射 → 开 / 停 / 关 · 位置滑条' : '🎛️ Maps on Remote → Open / Stop / Close · Position Slider';
+    if (k === 'cover') {
+      if (coverProfile && coverProfile.controlMode === 'up_stop_down') {
+        return zh ? '🎛️ 遥控映射 → 上升 (开键) · 停止 (长按/中间) · 下降 (关键)' : '🎛️ Maps on Remote → Up (Zone ON) · Stop (Hold / Mid) · Down (Zone OFF)';
+      }
+      if (coverProfile && coverProfile.subtype === 'venetian') {
+        return zh ? '🎛️ 遥控映射 → 升 / 停 / 降 · 位置滑条 · 百叶调光' : '🎛️ Maps on Remote → Up / Stop / Down · Position Slider · Slat Tilt';
+      }
+      return zh ? '🎛️ 遥控映射 → 上 / 停 / 下 · 位置滑条' : '🎛️ Maps on Remote → Up / Stop / Down · Position Slider';
+    }
     if (k === 'fan') {
       if (isBinaryFanSwitch) return zh ? '🎛️ 遥控映射 → 开关按键（继电器风扇）' : '🎛️ Maps on Remote → Power Toggle';
       return zh ? '🎛️ 遥控映射 → 电源按键 · 风速档位 / 开关' : '🎛️ Maps on Remote → Power Pad · Speed / Toggle';
@@ -25584,12 +25952,22 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     const rk = mlrsResolveSceneDeviceKind(a);
     const k = rk.kind;
     if (k === 'cover') {
+      const cp = mlrsResolveCoverProfile(a);
+      if (cp.controlMode === 'up_stop_down' || a.coverAction === 'stop') {
+        const ca = String(a.coverAction || (Number(a.position || 0) >= 98 ? 'open' : (Number(a.position || 0) <= 2 ? 'close' : 'stop'))).toLowerCase();
+        if (ca === 'open') return zh ? '▲ 上升全开' : '▲ Open (Up)';
+        if (ca === 'stop') return zh ? '■ 停止' : '■ Stop';
+        return zh ? '▼ 下降闭合' : '▼ Closed (Down)';
+      }
       const p = Number(a.position || 0);
-      if (p <= 2) return zh ? '关闭 (0%)' : 'Closed (0%)';
-      if (p >= 98) return zh ? '全开 (100%)' : 'Open (100%)';
-      const tLbl = a.tilt === 'closed' ? (zh ? '闭叶' : 'Closed') : (a.tilt === 'up' ? (zh ? '上翻' : 'Up') : '');
+      if (p <= 2) return zh ? '▼ 关闭 (0%)' : '▼ Closed (0%)';
+      if (p >= 98) return zh ? '▲ 全开 (100%)' : '▲ Open (100%)';
       const base = zh ? `开启 ${p}%` : `${p}% Open`;
-      return tLbl ? `${base} · ${tLbl}` : base;
+      if (cp.subtype === 'venetian' && a.tilt) {
+        const tLbl = a.tilt === 'closed' ? (zh ? '闭叶' : 'Slats Closed') : (a.tilt === 'up' ? (zh ? '上翻' : 'Slats Up') : (zh ? '微透' : 'Slats View'));
+        return `${base} · ${tLbl}`;
+      }
+      return base;
     }
     if (k === 'gate' || k === 'lock') {
       const p = Number(a.position !== undefined ? a.position : (a.locked === false ? 100 : 0));
@@ -25666,10 +26044,20 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       isVirtual: Boolean(d.isVirtual)
     };
     if (kind === 'cover') {
+      const cp = mlrsResolveCoverProfile(d);
+      const attrsD = (d.attributes && typeof d.attributes === 'object') ? d.attributes : {};
+      const actCov = isMorning ? 'open' : (isAlfresco ? (cp.controlMode === 'up_stop_down' ? 'stop' : 'open') : 'close');
       return Object.assign(base, {
         on: isMorning || isAlfresco,
+        coverSubtype: cp.subtype,
+        controlMode: cp.controlMode,
+        coverAction: actCov,
+        supported_features: d.supported_features !== undefined ? d.supported_features : attrsD.supported_features,
+        current_position: d.current_position !== undefined ? d.current_position : attrsD.current_position,
+        current_tilt_position: d.current_tilt_position !== undefined ? d.current_tilt_position : attrsD.current_tilt_position,
+        device_class: d.device_class || attrsD.device_class || undefined,
         position: isMorning ? 100 : (isAlfresco ? 50 : 0),
-        tilt: isAlfresco ? 'view' : (isMorning ? 'up' : 'closed')
+        tilt: cp.subtype === 'venetian' ? (isAlfresco ? 'view' : (isMorning ? 'up' : 'closed')) : undefined
       });
     }
     if (kind === 'gate' || kind === 'lock') {
@@ -25749,7 +26137,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     }
     if (mode === 'exit_scene') {
       return acts.map(a => {
-        if (a.kind === 'cover') return Object.assign({}, a, { on: true, position: 100, tilt: 'up' });
+        if (a.kind === 'cover') return Object.assign({}, a, { on: true, position: 100, coverAction: 'open', tilt: (a.coverSubtype === 'venetian' ? 'up' : undefined) });
         if (a.kind === 'gate' || a.kind === 'lock') return Object.assign({}, a, { on: false, locked: true, position: 0 });
         if (a.kind === 'climate') return Object.assign({}, a, { on: false, active: false, mode: 'off' });
         if (a.kind === 'fan') return Object.assign({}, a, { on: false, active: false, speed: 0 });
@@ -25760,7 +26148,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     }
     // quiet_off: lights, fan, AC, fountain turn off; blinds stay closed & gate stays locked!
     return acts.map(a => {
-      if (a.kind === 'cover') return Object.assign({}, a, { on: false, position: 0, tilt: 'closed' });
+      if (a.kind === 'cover') return Object.assign({}, a, { on: false, position: 0, coverAction: 'close', tilt: (a.coverSubtype === 'venetian' ? 'closed' : undefined) });
       if (a.kind === 'gate' || a.kind === 'lock') return Object.assign({}, a, { on: false, locked: true, position: 0 });
       if (a.kind === 'fan') return Object.assign({}, a, { on: false, active: false, speed: 0 });
       if (a.kind === 'climate') return Object.assign({}, a, { on: false, active: false, mode: 'off' });
@@ -25771,6 +26159,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
 
   function renderDeviceCapabilityConfiguratorTile(device, state, onChange, opts) {
     opts = opts || {};
+    if (typeof w22InjectCss === 'function') w22InjectCss();
     w26InjectCss();
     const zh = w26IsZh(opts);
     const a = Object.assign({}, device || {}, state || {});
@@ -25778,10 +26167,12 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     const kind = rk.kind;
     a.kind = kind;
     a.isBinaryFanSwitch = rk.isBinaryFanSwitch;
+    const covProf = kind === 'cover' ? mlrsResolveCoverProfile(a, opts.studioMeta) : null;
+    if (covProf) { a.coverSubtype = covProf.subtype; a.controlMode = covProf.controlMode; }
     const cap = kind === 'light' ? w27GetLightCap(a) : 'onoff';
     const uid = String(a.id || a.entityId || 'dev').replace(/[^a-zA-Z0-9_-]/g, '_');
     const summary = w26FormatActionSummary(a, zh);
-    const mapHint = w27RemoteMapHint(kind, cap, zh, rk.isBinaryFanSwitch);
+    const mapHint = w27RemoteMapHint(kind, cap, zh, rk.isBinaryFanSwitch, covProf);
 
     let orbCss = 'rgba(224,242,254,.9)';
     let orbIcon = a.emoji || '💡';
@@ -25867,19 +26258,36 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     } else if (kind === 'cover') {
       const pos = Math.max(0, Math.min(100, Number(a.position || 0)));
       const tilt = a.tilt || 'view';
+      const cAct = String(a.coverAction || (pos >= 95 ? 'open' : (pos <= 5 ? 'close' : 'stop'))).toLowerCase();
+      const isUpStopDown = covProf.controlMode === 'up_stop_down';
+      const isVen = covProf.subtype === 'venetian';
+      const isCur = covProf.subtype === 'curtain';
+      const subShort = mlrsCoverProfileLabel(covProf, zh, true);
       body = `
-        <div class="w27-sl-row">
-          <div class="w27-shade-mini" aria-hidden="true"><div class="w27-shade-fill" style="height:${100 - pos}%;"></div></div>
-          <input type="range" class="w27-range" min="0" max="100" step="5" value="${pos}" data-act="pos" aria-label="Position"/>
-          <span class="w27-sl-val">${pos}%</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <button type="button" class="w57-cov-chip" data-cover-type-pill="1" data-act="covtype">🪟 ${subShort} ▾</button>
         </div>
-        <div class="w26-pill-row">
-          ${[[0, zh ? '关闭 0%' : 'Closed 0%'], [25, '25%'], [50, '50%'], [100, zh ? '全开 100%' : 'Open 100%']].map(([v, l]) => `<button type="button" class="w26-mini-pill ${pos === v ? 'sel' : ''}" data-act="pospill" data-val="${v}">${l}</button>`).join('')}
+        <div class="w57-cov-transport" data-w57-cov-transport="1">
+          <button type="button" class="w57-cov-tr-btn ${(isUpStopDown ? cAct === 'open' : pos >= 98) ? 'sel' : ''}" data-act="covcmd" data-val="open">${isCur ? (zh ? '◂▸ 打开' : '◂▸ Open') : (zh ? '▲ 上升 (开)' : '▲ Up (Open)')}</button>
+          <button type="button" class="w57-cov-tr-btn ${(cAct === 'stop' || (!isUpStopDown && pos > 2 && pos < 98)) ? 'sel' : ''}" data-act="covcmd" data-val="stop">■ ${zh ? '停止' : 'Stop'}</button>
+          <button type="button" class="w57-cov-tr-btn ${(isUpStopDown ? cAct === 'close' : pos <= 2) ? 'sel' : ''}" data-act="covcmd" data-val="close">${isCur ? (zh ? '▸◂ 闭合' : '▸◂ Close') : (zh ? '▼ 下降 (关)' : '▼ Down (Close)')}</button>
         </div>
-        <div class="w26-pill-row">
-          <span style="font-size:10px;font-weight:800;opacity:.7;">${zh ? '叶片角度' : 'Slat Tilt'}</span>
-          ${[['closed', zh ? '闭合' : 'Closed'], ['view', zh ? '微透' : 'View'], ['up', zh ? '上翻' : 'Up']].map(([tk, tl]) => `<button type="button" class="w26-mini-pill ${tilt === tk ? 'sel' : ''}" data-act="tilt" data-val="${tk}">${tl}</button>`).join('')}
-        </div>
+        ${!isUpStopDown ? `
+          <div class="w27-sl-row" data-w57-cov-pos-row="1">
+            <span class="w27-sl-lbl">${zh ? '开合位置' : 'Position'}</span>
+            <input type="range" class="w27-range" min="0" max="100" step="5" value="${pos}" data-act="pos" aria-label="Position"/>
+            <span class="w27-sl-val">${pos}%</span>
+          </div>
+          <div class="w26-pill-row" data-w57-cov-pos-pills="1">
+            ${[[0, zh ? '关闭 0%' : 'Closed 0%'], [25, '25%'], [50, '50%'], [100, zh ? '全开 100%' : 'Open 100%']].map(([v, l]) => `<button type="button" class="w26-mini-pill ${pos === v ? 'sel' : ''}" data-act="pospill" data-val="${v}">${l}</button>`).join('')}
+          </div>
+        ` : ''}
+        ${isVen ? `
+          <div class="w26-pill-row" data-w57-slat-tilt-row="1">
+            <span style="font-size:10px;font-weight:800;opacity:.7;">${zh ? '叶片角度' : 'Slat Tilt'}</span>
+            ${[['closed', zh ? '闭合' : 'Closed'], ['view', zh ? '微透 45°' : 'View'], ['up', zh ? '上翻' : 'Up']].map(([tk, tl]) => `<button type="button" class="w26-mini-pill ${tilt === tk ? 'sel' : ''}" data-act="tilt" data-val="${tk}">${tl}</button>`).join('')}
+          </div>
+        ` : ''}
       `;
     } else if (kind === 'fan') {
       if (rk.isBinaryFanSwitch) {
@@ -25980,16 +26388,23 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     tile.className = 'w27-cfg-tile';
     tile.setAttribute('data-w27-cfg-tile', uid);
     tile.setAttribute('data-w27-cfg-kind', kind);
+    const covActionHdr = kind === 'cover' ? String(a.coverAction || (Number(a.position || 0) >= 95 ? 'open' : (Number(a.position || 0) <= 5 ? 'close' : 'stop'))).toLowerCase() : '';
+    const hdrOrbHtml = kind === 'cover'
+      ? `<span class="w57-cov-orb" data-w57-cov-orb="1">${mlrsRenderAnimatedCoverSvg({ subtype: covProf.subtype, controlMode: covProf.controlMode, action: covActionHdr, openPct: Number(a.position || 0), tiltMode: a.tilt || 'view', size: 32 })}</span>`
+      : `<span class="w27-orb ${isOn ? '' : 'is-off'}" style="background:${orbCss};">${kind === 'light' ? '' : orbIcon}</span>`;
+    const hdrRightBtn = kind === 'cover'
+      ? `<button type="button" class="w57-cov-act-badge ${covActionHdr === 'open' ? 'is-open' : (covActionHdr === 'stop' ? 'is-stop' : '')}" data-act="covcmd" data-val="${covActionHdr === 'open' ? 'close' : 'open'}">${covActionHdr === 'open' ? (zh ? '▲ 已开' : '▲ Open') : (covActionHdr === 'stop' ? (zh ? '■ 已停' : '■ Stop') : (zh ? '▼ 已关' : '▼ Closed'))}</button>`
+      : `<button type="button" class="w27-pwr-btn ${isOn ? 'on' : ''}" data-act="pwr" data-val="${isOn ? '0' : '1'}">${isOn ? 'ON' : 'OFF'}</button>`;
     tile.innerHTML = `
       <div class="w27-cfg-hdr">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-          <span class="w27-orb ${isOn ? '' : 'is-off'}" style="background:${orbCss};">${kind === 'light' ? '' : orbIcon}</span>
+          ${hdrOrbHtml}
           <div style="min-width:0;">
             <strong style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.name || uid}</strong>
             <span class="w22-badge alt" data-w27-summary="1" style="margin-top:2px;">${summary}</span>
           </div>
         </div>
-        <button type="button" class="w27-pwr-btn ${isOn ? 'on' : ''}" data-act="pwr" data-val="${isOn ? '0' : '1'}">${isOn ? 'ON' : 'OFF'}</button>
+        ${hdrRightBtn}
       </div>
       ${body}
       <div class="w27-map-hint" data-w27-map-hint="1">${mapHint}</div>
@@ -26024,7 +26439,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             applyPatch({ on: true, bri: Math.max(Number(a.bri || 0), 30), lightMode: 'cct', colorTemp: v }, false);
           } else if (act === 'pos') {
             const fl = tile.querySelector('.w27-shade-fill'); if (fl) fl.style.height = (100 - v) + '%';
-            applyPatch({ position: v, on: v > 2 }, false);
+            const orb = tile.querySelector('[data-w57-cov-orb="1"]');
+            if (orb && covProf) orb.innerHTML = mlrsRenderAnimatedCoverSvg({ subtype: covProf.subtype, controlMode: covProf.controlMode, openPct: v, tiltMode: a.tilt || 'view', action: v >= 98 ? 'open' : (v <= 2 ? 'close' : 'stop'), size: 32, moving: true });
+            const sv = tile.querySelector('.w27-sl-val'); if (sv) sv.textContent = v + '%';
+            applyPatch({ position: v, on: v > 2, coverAction: v >= 98 ? 'open' : (v <= 2 ? 'close' : 'stop') }, false);
           } else if (act === 'temp') {
             applyPatch({ on: true, active: true, mode: a.mode === 'off' ? 'cool' : (a.mode || 'cool'), temp: v }, false);
           } else if (act === 'fanspd') {
@@ -26073,8 +26491,23 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           if (sw) applyPatch({ on: true, bri: Math.max(30, Number(a.bri || 0)), lightMode: 'rgb', hue: sw.hue, sat: sw.sat, rgb: sw.rgb, colorName: sw.name, colorNameZh: sw.nameZh, colorPreset: sw.key }, true);
         } else if (act === 'kpreset') {
           applyPatch({ on: true, bri: Math.max(30, Number(a.bri || 0)), lightMode: 'cct', colorTemp: Number(val) }, true);
+        } else if (act === 'covcmd') {
+          const nextPos = val === 'open' ? 100 : (val === 'close' ? 0 : 50);
+          applyPatch({ coverAction: val, position: nextPos, on: val !== 'close' }, true);
+        } else if (act === 'covtype') {
+          openBlindTypePickerSheet({
+            device: a,
+            allCovers: Array.isArray(opts.allCovers) ? opts.allCovers : [],
+            studioMeta: opts.studioMeta,
+            hass: opts.hass,
+            platform: opts.platform,
+            isZh: zh,
+            onSaved: (_merged, _delta, savedPatch) => {
+              applyPatch({ coverSubtype: savedPatch.subtype, controlMode: savedPatch.controlMode }, true);
+            }
+          });
         } else if (act === 'pospill') {
-          const p = Number(val); applyPatch({ position: p, on: p > 2 }, true);
+          const p = Number(val); applyPatch({ position: p, on: p > 2, coverAction: p >= 98 ? 'open' : (p <= 2 ? 'close' : 'stop') }, true);
         } else if (act === 'tilt') {
           applyPatch({ tilt: val }, true);
         } else if (act === 'spd') {
@@ -26192,7 +26625,19 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         if (!eid.includes('.')) return;
         dispatched.push(eid);
         try {
-          if (a.kind === 'cover') hass.callService('cover', 'set_cover_position', { entity_id: eid, position: Math.max(0, Math.min(100, Number(a.position || 0))) });
+          if (a.kind === 'cover') {
+            const cpD = mlrsResolveCoverProfile(a, ctx.studioMeta);
+            const cActD = String(a.coverAction || '').toLowerCase();
+            if (cActD === 'stop') hass.callService('cover', 'stop_cover', { entity_id: eid });
+            else if (cpD.controlMode === 'up_stop_down') hass.callService('cover', (cActD === 'open' || Number(a.position || 0) > 50) ? 'open_cover' : 'close_cover', { entity_id: eid });
+            else {
+              hass.callService('cover', 'set_cover_position', { entity_id: eid, position: Math.max(0, Math.min(100, Number(a.position || 0))) });
+              if (cpD.subtype === 'venetian' && a.tilt) {
+                const tPos = a.tilt === 'closed' ? 0 : (a.tilt === 'up' ? 100 : 50);
+                hass.callService('cover', 'set_cover_tilt_position', { entity_id: eid, tilt_position: tPos });
+              }
+            }
+          }
           else if (a.kind === 'climate') {
             if (a.on === false || a.mode === 'off') hass.callService('climate', 'turn_off', { entity_id: eid });
             else hass.callService('climate', 'set_temperature', { entity_id: eid, temperature: Number(a.temp || 22), hvac_mode: ['cool', 'heat', 'dry', 'auto'].includes(a.mode) ? a.mode : 'cool' });
@@ -26332,15 +26777,15 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     let compatHtml = '';
 
     if (k === 'cover' || k === 'blind' || k === 'shade') {
+      const cpP = mlrsResolveCoverProfile(a);
       const rawPos = (a.position !== undefined && Number.isFinite(Number(a.position))) ? Number(a.position) : (isOn ? 100 : 0);
-      const pos = Math.max(0, Math.min(100, rawPos));
-      const closedPct = 100 - pos;
-      const slatH = Math.max(3, Math.round((closedPct / 100) * 23));
+      const pos = cpP.controlMode === 'up_stop_down'
+        ? (a.coverAction === 'open' ? 100 : (a.coverAction === 'stop' ? 50 : (a.coverAction === 'close' ? 0 : Math.max(0, Math.min(100, rawPos)))))
+        : Math.max(0, Math.min(100, rawPos));
       stateKey = pos <= 2 ? 'closed' : (pos >= 98 ? 'open' : `pos_${pos}`);
-      tip = `${nm}: ${pos <= 2 ? (zh ? '闭合 0%' : 'Closed 0%') : (pos >= 98 ? (zh ? '全开 100%' : 'Open 100%') : (zh ? `开启 ${pos}%` : `Open ${pos}%`))}`;
-      const slatFill = pos <= 2 ? '#0369a1' : '#0ea5e9';
-      svgInner = `<rect x="5" y="5" width="26" height="26" rx="3" fill="${pos > 20 ? 'rgba(254,243,199,.85)' : 'rgba(226,232,240,.55)'}" stroke="#0284c7" stroke-width="2"/><rect class="w41-blind-slat-bar" x="6" y="6" width="24" height="${slatH}" rx="1.5" fill="${slatFill}"/><line x1="6" y1="${6 + Math.min(slatH, 5)}" x2="30" y2="${6 + Math.min(slatH, 5)}" stroke="rgba(255,255,255,.55)" stroke-width="1"/>${slatH > 10 ? `<line x1="6" y1="15" x2="30" y2="15" stroke="rgba(255,255,255,.55)" stroke-width="1"/>` : ''}${slatH > 18 ? `<line x1="6" y1="22" x2="30" y2="22" stroke="rgba(255,255,255,.55)" stroke-width="1"/>` : ''}<rect x="5" y="${6 + slatH - 1.5}" width="26" height="2.6" rx="1.3" fill="#0f172a"/>`;
-      compatHtml = `<div class="w34-sp-slat w41-blind-compat-slat" style="height:${closedPct}%;"></div>`;
+      tip = `${nm}: ${w26FormatActionSummary(Object.assign({}, a, { position: pos }), zh)}`;
+      svgInner = mlrsRenderAnimatedCoverSvg({ subtype: cpP.subtype, controlMode: cpP.controlMode, action: a.coverAction, openPct: pos, tiltMode: a.tilt || 'view', size: 32 });
+      compatHtml = `<div class="w34-sp-slat w41-blind-compat-slat" style="height:${100 - pos}%;"></div>`;
     } else if (k === 'gate' || k === 'lock') {
       const lkd = Boolean(a.locked !== false && Number(a.position !== undefined ? a.position : 0) <= 2);
       stateKey = lkd ? 'locked' : 'unlocked';
@@ -26981,6 +27426,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       if (step === 2) {
         const host = dlg.querySelector('#w27RichTilesHost');
         if (host) {
+          const allCovs = acts.filter(x => x && x.kind === 'cover');
           acts.forEach(a => {
             renderDeviceCapabilityConfiguratorTile(a, a, (updated, shouldRerender) => {
               selectedMap.set(a.id, updated);
@@ -26993,7 +27439,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
                 const sumEl = tileEl && tileEl.querySelector('[data-w27-summary="1"]');
                 if (sumEl) sumEl.textContent = w26FormatActionSummary(updated, zh);
               }
-            }, { isZh: zh, container: host });
+            }, { isZh: zh, container: host, allCovers: allCovs, hass: opts.hass || null, platform: opts.platform || null, studioMeta: opts.studioMeta || null });
           });
         }
       }
@@ -27397,6 +27843,14 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       mlrsGetVirtualDeviceState,
       getSmartSceneToggleEngine: w37GetSceneEngine,
       renderDeviceCapabilityConfiguratorTile,
+      mlrsGetDeviceProfiles,
+      mlrsHydrateDeviceProfiles,
+      mlrsResolveCoverProfile,
+      mlrsCoverProfileLabel,
+      mlrsSaveCoverProfile,
+      mlrsRenderAnimatedCoverSvg,
+      openBlindTypePickerSheet,
+      openBlindTypesManagerModal,
       openStencilVersionsSheet,
       loadStencilVersions,
       saveStencilVersions,
@@ -38258,6 +38712,7 @@ span > button {
       { cat: 'add_remote', icon: '📡', en: 'Detect Remote by Button Press', zh: '按键自动识别实体遥控', descEn: 'Press any button to detect its model and unlock its phone remote.', descZh: '按下任意按键即可识别型号并解锁手机二维码遥控。', kw: 'sniff detect pair physical 2.4g rf live', act: 'sniff_live' },
       { cat: 'add_remote', icon: '🎮', en: 'Try Interactive 3D Virtual Home (No Hardware Needed)', zh: '体验 3D 虚拟智能家居（无需硬件）', descEn: 'Explore 4 rooms & 19 virtual devices with instant feedback.', descZh: '无需硬件即可体验 4 个房间与 19 个虚拟设备。', kw: '3d virtual home sandbox demo try no hardware', act: 'try_3d_home' },
       { cat: 'scenes_stencils', icon: '🎬', en: 'Create or Edit a Smart Scene', zh: '创建或编辑智能场景', descEn: 'One button runs multiple lights, blinds & appliances.', descZh: '一键联动多盏灯光、窗帘与家电。', kw: 'scene compose routine multi device edit', act: 'smart_scenes' },
+      { cat: 'scenes_stencils', icon: '🪟', en: 'Set Blind & Device Types (Roller, Venetian, Curtain)', zh: '设置窗帘与设备类型（卷帘 / 百叶 / 布帘）', descEn: 'Choose Roller (Up/Stop/Down or 0–100%), Venetian, or Curtain.', descZh: '选择卷帘（上/停/下或百分比）、百叶帘或对开布帘。', kw: 'blind roller venetian curtain shutter cover type tilt position', act: 'blind_types_manager' },
       { cat: 'scenes_stencils', icon: '🎛️', en: 'Edit Buttons, Knob, or Purpose on an Existing Remote', zh: '编辑已有遥控器的按键、旋钮或用途', descEn: 'Pick a remote to jump straight to buttons or settings.', descZh: '选择遥控器后直接打开按键映射或配置检查器。', kw: 'edit buttons knob purpose surfaces existing remote', act: 'edit_existing_remote' },
       { cat: 'scenes_stencils', icon: '🎨', en: 'Design & 1:1 Print Custom Stencil or K0S Cut-Label', zh: '设计与 1:1 打印定制贴膜或 K0S 标签', descEn: 'Customize overlays for full-panel remotes & K0/K0S dials.', descZh: '为全贴膜面板与 K0/K0S 旋钮设计夜光贴膜并打印。', kw: 'stencil facia cut label k0 k0s print 1:1', act: 'design_stencil' },
       { cat: 'scenes_stencils', icon: '📱', en: 'Share Phone / Tablet QR Web Remote Twin', zh: '分享手机 / 平板二维码虚拟遥控', descEn: 'Open an instant offline ISO-18004 QR for any remote.', descZh: '为任意遥控器生成离线二维码，扫码即控。', kw: 'qr share phone tablet web twin virtual', act: 'share_qr_twin' },
@@ -38379,6 +38834,7 @@ span > button {
         if (typeof S.openLiveRfSniffModal === 'function') return S.openLiveRfSniffModal(enrichedOpts({ onBackToGuidedStart: reopenSelf }));
       }
       if (act === 'smart_scenes' && typeof S.openGuidedSceneComposer === 'function') return S.openGuidedSceneComposer(enrichedOpts({ world: o.world || 'real' }));
+      if (act === 'blind_types_manager' && typeof S.openBlindTypesManagerModal === 'function') return S.openBlindTypesManagerModal(enrichedOpts());
       if (act === 'hub_pair_lights') { globalScope.open(`${hubBase}/#/dashboard?guide=1`, '_blank', 'noopener'); return; }
       if (act === 'replace_remote' && typeof S.openReplacePhysicalRemoteModal === 'function') return S.openReplacePhysicalRemoteModal(enrichedOpts());
       if (act === 'doctor') {
@@ -39621,7 +40077,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
           kind: dom,
           state: st.state,
           power_w: (pwr !== undefined && pwr !== null && Number.isFinite(Number(pwr))) ? Number(pwr) : null,
+          device_class: a.device_class || "",
+          supported_features: a.supported_features,
           current_position: a.current_position,
+          current_tilt_position: a.current_tilt_position,
+          attributes: a,
           percentage: a.percentage,
           current_temperature: a.current_temperature,
           temperature: a.temperature,
@@ -39658,11 +40118,25 @@ class MilightRemoteStudioPanel extends HTMLElement {
         ? Number(t.volume_level)
         : (t.volume !== undefined ? Number(t.volume) : (numMatch ? Number(numMatch[1]) : 50));
       const realW = (t.power_w !== undefined && t.power_w !== null && Number.isFinite(Number(t.power_w))) ? Number(t.power_w) : ((t.watts !== undefined && t.watts !== null && Number.isFinite(Number(t.watts))) ? Number(t.watts) : null);
+      const _S_cov0 = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
+      const _rawAttrs = t.attributes || {};
+      const _covProf0 = (dom === "cover" && _S_cov0 && typeof _S_cov0.mlrsResolveCoverProfile === "function")
+        ? _S_cov0.mlrsResolveCoverProfile(Object.assign({}, t, { entity_id: eid, kind: "cover", device_class: t.device_class || _rawAttrs.device_class || "", supported_features: t.supported_features !== undefined ? t.supported_features : _rawAttrs.supported_features, current_position: t.current_position !== undefined ? t.current_position : _rawAttrs.current_position, current_tilt_position: t.current_tilt_position !== undefined ? t.current_tilt_position : _rawAttrs.current_tilt_position, attributes: _rawAttrs }))
+        : null;
+      const _covSub0 = _covProf0
+        ? (_covProf0.subtype === "venetian" ? "venetian_blind" : (_covProf0.subtype === "curtain" ? "curtain" : (_covProf0.subtype === "shutter" || _covProf0.subtype === "awning" ? "awning_shutter" : "roller_blind")))
+        : (t.coverSubtype || (/venetian|slat|louver|百叶/i.test(t.name || "") ? "venetian_blind" : (/vertical/i.test(t.name || "") ? "vertical_blind" : (/curtain|drape/i.test(t.name || "") ? "curtain" : (/awning|shutter/i.test(t.name || "") ? "awning_shutter" : "roller_blind")))));
       return Object.assign({}, t, {
         id: eid,
         entity_id: eid,
         kind: dom === "media_player" ? "media" : dom,
-        coverSubtype: t.coverSubtype || (/venetian/i.test(t.name || "") ? "venetian_blind" : (/vertical/i.test(t.name || "") ? "vertical_blind" : (/curtain|drape/i.test(t.name || "") ? "curtain" : (/awning|shutter/i.test(t.name || "") ? "awning_shutter" : "roller_blind")))),
+        device_class: t.device_class || _rawAttrs.device_class || "",
+        supported_features: t.supported_features !== undefined ? t.supported_features : _rawAttrs.supported_features,
+        current_position: t.current_position !== undefined ? t.current_position : _rawAttrs.current_position,
+        current_tilt_position: t.current_tilt_position !== undefined ? t.current_tilt_position : _rawAttrs.current_tilt_position,
+        attributes: _rawAttrs,
+        coverSubtype: _covSub0,
+        coverControlMode: _covProf0 ? _covProf0.controlMode : (t.coverControlMode || ((t.current_position !== undefined && t.current_position !== null) || ((Number(t.supported_features || _rawAttrs.supported_features || 0) & 4) !== 0) ? "position" : "up_stop_down")),
         name: t.name || eid,
         nameZh: t.nameZh || t.name || eid,
         room: t.room || "Whole Home",
@@ -39767,32 +40241,62 @@ class MilightRemoteStudioPanel extends HTMLElement {
       tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
       bindContinuousScrub(() => dev.speed, (v) => { dev.speed = v; dev.isOn = v > 0; this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: v }); });
     } else if (dev.kind === "cover") {
-      const sub = dev.coverSubtype || "curtain";
+      const S_cov = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
+      const cp = (S_cov && typeof S_cov.mlrsResolveCoverProfile === "function")
+        ? S_cov.mlrsResolveCoverProfile(dev)
+        : { subtype: (dev.coverSubtype === "venetian_blind" ? "venetian" : (dev.coverSubtype === "curtain" ? "curtain" : "roller")), controlMode: dev.coverControlMode || "up_stop_down" };
+      const isUpDown = cp.controlMode === "up_stop_down";
+      const isVen = cp.subtype === "venetian";
+      const sub = isVen ? "venetian_blind" : (cp.subtype === "curtain" ? "curtain" : (cp.subtype === "shutter" || cp.subtype === "awning" ? "awning_shutter" : "roller_blind"));
+      dev.coverSubtype = sub;
+      dev.coverControlMode = cp.controlMode;
       tile.setAttribute("data-cover-subtype", sub);
-      const tiltTxt = (sub === "venetian_blind" || sub === "vertical_blind") ? ` · ${Number(dev.tiltDeg || 0)}°` : "";
-      const stat = dev.position === 0 ? (isZhSd ? "已关闭 · 0%" : "Closed · 0%") : dev.position === 100 ? (isZhSd ? "全开 · 100%" : "Open · 100%") : `${isZhSd ? "开度" : "Open"} ${dev.position}%${tiltTxt}`;
-      const coverSvg = this._renderHaCoverGlyphSvg(dev);
+      tile.setAttribute("data-cover-control-mode", cp.controlMode);
+      const tiltTxt = isVen ? ` · ${Number(dev.tiltDeg || 0)}°` : "";
+      const covAct = dev.state === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop"));
+      const stat = isUpDown
+        ? (dev.state === "stopped" ? (isZhSd ? "■ 已停" : "■ Stopped") : (dev.position >= 50 ? (isZhSd ? "▲ 已开" : "▲ Open") : (isZhSd ? "▼ 已关" : "▼ Closed")))
+        : (dev.position === 0 ? (isZhSd ? "▼ 已关闭 · 0%" : "▼ Closed · 0%") : dev.position === 100 ? (isZhSd ? "▲ 全开 · 100%" : "▲ Open · 100%") : `${isZhSd ? "开度" : "Open"} ${dev.position}%${tiltTxt}`);
+      const subChipLbl = (S_cov && typeof S_cov.mlrsCoverProfileLabel === "function")
+        ? S_cov.mlrsCoverProfileLabel(cp, isZhSd, true)
+        : (isVen ? (isZhSd ? "百叶帘" : "Venetian") : (cp.subtype === "curtain" ? (isZhSd ? "窗帘" : "Curtain") : (isUpDown ? (isZhSd ? "卷帘 (升/停/降)" : "Roller (Up/Stop/Down)") : (isZhSd ? "卷帘 (0–100%)" : "Roller (0–100%)"))));
+      const coverSvg = (S_cov && typeof S_cov.mlrsRenderAnimatedCoverSvg === "function")
+        ? S_cov.mlrsRenderAnimatedCoverSvg({ subtype: cp.subtype, controlMode: cp.controlMode, action: covAct, openPct: dev.position, tiltMode: Number(dev.tiltDeg || 0) > 15 ? "up" : (Number(dev.tiltDeg || 0) < -15 ? "closed" : "view"), size: 28 })
+        : this._renderHaCoverGlyphSvg(dev);
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${mapBadge}${nm}</div>
+        <div class="ha-lt-title ha-lt-title-top" title="${nm}" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${mapBadge}${nm}</span>
+          <button type="button" class="w57-cov-chip js-ha-cov-type-btn" data-cover-type-pill="1" style="min-height:24px;padding:1px 7px;font-size:9.5px;border-radius:999px;border:1px solid rgba(37,99,235,.34);background:rgba(219,234,254,.84);color:#1d4ed8;font-weight:800;cursor:pointer;flex-shrink:0;">🪟 ${subChipLbl} ▾</button>
+        </div>
         <div class="ha-lt-hdr">
           <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
-            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="cover" aria-label="${isZhSd ? "窗帘位置与百叶" : "Cover position & tilt"}">▲▼</button>
-            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.position > 0 ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.position > 0 ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0284c7 65%,#0c4a6e)" : "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)"};color:${dev.position > 0 ? "#ffffff" : "#334155"};">
+            <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="cover" aria-label="${isZhSd ? "窗帘详情与类型" : "Cover settings & type"}">⚙️</button>
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.position > 0 ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:rgba(219,234,254,.92);color:#1d4ed8;padding:0;overflow:hidden;">
               ${coverSvg}
             </button>
           </div>
         </div>
         <div class="lg-sd-quick-row lg-sd-quick-3">
-          <button type="button" class="lg-sd-pill ${dev.position >= 95 ? "active" : ""}" data-cov-act="open">${isZhSd ? "开" : "Open"}</button>
-          <button type="button" class="lg-sd-pill" data-cov-act="stop">${isZhSd ? "停" : "Stop"}</button>
-          <button type="button" class="lg-sd-pill ${dev.position <= 5 ? "active" : ""}" data-cov-act="close">${isZhSd ? "关" : "Close"}</button>
+          <button type="button" class="lg-sd-pill ${dev.position >= 95 ? "active" : ""}" data-cov-act="open">${isZhSd ? "▲ 开" : "▲ Up"}</button>
+          <button type="button" class="lg-sd-pill ${dev.state === "stopped" ? "active" : ""}" data-cov-act="stop">${isZhSd ? "■ 停" : "■ Stop"}</button>
+          <button type="button" class="lg-sd-pill ${dev.position <= 5 ? "active" : ""}" data-cov-act="close">${isZhSd ? "▼ 关" : "▼ Down"}</button>
         </div>
-        <div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.position}%;background:linear-gradient(90deg,#38bdf8,#0369a1);"></div></div>`;
-      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.position = dev.position > 0 ? 0 : 100; this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); notify(); };
-      tile.querySelectorAll("[data-cov-act]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const a = b.getAttribute("data-cov-act"); if (a === "open") dev.position = 100; else if (a === "close") dev.position = 0; else dev.state = "stopped"; this._dispatchHaSmartDevice(dev, a + "_cover", { position: dev.position }); notify(); }; });
+        ${!isUpDown ? `<div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.position}%;background:linear-gradient(90deg,#38bdf8,#0369a1);"></div></div>` : ""}`;
+      const haTypeBtn = tile.querySelector(".js-ha-cov-type-btn");
+      if (haTypeBtn) {
+        haTypeBtn.onclick = (e) => {
+          e.stopPropagation();
+          if (S_cov && typeof S_cov.openBlindTypePickerSheet === "function") {
+            const allCovs = (this._getCuratedHaSmartDevices ? (this._getCuratedHaSmartDevices().curated || []) : []).filter((x) => x && x.kind === "cover");
+            S_cov.openBlindTypePickerSheet({ device: dev, allCovers: allCovs, hass: this._hass, platform: "ha", isZh: isZhSd, onSaved: () => notify() });
+          }
+        };
+      }
+      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.position = dev.position > 0 ? 0 : 100; dev.state = dev.position > 0 ? "open" : "closed"; this._dispatchHaSmartDevice(dev, isUpDown ? (dev.position > 0 ? "open_cover" : "close_cover") : "set_cover_position", isUpDown ? {} : { position: dev.position }); notify(); };
+      tile.querySelectorAll("[data-cov-act]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const a = b.getAttribute("data-cov-act"); if (a === "open") { dev.position = 100; dev.state = "open"; } else if (a === "close") { dev.position = 0; dev.state = "closed"; } else dev.state = "stopped"; this._dispatchHaSmartDevice(dev, a + "_cover", isUpDown ? {} : { position: dev.position }); notify(); }; });
       tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
-      bindContinuousScrub(() => dev.position, (v) => { dev.position = v; this._dispatchHaSmartDevice(dev, "set_cover_position", { position: v }); });
+      if (!isUpDown) bindContinuousScrub(() => dev.position, (v) => { dev.position = v; this._dispatchHaSmartDevice(dev, "set_cover_position", { position: v }); });
     } else if (dev.kind === "climate") {
       const isCool = dev.mode === "cool", isHeat = dev.mode === "heat", isOff = dev.mode === "off";
       const orbBg = isCool ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0ea5e9 62%,#0369a1)" : isHeat ? "radial-gradient(circle at 34% 26%,#fef3c7,#f59e0b 62%,#b45309)" : isOff ? "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)" : "radial-gradient(circle at 34% 26%,#d1fae5,#10b981 62%,#047857)";
@@ -40005,33 +40509,44 @@ class MilightRemoteStudioPanel extends HTMLElement {
         </div>`;
     } else if (dev.kind === "cover") {
       const sub = dev.coverSubtype || "curtain";
-      const hasTilt = (sub === "venetian_blind" || sub === "vertical_blind");
+      const S_csh = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
+      const cpSh = (S_csh && typeof S_csh.mlrsResolveCoverProfile === "function")
+        ? S_csh.mlrsResolveCoverProfile(dev)
+        : { subtype: (sub === "venetian_blind" ? "venetian" : (sub === "curtain" ? "curtain" : "roller")), controlMode: dev.coverControlMode || "up_stop_down" };
+      const isShUpDown = cpSh.controlMode === "up_stop_down";
+      const hasTilt = cpSh.subtype === "venetian" || sub === "vertical_blind";
       const tiltVal = Number(dev.tiltDeg !== undefined ? dev.tiltDeg : 0);
-      const subLbl = sub === "roller_blind" ? (zh ? "卷帘 (Roller Blind)" : "Roller Blind")
-        : sub === "venetian_blind" ? (zh ? "百叶帘 (Venetian Blind)" : "Venetian Blind")
-        : sub === "vertical_blind" ? (zh ? "垂直帘 (Vertical Blind)" : "Vertical Blind")
-        : sub === "awning_shutter" ? (zh ? "遮阳棚 / 卷闸 (Awning)" : "Awning / Shutter")
-        : (zh ? "对开布艺窗帘 (Curtain)" : "Center-Parting Curtain");
+      const subLbl = (S_csh && typeof S_csh.mlrsCoverProfileLabel === "function")
+        ? S_csh.mlrsCoverProfileLabel(cpSh, zh, false)
+        : (sub === "roller_blind" ? (zh ? "卷帘 (Roller Blind)" : "Roller Blind")
+          : sub === "venetian_blind" ? (zh ? "百叶帘 (Venetian Blind)" : "Venetian Blind")
+          : sub === "vertical_blind" ? (zh ? "垂直帘 (Vertical Blind)" : "Vertical Blind")
+          : sub === "awning_shutter" ? (zh ? "遮阳棚 / 卷闸 (Awning)" : "Awning / Shutter")
+          : (zh ? "对开布艺窗帘 (Curtain)" : "Center-Parting Curtain"));
+      const shGlyph = (S_csh && typeof S_csh.mlrsRenderAnimatedCoverSvg === "function")
+        ? S_csh.mlrsRenderAnimatedCoverSvg({ subtype: cpSh.subtype, controlMode: cpSh.controlMode, action: dev.state === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop")), openPct: dev.position, tiltMode: tiltVal > 15 ? "up" : (tiltVal < -15 ? "closed" : "view"), size: 32 })
+        : this._renderHaCoverGlyphSvg(dev);
       bodyHtml = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:14px;background:rgba(2,132,199,0.08);margin-bottom:10px;">
-          <span class="js-cov-glyph" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:rgba(2,132,199,0.14);color:#0369a1;">${this._renderHaCoverGlyphSvg(dev)}</span>
-          <span style="flex:1;font-size:12px;font-weight:800;">${subLbl}</span>
-          ${sub === "roller_blind" ? `<button type="button" class="ha-sheet-scene js-cov-inv ${dev.invertDirection ? "active" : ""}" style="min-height:32px;padding:0 10px;font-size:11px;">⇅ ${zh ? "反转方向" : "Invert Dir"}</button>` : ""}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:14px;background:rgba(2,132,199,0.08);margin-bottom:10px;flex-wrap:wrap;">
+          <span class="js-cov-glyph" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(219,234,254,0.8);color:#0369a1;overflow:hidden;">${shGlyph}</span>
+          <span style="flex:1;min-width:110px;font-size:12px;font-weight:800;">${subLbl}</span>
+          <button type="button" class="ha-sheet-scene js-cov-type-open" data-cover-type-pill="1" style="min-height:32px;padding:0 10px;font-size:11px;">🪟 ${zh ? "更改类型" : "Change Type"} ▾</button>
+          ${cpSh.subtype === "roller" ? `<button type="button" class="ha-sheet-scene js-cov-inv ${dev.invertDirection ? "active" : ""}" style="min-height:32px;padding:0 10px;font-size:11px;">⇅ ${zh ? "反转方向" : "Invert Dir"}</button>` : ""}
         </div>
         <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
           <button type="button" class="ha-sheet-scene" data-c-act="open">▲ ${zh ? "全开" : "Open"}</button>
           <button type="button" class="ha-sheet-scene" data-c-act="stop">■ ${zh ? "停止" : "Stop"}</button>
           <button type="button" class="ha-sheet-scene" data-c-act="close">▼ ${zh ? "全关" : "Close"}</button>
         </div>
-        <div class="ha-sheet-ctrl">
-          <div class="ha-sheet-row-lbl"><span>${sub === "venetian_blind" ? (zh ? "升降高度 (Slider 1)" : "Lift Position (Slider 1)") : sub === "vertical_blind" ? (zh ? "水平拉合 (Traverse)" : "Traverse Position") : (zh ? "窗帘开合位置" : "Cover Position")}</span><strong class="js-cov-pos">${dev.position}%</strong></div>
+        ${!isShUpDown ? `<div class="ha-sheet-ctrl">
+          <div class="ha-sheet-row-lbl"><span>${cpSh.subtype === "venetian" ? (zh ? "升降高度 (Slider 1)" : "Lift Position (Slider 1)") : sub === "vertical_blind" ? (zh ? "水平拉合 (Traverse)" : "Traverse Position") : (zh ? "窗帘开合位置" : "Cover Position")}</span><strong class="js-cov-pos">${dev.position}%</strong></div>
           <input type="range" class="ha-sheet-range js-cov-pos-in" data-sheet-pos="1" min="0" max="100" value="${dev.position}" />
           <div class="ha-sheet-scenes" style="grid-template-columns:repeat(3,1fr);">
             <button type="button" class="ha-sheet-scene" data-c-pre="15">${zh ? "隐私 15%" : "Privacy 15%"}</button>
             <button type="button" class="ha-sheet-scene" data-c-pre="50">${zh ? "半开 50%" : "Half 50%"}</button>
             <button type="button" class="ha-sheet-scene" data-c-pre="100">${zh ? "全开 100%" : "Open 100%"}</button>
           </div>
-        </div>
+        </div>` : `<div style="padding:8px 12px;border-radius:12px;background:rgba(148,163,184,0.12);font-size:11.5px;color:#334155;font-weight:600;margin-bottom:8px;">${zh ? "当前配置为升降停控制（无精确百分比滑块）。" : "Configured for Up / Stop / Down transport controls (no % position slider)."}</div>`}
         ${hasTilt ? `<div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${sub === "vertical_blind" ? (zh ? "叶片旋转角度 (Vane Rotation)" : "Vane Rotation (-90°..+90°)") : (zh ? "百叶翻转角度 (Slider 2)" : "Slat Tilt (-90°..+90°)")}</span><strong class="js-cov-tilt">${tiltVal}°</strong></div>
           <input type="range" class="ha-sheet-range js-cov-tilt-in" data-sheet-tilt="1" min="-90" max="90" step="5" value="${tiltVal}" />
@@ -40117,11 +40632,29 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (fOsc) fOsc.onclick = () => { dev.oscillate = !dev.oscillate; fOsc.classList.toggle("active", dev.oscillate); fOsc.textContent = `⇄ ${zh ? "左右摇头" : "Oscillate"}: ${dev.oscillate ? "ON" : "OFF"}`; };
     const fDir = backdrop.querySelector(".js-fan-dir");
     if (fDir) fDir.onclick = () => { dev.direction = dev.direction === "forward" ? "reverse" : "forward"; fDir.textContent = `↻ ${zh ? "转向" : "Direction"}: ${dev.direction}`; };
-    const syncCovGlyph = () => { const g = backdrop.querySelector(".js-cov-glyph"); if (g) g.innerHTML = this._renderHaCoverGlyphSvg(dev); };
+    const syncCovGlyph = () => {
+      const g = backdrop.querySelector(".js-cov-glyph");
+      if (!g) return;
+      const S_g = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
+      if (S_g && typeof S_g.mlrsResolveCoverProfile === "function" && typeof S_g.mlrsRenderAnimatedCoverSvg === "function") {
+        const cpG = S_g.mlrsResolveCoverProfile(dev);
+        const tvG = Number(dev.tiltDeg || 0);
+        g.innerHTML = S_g.mlrsRenderAnimatedCoverSvg({ subtype: cpG.subtype, controlMode: cpG.controlMode, action: dev.state === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop")), openPct: dev.position, tiltMode: tvG > 15 ? "up" : (tvG < -15 ? "closed" : "view"), size: 32 });
+      } else { g.innerHTML = this._renderHaCoverGlyphSvg(dev); }
+    };
+    const cTypeBtn = backdrop.querySelector(".js-cov-type-open");
+    if (cTypeBtn) cTypeBtn.onclick = () => {
+      const S_t = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
+      if (S_t && typeof S_t.openBlindTypePickerSheet === "function") {
+        const allCovs = (this._getCuratedHaSmartDevices ? (this._getCuratedHaSmartDevices().curated || []) : []).filter((x) => x && x.kind === "cover");
+        S_t.openBlindTypePickerSheet({ device: dev, allCovers: allCovs, hass: this._hass, platform: "ha", isZh: zh, onSaved: () => { backdrop.remove(); this._openHaSmartDeviceSheet(dev, onDone); } });
+      }
+    };
     const cPos = backdrop.querySelector(".js-cov-pos-in");
-    if (cPos) cPos.oninput = (e) => { dev.position = Number(e.target.value); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); };
-    backdrop.querySelectorAll("[data-c-act]").forEach((b) => { b.onclick = () => { const a = b.getAttribute("data-c-act"); if (a === "open") dev.position = 100; else if (a === "close") dev.position = 0; if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, a + "_cover", { position: dev.position }); }; });
-    backdrop.querySelectorAll("[data-c-pre]").forEach((b) => { b.onclick = () => { dev.position = Number(b.getAttribute("data-c-pre")); if (cPos) cPos.value = String(dev.position); backdrop.querySelector(".js-cov-pos").textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); }; });
+    const cPosLbl = backdrop.querySelector(".js-cov-pos");
+    if (cPos) cPos.oninput = (e) => { dev.position = Number(e.target.value); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); };
+    backdrop.querySelectorAll("[data-c-act]").forEach((b) => { b.onclick = () => { const a = b.getAttribute("data-c-act"); if (a === "open") { dev.position = 100; dev.state = "open"; } else if (a === "close") { dev.position = 0; dev.state = "closed"; } else dev.state = "stopped"; if (cPos) cPos.value = String(dev.position); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, a + "_cover", dev.coverControlMode === "up_stop_down" ? {} : { position: dev.position }); }; });
+    backdrop.querySelectorAll("[data-c-pre]").forEach((b) => { b.onclick = () => { dev.position = Number(b.getAttribute("data-c-pre")); if (cPos) cPos.value = String(dev.position); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); }; });
     const cTilt = backdrop.querySelector(".js-cov-tilt-in");
     if (cTilt) cTilt.oninput = (e) => { dev.tiltDeg = Number(e.target.value); dev.tilt = dev.tiltDeg; backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tiltDeg: dev.tiltDeg }); };
     backdrop.querySelectorAll("[data-c-tilt]").forEach((b) => { b.onclick = () => { dev.tiltDeg = Number(b.getAttribute("data-c-tilt")); dev.tilt = dev.tiltDeg; if (cTilt) cTilt.value = String(dev.tiltDeg); backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tiltDeg: dev.tiltDeg }); }; });
@@ -45895,6 +46428,14 @@ return false;
   }
 
   connectedCallback() {
+    if (!this._onDeviceProfilesChanged) {
+      this._onDeviceProfilesChanged = () => {
+        if (this.isConnected && typeof this._renderHubOverviewCards === "function") {
+          this._renderHubOverviewCards();
+        }
+      };
+      window.addEventListener("mlrs-device-profiles-changed", this._onDeviceProfilesChanged);
+    }
     if (!this._rendered && (this._hass || this._panel)) {
       this._init();
     } else if (this._rendered) {
@@ -45913,6 +46454,9 @@ return false;
   }
 
   disconnectedCallback() {
+    if (this._onDeviceProfilesChanged) {
+      window.removeEventListener("mlrs-device-profiles-changed", this._onDeviceProfilesChanged);
+    }
     if (typeof this._wsUnsub === "function") {
       try { this._wsUnsub(); } catch (_) {}
     }
@@ -46065,6 +46609,10 @@ return false;
       if (this._hass) {
         try {
           const metaRes = await this._hass.callApi("GET", "milight_remote_studio/studio_meta");
+          const _dpPayload = (metaRes && metaRes.deviceProfiles && typeof metaRes.deviceProfiles === "object") ? metaRes.deviceProfiles : (metaRes && metaRes.studio_meta && metaRes.studio_meta.deviceProfiles && typeof metaRes.studio_meta.deviceProfiles === "object" ? metaRes.studio_meta.deviceProfiles : null);
+          if (_dpPayload && window.MiLightRemoteStudio && typeof window.MiLightRemoteStudio.mlrsHydrateDeviceProfiles === "function") {
+            window.MiLightRemoteStudio.mlrsHydrateDeviceProfiles(_dpPayload);
+          }
           if (metaRes && Array.isArray(metaRes.custom_models) && window.MiBoxerCatalog && window.MiBoxerCatalog.registerCustomModels) {
             window.MiBoxerCatalog.registerCustomModels(metaRes.custom_models);
           }
