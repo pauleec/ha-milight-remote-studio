@@ -2541,6 +2541,52 @@ class MilightTwinPageView(HomeAssistantView):
         return web.Response(text=_render_ha_twin_html(rem, expected), content_type="text/html")
 
 
+async def _async_dispatch_ha_fan_action(
+    hass: HomeAssistant,
+    eid: str,
+    speed_val: float | int | None = None,
+    preset_mode: str | None = None,
+    turn_off: bool = False,
+    speed_index: int | None = None,
+) -> str:
+    """Capability-safe HA fan dispatch: never call fan.set_percentage when !(sf & 1)."""
+    st = hass.states.get(eid)
+    attrs = st.attributes if st else {}
+    sf = int(attrs.get("supported_features") or 0)
+    presets = [str(p) for p in (attrs.get("preset_modes") or []) if p is not None and str(p) != ""]
+    pct_step = float(attrs.get("percentage_step") or 0)
+    if turn_off or (not preset_mode and speed_index is None and speed_val is not None and float(speed_val) <= 0):
+        await hass.services.async_call("fan", "turn_off", {"entity_id": eid})
+        return f"fan.turn_off {eid}"
+    if preset_mode and (sf & 8):
+        await hass.services.async_call("fan", "set_preset_mode", {"entity_id": eid, "preset_mode": str(preset_mode)})
+        return f"fan.set_preset_mode {eid}={preset_mode}"
+    if sf & 1:
+        if speed_index is not None and pct_step > 1:
+            n = max(2, min(10, int(round(100.0 / pct_step))))
+            idx = max(0, min(n, int(speed_index)))
+            if idx <= 0:
+                await hass.services.async_call("fan", "turn_off", {"entity_id": eid})
+                return f"fan.turn_off {eid}"
+            pct = 100 if idx >= n else max(1, min(100, int(round(idx * pct_step))))
+        else:
+            raw_pct = max(1.0, min(100.0, float(speed_val if speed_val is not None else 50)))
+            pct = max(1, min(100, int(round(raw_pct / pct_step) * pct_step))) if pct_step > 1 else int(round(raw_pct))
+        await hass.services.async_call("fan", "set_percentage", {"entity_id": eid, "percentage": pct})
+        return f"fan.set_percentage {eid}={pct}"
+    if (sf & 8) and presets:
+        if speed_index is not None and speed_index >= 1:
+            idx = max(0, min(len(presets) - 1, int(speed_index) - 1))
+        else:
+            sv = float(speed_val if speed_val is not None else 50)
+            idx = max(0, min(len(presets) - 1, int(round((max(1.0, min(100.0, sv)) / 100.0) * len(presets) - 0.5))))
+        chosen = presets[idx]
+        await hass.services.async_call("fan", "set_preset_mode", {"entity_id": eid, "preset_mode": chosen})
+        return f"fan.set_preset_mode {eid}={chosen}"
+    await hass.services.async_call("fan", "turn_on", {"entity_id": eid})
+    return f"fan.turn_on {eid}"
+
+
 class MilightTwinActView(HomeAssistantView):
     url = f"/api/{DOMAIN}/twin_act"
     name = f"api:{DOMAIN}:twin_act"
@@ -2596,13 +2642,24 @@ class MilightTwinActView(HomeAssistantView):
                         else:
                             await hass.services.async_call("climate", "set_temperature", {"entity_id": eid, "temperature": float(a.get("temp") or 22)})
                     elif kind == "fan":
-                        if a.get("on") is False or not (float(a.get("speed") or 0) > 0):
-                            await hass.services.async_call("fan", "turn_off", {"entity_id": eid})
-                        else:
-                            await hass.services.async_call("fan", "set_percentage", {"entity_id": eid, "percentage": max(1, min(100, int(round(float(a.get("speed") or 25)))))})
+                        f_preset = a.get("presetMode") or a.get("preset_mode")
+                        f_idx = a.get("speedIndex") if a.get("speedIndex") is not None else a.get("speed_index")
+                        f_off = (a.get("on") is False) or (not f_preset and f_idx is None and not (float(a.get("speed") or 0) > 0))
+                        await _async_dispatch_ha_fan_action(
+                            hass, eid,
+                            speed_val=a.get("speed"),
+                            preset_mode=str(f_preset) if f_preset else None,
+                            turn_off=f_off,
+                            speed_index=int(f_idx) if f_idx is not None else None,
+                        )
                     elif kind == "light":
-                        if a.get("on") is False or not (float(a.get("bri") or 0) > 0):
+                        st_l = hass.states.get(eid)
+                        l_modes = [str(m).lower() for m in ((st_l.attributes.get("supported_color_modes") or []) if st_l else [])]
+                        l_onoff_only = bool(l_modes) and all(m == "onoff" for m in l_modes)
+                        if a.get("on") is False or (not l_onoff_only and not (float(a.get("bri") or 0) > 0)):
                             await hass.services.async_call("light", "turn_off", {"entity_id": eid})
+                        elif l_onoff_only:
+                            await hass.services.async_call("light", "turn_on", {"entity_id": eid})
                         else:
                             await hass.services.async_call("light", "turn_on", {"entity_id": eid, "brightness_pct": max(1, min(100, int(round(float(a.get("bri") or 30)))))})
                     elif kind in ("gate", "lock"):
@@ -2618,7 +2675,7 @@ class MilightTwinActView(HomeAssistantView):
             except Exception:
                 pass
             return self.json({"ok": True, "dispatched": ", ".join(dispatched) or str(body.get("sceneId") or "smart_scene"), "state": body.get("state")})
-        if action in ("open_cover", "stop_cover", "close_cover", "set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "volume", "ac", "brightness", "kelvin", "hue", "saturation") and body.get("targetId"):
+        if action in ("open_cover", "stop_cover", "close_cover", "set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "fan_preset", "fan_direction", "fan_oscillate", "volume", "ac", "brightness", "kelvin", "hue", "saturation") and body.get("targetId"):
             target_id = str(body.get("targetId") or "")
             target_hint = str(body.get("targetHint") or "")
             try:
@@ -2643,7 +2700,13 @@ class MilightTwinActView(HomeAssistantView):
                     elif action == "tilt":
                         await hass.services.async_call("cover", "set_cover_tilt_position", {"entity_id": target_id, "tilt_position": int(out_val)})
                     elif action == "fan":
-                        await hass.services.async_call("fan", "set_percentage", {"entity_id": target_id, "percentage": int(out_val)})
+                        dispatched.append(await _async_dispatch_ha_fan_action(hass, target_id, speed_val=out_val, preset_mode=body.get("presetMode") or None, speed_index=body.get("speedIndex")))
+                    elif action == "fan_preset":
+                        dispatched.append(await _async_dispatch_ha_fan_action(hass, target_id, preset_mode=str(body.get("presetMode") or val or ""), turn_off=(not (body.get("presetMode") or val))))
+                    elif action == "fan_direction":
+                        await hass.services.async_call("fan", "set_direction", {"entity_id": target_id, "direction": str(body.get("direction") or val or "forward")})
+                    elif action == "fan_oscillate":
+                        await hass.services.async_call("fan", "oscillate", {"entity_id": target_id, "oscillating": bool(body.get("oscillating") if body.get("oscillating") is not None else val)})
                     elif action == "volume":
                         await hass.services.async_call("media_player", "volume_set", {"entity_id": target_id, "volume_level": round(float(out_val) / 100.0, 2)})
                     elif action == "ac":
@@ -2896,7 +2959,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w57_2_{h}"
+            return raw, f"w58_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3751,7 +3814,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w57_2_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w58_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,

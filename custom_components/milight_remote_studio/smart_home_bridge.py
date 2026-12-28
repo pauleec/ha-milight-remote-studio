@@ -387,14 +387,18 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         fan_presets = list(st.attributes.get("preset_modes") or []) if domain == "fan" else []
         fan_pct_step = float(st.attributes.get("percentage_step") or 0) if domain == "fan" else 0.0
         fan_speed_count = (
-            max(2, min(12, int(round(100.0 / fan_pct_step)))) if fan_pct_step > 0
-            else (len(fan_presets) if fan_presets else 6)
+            max(2, min(12, int(round(100.0 / fan_pct_step)))) if (fan_sup_pct and fan_pct_step > 0)
+            else (len(fan_presets) if fan_presets else None)
         ) if domain == "fan" else None
         is_virt_3d = bool(
-            eid.startswith(("cover.miboxer_3d_", "cover.twincraft_", "light.miboxer_3d_", "light.twincraft_", "fan.miboxer_3d_", "fan.twincraft_", "climate.miboxer_3d_", "climate.twincraft_", "switch.miboxer_3d_", "switch.twincraft_", "lock.miboxer_3d_", "lock.twincraft_"))
-            or source in ("alexa_sh", "google_sh")
-            or re.search(r"^\[(Virtual|TwinCraft|ASH|GSH)\]", friendly, re.I)
-            or re.search(r"^(light|cover|fan|climate|switch|lock|humidifier)\.(ash|gsh)_", eid, re.I)
+            eid.startswith(("cover.miboxer_3d_", "cover.twincraft_", "light.miboxer_3d_", "light.twincraft_", "fan.miboxer_3d_", "fan.twincraft_", "climate.miboxer_3d_", "climate.twincraft_", "switch.miboxer_3d_", "switch.twincraft_", "lock.miboxer_3d_", "lock.twincraft_", "valve.miboxer_3d_", "valve.twincraft_", "media_player.miboxer_3d_", "media_player.twincraft_"))
+            or re.search(r"(?:^|_)virtual_z\d|(?:^|\.)virtual_", eid, re.I)
+            or re.search(r"^\[(Virtual|TwinCraft|3D|Showcase|HB Showcase)\]", friendly, re.I)
+        )
+        is_voice_bridge = bool(
+            source in ("alexa_sh", "google_sh")
+            or re.search(r"^\[(ASH|GSH|Alexa)\]", friendly, re.I)
+            or re.search(r"^(light|cover|fan|climate|switch|lock|humidifier|media_player)\.(ash|gsh|alexa)_", eid, re.I)
         )
         is_miboxer_light = bool(
             domain == "light" and (
@@ -428,7 +432,7 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
                 other_reason = "hidden_or_disabled"
             elif domain == "switch" and (parent_eid or bool(parent_doms)):
                 other_reason = "child_sub_setting"
-            elif platform == "alexa_devices" or _OTHER_ASSISTANT_RE.search(f"{eid} {friendly}"):
+            elif platform == "alexa_devices" or is_voice_bridge or _OTHER_ASSISTANT_RE.search(f"{eid} {friendly}"):
                 other_reason = "voice_assistant"
             elif _OTHER_HELPER_RE.search(f"{eid} {friendly}"):
                 other_reason = "helper_toggle"
@@ -459,6 +463,29 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         else:
             curated_rank = 20
 
+        _cap_keys = (
+            "supported_features", "device_class", "preset_modes", "preset_mode",
+            "percentage", "percentage_step", "oscillating", "direction",
+            "supported_color_modes", "color_mode", "min_color_temp_kelvin",
+            "max_color_temp_kelvin", "color_temp_kelvin", "brightness",
+            "rgb_color", "hs_color", "effect_list", "effect",
+            "current_position", "current_tilt_position",
+            "hvac_modes", "fan_modes", "fan_mode", "swing_modes", "swing_mode",
+            "min_temp", "max_temp", "target_temp_step", "current_temperature",
+            "temperature", "humidity", "current_humidity",
+            "volume_level", "is_volume_muted", "source_list", "source", "media_title",
+        )
+        _safe_attrs: dict[str, Any] = {}
+        for _ck in _cap_keys:
+            if _ck in st.attributes and st.attributes.get(_ck) is not None:
+                _cv = st.attributes.get(_ck)
+                if isinstance(_cv, (str, int, float, bool)):
+                    _safe_attrs[_ck] = _cv
+                elif isinstance(_cv, (list, tuple)):
+                    _safe_attrs[_ck] = [str(x) if not isinstance(x, (str, int, float, bool)) else x for x in _cv]
+                else:
+                    _safe_attrs[_ck] = str(_cv)
+
         t_rec: dict[str, Any] = {
             "key": eid,
             "entity_id": eid,
@@ -471,9 +498,11 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "sourceBadge": badge,
             "state": s_val,
             "statusBadge": badge_state,
+            "device_class": st.attributes.get("device_class") or "",
             "supported_features": sup_feat,
             "supports_set_position": supports_set_pos,
             "is_timed_rf_default": (domain == "cover" and not supports_set_pos),
+            "attributes": _safe_attrs,
             "isVirtual3d": is_virt_3d,
             "is_miboxer_light": is_miboxer_light,
             "device_id": dev_id,
@@ -493,21 +522,44 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         if domain == "fan":
             t_rec["supports_set_percentage"] = fan_sup_pct
             t_rec["supports_preset_mode"] = fan_sup_preset
-            t_rec["percentage_step"] = fan_pct_step or round(100.0 / (fan_speed_count or 6), 2)
+            t_rec["supports_oscillate"] = bool(sup_feat & 2)
+            t_rec["supports_direction"] = bool(sup_feat & 4)
+            t_rec["percentage_step"] = fan_pct_step if fan_pct_step > 0 else None
             t_rec["speed_count"] = fan_speed_count
             t_rec["preset_modes"] = fan_presets
+            t_rec["preset_mode"] = st.attributes.get("preset_mode")
+            t_rec["oscillating"] = st.attributes.get("oscillating")
+            t_rec["direction"] = st.attributes.get("direction")
             t_rec["percentage"] = st.attributes.get("percentage")
         elif domain == "cover":
             t_rec["current_position"] = st.attributes.get("current_position")
+            t_rec["current_tilt_position"] = st.attributes.get("current_tilt_position")
+            t_rec["supports_stop"] = bool(sup_feat & 8)
+            t_rec["supports_tilt"] = bool(sup_feat & (16 | 32 | 128))
+        elif domain == "light":
+            for _lk in ("supported_color_modes", "color_mode", "min_color_temp_kelvin", "max_color_temp_kelvin", "color_temp_kelvin", "brightness", "rgb_color", "hs_color", "effect_list", "effect"):
+                if _lk in _safe_attrs:
+                    t_rec[_lk] = _safe_attrs[_lk]
         elif domain == "climate":
             t_rec["current_temperature"] = st.attributes.get("current_temperature")
             t_rec["temperature"] = st.attributes.get("temperature")
             t_rec["hvac_mode"] = s_val
+            for _ck2 in ("hvac_modes", "fan_modes", "fan_mode", "swing_modes", "swing_mode", "min_temp", "max_temp", "target_temp_step"):
+                if _ck2 in _safe_attrs:
+                    t_rec[_ck2] = _safe_attrs[_ck2]
+            if "current_humidity" in _safe_attrs:
+                t_rec["humidity"] = _safe_attrs["current_humidity"]
+            elif "humidity" in _safe_attrs:
+                t_rec["humidity"] = _safe_attrs["humidity"]
         elif domain == "media_player":
             t_rec["volume_level"] = vol_pct
             t_rec["is_volume_muted"] = is_muted
             t_rec["media_title"] = st.attributes.get("media_title")
             t_rec["media_source"] = st.attributes.get("source")
+            if "source_list" in _safe_attrs:
+                t_rec["source_list"] = _safe_attrs["source_list"]
+            if "source" in _safe_attrs:
+                t_rec["source_active"] = _safe_attrs["source"]
         elif domain == "select":
             opts = list(st.attributes.get("options") or [])
             t_rec["options"] = opts
