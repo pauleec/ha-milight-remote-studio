@@ -26874,25 +26874,30 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     info = info || {};
     opts = opts || {};
     const zh = Boolean(opts.isZh);
-    const svg32 = _mlrsMediaArtFallbackSvg(Boolean(info.isTv), 32);
+    const svg36 = _mlrsMediaArtFallbackSvg(Boolean(info.isTv), 36);
+    const imgLock = 'width:36px;height:36px;min-width:36px;max-width:36px;min-height:36px;max-height:36px;flex:0 0 36px;aspect-ratio:1/1;object-fit:cover;border-radius:8px;display:block;';
     const artHtml = info.artUrl
-      ? `<img class="mlrs-np-img" src="${_wFxEsc(info.artUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='inline-flex';" /><span class="mlrs-np-fb" style="display:none">${svg32}</span>`
-      : `<span class="mlrs-np-fb" style="display:inline-flex">${svg32}</span>`;
+      ? `<img class="mlrs-np-img" src="${_wFxEsc(info.artUrl)}" alt="" width="36" height="36" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="${imgLock}" onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='inline-flex';" /><span class="mlrs-np-fb" style="display:none;width:36px;height:36px;flex:0 0 36px;align-items:center;justify-content:center;">${svg36}</span>`
+      : `<span class="mlrs-np-fb" style="display:inline-flex;width:36px;height:36px;flex:0 0 36px;align-items:center;justify-content:center;">${svg36}</span>`;
     const cls = info.isPlaying ? 'is-playing' : ((info.isIdle && !info.hasMetadata) ? 'is-idle' : 'is-paused');
-    const aria = `${info.primaryText || (zh ? '媒体播放器' : 'Media Player')}${info.secondaryText ? ' — ' + info.secondaryText : ''}`;
-    const grpHtml = info.extraRooms > 0
-      ? `<span class="mlrs-np-grp" data-np-group-badge="1" title="${_wFxEsc(info.groupSummary || '')}">🔗 +${info.extraRooms}</span>`
+    const aria = `${info.primaryText || (zh ? '媒体播放器' : 'Media Player')}${info.secondaryText ? ' — ' + info.secondaryText : ''}${info.extraRooms > 0 ? ' (+' + info.extraRooms + ')' : ''}`;
+    const grpInline = info.extraRooms > 0
+      ? `<span class="mlrs-np-grp-inline" data-np-group-badge="1" title="${_wFxEsc(info.groupSummary || '')}">🔗+${info.extraRooms}</span>`
       : '';
+    const subParts = [];
+    if (info.secondaryText) subParts.push(_wFxEsc(info.secondaryText));
+    if (grpInline) subParts.push(grpInline);
+    const subHtml = subParts.join(' · ');
     const eqHtml = info.isPlaying
-      ? `<span class="mlrs-np-eq" data-np-eq="1" aria-hidden="true"><i></i><i></i><i></i></span>`
+      ? `<span class="mlrs-np-eq" data-np-eq="1" aria-hidden="true" style="flex:0 0 12px;width:12px;height:14px;display:inline-flex;align-items:flex-end;justify-content:center;gap:2px;"><i></i><i></i><i></i></span>`
       : '';
-    return `<button type="button" class="mlrs-np-pill ${cls}" data-now-playing-pill="1" data-np-state="${_wFxEsc(info.stateLow || 'idle')}" aria-label="${_wFxEsc(aria)}">
-      <span class="mlrs-np-art" data-np-art="1">${artHtml}</span>
-      <span class="mlrs-np-meta">
-        <span class="mlrs-np-title" data-np-title="1">${_wFxEsc(info.primaryText || (zh ? '待机' : 'Idle'))}</span>
-        <span class="mlrs-np-sub" data-np-sub="1">${_wFxEsc(info.secondaryText || '')}</span>
+    return `<button type="button" class="mlrs-np-pill ${cls}" data-now-playing-pill="1" data-np-state="${_wFxEsc(info.stateLow || 'idle')}" aria-label="${_wFxEsc(aria)}" style="display:flex;flex-direction:row;align-items:center;gap:8px;width:100%;max-width:100%;min-width:0;height:46px;min-height:46px;max-height:48px;padding:5px 8px 5px 5px;margin:2px 0 2px;border-radius:12px;overflow:hidden;box-sizing:border-box;text-align:left;position:relative;cursor:pointer;">
+      <span class="mlrs-np-art" data-np-art="1" style="width:36px;height:36px;min-width:36px;max-width:36px;min-height:36px;max-height:36px;flex:0 0 36px;border-radius:8px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,23,42,0.14);">${artHtml}</span>
+      <span class="mlrs-np-meta" style="flex:1 1 0%;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:left;">
+        <span class="mlrs-np-title" data-np-title="1" style="font-size:12px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">${_wFxEsc(info.primaryText || (zh ? '待机' : 'Idle'))}</span>
+        <span class="mlrs-np-sub" data-np-sub="1" style="font-size:10.5px;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;">${subHtml}</span>
       </span>
-      ${(grpHtml || eqHtml) ? `<span class="mlrs-np-badges">${grpHtml}${eqHtml}</span>` : ''}
+      ${eqHtml}
     </button>`;
   }
 
@@ -26901,9 +26906,10 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     opts = opts || {};
     const zh = Boolean(opts.isZh);
     const svg88 = _mlrsMediaArtFallbackSvg(Boolean(info.isTv), 88);
+    const heroImgLock = 'width:88px;height:88px;min-width:88px;max-width:88px;min-height:88px;max-height:88px;flex:0 0 88px;aspect-ratio:1/1;object-fit:cover;border-radius:14px;display:block;';
     const artHtml = info.artUrl
-      ? `<img class="mlrs-np-img" src="${_wFxEsc(info.artUrl)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='inline-flex';" /><span class="mlrs-np-fb" style="display:none">${svg88}</span>`
-      : `<span class="mlrs-np-fb" style="display:inline-flex">${svg88}</span>`;
+      ? `<img class="mlrs-np-img" src="${_wFxEsc(info.artUrl)}" alt="" width="88" height="88" decoding="async" referrerpolicy="no-referrer" style="${heroImgLock}" onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='inline-flex';" /><span class="mlrs-np-fb" style="display:none;width:88px;height:88px;flex:0 0 88px;align-items:center;justify-content:center;">${svg88}</span>`
+      : `<span class="mlrs-np-fb" style="display:inline-flex;width:88px;height:88px;flex:0 0 88px;align-items:center;justify-content:center;">${svg88}</span>`;
     const albumParts = [];
     if (info.album && info.album !== info.title) albumParts.push(info.album);
     if (info.source && info.source !== info.title && info.source !== info.album) albumParts.push(info.source);
@@ -26912,9 +26918,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     const grpHtml = info.extraRooms > 0
       ? `<div class="mlrs-np-hero-grp" data-hero-group="1" title="${_wFxEsc(memberTip)}">🔗 ${_wFxEsc(info.groupSummary)}</div>`
       : '';
-    return `<div class="mlrs-np-hero" data-media-hero="1">
-      <div class="mlrs-np-hero-art">${artHtml}</div>
-      <div class="mlrs-np-hero-meta">
+    return `<div class="mlrs-np-hero" data-media-hero="1" style="display:flex;flex-direction:row;align-items:center;gap:12px;min-width:0;box-sizing:border-box;">
+      <div class="mlrs-np-hero-art" style="width:88px;height:88px;min-width:88px;max-width:88px;min-height:88px;max-height:88px;flex:0 0 88px;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;">${artHtml}</div>
+      <div class="mlrs-np-hero-meta" style="flex:1 1 0%;min-width:0;display:flex;flex-direction:column;gap:3px;">
         <div class="mlrs-np-hero-title" data-hero-title="1">${_wFxEsc(info.primaryText || (zh ? '待机' : 'Idle'))}</div>
         ${info.artist ? `<div class="mlrs-np-hero-artist" data-hero-artist="1">${_wFxEsc(info.artist)}</div>` : `<div class="mlrs-np-hero-artist" data-hero-artist="1" style="opacity:.65">${_wFxEsc(info.secondaryText || '')}</div>`}
         ${albumLine ? `<div class="mlrs-np-hero-album" data-hero-album="1">${_wFxEsc(albumLine)}</div>` : ''}
@@ -41268,88 +41274,121 @@ class MilightRemoteStudioPanel extends HTMLElement {
       }
       .ha-sd-toast-warn { background: rgba(146, 64, 14, 0.95); border-color: rgba(251, 191, 36, 0.65); color: #fffbeb; }
       .ha-sd-toast-error { background: rgba(153, 27, 27, 0.96); border-color: rgba(248, 113, 113, 0.68); color: #fef2f2; }
-      /* Wave 60: Sonos / Media What's Playing Pill + Hero Sheet */
+      /* Wave 60.1: Mobbin 46px Horizontal Mini-Player Pill + 88px Hero Sheet */
       @keyframes mlrsNpEq { 0%, 100% { height: 4px; } 50% { height: 12px; } }
-      @media (max-width: 520px) {
-        .app-shell .ha-lt-card.dev-kind-media,
-        .lg-smart-card.dev-kind-media { grid-column: 1 / -1 !important; }
+      .app-shell .ha-lt-card.dev-kind-media,
+      .lg-smart-card.dev-kind-media { padding-top: 8px !important; padding-bottom: 8px !important; gap: 3px !important; }
+      .app-shell .ha-lt-card.dev-kind-media .ha-lt-hdr,
+      .lg-smart-card.dev-kind-media .ha-lt-hdr {
+        flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important;
+        margin: 0 !important; gap: 4px !important; min-height: 36px !important;
       }
+      .app-shell .ha-lt-card.dev-kind-media .ha-lt-title-wrap,
+      .lg-smart-card.dev-kind-media .ha-lt-title-wrap {
+        flex: 1 1 0% !important; min-width: 0 !important; overflow: hidden !important;
+      }
+      .app-shell .ha-lt-card.dev-kind-media .js-sd-stat,
+      .lg-smart-card.dev-kind-media .js-sd-stat {
+        display: block !important; font-size: 10px !important; white-space: nowrap !important;
+        overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      @media (max-width: 480px) {
+        .app-shell .ha-lt-card.dev-kind-media button.mlrs-tune-btn,
+        .lg-smart-card.dev-kind-media button.hb-tune-btn {
+          width: 30px !important; height: 30px !important; min-width: 30px !important; min-height: 30px !important; padding: 0 !important; font-size: 12px !important;
+        }
+        .app-shell .ha-lt-card.dev-kind-media button.ha-pwr-pill.bulb-orb,
+        .lg-smart-card.dev-kind-media button.ha-pwr-pill.bulb-orb {
+          width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+        }
+      }
+      .app-shell .ha-lt-card.dev-kind-media .ha-lt-title-top,
+      .lg-smart-card.dev-kind-media .ha-lt-title-top { margin-bottom: 1px !important; line-height: 1.15 !important; }
+      .app-shell .ha-lt-card.dev-kind-media .lg-sd-quick-row,
+      .lg-smart-card.dev-kind-media .lg-sd-quick-row { margin-top: 2px !important; }
+      .app-shell .ha-lt-card.dev-kind-media .lg-mob-scrub-bar,
+      .lg-smart-card.dev-kind-media .lg-mob-scrub-bar { margin-top: 4px !important; }
       .app-shell .ha-lt-card button.mlrs-np-pill,
       button.mlrs-np-pill {
-        position: relative; z-index: 2; display: flex !important; align-items: center !important; gap: 9px !important;
-        width: 100% !important; max-width: 100% !important; min-width: 0 !important; min-height: 46px !important;
-        padding: 6px 9px !important; margin: 6px 0 7px !important;
+        position: relative !important; z-index: 2; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 8px !important;
+        width: 100% !important; max-width: 100% !important; min-width: 0 !important; height: 46px !important; min-height: 46px !important; max-height: 48px !important;
+        padding: 5px 8px 5px 5px !important; margin: 2px 0 2px !important;
         border-radius: 12px !important; box-sizing: border-box !important; cursor: pointer !important; text-align: left !important;
-        border: 1px solid rgba(2, 132, 199, 0.28) !important;
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(224, 242, 254, 0.70)) !important;
-        color: #0f172a !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+        border: 1px solid rgba(14, 165, 233, 0.22) !important;
+        background: rgba(241, 245, 249, 0.78) !important;
+        color: #0f172a !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
         overflow: hidden !important; -webkit-tap-highlight-color: transparent;
       }
       .app-shell .ha-lt-card button.mlrs-np-pill:active,
       button.mlrs-np-pill:active { transform: scale(0.988); }
       .app-shell .ha-lt-card button.mlrs-np-pill.is-idle,
       button.mlrs-np-pill.is-idle {
-        opacity: 0.92 !important; border-color: rgba(148, 163, 184, 0.36) !important;
-        background: rgba(248, 250, 252, 0.78) !important;
+        opacity: 0.90 !important; border-color: rgba(148, 163, 184, 0.30) !important;
+        background: rgba(241, 245, 249, 0.62) !important;
       }
       .app-shell .ha-lt-card button.mlrs-np-pill.is-playing,
       button.mlrs-np-pill.is-playing {
-        border-color: rgba(2, 132, 199, 0.44) !important;
-        background: linear-gradient(135deg, rgba(240, 249, 255, 0.92), rgba(186, 230, 253, 0.68)) !important;
+        border-color: rgba(14, 165, 233, 0.36) !important;
+        background: linear-gradient(135deg, rgba(241, 245, 249, 0.86), rgba(224, 242, 254, 0.72)) !important;
       }
       .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill,
       .theme-evening button.mlrs-np-pill,
       html.theme-evening button.mlrs-np-pill,
       html.dark button.mlrs-np-pill {
-        border-color: rgba(56, 189, 248, 0.34) !important;
-        background: linear-gradient(135deg, rgba(15, 28, 48, 0.86), rgba(12, 42, 74, 0.72)) !important;
-        color: #f8fafc !important; box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.16) !important;
+        border-color: rgba(56, 189, 248, 0.28) !important;
+        background: rgba(15, 23, 42, 0.62) !important;
+        color: #f8fafc !important; box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
       }
       .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill.is-idle,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill.is-idle,
       html.theme-evening button.mlrs-np-pill.is-idle,
       html.dark button.mlrs-np-pill.is-idle {
-        background: rgba(15, 28, 48, 0.64) !important; border-color: rgba(148, 163, 184, 0.30) !important;
+        background: rgba(15, 23, 42, 0.48) !important; border-color: rgba(148, 163, 184, 0.24) !important;
       }
       .mlrs-np-art {
-        width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; overflow: hidden;
-        display: inline-flex; align-items: center; justify-content: center;
-        background: rgba(2, 132, 199, 0.12); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+        width: 36px !important; height: 36px !important; min-width: 36px !important; max-width: 36px !important; min-height: 36px !important; max-height: 36px !important;
+        flex: 0 0 36px !important; border-radius: 8px !important; overflow: hidden !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        background: rgba(14, 165, 233, 0.12) !important; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
       }
-      .mlrs-np-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      .mlrs-np-fb { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
-      .mlrs-np-meta { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+      .mlrs-np-art img.mlrs-np-img, .mlrs-np-img {
+        width: 36px !important; height: 36px !important; min-width: 36px !important; max-width: 36px !important; min-height: 36px !important; max-height: 36px !important;
+        flex: 0 0 36px !important; aspect-ratio: 1 / 1; object-fit: cover !important; border-radius: 8px !important; display: block;
+      }
+      .mlrs-np-fb { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 36px; }
+      .mlrs-np-meta { flex: 1 1 0% !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; justify-content: center !important; gap: 1px !important; overflow: hidden !important; }
       .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
       button.mlrs-np-pill .mlrs-np-title {
-        font-size: 12px !important; font-weight: 800 !important; line-height: 1.25 !important;
+        font-size: 12px !important; font-weight: 700 !important; line-height: 1.25 !important; display: block !important;
         color: #0f172a !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
       }
       .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
       button.mlrs-np-pill .mlrs-np-sub {
-        font-size: 11px !important; font-weight: 600 !important; line-height: 1.2 !important;
-        color: #334155 !important; opacity: 1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+        font-size: 10.5px !important; font-weight: 500 !important; line-height: 1.25 !important; display: block !important;
+        color: #475569 !important; opacity: 1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
       }
       .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
       .theme-evening button.mlrs-np-pill .mlrs-np-title,
       html.theme-evening button.mlrs-np-pill .mlrs-np-title,
       html.dark button.mlrs-np-pill .mlrs-np-title { color: #f8fafc !important; }
       .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
       .theme-evening button.mlrs-np-pill .mlrs-np-sub,
       html.theme-evening button.mlrs-np-pill .mlrs-np-sub,
       html.dark button.mlrs-np-pill .mlrs-np-sub { color: #cbd5e1 !important; opacity: 1 !important; }
-      .mlrs-np-badges { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-      .mlrs-np-grp {
-        font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 999px;
-        background: rgba(2, 132, 199, 0.15); color: #0369a1; white-space: nowrap; flex-shrink: 0;
-      }
-      .theme-evening .mlrs-np-grp, html.dark .mlrs-np-grp { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
-      .mlrs-np-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex-shrink: 0; }
+      .mlrs-np-grp-inline { font-size: 10px; font-weight: 700; color: #0369a1; white-space: nowrap; }
+      .theme-evening .mlrs-np-grp-inline, .app-shell.theme-evening .mlrs-np-grp-inline, html.dark .mlrs-np-grp-inline { color: #7dd3fc; }
+      .mlrs-np-eq { display: inline-flex !important; align-items: flex-end !important; justify-content: center !important; gap: 2px !important; flex: 0 0 12px !important; width: 12px !important; height: 14px !important; }
       .mlrs-np-eq i { display: block; width: 2.5px; height: 6px; border-radius: 2px; background: #0284c7; animation: mlrsNpEq 0.9s ease-in-out infinite; }
       .mlrs-np-eq i:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.75s; }
       .mlrs-np-eq i:nth-child(3) { animation-delay: 0.4s; animation-duration: 1.05s; }
-      .theme-evening .mlrs-np-eq i, html.dark .mlrs-np-eq i { background: #38bdf8; }
+      .theme-evening .mlrs-np-eq i, .app-shell.theme-evening .mlrs-np-eq i, html.dark .mlrs-np-eq i { background: #38bdf8; }
+      @media (max-width: 340px) { .mlrs-np-eq { display: none !important; } }
       @media (prefers-reduced-motion: reduce) { .mlrs-np-eq i { animation: none !important; height: 8px !important; } }
       .mlrs-np-hero {
-        display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 12px;
+        display: flex !important; flex-direction: row !important; align-items: center !important; gap: 12px !important; padding: 10px; margin-bottom: 12px;
         border-radius: 16px; border: 1px solid rgba(14, 165, 233, 0.26);
         background: linear-gradient(135deg, rgba(240, 249, 255, 0.78), rgba(224, 242, 254, 0.48));
         box-sizing: border-box; min-width: 0;
@@ -41359,10 +41398,16 @@ class MilightRemoteStudioPanel extends HTMLElement {
         background: linear-gradient(135deg, rgba(15, 28, 48, 0.80), rgba(12, 42, 74, 0.56));
       }
       .mlrs-np-hero-art {
-        width: 88px; height: 88px; border-radius: 14px; flex-shrink: 0; overflow: hidden;
-        display: flex; align-items: center; justify-content: center;
+        width: 88px !important; height: 88px !important; min-width: 88px !important; max-width: 88px !important; min-height: 88px !important; max-height: 88px !important;
+        flex: 0 0 88px !important; border-radius: 14px !important; overflow: hidden !important;
+        display: flex !important; align-items: center !important; justify-content: center !important;
         background: rgba(2, 132, 199, 0.14); box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.32);
       }
+      .mlrs-np-hero-art img.mlrs-np-img {
+        width: 88px !important; height: 88px !important; min-width: 88px !important; max-width: 88px !important; min-height: 88px !important; max-height: 88px !important;
+        flex: 0 0 88px !important; aspect-ratio: 1 / 1; object-fit: cover !important; border-radius: 14px !important; display: block;
+      }
+      .mlrs-np-hero-art .mlrs-np-fb { width: 88px !important; height: 88px !important; flex: 0 0 88px !important; }
       .mlrs-np-hero-meta { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
       .mlrs-np-hero-title {
         font-size: 15px; font-weight: 800; line-height: 1.25;
@@ -43728,6 +43773,140 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .lg-eq-svg.is-playing .eq-b1 { transform-origin: 6.5px 19px; animation: haEqPulse 0.9s ease-in-out infinite; }
         .lg-eq-svg.is-playing .eq-b2 { transform-origin: 12px 19px; animation: haEqPulse 0.72s ease-in-out infinite; }
         .lg-eq-svg.is-playing .eq-b3 { transform-origin: 17.5px 19px; animation: haEqPulse 1.08s ease-in-out infinite; }
+      /* Wave 60.1: Mobbin 46px Horizontal Mini-Player Pill + 88px Hero Sheet */
+      @keyframes mlrsNpEq { 0%, 100% { height: 4px; } 50% { height: 12px; } }
+      .app-shell .ha-lt-card.dev-kind-media,
+      .lg-smart-card.dev-kind-media { padding-top: 8px !important; padding-bottom: 8px !important; gap: 3px !important; }
+      .app-shell .ha-lt-card.dev-kind-media .ha-lt-hdr,
+      .lg-smart-card.dev-kind-media .ha-lt-hdr {
+        flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important;
+        margin: 0 !important; gap: 4px !important; min-height: 36px !important;
+      }
+      .app-shell .ha-lt-card.dev-kind-media .ha-lt-title-wrap,
+      .lg-smart-card.dev-kind-media .ha-lt-title-wrap {
+        flex: 1 1 0% !important; min-width: 0 !important; overflow: hidden !important;
+      }
+      .app-shell .ha-lt-card.dev-kind-media .js-sd-stat,
+      .lg-smart-card.dev-kind-media .js-sd-stat {
+        display: block !important; font-size: 10px !important; white-space: nowrap !important;
+        overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      @media (max-width: 480px) {
+        .app-shell .ha-lt-card.dev-kind-media button.mlrs-tune-btn,
+        .lg-smart-card.dev-kind-media button.hb-tune-btn {
+          width: 30px !important; height: 30px !important; min-width: 30px !important; min-height: 30px !important; padding: 0 !important; font-size: 12px !important;
+        }
+        .app-shell .ha-lt-card.dev-kind-media button.ha-pwr-pill.bulb-orb,
+        .lg-smart-card.dev-kind-media button.ha-pwr-pill.bulb-orb {
+          width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important;
+        }
+      }
+      .app-shell .ha-lt-card.dev-kind-media .ha-lt-title-top,
+      .lg-smart-card.dev-kind-media .ha-lt-title-top { margin-bottom: 1px !important; line-height: 1.15 !important; }
+      .app-shell .ha-lt-card.dev-kind-media .lg-sd-quick-row,
+      .lg-smart-card.dev-kind-media .lg-sd-quick-row { margin-top: 2px !important; }
+      .app-shell .ha-lt-card.dev-kind-media .lg-mob-scrub-bar,
+      .lg-smart-card.dev-kind-media .lg-mob-scrub-bar { margin-top: 4px !important; }
+      .app-shell .ha-lt-card button.mlrs-np-pill,
+      button.mlrs-np-pill {
+        position: relative !important; z-index: 2; display: flex !important; flex-direction: row !important; align-items: center !important; gap: 8px !important;
+        width: 100% !important; max-width: 100% !important; min-width: 0 !important; height: 46px !important; min-height: 46px !important; max-height: 48px !important;
+        padding: 5px 8px 5px 5px !important; margin: 2px 0 2px !important;
+        border-radius: 12px !important; box-sizing: border-box !important; cursor: pointer !important; text-align: left !important;
+        border: 1px solid rgba(14, 165, 233, 0.22) !important;
+        background: rgba(241, 245, 249, 0.78) !important;
+        color: #0f172a !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90) !important;
+        overflow: hidden !important; -webkit-tap-highlight-color: transparent;
+      }
+      .app-shell .ha-lt-card button.mlrs-np-pill:active,
+      button.mlrs-np-pill:active { transform: scale(0.988); }
+      .app-shell .ha-lt-card button.mlrs-np-pill.is-idle,
+      button.mlrs-np-pill.is-idle {
+        opacity: 0.90 !important; border-color: rgba(148, 163, 184, 0.30) !important;
+        background: rgba(241, 245, 249, 0.62) !important;
+      }
+      .app-shell .ha-lt-card button.mlrs-np-pill.is-playing,
+      button.mlrs-np-pill.is-playing {
+        border-color: rgba(14, 165, 233, 0.36) !important;
+        background: linear-gradient(135deg, rgba(241, 245, 249, 0.86), rgba(224, 242, 254, 0.72)) !important;
+      }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill,
+      .theme-evening button.mlrs-np-pill,
+      html.theme-evening button.mlrs-np-pill,
+      html.dark button.mlrs-np-pill {
+        border-color: rgba(56, 189, 248, 0.28) !important;
+        background: rgba(15, 23, 42, 0.62) !important;
+        color: #f8fafc !important; box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.14) !important;
+      }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill.is-idle,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill.is-idle,
+      html.theme-evening button.mlrs-np-pill.is-idle,
+      html.dark button.mlrs-np-pill.is-idle {
+        background: rgba(15, 23, 42, 0.48) !important; border-color: rgba(148, 163, 184, 0.24) !important;
+      }
+      .mlrs-np-art {
+        width: 36px !important; height: 36px !important; min-width: 36px !important; max-width: 36px !important; min-height: 36px !important; max-height: 36px !important;
+        flex: 0 0 36px !important; border-radius: 8px !important; overflow: hidden !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important;
+        background: rgba(14, 165, 233, 0.12) !important; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
+      }
+      .mlrs-np-art img.mlrs-np-img, .mlrs-np-img {
+        width: 36px !important; height: 36px !important; min-width: 36px !important; max-width: 36px !important; min-height: 36px !important; max-height: 36px !important;
+        flex: 0 0 36px !important; aspect-ratio: 1 / 1; object-fit: cover !important; border-radius: 8px !important; display: block;
+      }
+      .mlrs-np-fb { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 36px; }
+      .mlrs-np-meta { flex: 1 1 0% !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; justify-content: center !important; gap: 1px !important; overflow: hidden !important; }
+      .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
+      button.mlrs-np-pill .mlrs-np-title {
+        font-size: 12px !important; font-weight: 700 !important; line-height: 1.25 !important; display: block !important;
+        color: #0f172a !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
+      button.mlrs-np-pill .mlrs-np-sub {
+        font-size: 10.5px !important; font-weight: 500 !important; line-height: 1.25 !important; display: block !important;
+        color: #475569 !important; opacity: 1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
+      .theme-evening button.mlrs-np-pill .mlrs-np-title,
+      html.theme-evening button.mlrs-np-pill .mlrs-np-title,
+      html.dark button.mlrs-np-pill .mlrs-np-title { color: #f8fafc !important; }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
+      .app-shell.theme-evening .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
+      .theme-evening button.mlrs-np-pill .mlrs-np-sub,
+      html.theme-evening button.mlrs-np-pill .mlrs-np-sub,
+      html.dark button.mlrs-np-pill .mlrs-np-sub { color: #cbd5e1 !important; opacity: 1 !important; }
+      .mlrs-np-grp-inline { font-size: 10px; font-weight: 700; color: #0369a1; white-space: nowrap; }
+      .theme-evening .mlrs-np-grp-inline, .app-shell.theme-evening .mlrs-np-grp-inline, html.dark .mlrs-np-grp-inline { color: #7dd3fc; }
+      .mlrs-np-eq { display: inline-flex !important; align-items: flex-end !important; justify-content: center !important; gap: 2px !important; flex: 0 0 12px !important; width: 12px !important; height: 14px !important; }
+      .mlrs-np-eq i { display: block; width: 2.5px; height: 6px; border-radius: 2px; background: #0284c7; animation: mlrsNpEq 0.9s ease-in-out infinite; }
+      .mlrs-np-eq i:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.75s; }
+      .mlrs-np-eq i:nth-child(3) { animation-delay: 0.4s; animation-duration: 1.05s; }
+      .theme-evening .mlrs-np-eq i, .app-shell.theme-evening .mlrs-np-eq i, html.dark .mlrs-np-eq i { background: #38bdf8; }
+      @media (max-width: 340px) { .mlrs-np-eq { display: none !important; } }
+      @media (prefers-reduced-motion: reduce) { .mlrs-np-eq i { animation: none !important; height: 8px !important; } }
+      .mlrs-np-hero {
+        display: flex !important; flex-direction: row !important; align-items: center !important; gap: 12px !important; padding: 10px; margin-bottom: 12px;
+        border-radius: 16px; border: 1px solid rgba(14, 165, 233, 0.26);
+        background: linear-gradient(135deg, rgba(240, 249, 255, 0.78), rgba(224, 242, 254, 0.48));
+        box-sizing: border-box; min-width: 0;
+      }
+      .ha-lg-sheet-backdrop.theme-evening .mlrs-np-hero {
+        border-color: rgba(56, 189, 248, 0.32);
+        background: linear-gradient(135deg, rgba(15, 28, 48, 0.80), rgba(12, 42, 74, 0.56));
+      }
+      .mlrs-np-hero-art {
+        width: 88px !important; height: 88px !important; min-width: 88px !important; max-width: 88px !important; min-height: 88px !important; max-height: 88px !important;
+        flex: 0 0 88px !important; border-radius: 14px !important; overflow: hidden !important;
+        display: flex !important; align-items: center !important; justify-content: center !important;
+        background: rgba(2, 132, 199, 0.14); box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.32);
+      }
+      .mlrs-np-hero-art img.mlrs-np-img {
+        width: 88px !important; height: 88px !important; min-width: 88px !important; max-width: 88px !important; min-height: 88px !important; max-height: 88px !important;
+        flex: 0 0 88px !important; aspect-ratio: 1 / 1; object-fit: cover !important; border-radius: 14px !important; display: block;
+      }
+      .mlrs-np-hero-art .mlrs-np-fb { width: 88px !important; height: 88px !important; flex: 0 0 88px !important; }
         .lg-smart-card.dev-mode-cool { border-color: rgba(14, 165, 233, 0.65) !important; background-image: radial-gradient(125% 115% at 0% 0%, rgba(14, 165, 233, 0.22) 0%, transparent 66%) !important; }
         .lg-smart-card.dev-mode-heat { border-color: rgba(245, 158, 11, 0.68) !important; background-image: radial-gradient(125% 115% at 0% 0%, rgba(245, 158, 11, 0.24) 0%, transparent 66%) !important; }
         .app-shell button.lg-dom-trig { min-width: 36px !important; min-height: 36px !important; padding: 0 8px !important; border-radius: 999px !important; font-size: 12px !important; font-weight: 900 !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
