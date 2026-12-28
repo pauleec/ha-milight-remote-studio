@@ -8282,6 +8282,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
   const ASSISTANT_RE = /(echo|alexa|fire_?tv|firetv|bedside_dot|do_not_disturb|_wha\b|\bwha\b|everywhere|announcements|communications)/i;
   const HELPER_RE = /(security_camera|_(flip|motion|video|recording|infrared|night_vision|siren|privacy|osd|ptz|watermark|ungroup|autoplay|crossfade|loudness|child_lock|auto_update|schedule|status_light|touch_controls|surround_)|night_sound|speech_enhancement|tv_autoplay|ungroup_on_autoplay|touch_controls|status_light|do_not_disturb|announcements)/i;
   const USEFUL_AUDIO_RE = /(loudness|crossfade|night_sound|speech_enhancement|surround_enabled)/i;
+  const GATEWAY_CONFIG_RE = /(?:2[._\s]?4g\s*gateway|rf\s*gateway|milight.*gateway|miboxer.*gateway|gateway\s*switch|bridge\s*config|hub\s*config|^(?:switch|light)\.(?:2_?4g_?gateway|.*_gateway)$)/i;
   const VIRT_RE = /(miboxer_3d_smart_home_twin|twincraft_|_virtual_z\d|^(?:light|cover|fan|climate|switch|lock|humidifier|media_player)\.(?:ash|gsh|virtual)_|^virtual_)/i;
   const VIRT_NAME_RE = /(\[ASH\]|\[GSH\]|\[3D\]|\[Showcase\]|\[HB Showcase\]|\[Virtual\]|\[TwinCraft\]|Alexa Smart Home 3D|Google Smart Home\s*\(Bulk Group\)|^\[Try\]|^\[Sample\])/i;
   const EXCL_DOMS = new Set(["alarm_control_panel", "sensor", "binary_sensor", "update", "button", "number", "select", "person", "device_tracker", "sun", "weather", "zone", "automation", "camera"]);
@@ -8328,33 +8329,45 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     const lowName = (cleaned.name + " " + eid + " " + devClass).toLowerCase();
     let effKind = dom;
     let typeLbl = "Device";
+    let typeLblZh = "设备";
+    let isBinaryFanSwitch = false;
+    const rawNameLow = cleaned.name.toLowerCase();
+    const hasFanSpeedAttr = Boolean(
+      (raw && (raw.speed !== undefined || raw.percentage !== undefined))
+      || (raw && raw.attributes && (raw.attributes.percentage !== undefined || raw.attributes.speed_list !== undefined || raw.attributes.preset_modes !== undefined))
+    );
     if (dom === "cover" || /\b(blind|blinds|shade|shades|curtain|curtains|shutter|roller|garage|gate)\b/.test(lowName)) {
-      if (/\bgarage\b/.test(lowName) || devClass === "garage") { effKind = "gate"; typeLbl = "Garage"; }
-      else if (/\bgate\b/.test(lowName) || devClass === "gate") { effKind = "gate"; typeLbl = "Gate"; }
-      else { effKind = "cover"; typeLbl = "Blind"; }
-    } else if (dom === "fan" || (/\b(fan|exhaust)\b/.test(lowName) && dom !== "light")) {
-      effKind = dom === "switch" ? "switch" : "fan";
-      typeLbl = dom === "switch" ? "Fan Switch" : "Fan";
+      if (/\bgarage\b/.test(lowName) || devClass === "garage") { effKind = "gate"; typeLbl = "Garage"; typeLblZh = "车库门"; }
+      else if (/\bgate\b/.test(lowName) || devClass === "gate") { effKind = "gate"; typeLbl = "Gate"; typeLblZh = "大门"; }
+      else { effKind = "cover"; typeLbl = "Blind"; typeLblZh = "窗帘"; }
+    } else if (dom === "fan" || (/\b(fan|ceiling fan|exhaust fan|exhaust)\b/.test(lowName) && !/\b(light|lamp|bulb|led|strip)\b/.test(rawNameLow))) {
+      effKind = "fan";
+      isBinaryFanSwitch = (dom === "switch" || dom === "light" || dom === "input_boolean") && !hasFanSpeedAttr;
+      typeLbl = isBinaryFanSwitch ? "Fan Switch" : "Fan";
+      typeLblZh = isBinaryFanSwitch ? "风扇开关" : "风扇";
     } else if (dom === "climate" || /\b(ac|aircon|thermostat|hvac|split|heater)\b/.test(lowName)) {
-      effKind = "climate"; typeLbl = "AC";
+      effKind = "climate"; typeLbl = "AC"; typeLblZh = "空调";
     } else if (dom === "valve" || /\b(fountain|pump|sprinkler|irrigation)\b/.test(lowName)) {
-      effKind = "water"; typeLbl = "Fountain";
+      effKind = "water"; typeLbl = "Fountain"; typeLblZh = "水景";
     } else if (dom === "lock") {
-      effKind = "lock"; typeLbl = "Lock";
+      effKind = "lock"; typeLbl = "Lock"; typeLblZh = "门锁";
     } else if (dom === "media_player") {
-      effKind = "media"; typeLbl = "Speaker";
+      effKind = "media"; typeLbl = "Speaker"; typeLblZh = "音响";
     } else if (dom === "switch" || dom === "input_boolean") {
-      effKind = "switch"; typeLbl = "Switch";
+      effKind = "switch"; typeLbl = "Switch"; typeLblZh = "开关";
     } else if (dom === "light") {
       effKind = "light";
       typeLbl = /\b(all lights|indoor lights|outdoor lights|group)\b/.test(lowName) ? "Light Group" : "Light";
+      typeLblZh = typeLbl === "Light Group" ? "灯光组" : "灯光";
     }
     const baseSub = Array.isArray(raw && raw.sub_controls) ? raw.sub_controls.slice() : (Array.isArray(raw && raw.subControls) ? raw.subControls.slice() : []);
     return Object.assign({}, raw, {
       entity_id: eid,
       name: cleaned.name,
       kind: effKind,
+      isBinaryFanSwitch,
       typeLabel: typeLbl,
+      typeLabelZh: typeLblZh,
       _normDom: dom,
       device_id: devId,
       entity_category: entCat,
@@ -8447,13 +8460,14 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     const hay = it.entity_id + " " + (it.name || "");
     let otherReason = it.other_reason || null;
     if (!it.isMapped) {
-      if (it.entity_category === "config" || it.entity_category === "diagnostic") otherReason = otherReason || ("entity_category:" + it.entity_category);
+      if (GATEWAY_CONFIG_RE.test(hay)) otherReason = otherReason || "gateway_config";
+      else if (it.entity_category === "config" || it.entity_category === "diagnostic") otherReason = otherReason || ("entity_category:" + it.entity_category);
       else if (it.hidden_by || it.disabled_by) otherReason = otherReason || "hidden_or_disabled";
       else if (it._normDom === "switch" && (parentRec || (parentDoms && parentDoms.size > 0))) otherReason = otherReason || "child_sub_setting";
       else if (it.platform === "alexa_devices" || ASSISTANT_RE.test(hay)) otherReason = otherReason || "voice_assistant";
       else if (HELPER_RE.test(hay)) otherReason = otherReason || "helper_toggle";
     }
-    const isOther = !it.isMapped && Boolean(it.is_other_entity || otherReason);
+    const isOther = !it.isVirtual3d && !it.isMapped && Boolean(it.is_other_entity || otherReason);
     it.is_other_entity = isOther;
     it.other_reason = otherReason;
 
@@ -8462,7 +8476,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     else if (it.isMapped) rank = 0;
     else if (isOther) rank = 80;
     else if (it._normDom === "cover") rank = 1;
-    else if (it._normDom === "fan") rank = 2;
+    else if (it._normDom === "fan" || it.kind === "fan") rank = 2;
     else if (it._normDom === "climate") rank = 3;
     else if (it._normDom === "light") rank = 4;
     else if (it._normDom === "switch") rank = 5;
@@ -8496,6 +8510,30 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
   });
   curated.length = 0;
   dedupeCur.forEach((x) => curated.push(x));
+  // Disambiguate duplicate display names in curated pool (e.g., Fan vs Fan Switch)
+  const dupGroups = new Map();
+  curated.forEach((x) => {
+    const dk = String(x.name || "").trim().toLowerCase();
+    if (!dk) return;
+    if (!dupGroups.has(dk)) dupGroups.set(dk, []);
+    dupGroups.get(dk).push(x);
+  });
+  dupGroups.forEach((arr) => {
+    if (arr.length <= 1) return;
+    arr.forEach((x) => {
+      if (x.isBinaryFanSwitch && /^fan$/i.test(String(x.name || "").trim())) {
+        x.name = "Fan Switch";
+        x.nameZh = "风扇开关";
+        x.disambigPill = x.typeLabel || "Fan Switch";
+      } else if (x._normDom === "light" && x.kind === "fan" && /^fan$/i.test(String(x.name || "").trim())) {
+        x.name = "Ceiling Fan";
+        x.nameZh = "吊扇";
+        x.disambigPill = x.typeLabel || "Fan Switch";
+      } else if (x.typeLabel) {
+        x.disambigPill = x.typeLabel;
+      }
+    });
+  });
   curated.sort(sorter);
   others.sort(sorter);
   virtual3d.sort(sorter);
@@ -25709,16 +25747,17 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
   function mlrsCoverProfileLabel(prof, zh, isShort) {
     const p = prof || { subtype: 'roller', controlMode: 'up_stop_down' };
     const s = p.subtype || 'roller';
-    if (s === 'venetian') return zh ? (isShort ? '百叶帘' : '百叶帘 (升降 + 调叶)') : (isShort ? 'Venetian' : 'Venetian (Lift + Tilt)');
-    if (s === 'curtain') return zh ? (isShort ? '对开布帘' : '对开布帘 (开合)') : (isShort ? 'Curtain' : 'Curtain (Split Draw)');
+    const isCompact = isShort === 'compact';
+    if (s === 'venetian') return zh ? (isCompact ? '百叶帘' : (isShort ? '百叶帘' : '百叶帘 (升降 + 调叶)')) : (isCompact ? 'Venetian' : (isShort ? 'Venetian' : 'Venetian (Lift + Tilt)'));
+    if (s === 'curtain') return zh ? (isCompact ? '布帘' : (isShort ? '对开布帘' : '对开布帘 (开合)')) : (isCompact ? 'Curtain' : (isShort ? 'Curtain' : 'Curtain (Split Draw)'));
     if (s === 'shutter') return zh ? '卷闸' : 'Shutter';
     if (s === 'awning') return zh ? '遮阳棚' : 'Awning';
-    if (s === 'garage') return zh ? '车库门' : 'Garage Door';
-    if (s === 'gate') return zh ? '电动大门' : 'Gate';
+    if (s === 'garage') return zh ? '车库门' : 'Garage';
+    if (s === 'gate') return zh ? '大门' : 'Gate';
     if (p.controlMode === 'up_stop_down') {
-      return zh ? (isShort ? '卷帘 (上/停/下)' : '卷帘 (上 / 停 / 下)') : (isShort ? 'Roller (Up/Stop/Down)' : 'Roller (Up / Stop / Down)');
+      return zh ? (isCompact ? '卷帘' : (isShort ? '卷帘 (上/停/下)' : '卷帘 (上 / 停 / 下)')) : (isCompact ? 'Roller' : (isShort ? 'Roller (Up/Stop/Down)' : 'Roller (Up / Stop / Down)'));
     }
-    return zh ? (isShort ? '卷帘 (0–100%)' : '卷帘 (0–100% 位置)') : (isShort ? 'Roller (0–100%)' : 'Roller (0–100% Position)');
+    return zh ? (isCompact ? '卷帘(%)' : (isShort ? '卷帘 (0–100%)' : '卷帘 (0–100% 位置)')) : (isCompact ? 'Roller (%)' : (isShort ? 'Roller (0–100%)' : 'Roller (0–100% Position)'));
   }
 
   async function mlrsSaveCoverProfile(devOrList, profilePatch, opts) {
@@ -25759,18 +25798,21 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     const sub = _w57NormSubtype(c.subtype) || 'roller';
     const mode = c.controlMode === 'up_stop_down' ? 'up_stop_down' : 'position';
     const rawAct = String(c.action || '').toLowerCase();
-    let openPct = Number.isFinite(Number(c.openPct)) ? Math.max(0, Math.min(100, Number(c.openPct))) : 0;
-    if (mode === 'up_stop_down' && rawAct) {
-      if (rawAct === 'open' || rawAct === 'up') openPct = 100;
-      else if (rawAct === 'stop') openPct = 50;
-      else if (rawAct === 'close' || rawAct === 'down') openPct = 0;
+    const rawSt = String(c.state || '').toLowerCase();
+    const effCmd = rawAct || rawSt;
+    const posIsNull = c.openPct === null || c.openPct === undefined || c.openPct === '' || !Number.isFinite(Number(c.openPct));
+    let openPct = posIsNull ? 0 : Math.max(0, Math.min(100, Number(c.openPct)));
+    if ((mode === 'up_stop_down' || posIsNull) && effCmd) {
+      if (/^(open|opening|up)$/.test(effCmd)) openPct = 100;
+      else if (/^(stop|stopped|partial)$/.test(effCmd)) openPct = 50;
+      else if (/^(close|closed|closing|down)$/.test(effCmd)) openPct = 0;
     }
     const tiltMode = String(c.tiltMode || c.tilt || 'view').toLowerCase();
     const px = Number(c.size || 34);
     const closedFrac = (100 - openPct) / 100;
     const isLit = openPct > 12;
     const paneFill = isLit ? '#bae6fd' : '#cbd5e1';
-    const arrowTxt = rawAct === 'open' || openPct >= 95 ? '▲' : (rawAct === 'stop' || (openPct > 5 && openPct < 95) ? '■' : '▼');
+    const arrowTxt = (/^(open|opening|up)$/.test(effCmd) || openPct >= 95) ? '▲' : ((/^(stop|stopped|partial)$/.test(effCmd) || (openPct > 5 && openPct < 95)) ? '■' : '▼');
 
     if (sub === 'venetian') {
       const stackH = Math.max(5, Math.round(closedFrac * 26));
@@ -40124,12 +40166,13 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
     const mapTargetToTile = (t) => {
       const eid = String(t.entity_id || t.key || t.id || "");
-      const dom = String(t._normDom || t.kind || eid.split(".")[0] || "switch");
+      const dom = String(t.kind || t._normDom || eid.split(".")[0] || "switch");
       const sLow = String(t.state || "").toLowerCase();
       const numMatch = String(t.statusBadge || "").match(/(-?\d+(?:\.\d+)?)\s*%/);
-      const posVal = (t.current_position !== undefined && t.current_position !== null)
-        ? Number(t.current_position)
-        : (t.position !== undefined ? Number(t.position) : (numMatch ? Number(numMatch[1]) : (sLow === "open" ? 100 : (sLow === "closed" ? 0 : 50))));
+      const rawCurPos = (t.current_position !== undefined && t.current_position !== null && t.current_position !== "") ? Number(t.current_position) : null;
+      const posVal = rawCurPos !== null && Number.isFinite(rawCurPos)
+        ? rawCurPos
+        : (/^(open|opening|up)$/.test(sLow) ? 100 : (/^(close|closed|closing|down)$/.test(sLow) ? 0 : (/^(stop|stopped)$/.test(sLow) ? 50 : (t.position !== undefined && t.position !== null && Number.isFinite(Number(t.position)) ? Number(t.position) : (numMatch ? Number(numMatch[1]) : 50)))));
       const spdVal = (t.percentage !== undefined && t.percentage !== null)
         ? Number(t.percentage)
         : (t.speed !== undefined ? Number(t.speed) : (numMatch ? Number(numMatch[1]) : (sLow === "on" ? 65 : 0)));
@@ -40158,6 +40201,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
         coverControlMode: _covProf0 ? _covProf0.controlMode : (t.coverControlMode || ((t.current_position !== undefined && t.current_position !== null) || ((Number(t.supported_features || _rawAttrs.supported_features || 0) & 4) !== 0) ? "position" : "up_stop_down")),
         name: t.name || eid,
         nameZh: t.nameZh || t.name || eid,
+        isBinaryFanSwitch: Boolean(t.isBinaryFanSwitch),
+        typeLabel: t.typeLabel || "",
+        disambigPill: t.disambigPill || "",
         room: t.room || "Whole Home",
         isOn: sLow === "on" || sLow === "open" || sLow === "playing" || Boolean(t.isOn),
         position: Math.max(0, Math.min(100, Number.isFinite(posVal) ? posVal : 50)),
@@ -40236,10 +40282,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
     };
 
     if (dev.kind === "fan") {
-      const dur = dev.isOn ? Math.max(0.35, 2.2 - (dev.speed / 100) * 1.75).toFixed(2) + "s" : "0s";
-      const stat = dev.isOn ? `${isZhSd ? "运转" : "Spinning"} · ${dev.speed}%${dev.oscillate ? (isZhSd ? " · 摇头" : " · Osc") : ""}` : (isZhSd ? "已关" : "OFF");
+      const isBinFan = Boolean(dev.isBinaryFanSwitch);
+      const fanDom = String(dev.entity_id || "").includes(".") ? String(dev.entity_id).split(".")[0] : "fan";
+      const dur = dev.isOn ? (isBinFan ? "0.95s" : Math.max(0.35, 2.2 - (dev.speed / 100) * 1.75).toFixed(2) + "s") : "0s";
+      const stat = isBinFan
+        ? (dev.isOn ? (isZhSd ? "风扇开关 · 已开" : "Fan Switch · ON") : (isZhSd ? "风扇开关 · 已关" : "Fan Switch · OFF"))
+        : (dev.isOn ? `${isZhSd ? "运转" : "Spinning"} · ${dev.speed}%${dev.oscillate ? (isZhSd ? " · 摇头" : " · Osc") : ""}` : (isZhSd ? "已关" : "OFF"));
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${mapBadge}${nm}</div>
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${mapBadge}${nm}</div>
         <div class="ha-lt-hdr">
           <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -40249,16 +40299,31 @@ class MilightRemoteStudioPanel extends HTMLElement {
             </button>
           </div>
         </div>
-        <div class="lg-sd-quick-row lg-sd-quick-3">
-          <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed <= 40 ? "active" : ""}" data-fan-spd="33">${isZhSd ? "低" : "Low"}</button>
-          <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed > 40 && dev.speed < 80 ? "active" : ""}" data-fan-spd="66">${isZhSd ? "中" : "Med"}</button>
-          <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed >= 80 ? "active" : ""}" data-fan-spd="100">${isZhSd ? "高" : "High"}</button>
-        </div>
-        <div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.isOn ? dev.speed : 0}%;background:linear-gradient(90deg,#38bdf8,#0284c7);"></div></div>`;
-      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.isOn = !dev.isOn; if (dev.isOn && !dev.speed) dev.speed = 65; this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", { percentage: dev.speed }); notify(); };
+        ${isBinFan
+          ? `<div class="lg-sd-quick-row"><button type="button" class="lg-sd-pill ${dev.isOn ? "active" : ""}" data-bin-fan-tog="1">${dev.isOn ? (isZhSd ? "关闭风扇" : "Turn Off") : (isZhSd ? "开启风扇" : "Turn On")}</button></div>`
+          : `<div class="lg-sd-quick-row lg-sd-quick-3">
+              <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed <= 40 ? "active" : ""}" data-fan-spd="33">${isZhSd ? "低" : "Low"}</button>
+              <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed > 40 && dev.speed < 80 ? "active" : ""}" data-fan-spd="66">${isZhSd ? "中" : "Med"}</button>
+              <button type="button" class="lg-sd-pill ${dev.isOn && dev.speed >= 80 ? "active" : ""}" data-fan-spd="100">${isZhSd ? "高" : "High"}</button>
+            </div>
+            <div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.isOn ? dev.speed : 0}%;background:linear-gradient(90deg,#38bdf8,#0284c7);"></div></div>`}`;
+      const fireFanToggle = (e) => {
+        e.stopPropagation();
+        dev.isOn = !dev.isOn;
+        if (!isBinFan && dev.isOn && !dev.speed) dev.speed = 65;
+        if (isBinFan && this._hass && typeof this._hass.callService === "function" && dev.entity_id) {
+          this._hass.callService(fanDom, dev.isOn ? "turn_on" : "turn_off", { entity_id: dev.entity_id });
+        } else {
+          this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", isBinFan ? {} : { percentage: dev.speed });
+        }
+        notify();
+      };
+      tile.querySelector(".js-sd-toggle").onclick = fireFanToggle;
+      const binFanBtn = tile.querySelector("[data-bin-fan-tog]");
+      if (binFanBtn) binFanBtn.onclick = fireFanToggle;
       tile.querySelectorAll("[data-fan-spd]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); dev.isOn = true; dev.speed = Number(b.getAttribute("data-fan-spd")); this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: dev.speed }); notify(); }; });
       tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
-      bindContinuousScrub(() => dev.speed, (v) => { dev.speed = v; dev.isOn = v > 0; this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: v }); });
+      if (!isBinFan) bindContinuousScrub(() => dev.speed, (v) => { dev.speed = v; dev.isOn = v > 0; this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: v }); });
     } else if (dev.kind === "cover") {
       const S_cov = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
       const cp = (S_cov && typeof S_cov.mlrsResolveCoverProfile === "function")
@@ -40272,36 +40337,44 @@ class MilightRemoteStudioPanel extends HTMLElement {
       tile.setAttribute("data-cover-subtype", sub);
       tile.setAttribute("data-cover-control-mode", cp.controlMode);
       const tiltTxt = isVen ? ` · ${Number(dev.tiltDeg || 0)}°` : "";
-      const covAct = dev.state === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop"));
+      const covStLow = String(dev.state || "").toLowerCase();
+      const covPosNull = dev.current_position === null || dev.current_position === undefined || dev.current_position === "";
+      const covAct = (isUpDown || covPosNull)
+        ? (/^(open|opening|up)$/.test(covStLow) ? "open" : (/^(stop|stopped)$/.test(covStLow) ? "stop" : (/^(close|closed|closing|down)$/.test(covStLow) ? "close" : (dev.position >= 50 ? "open" : "close"))))
+        : (covStLow === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop")));
+      const covOpenPct = (isUpDown || covPosNull)
+        ? (covAct === "open" ? 100 : (covAct === "stop" ? 50 : 0))
+        : dev.position;
+      if (covAct === "open" || covAct === "stop") tile.classList.add("is-on"); else tile.classList.remove("is-on");
       const stat = isUpDown
-        ? (dev.state === "stopped" ? (isZhSd ? "■ 已停" : "■ Stopped") : (dev.position >= 50 ? (isZhSd ? "▲ 已开" : "▲ Open") : (isZhSd ? "▼ 已关" : "▼ Closed")))
-        : (dev.position === 0 ? (isZhSd ? "▼ 已关闭 · 0%" : "▼ Closed · 0%") : dev.position === 100 ? (isZhSd ? "▲ 全开 · 100%" : "▲ Open · 100%") : `${isZhSd ? "开度" : "Open"} ${dev.position}%${tiltTxt}`);
+        ? (covAct === "stop" ? (isZhSd ? "■ 已停" : "■ Stopped") : (covAct === "open" ? (isZhSd ? "▲ 已开" : "▲ Open") : (isZhSd ? "▼ 已关" : "▼ Closed")))
+        : (covOpenPct === 0 ? (isZhSd ? "▼ 已关闭 · 0%" : "▼ Closed · 0%") : covOpenPct === 100 ? (isZhSd ? "▲ 全开 · 100%" : "▲ Open · 100%") : `${isZhSd ? "开度" : "Open"} ${covOpenPct}%${tiltTxt}`);
       const subChipLbl = (S_cov && typeof S_cov.mlrsCoverProfileLabel === "function")
-        ? S_cov.mlrsCoverProfileLabel(cp, isZhSd, true)
-        : (isVen ? (isZhSd ? "百叶帘" : "Venetian") : (cp.subtype === "curtain" ? (isZhSd ? "窗帘" : "Curtain") : (isUpDown ? (isZhSd ? "卷帘 (升/停/降)" : "Roller (Up/Stop/Down)") : (isZhSd ? "卷帘 (0–100%)" : "Roller (0–100%)"))));
+        ? S_cov.mlrsCoverProfileLabel(cp, isZhSd, "compact")
+        : (isVen ? (isZhSd ? "百叶帘" : "Venetian") : (cp.subtype === "curtain" ? (isZhSd ? "布帘" : "Curtain") : (isUpDown ? (isZhSd ? "卷帘" : "Roller") : (isZhSd ? "卷帘(%)" : "Roller (%)"))));
       const coverSvg = (S_cov && typeof S_cov.mlrsRenderAnimatedCoverSvg === "function")
-        ? S_cov.mlrsRenderAnimatedCoverSvg({ subtype: cp.subtype, controlMode: cp.controlMode, action: covAct, openPct: dev.position, tiltMode: Number(dev.tiltDeg || 0) > 15 ? "up" : (Number(dev.tiltDeg || 0) < -15 ? "closed" : "view"), size: 28 })
-        : this._renderHaCoverGlyphSvg(dev);
+        ? S_cov.mlrsRenderAnimatedCoverSvg({ subtype: cp.subtype, controlMode: cp.controlMode, action: covAct, state: covStLow, openPct: covOpenPct, tiltMode: Number(dev.tiltDeg || 0) > 15 ? "up" : (Number(dev.tiltDeg || 0) < -15 ? "closed" : "view"), size: 28 })
+        : this._renderHaCoverGlyphSvg(Object.assign({}, dev, { position: covOpenPct }));
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}" style="display:flex;align-items:center;justify-content:space-between;gap:5px;">
-          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${mapBadge}${nm}</span>
-          <button type="button" class="w57-cov-chip js-ha-cov-type-btn" data-cover-type-pill="1" style="min-height:24px;padding:1px 7px;font-size:9.5px;border-radius:999px;border:1px solid rgba(37,99,235,.34);background:rgba(219,234,254,.84);color:#1d4ed8;font-weight:800;cursor:pointer;flex-shrink:0;">🪟 ${subChipLbl} ▾</button>
-        </div>
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${mapBadge}${nm}</div>
         <div class="ha-lt-hdr">
-          <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
+          <div class="ha-lt-title-wrap" style="display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;max-width:100%;">
+            <span class="ha-telem-txt js-sd-stat">${stat}</span>
+            <button type="button" class="w57-cov-chip js-ha-cov-type-btn" data-cover-type-pill="1" style="min-height:22px;max-width:100%;padding:1px 7px;font-size:10px;border-radius:999px;border:1px solid rgba(37,99,235,.34);background:rgba(219,234,254,.84);color:#1d4ed8;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;">🪟 ${subChipLbl} ▾</button>
+          </div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
             <button type="button" class="mlrs-tune-btn lg-pill lg-dom-trig js-sd-sheet" data-dev-inspector="cover" aria-label="${isZhSd ? "窗帘详情与类型" : "Cover settings & type"}">⚙️</button>
-            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.position > 0 ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:rgba(219,234,254,.92);color:#1d4ed8;padding:0;overflow:hidden;">
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${covOpenPct > 0 ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:rgba(219,234,254,.92);color:#1d4ed8;padding:0;overflow:hidden;">
               ${coverSvg}
             </button>
           </div>
         </div>
-        <div class="lg-sd-quick-row lg-sd-quick-3">
-          <button type="button" class="lg-sd-pill ${dev.position >= 95 ? "active" : ""}" data-cov-act="open">${isZhSd ? "▲ 开" : "▲ Up"}</button>
-          <button type="button" class="lg-sd-pill ${dev.state === "stopped" ? "active" : ""}" data-cov-act="stop">${isZhSd ? "■ 停" : "■ Stop"}</button>
-          <button type="button" class="lg-sd-pill ${dev.position <= 5 ? "active" : ""}" data-cov-act="close">${isZhSd ? "▼ 关" : "▼ Down"}</button>
+        <div class="lg-sd-quick-row lg-sd-quick-3 lg-sd-cov-3">
+          <button type="button" class="lg-sd-pill ${covAct === "open" ? "active" : ""}" data-cov-act="open">${isZhSd ? "▲ 开" : "▲ Up"}</button>
+          <button type="button" class="lg-sd-pill ${covAct === "stop" ? "active" : ""}" data-cov-act="stop">${isZhSd ? "■ 停" : "■ Stop"}</button>
+          <button type="button" class="lg-sd-pill ${covAct === "close" ? "active" : ""}" data-cov-act="close">${isZhSd ? "▼ 关" : "▼ Down"}</button>
         </div>
-        ${!isUpDown ? `<div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.position}%;background:linear-gradient(90deg,#38bdf8,#0369a1);"></div></div>` : ""}`;
+        ${!isUpDown ? `<div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${covOpenPct}%;background:linear-gradient(90deg,#38bdf8,#0369a1);"></div></div>` : ""}`;
       const haTypeBtn = tile.querySelector(".js-ha-cov-type-btn");
       if (haTypeBtn) {
         haTypeBtn.onclick = (e) => {
@@ -40321,7 +40394,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const orbBg = isCool ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0ea5e9 62%,#0369a1)" : isHeat ? "radial-gradient(circle at 34% 26%,#fef3c7,#f59e0b 62%,#b45309)" : isOff ? "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)" : "radial-gradient(circle at 34% 26%,#d1fae5,#10b981 62%,#047857)";
       const stat = isOff ? `${dev.currentTemp.toFixed(1)}°C · ${isZhSd ? "已关" : "OFF"}` : `${dev.currentTemp.toFixed(1)}°C → ${dev.targetTemp.toFixed(1)}°C`;
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${nm}</div>
         <div class="ha-lt-hdr">
           <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -40344,7 +40417,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     } else if (dev.kind === "media") {
       const stat = dev.muted ? (isZhSd ? "🔇 已静音" : "🔇 Muted") : (dev.playing ? `${isZhSd ? "播放中" : "Playing"} · ${dev.volume}%` : `${isZhSd ? "已暂停" : "Paused"} · ${dev.volume}%`);
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${nm}</div>
         <div class="ha-lt-hdr">
           <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -40367,7 +40440,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     } else if (dev.kind === "lock") {
       const stat = dev.locked ? (isZhSd ? "🔒 已上锁 · 安全" : "🔒 Locked · Secure") : (isZhSd ? "🔓 已解锁" : "🔓 Unlocked");
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${nm}</div>
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${nm}</div>
         <div class="ha-lt-hdr">
           <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -40391,7 +40464,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     } else if (dev.kind === "light") {
       const stat = dev.isOn ? (isZhSd ? "已开" : "ON") : (isZhSd ? "已关" : "OFF");
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${mapBadge}${nm}</div>
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${mapBadge}${nm}</div>
         <div class="ha-lt-hdr">
           <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -40410,7 +40483,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const hasRealWatts = dev.watts !== null && dev.watts !== undefined && Number.isFinite(Number(dev.watts)) && Number(dev.watts) > 0;
       const stat = dev.isOn ? (hasRealWatts ? `${isZhSd ? "已开" : "ON"} · ${dev.watts}W` : (isZhSd ? "已开" : "ON")) : (isZhSd ? "已关" : "OFF");
       tile.innerHTML = `
-        <div class="ha-lt-title ha-lt-title-top" title="${nm}">${mapBadge}${nm}</div>
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${mapBadge}${nm}</div>
         <div class="ha-lt-hdr">
           <div class="ha-lt-title-wrap"><span class="ha-telem-txt js-sd-stat">${stat}</span></div>
           <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -40542,9 +40615,15 @@ class MilightRemoteStudioPanel extends HTMLElement {
           : sub === "vertical_blind" ? (zh ? "垂直帘 (Vertical Blind)" : "Vertical Blind")
           : sub === "awning_shutter" ? (zh ? "遮阳棚 / 卷闸 (Awning)" : "Awning / Shutter")
           : (zh ? "对开布艺窗帘 (Curtain)" : "Center-Parting Curtain"));
+      const shStLow = String(dev.state || "").toLowerCase();
+      const shPosNull = dev.current_position === null || dev.current_position === undefined || dev.current_position === "";
+      const shAct = (isShUpDown || shPosNull)
+        ? (/^(open|opening|up)$/.test(shStLow) ? "open" : (/^(stop|stopped)$/.test(shStLow) ? "stop" : (/^(close|closed|closing|down)$/.test(shStLow) ? "close" : (dev.position >= 50 ? "open" : "close"))))
+        : (shStLow === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop")));
+      const shPct = (isShUpDown || shPosNull) ? (shAct === "open" ? 100 : (shAct === "stop" ? 50 : 0)) : dev.position;
       const shGlyph = (S_csh && typeof S_csh.mlrsRenderAnimatedCoverSvg === "function")
-        ? S_csh.mlrsRenderAnimatedCoverSvg({ subtype: cpSh.subtype, controlMode: cpSh.controlMode, action: dev.state === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop")), openPct: dev.position, tiltMode: tiltVal > 15 ? "up" : (tiltVal < -15 ? "closed" : "view"), size: 32 })
-        : this._renderHaCoverGlyphSvg(dev);
+        ? S_csh.mlrsRenderAnimatedCoverSvg({ subtype: cpSh.subtype, controlMode: cpSh.controlMode, action: shAct, state: shStLow, openPct: shPct, tiltMode: tiltVal > 15 ? "up" : (tiltVal < -15 ? "closed" : "view"), size: 32 })
+        : this._renderHaCoverGlyphSvg(Object.assign({}, dev, { position: shPct }));
       bodyHtml = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:14px;background:rgba(2,132,199,0.08);margin-bottom:10px;flex-wrap:wrap;">
           <span class="js-cov-glyph" style="display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;background:rgba(219,234,254,0.8);color:#0369a1;overflow:hidden;">${shGlyph}</span>
@@ -40658,7 +40737,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
       if (S_g && typeof S_g.mlrsResolveCoverProfile === "function" && typeof S_g.mlrsRenderAnimatedCoverSvg === "function") {
         const cpG = S_g.mlrsResolveCoverProfile(dev);
         const tvG = Number(dev.tiltDeg || 0);
-        g.innerHTML = S_g.mlrsRenderAnimatedCoverSvg({ subtype: cpG.subtype, controlMode: cpG.controlMode, action: dev.state === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop")), openPct: dev.position, tiltMode: tvG > 15 ? "up" : (tvG < -15 ? "closed" : "view"), size: 32 });
+        const gSt = String(dev.state || "").toLowerCase();
+        const gPosNull = cpG.controlMode === "up_stop_down" || dev.current_position === null || dev.current_position === undefined || dev.current_position === "";
+        const gAct = gPosNull ? (/^(open|opening|up)$/.test(gSt) ? "open" : (/^(stop|stopped)$/.test(gSt) ? "stop" : (/^(close|closed|closing|down)$/.test(gSt) ? "close" : (dev.position >= 50 ? "open" : "close")))) : (gSt === "stopped" ? "stop" : (dev.position >= 95 ? "open" : (dev.position <= 5 ? "close" : "stop")));
+        const gPct = gPosNull ? (gAct === "open" ? 100 : (gAct === "stop" ? 50 : 0)) : dev.position;
+        g.innerHTML = S_g.mlrsRenderAnimatedCoverSvg({ subtype: cpG.subtype, controlMode: cpG.controlMode, action: gAct, state: gSt, openPct: gPct, tiltMode: tvG > 15 ? "up" : (tvG < -15 ? "closed" : "view"), size: 32 });
       } else { g.innerHTML = this._renderHaCoverGlyphSvg(dev); }
     };
     const cTypeBtn = backdrop.querySelector(".js-cov-type-open");
@@ -41736,6 +41819,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
         .lg-smart-card { min-width: 0 !important; overflow: hidden !important; box-sizing: border-box !important; }
         .lg-sd-quick-row { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; width: 100%; min-width: 0; box-sizing: border-box; }
         .lg-sd-quick-row.lg-sd-quick-3 { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px !important; width: 100% !important; }
+        .lg-sd-quick-row.lg-sd-cov-3 { display: grid !important; grid-template-columns: 0.84fr 0.98fr 1.18fr !important; gap: 3px !important; width: 100% !important; }
+        .lg-sd-quick-row.lg-sd-cov-3 > .lg-sd-pill { padding: 2px 2px !important; font-size: 10.5px !important; letter-spacing: -0.02em !important; white-space: nowrap !important; text-overflow: clip !important; overflow: visible !important; }
         .lg-sd-quick-row.lg-sd-quick-4 { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 3px !important; width: 100% !important; }
         .app-shell button.lg-sd-pill, .lg-sd-pill {
           flex: 1 1 auto; min-width: 0 !important; width: 100% !important; min-height: 32px; padding: 3px 3px !important; border-radius: 999px; font-size: 10.5px !important; font-weight: 800;
@@ -41745,8 +41830,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
           .app-shell button.lg-sd-pill, .lg-sd-pill { min-height: 30px !important; padding: 2px 2px !important; font-size: 10px !important; }
         }
         @media (max-width: 360px) {
-          .app-shell #haSmartDevicesGrid .ha-lt-card { padding: 7px 6px 8px !important; }
+          .app-shell #haSmartDevicesGrid .ha-lt-card { padding: 7px 5px 8px !important; }
           .app-shell .lg-sd-quick-row.lg-sd-quick-3 { gap: 2.5px !important; }
+          .app-shell .lg-sd-quick-row.lg-sd-cov-3 { gap: 2px !important; grid-template-columns: 0.82fr 0.96fr 1.22fr !important; }
+          .app-shell .lg-sd-quick-row.lg-sd-cov-3 > .lg-sd-pill { font-size: 9px !important; padding: 2px 1px !important; letter-spacing: -0.03em !important; }
           .app-shell button.lg-sd-pill, .lg-sd-pill { font-size: 9px !important; letter-spacing: -0.02em !important; padding: 2px 0 !important; text-overflow: clip !important; }
           .app-shell #haAreaFilterBar .ha-area-pill { font-size: 10px !important; padding: 3px 2px !important; }
         }
@@ -41776,9 +41863,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
             width: 100% !important;
             justify-content: space-between !important;
           }
-          .app-shell #haLightZonesGrid .ha-lt-title-top, .app-shell #haCustomGroupsGrid .ha-lt-title-top, .app-shell #haSmartDevicesGrid .ha-lt-title-top, .app-shell #ha3dDeckGrid .ha-lt-title-top {
+          .app-shell #haLightZonesGrid .ha-lt-title-top, .app-shell #haCustomGroupsGrid .ha-lt-title-top, .app-shell #ha3dDeckGrid .ha-lt-title-top {
             font-size: 12.5px !important; line-height: 1.2 !important; margin-bottom: 0 !important;
             white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+          }
+          .app-shell #haSmartDevicesGrid .ha-lt-title-top {
+            display: -webkit-box !important; -webkit-line-clamp: 2 !important; -webkit-box-orient: vertical !important;
+            width: 100% !important; font-size: 12.5px !important; font-weight: 800 !important; line-height: 1.22 !important;
+            margin-bottom: 2px !important; overflow: hidden !important; white-space: normal !important;
           }
           .app-shell #haLightZonesGrid .ha-coin-body, .app-shell #haCustomGroupsGrid .ha-coin-body, .app-shell #ha3dDeckGrid .ha-coin-body,
           .app-shell #haLightZonesGrid .ha-swatch-pill, .app-shell #haCustomGroupsGrid .ha-swatch-pill, .app-shell #ha3dDeckGrid .ha-swatch-pill,
@@ -45755,16 +45847,34 @@ class MilightRemoteStudioPanel extends HTMLElement {
         const curatedList = curPkg.curated || [];
         const otherList = curPkg.others || [];
         const virtList = curPkg.virtual3d || [];
-        const showVirt = Boolean(this._showVirt3dSmartDevs);
         const showOther = Boolean(this._showAllOtherSmartEntities);
+        const activeWorld = (this._haDevicesWorld === "virtual" && virtList.length > 0) ? "virtual" : (curatedList.length > 0 ? "real" : (virtList.length > 0 ? "virtual" : "real"));
 
         sdGrid.innerHTML = "";
-        const renderList = curatedList.length ? curatedList : (virtList.length ? virtList : []);
+        if (virtList.length > 0 && curatedList.length > 0) {
+          const wBar = document.createElement("div");
+          wBar.setAttribute("data-devices-world-tabs", "1");
+          wBar.style.cssText = "grid-column:1/-1;display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,0.68);border:1px solid rgba(2,132,199,0.22);width:fit-content;max-width:100%;margin-bottom:2px;";
+          const mkTab = (id, lbl) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "lg-sd-pill" + (activeWorld === id ? " active" : "");
+            b.setAttribute("data-devices-world", id);
+            b.style.cssText = "width:auto !important;min-height:32px !important;padding:0 12px !important;font-size:11.5px !important;white-space:nowrap !important;";
+            b.textContent = lbl;
+            b.onclick = () => { this._haDevicesWorld = id; this._renderHubOverviewCards(); };
+            return b;
+          };
+          wBar.appendChild(mkTab("real", isZhSd ? `🏠 我的真实家 (${curatedList.length})` : `🏠 Real Home (${curatedList.length})`));
+          wBar.appendChild(mkTab("virtual", isZhSd ? `🎮 3D 演示 (${virtList.length})` : `🎮 3D Demo (${virtList.length})`));
+          sdGrid.appendChild(wBar);
+        }
+        const renderList = activeWorld === "virtual" ? virtList : curatedList;
         renderList.forEach((dev) => {
           sdGrid.appendChild(this._buildHaSmartDeviceTile(dev, () => this._renderHubOverviewCards()));
         });
 
-        if (otherList.length > 0) {
+        if (activeWorld === "real" && otherList.length > 0) {
           const othWrap = document.createElement("div");
           othWrap.style.cssText = "grid-column:1/-1;display:flex;justify-content:center;padding:8px 0 4px;";
           const othBtn = document.createElement("button");
@@ -45791,18 +45901,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           }
         }
 
-        if (virtList.length > 0 && curatedList.length > 0) {
-          const tWrap = document.createElement("label");
-          tWrap.style.cssText = "grid-column:1/-1;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;padding:4px 4px 2px;opacity:0.86;";
-          tWrap.innerHTML = `<input type="checkbox" ${showVirt ? "checked" : ""} style="accent-color:#0369a1;width:15px;height:15px;"/> <span>${isZhSd ? `显示虚拟 3D 房间设备 (${virtList.length})` : `Show Virtual 3D Room Devices (${virtList.length})`}</span>`;
-          tWrap.querySelector("input").onchange = (ev) => { this._showVirt3dSmartDevs = Boolean(ev.target.checked); this._renderHubOverviewCards(); };
-          sdGrid.appendChild(tWrap);
-          if (showVirt) {
-            virtList.forEach((dev) => {
-              sdGrid.appendChild(this._buildHaSmartDeviceTile(dev, () => this._renderHubOverviewCards()));
-            });
-          }
-        }
+
       }
     }
 
