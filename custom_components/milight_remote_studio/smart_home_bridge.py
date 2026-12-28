@@ -513,6 +513,8 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "min_temp", "max_temp", "target_temp_step", "current_temperature",
             "temperature", "humidity", "current_humidity",
             "volume_level", "is_volume_muted", "source_list", "source", "media_title",
+            "media_artist", "media_album_name", "media_channel", "media_content_type",
+            "entity_picture", "entity_picture_local", "group_members", "shuffle", "repeat",
         )
         _safe_attrs: dict[str, Any] = {}
         for _ck in _cap_keys:
@@ -597,7 +599,17 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             t_rec["volume_level"] = vol_pct
             t_rec["is_volume_muted"] = is_muted
             t_rec["media_title"] = st.attributes.get("media_title")
+            t_rec["media_artist"] = st.attributes.get("media_artist")
+            t_rec["media_album_name"] = st.attributes.get("media_album_name")
+            t_rec["media_channel"] = st.attributes.get("media_channel")
+            t_rec["media_content_type"] = st.attributes.get("media_content_type")
             t_rec["media_source"] = st.attributes.get("source")
+            t_rec["entity_picture"] = st.attributes.get("entity_picture_local") or st.attributes.get("entity_picture")
+            t_rec["entity_picture_local"] = st.attributes.get("entity_picture_local")
+            _gm_raw = st.attributes.get("group_members")
+            t_rec["group_members"] = [str(m) for m in (_gm_raw if isinstance(_gm_raw, (list, tuple)) else []) if m]
+            t_rec["shuffle"] = st.attributes.get("shuffle")
+            t_rec["repeat"] = st.attributes.get("repeat")
             if "source_list" in _safe_attrs:
                 t_rec["source_list"] = _safe_attrs["source_list"]
             if "source" in _safe_attrs:
@@ -725,6 +737,39 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "isOn": str(item["state"]).lower() == "on",
                 "useful": bool(_USEFUL_AUDIO_SUB_RE.search(f"{sub_eid} {sub_name}")),
             })
+
+    # Sonos / multi-room group coordinator metadata & artwork fallback
+    _media_inherit_keys = (
+        "media_title", "media_artist", "media_album_name", "media_channel",
+        "media_content_type", "entity_picture", "entity_picture_local",
+        "media_source", "source_active",
+    )
+    for item in out:
+        if item.get("kind") != "media_player":
+            continue
+        gm = item.get("group_members") or []
+        if len(gm) > 1:
+            coord_eid = str(gm[0])
+            coord = by_eid.get(coord_eid)
+            item["group_coordinator"] = coord_eid
+            item["group_size"] = len(gm)
+            item["group_member_names"] = [
+                str(by_eid[m]["name"]) if m in by_eid else m.split(".", 1)[-1].replace("_", " ").title()
+                for m in gm
+            ]
+            if coord and coord_eid != item.get("entity_id"):
+                item_attrs = item.setdefault("attributes", {})
+                coord_attrs = coord.get("attributes") if isinstance(coord.get("attributes"), dict) else {}
+                for mk in _media_inherit_keys:
+                    if not item.get(mk) and coord.get(mk):
+                        item[mk] = coord.get(mk)
+                    attr_k = "source" if mk in ("media_source", "source_active") else mk
+                    if not item_attrs.get(attr_k) and coord_attrs.get(attr_k):
+                        item_attrs[attr_k] = coord_attrs.get(attr_k)
+        elif len(gm) == 1:
+            item["group_coordinator"] = str(gm[0])
+            item["group_size"] = 1
+            item["group_member_names"] = [str(item.get("name") or gm[0])]
 
     out.sort(key=lambda x: (
         1 if x.get("isVirtual3d") else 0,

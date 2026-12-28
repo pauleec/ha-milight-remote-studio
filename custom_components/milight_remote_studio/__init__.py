@@ -3082,6 +3082,73 @@ class MilightStudioResetView(HomeAssistantView):
         return self.json({"ok": True, "scope": "studio_only", "real_entities_untouched": True})
 
 
+class MilightMediaArtView(HomeAssistantView):
+    """Wave 60: Authenticated / LAN twin-token proxy for existing media_player artwork (zero SSRF)."""
+
+    url = f"/api/{DOMAIN}/media_art"
+    name = f"api:{DOMAIN}:media_art"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        authed = request.get("hass_user") is not None
+        if not authed and _is_private_lan_request(request):
+            expected = _get_or_create_twin_token(hass)
+            provided = str(request.query.get("token") or "")
+            authed = bool(provided) and hmac.compare_digest(provided, expected)
+        if not authed:
+            return web.Response(status=403, text="Forbidden")
+
+        entity_id = str(request.query.get("entity_id") or "").strip()
+        if not re.match(r"^media_player\.[a-z0-9_]+$", entity_id):
+            return web.Response(status=400, text="Invalid media_player entity_id")
+        st = hass.states.get(entity_id)
+        if st is None:
+            return web.Response(status=404, text="Entity not found")
+
+        comp = None
+        ec = hass.data.get("entity_components")
+        if isinstance(ec, dict):
+            comp = ec.get("media_player")
+        if comp is None:
+            comp = hass.data.get("media_player")
+        if comp is None or not hasattr(comp, "get_entity"):
+            return web.Response(status=404, text="Media player component unavailable")
+
+        async def _fetch_ent_art(eid: str):
+            ent = comp.get_entity(eid)
+            if ent is not None and hasattr(ent, "async_get_media_image"):
+                return await ent.async_get_media_image()
+            return None, None
+
+        candidates = [entity_id]
+        gm = st.attributes.get("group_members")
+        if isinstance(gm, (list, tuple)) and gm:
+            coord_eid = str(gm[0] or "").strip()
+            if coord_eid != entity_id and re.match(r"^media_player\.[a-z0-9_]+$", coord_eid) and hass.states.get(coord_eid) is not None:
+                candidates.append(coord_eid)
+
+        for cand_eid in candidates:
+            try:
+                img_bytes, ctype = await _fetch_ent_art(cand_eid)
+            except Exception:
+                img_bytes, ctype = None, None
+            if img_bytes:
+                safe_ct = str(ctype or "image/jpeg").split(";", 1)[0].strip().lower()
+                if not safe_ct.startswith("image/") or safe_ct == "image/svg+xml":
+                    safe_ct = "image/jpeg"
+                return web.Response(
+                    body=img_bytes,
+                    content_type=safe_ct,
+                    headers={
+                        "Cache-Control": "private, max-age=30",
+                        "X-Content-Type-Options": "nosniff",
+                        "Content-Security-Policy": "sandbox",
+                    },
+                )
+        return web.Response(status=404, text="No artwork available")
+
+
 class MilightPanelJsView(HomeAssistantView):
     url = f"/{DOMAIN}_static/panel.js"
     name = f"api:{DOMAIN}:panel_js"
@@ -3093,7 +3160,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w58_1_{h}"
+            return raw, f"w60_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3930,6 +3997,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightTwinActView())
         hass.http.register_view(MilightHubProxyView())
         hass.http.register_view(MilightStudioResetView())
+        hass.http.register_view(MilightMediaArtView())
         hass.http.register_view(MilightPanelJsView())
         fe_dir = Path(__file__).parent / "frontend"
         await hass.http.async_register_static_paths([
@@ -3948,7 +4016,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w58_1_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w60_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,

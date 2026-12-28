@@ -26732,6 +26732,197 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     </div>`;
   }
 
+  function _mlrsMediaArtFallbackSvg(isTv, size) {
+    const px = Math.max(20, Math.min(128, Number(size) || 32));
+    if (isTv) {
+      return `<svg viewBox="0 0 32 32" width="${px}" height="${px}" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="rgba(2,132,199,0.18)"/><rect x="6" y="8" width="20" height="13" rx="2.5" stroke="#0284c7" stroke-width="2" fill="rgba(56,189,248,0.16)"/><path d="M12 24h8M16 21v3" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/></svg>`;
+    }
+    return `<svg viewBox="0 0 32 32" width="${px}" height="${px}" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="rgba(2,132,199,0.16)"/><circle cx="16" cy="16" r="10" stroke="#0284c7" stroke-width="1.8" fill="rgba(14,165,233,0.14)"/><circle cx="16" cy="16" r="3.2" fill="#0284c7"/><circle cx="16" cy="16" r="1.2" fill="#e0f2fe"/><path d="M19.5 10.5l3.5-1.2v5.4" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  }
+
+  function _mlrsSanitizeArtUrl(raw, origin) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);/i.test(s)) return s;
+    if (/^https?:\/\//i.test(s)) return s;
+    if (s.startsWith('/') && !s.startsWith('//')) {
+      try {
+        const base = String(origin || (typeof window !== 'undefined' && window.location ? window.location.origin : '')).trim();
+        if (base && /^https?:\/\//i.test(base)) return new URL(s, base).href;
+      } catch (_e) {}
+      return s;
+    }
+    return '';
+  }
+
+  function _mlrsHumanSpeakerName(eid) {
+    const raw = String(eid || '');
+    const obj = raw.includes('.') ? raw.split('.').slice(1).join('.') : raw;
+    return obj.replace(/_+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).trim() || raw;
+  }
+
+  function mlrsResolveMediaNowPlaying(dev, allStatesMap, opts) {
+    dev = dev || {};
+    opts = opts || {};
+    const zh = Boolean(opts.isZh);
+    const eid = String(dev.entity_id || dev.id || '').trim();
+    const liveSt = (allStatesMap && eid && allStatesMap[eid]) ? allStatesMap[eid] : null;
+    const baseAttrs = (dev.attributes && typeof dev.attributes === 'object') ? dev.attributes : {};
+    const liveAttrs = (liveSt && liveSt.attributes && typeof liveSt.attributes === 'object') ? liveSt.attributes : {};
+    const stateLow = String((liveSt && liveSt.state !== undefined) ? liveSt.state : (dev.state !== undefined ? dev.state : (dev.playing ? 'playing' : 'paused'))).toLowerCase();
+    const gmRaw = Array.isArray(liveAttrs.group_members) ? liveAttrs.group_members : (Array.isArray(baseAttrs.group_members) ? baseAttrs.group_members : (Array.isArray(dev.group_members) ? dev.group_members : []));
+    const groupMembers = gmRaw.map((x) => String(x || '').trim()).filter(Boolean);
+    const coordId = groupMembers.length > 0 ? groupMembers[0] : (dev.group_coordinator || '');
+    const coordSt = (allStatesMap && coordId && coordId !== eid && allStatesMap[coordId]) ? allStatesMap[coordId] : null;
+    const coordAttrs = (coordSt && coordSt.attributes && typeof coordSt.attributes === 'object') ? coordSt.attributes : {};
+
+    const pick = (...vals) => {
+      for (let i = 0; i < vals.length; i++) {
+        const v = vals[i];
+        if (v !== undefined && v !== null && String(v).trim() !== '') return String(v).trim();
+      }
+      return '';
+    };
+
+    const title = pick(liveAttrs.media_title, dev.media_title, baseAttrs.media_title, dev.track, coordAttrs.media_title);
+    const artist = pick(liveAttrs.media_artist, dev.media_artist, baseAttrs.media_artist, coordAttrs.media_artist);
+    const album = pick(liveAttrs.media_album_name, dev.media_album_name, baseAttrs.media_album_name, coordAttrs.media_album_name);
+    const channel = pick(liveAttrs.media_channel, dev.media_channel, baseAttrs.media_channel, coordAttrs.media_channel);
+    const contentType = pick(liveAttrs.media_content_type, dev.media_content_type, baseAttrs.media_content_type, coordAttrs.media_content_type).toLowerCase();
+    const source = pick(liveAttrs.source, dev.source, dev.media_source, dev.source_active, baseAttrs.source, coordAttrs.source);
+    const rawPic = pick(
+      liveAttrs.entity_picture_local,
+      liveAttrs.entity_picture,
+      dev.entity_picture_local,
+      dev.entity_picture,
+      baseAttrs.entity_picture_local,
+      baseAttrs.entity_picture,
+      coordAttrs.entity_picture_local,
+      coordAttrs.entity_picture
+    );
+    const artUrl = _mlrsSanitizeArtUrl(rawPic, opts.origin);
+    const isPlaying = stateLow === 'playing' || stateLow === 'buffering';
+    const isPaused = stateLow === 'paused';
+    const isIdle = !isPlaying && !isPaused;
+    const isTv = contentType === 'tvshow' || /\b(?:tv|optical|hdmi|arc|spdif|line[\s-]?in)\b/i.test(`${source} ${title} ${channel}`);
+    const hasMetadata = Boolean(title || artist || album || channel || artUrl);
+    const primaryText = title || channel || (source && !isIdle ? source : '') || (isPlaying ? (zh ? '正在播放' : 'Playing') : (isPaused ? (zh ? '已暂停' : 'Paused') : (zh ? '待机' : 'Idle')));
+    let secondaryText = '';
+    if (artist) {
+      secondaryText = artist;
+    } else if (album && album !== primaryText) {
+      secondaryText = album;
+    } else if (source && source !== primaryText) {
+      secondaryText = source;
+    } else if (isTv) {
+      secondaryText = zh ? '电视 / 光纤音频' : 'TV Audio';
+    } else if (isIdle) {
+      secondaryText = zh ? '就绪 · 点击控制' : 'Ready · Tap for controls';
+    } else {
+      secondaryText = isPlaying ? (zh ? '正在播放' : 'Now Playing') : (zh ? '已暂停' : 'Paused');
+    }
+
+    const groupSize = groupMembers.length;
+    const extraRooms = Math.max(0, groupSize - 1);
+    const presetNames = Array.isArray(dev.group_member_names) ? dev.group_member_names : [];
+    const groupMemberNames = groupMembers.map((m, idx) => {
+      const mSt = allStatesMap && allStatesMap[m];
+      if (mSt && mSt.attributes && mSt.attributes.friendly_name) return String(mSt.attributes.friendly_name).trim();
+      if (presetNames[idx]) return String(presetNames[idx]).trim();
+      return _mlrsHumanSpeakerName(m);
+    });
+    const coordinatorName = groupMemberNames[0] || pick(dev.name, _mlrsHumanSpeakerName(coordId || eid));
+    let groupSummary = '';
+    if (extraRooms > 0) {
+      if (isPlaying) {
+        groupSummary = zh
+          ? `正在 ${coordinatorName} + ${extraRooms} 个房间播放`
+          : `Playing on ${coordinatorName} + ${extraRooms} ${extraRooms === 1 ? 'room' : 'rooms'}`;
+      } else {
+        groupSummary = zh
+          ? `已编组：${coordinatorName} + ${extraRooms} 个房间`
+          : `Grouped: ${coordinatorName} + ${extraRooms} ${extraRooms === 1 ? 'room' : 'rooms'}`;
+      }
+    }
+
+    return {
+      stateLow,
+      isPlaying,
+      isPaused,
+      isIdle,
+      isTv,
+      title,
+      artist,
+      album,
+      channel,
+      source,
+      primaryText,
+      secondaryText,
+      artUrl,
+      hasMetadata,
+      groupMembers,
+      groupSize,
+      extraRooms,
+      coordinatorId: coordId,
+      coordinatorName,
+      groupMemberNames,
+      groupSummary
+    };
+  }
+
+  function mlrsBuildMediaNowPlayingPillHtml(info, opts) {
+    info = info || {};
+    opts = opts || {};
+    const zh = Boolean(opts.isZh);
+    const svg32 = _mlrsMediaArtFallbackSvg(Boolean(info.isTv), 32);
+    const artHtml = info.artUrl
+      ? `<img class="mlrs-np-img" src="${_wFxEsc(info.artUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='inline-flex';" /><span class="mlrs-np-fb" style="display:none">${svg32}</span>`
+      : `<span class="mlrs-np-fb" style="display:inline-flex">${svg32}</span>`;
+    const cls = info.isPlaying ? 'is-playing' : ((info.isIdle && !info.hasMetadata) ? 'is-idle' : 'is-paused');
+    const aria = `${info.primaryText || (zh ? '媒体播放器' : 'Media Player')}${info.secondaryText ? ' — ' + info.secondaryText : ''}`;
+    const grpHtml = info.extraRooms > 0
+      ? `<span class="mlrs-np-grp" data-np-group-badge="1" title="${_wFxEsc(info.groupSummary || '')}">🔗 +${info.extraRooms}</span>`
+      : '';
+    const eqHtml = info.isPlaying
+      ? `<span class="mlrs-np-eq" data-np-eq="1" aria-hidden="true"><i></i><i></i><i></i></span>`
+      : '';
+    return `<button type="button" class="mlrs-np-pill ${cls}" data-now-playing-pill="1" data-np-state="${_wFxEsc(info.stateLow || 'idle')}" aria-label="${_wFxEsc(aria)}">
+      <span class="mlrs-np-art" data-np-art="1">${artHtml}</span>
+      <span class="mlrs-np-meta">
+        <span class="mlrs-np-title" data-np-title="1">${_wFxEsc(info.primaryText || (zh ? '待机' : 'Idle'))}</span>
+        <span class="mlrs-np-sub" data-np-sub="1">${_wFxEsc(info.secondaryText || '')}</span>
+      </span>
+      ${(grpHtml || eqHtml) ? `<span class="mlrs-np-badges">${grpHtml}${eqHtml}</span>` : ''}
+    </button>`;
+  }
+
+  function mlrsBuildMediaHeroHtml(info, opts) {
+    info = info || {};
+    opts = opts || {};
+    const zh = Boolean(opts.isZh);
+    const svg88 = _mlrsMediaArtFallbackSvg(Boolean(info.isTv), 88);
+    const artHtml = info.artUrl
+      ? `<img class="mlrs-np-img" src="${_wFxEsc(info.artUrl)}" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none';var f=this.nextElementSibling;if(f)f.style.display='inline-flex';" /><span class="mlrs-np-fb" style="display:none">${svg88}</span>`
+      : `<span class="mlrs-np-fb" style="display:inline-flex">${svg88}</span>`;
+    const albumParts = [];
+    if (info.album && info.album !== info.title) albumParts.push(info.album);
+    if (info.source && info.source !== info.title && info.source !== info.album) albumParts.push(info.source);
+    const albumLine = albumParts.join(' · ');
+    const memberTip = Array.isArray(info.groupMemberNames) && info.groupMemberNames.length > 0 ? info.groupMemberNames.join(', ') : '';
+    const grpHtml = info.extraRooms > 0
+      ? `<div class="mlrs-np-hero-grp" data-hero-group="1" title="${_wFxEsc(memberTip)}">🔗 ${_wFxEsc(info.groupSummary)}</div>`
+      : '';
+    return `<div class="mlrs-np-hero" data-media-hero="1">
+      <div class="mlrs-np-hero-art">${artHtml}</div>
+      <div class="mlrs-np-hero-meta">
+        <div class="mlrs-np-hero-title" data-hero-title="1">${_wFxEsc(info.primaryText || (zh ? '待机' : 'Idle'))}</div>
+        ${info.artist ? `<div class="mlrs-np-hero-artist" data-hero-artist="1">${_wFxEsc(info.artist)}</div>` : `<div class="mlrs-np-hero-artist" data-hero-artist="1" style="opacity:.65">${_wFxEsc(info.secondaryText || '')}</div>`}
+        ${albumLine ? `<div class="mlrs-np-hero-album" data-hero-album="1">${_wFxEsc(albumLine)}</div>` : ''}
+        ${grpHtml}
+      </div>
+    </div>`;
+  }
+
   function w26FormatActionSummary(a, zh) {
     if (!a) return '';
     const rk = mlrsResolveSceneDeviceKind(a);
@@ -28772,6 +28963,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       mlrsDispatchFanCommand,
       mlrsCategorizeLightEffects,
       mlrsBuildLightEffectsStudioHtml,
+      mlrsResolveMediaNowPlaying,
+      mlrsBuildMediaNowPlayingPillHtml,
+      mlrsBuildMediaHeroHtml,
       mlrsCoverProfileLabel,
       mlrsSaveCoverProfile,
       mlrsRenderAnimatedCoverSvg,
@@ -41074,6 +41268,114 @@ class MilightRemoteStudioPanel extends HTMLElement {
       }
       .ha-sd-toast-warn { background: rgba(146, 64, 14, 0.95); border-color: rgba(251, 191, 36, 0.65); color: #fffbeb; }
       .ha-sd-toast-error { background: rgba(153, 27, 27, 0.96); border-color: rgba(248, 113, 113, 0.68); color: #fef2f2; }
+      /* Wave 60: Sonos / Media What's Playing Pill + Hero Sheet */
+      @keyframes mlrsNpEq { 0%, 100% { height: 4px; } 50% { height: 12px; } }
+      @media (max-width: 520px) {
+        .app-shell .ha-lt-card.dev-kind-media,
+        .lg-smart-card.dev-kind-media { grid-column: 1 / -1 !important; }
+      }
+      .app-shell .ha-lt-card button.mlrs-np-pill,
+      button.mlrs-np-pill {
+        position: relative; z-index: 2; display: flex !important; align-items: center !important; gap: 9px !important;
+        width: 100% !important; max-width: 100% !important; min-width: 0 !important; min-height: 46px !important;
+        padding: 6px 9px !important; margin: 6px 0 7px !important;
+        border-radius: 12px !important; box-sizing: border-box !important; cursor: pointer !important; text-align: left !important;
+        border: 1px solid rgba(2, 132, 199, 0.28) !important;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(224, 242, 254, 0.70)) !important;
+        color: #0f172a !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+        overflow: hidden !important; -webkit-tap-highlight-color: transparent;
+      }
+      .app-shell .ha-lt-card button.mlrs-np-pill:active,
+      button.mlrs-np-pill:active { transform: scale(0.988); }
+      .app-shell .ha-lt-card button.mlrs-np-pill.is-idle,
+      button.mlrs-np-pill.is-idle {
+        opacity: 0.92 !important; border-color: rgba(148, 163, 184, 0.36) !important;
+        background: rgba(248, 250, 252, 0.78) !important;
+      }
+      .app-shell .ha-lt-card button.mlrs-np-pill.is-playing,
+      button.mlrs-np-pill.is-playing {
+        border-color: rgba(2, 132, 199, 0.44) !important;
+        background: linear-gradient(135deg, rgba(240, 249, 255, 0.92), rgba(186, 230, 253, 0.68)) !important;
+      }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill,
+      .theme-evening button.mlrs-np-pill,
+      html.theme-evening button.mlrs-np-pill,
+      html.dark button.mlrs-np-pill {
+        border-color: rgba(56, 189, 248, 0.34) !important;
+        background: linear-gradient(135deg, rgba(15, 28, 48, 0.86), rgba(12, 42, 74, 0.72)) !important;
+        color: #f8fafc !important; box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.16) !important;
+      }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill.is-idle,
+      html.theme-evening button.mlrs-np-pill.is-idle,
+      html.dark button.mlrs-np-pill.is-idle {
+        background: rgba(15, 28, 48, 0.64) !important; border-color: rgba(148, 163, 184, 0.30) !important;
+      }
+      .mlrs-np-art {
+        width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; overflow: hidden;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: rgba(2, 132, 199, 0.12); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+      }
+      .mlrs-np-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .mlrs-np-fb { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+      .mlrs-np-meta { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+      .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
+      button.mlrs-np-pill .mlrs-np-title {
+        font-size: 12px !important; font-weight: 800 !important; line-height: 1.25 !important;
+        color: #0f172a !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
+      button.mlrs-np-pill .mlrs-np-sub {
+        font-size: 11px !important; font-weight: 600 !important; line-height: 1.2 !important;
+        color: #334155 !important; opacity: 1 !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important;
+      }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-title,
+      .theme-evening button.mlrs-np-pill .mlrs-np-title,
+      html.theme-evening button.mlrs-np-pill .mlrs-np-title,
+      html.dark button.mlrs-np-pill .mlrs-np-title { color: #f8fafc !important; }
+      .theme-evening .app-shell .ha-lt-card button.mlrs-np-pill .mlrs-np-sub,
+      .theme-evening button.mlrs-np-pill .mlrs-np-sub,
+      html.theme-evening button.mlrs-np-pill .mlrs-np-sub,
+      html.dark button.mlrs-np-pill .mlrs-np-sub { color: #cbd5e1 !important; opacity: 1 !important; }
+      .mlrs-np-badges { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+      .mlrs-np-grp {
+        font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 999px;
+        background: rgba(2, 132, 199, 0.15); color: #0369a1; white-space: nowrap; flex-shrink: 0;
+      }
+      .theme-evening .mlrs-np-grp, html.dark .mlrs-np-grp { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+      .mlrs-np-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex-shrink: 0; }
+      .mlrs-np-eq i { display: block; width: 2.5px; height: 6px; border-radius: 2px; background: #0284c7; animation: mlrsNpEq 0.9s ease-in-out infinite; }
+      .mlrs-np-eq i:nth-child(2) { animation-delay: 0.2s; animation-duration: 0.75s; }
+      .mlrs-np-eq i:nth-child(3) { animation-delay: 0.4s; animation-duration: 1.05s; }
+      .theme-evening .mlrs-np-eq i, html.dark .mlrs-np-eq i { background: #38bdf8; }
+      @media (prefers-reduced-motion: reduce) { .mlrs-np-eq i { animation: none !important; height: 8px !important; } }
+      .mlrs-np-hero {
+        display: flex; align-items: center; gap: 12px; padding: 10px; margin-bottom: 12px;
+        border-radius: 16px; border: 1px solid rgba(14, 165, 233, 0.26);
+        background: linear-gradient(135deg, rgba(240, 249, 255, 0.78), rgba(224, 242, 254, 0.48));
+        box-sizing: border-box; min-width: 0;
+      }
+      .ha-lg-sheet-backdrop.theme-evening .mlrs-np-hero {
+        border-color: rgba(56, 189, 248, 0.32);
+        background: linear-gradient(135deg, rgba(15, 28, 48, 0.80), rgba(12, 42, 74, 0.56));
+      }
+      .mlrs-np-hero-art {
+        width: 88px; height: 88px; border-radius: 14px; flex-shrink: 0; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(2, 132, 199, 0.14); box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.32);
+      }
+      .mlrs-np-hero-meta { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .mlrs-np-hero-title {
+        font-size: 15px; font-weight: 800; line-height: 1.25;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+      }
+      .mlrs-np-hero-artist { font-size: 12.5px; font-weight: 700; opacity: 0.86; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mlrs-np-hero-album { font-size: 11.5px; font-weight: 600; opacity: 0.68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mlrs-np-hero-grp {
+        margin-top: 4px; align-self: flex-start; max-width: 100%; font-size: 10.5px; font-weight: 800;
+        padding: 3px 8px; border-radius: 999px; background: rgba(2, 132, 199, 0.15); color: #0369a1;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box;
+      }
+      .ha-lg-sheet-backdrop.theme-evening .mlrs-np-hero-grp { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
     `;
     document.head.appendChild(st);
   }
@@ -41304,7 +41606,29 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const _effK = (_opt && _opt.color_temp_kelvin !== undefined) ? _opt.color_temp_kelvin : (_rawAttrs.color_temp_kelvin !== undefined ? _rawAttrs.color_temp_kelvin : (t.color_temp_kelvin ?? null));
       const _effRgb = (_opt && _opt.rgb_color !== undefined) ? _opt.rgb_color : (_rawAttrs.rgb_color !== undefined ? _rawAttrs.rgb_color : (t.rgb_color ?? null));
       const _effFx = (_opt && _opt.effect !== undefined) ? _opt.effect : (_rawAttrs.effect !== undefined ? _rawAttrs.effect : (t.effect ?? null));
-      const _effSrc = (_opt && _opt.source !== undefined) ? _opt.source : (_rawAttrs.source !== undefined ? _rawAttrs.source : (t.source_active ?? t.media_source ?? t.source ?? ""));
+      let _effSrc = (_opt && _opt.source !== undefined) ? _opt.source : (_rawAttrs.source !== undefined ? _rawAttrs.source : (t.source_active ?? t.media_source ?? t.source ?? ""));
+      const _gmRaw = Array.isArray(_rawAttrs.group_members) ? _rawAttrs.group_members : (Array.isArray(t.group_members) ? t.group_members : []);
+      const _gmList = _gmRaw.map((x) => String(x || "").trim()).filter(Boolean);
+      const _coordEid = (dom === "media_player" && _gmList.length > 1) ? _gmList[0] : "";
+      const _coordAttrs = (_coordEid && _coordEid !== eid && this._hass && this._hass.states && this._hass.states[_coordEid] && this._hass.states[_coordEid].attributes) ? this._hass.states[_coordEid].attributes : {};
+      const _pickStr = (...vals) => {
+        for (let i = 0; i < vals.length; i++) {
+          const v = vals[i];
+          if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
+        }
+        return "";
+      };
+      const _effMediaTitle = _pickStr(_rawAttrs.media_title, t.media_title, _coordAttrs.media_title);
+      const _effMediaArtist = _pickStr(_rawAttrs.media_artist, t.media_artist, _coordAttrs.media_artist);
+      const _effMediaAlbum = _pickStr(_rawAttrs.media_album_name, t.media_album_name, _coordAttrs.media_album_name);
+      const _effMediaChannel = _pickStr(_rawAttrs.media_channel, t.media_channel, _coordAttrs.media_channel);
+      const _effMediaCT = _pickStr(_rawAttrs.media_content_type, t.media_content_type, _coordAttrs.media_content_type);
+      const _effEntityPic = _pickStr(_rawAttrs.entity_picture_local, _rawAttrs.entity_picture, t.entity_picture_local, t.entity_picture, _coordAttrs.entity_picture_local, _coordAttrs.entity_picture);
+      if (!_effSrc && _coordAttrs.source) _effSrc = String(_coordAttrs.source);
+      const _effGmNames = Array.isArray(t.group_member_names) && t.group_member_names.length ? t.group_member_names : _gmList.map((m) => {
+        const ms = this._hass && this._hass.states && this._hass.states[m];
+        return (ms && ms.attributes && ms.attributes.friendly_name) ? String(ms.attributes.friendly_name) : String(m).split(".").slice(1).join(".").replace(/_+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      });
       return Object.assign({}, t, {
         id: eid,
         entity_id: eid,
@@ -41350,6 +41674,18 @@ class MilightRemoteStudioPanel extends HTMLElement {
         target_temp_step: _rawAttrs.target_temp_step ?? t.target_temp_step ?? 0.5,
         source_list: Array.isArray(_rawAttrs.source_list) && _rawAttrs.source_list.length ? _rawAttrs.source_list : (Array.isArray(t.source_list) ? t.source_list : []),
         source: _effSrc,
+        track: _effMediaTitle || t.track || "",
+        media_title: _effMediaTitle || null,
+        media_artist: _effMediaArtist || null,
+        media_album_name: _effMediaAlbum || null,
+        media_channel: _effMediaChannel || null,
+        media_content_type: _effMediaCT || null,
+        entity_picture: _effEntityPic || null,
+        group_members: _gmList,
+        group_coordinator: _coordEid || t.group_coordinator || null,
+        group_member_names: _effGmNames,
+        shuffle: _rawAttrs.shuffle !== undefined ? Boolean(_rawAttrs.shuffle) : t.shuffle,
+        repeat: _rawAttrs.repeat !== undefined ? _rawAttrs.repeat : t.repeat,
         current_position: _liveCurPos,
         current_tilt_position: _rawAttrs.current_tilt_position !== undefined ? _rawAttrs.current_tilt_position : t.current_tilt_position,
         attributes: _rawAttrs,
@@ -41666,7 +42002,15 @@ class MilightRemoteStudioPanel extends HTMLElement {
       tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
     } else if (dev.kind === "media") {
       const mCap = cap ? cap.media : { canPlayPause: true, canVolumeSet: true, canVolumeMute: true };
-      const stat = (mCap.canVolumeMute && dev.muted) ? (isZhSd ? "🔇 已静音" : "🔇 Muted") : (dev.playing ? `${isZhSd ? "播放中" : "Playing"}${mCap.canVolumeSet ? ` · ${dev.volume}%` : ""}` : `${isZhSd ? "已暂停" : "Paused"}${mCap.canVolumeSet ? ` · ${dev.volume}%` : ""}`);
+      const npInfo = (S_cap && typeof S_cap.mlrsResolveMediaNowPlaying === "function")
+        ? S_cap.mlrsResolveMediaNowPlaying(dev, this._hass && this._hass.states, { isZh: isZhSd })
+        : null;
+      const npPillHtml = (npInfo && S_cap && typeof S_cap.mlrsBuildMediaNowPlayingPillHtml === "function")
+        ? S_cap.mlrsBuildMediaNowPlayingPillHtml(npInfo, { isZh: isZhSd })
+        : "";
+      const _mStLow = String(dev.state || "").toLowerCase();
+      const _mLbl = dev.playing ? (isZhSd ? "播放中" : "Playing") : (_mStLow === "idle" ? (isZhSd ? "待机" : "Idle") : ((_mStLow === "off" || _mStLow === "standby") ? (isZhSd ? "已关" : "Off") : (isZhSd ? "已暂停" : "Paused")));
+      const stat = (mCap.canVolumeMute && dev.muted) ? (isZhSd ? "🔇 已静音" : "🔇 Muted") : `${_mLbl}${mCap.canVolumeSet ? ` · ${dev.volume}%` : ""}`;
       const mBtns = [];
       if (mCap.canPlayPause) mBtns.push(`<button type="button" class="lg-sd-pill ${dev.playing ? "active" : ""}" data-med-act="play">${dev.playing ? (isZhSd ? "⏸ 暂停" : "⏸ Pause") : (isZhSd ? "▶ 播放" : "▶ Play")}</button>`);
       if (mCap.canVolumeMute) mBtns.push(`<button type="button" class="lg-sd-pill ${dev.muted ? "active" : ""}" data-med-act="mute">${dev.muted ? "🔇" : "🔊"}</button>`);
@@ -41681,8 +42025,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
             </button>
           </div>
         </div>
+        ${npPillHtml}
         ${mBtns.length ? `<div class="lg-sd-quick-row" style="display:grid;grid-template-columns:repeat(${mBtns.length},minmax(0,1fr));gap:4px;">${mBtns.join("")}</div>` : ""}
         ${mCap.canVolumeSet ? `<div class="lg-mob-scrub-bar" style="display:block;" aria-hidden="true"><div class="lg-mob-scrub-fill js-sd-scrub-fill" style="width:${dev.muted ? 0 : dev.volume}%;background:linear-gradient(90deg,#38bdf8,#0284c7);"></div></div>` : ""}`;
+      const npPillEl = tile.querySelector("[data-now-playing-pill='1']");
+      if (npPillEl) npPillEl.onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
       tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); if (!mCap.canPlayPause) return; dev.playing = !dev.playing; this._dispatchHaSmartDevice(dev, "media_play_pause", {}); notify(); };
       const mpB = tile.querySelector("[data-med-act='play']"); if (mpB) mpB.onclick = (e) => { e.stopPropagation(); dev.playing = !dev.playing; this._dispatchHaSmartDevice(dev, "media_play_pause", {}); notify(); };
       const mmB = tile.querySelector("[data-med-act='mute']"); if (mmB) mmB.onclick = (e) => { e.stopPropagation(); dev.muted = !dev.muted; this._dispatchHaSmartDevice(dev, "volume_mute", { is_volume_muted: dev.muted }); notify(); };
@@ -42026,10 +42373,16 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const srcHtml = (mCap.canSelectSource && mCap.sourceList.length > 0)
         ? (mCap.sourceList.length > 8
           ? `<select class="js-m-src-sel" style="width:100%;min-height:38px;border-radius:10px;padding:0 10px;margin-top:8px;font-size:12.5px;">${mCap.sourceList.map((s) => `<option value="${String(s).replace(/"/g, "&quot;")}" ${dev.source === s ? "selected" : ""}>${s}</option>`).join("")}</select>`
-          : `<div class="ha-sheet-scenes" style="margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr));">${mCap.sourceList.map((s) => `<button type="button" class="ha-sheet-scene ${dev.source === s ? "active" : ""}" data-m-src="${String(s).replace(/"/g, "&quot;")}">${s}</button>`).join("")}</div>`)
+          : `<div class="ha-sheet-scenes" style="margin-top:8px;grid-template-columns:repeat(${mCap.sourceList.length <= 3 ? mCap.sourceList.length : 2},minmax(0,1fr));">${mCap.sourceList.map((s) => `<button type="button" class="ha-sheet-scene ${dev.source === s ? "active" : ""}" data-m-src="${String(s).replace(/"/g, "&quot;")}">${s}</button>`).join("")}</div>`)
         : "";
+      const npSheetInfo = (S_sh && typeof S_sh.mlrsResolveMediaNowPlaying === "function")
+        ? S_sh.mlrsResolveMediaNowPlaying(dev, this._hass && this._hass.states, { isZh: zh })
+        : null;
+      const heroHtml = (npSheetInfo && S_sh && typeof S_sh.mlrsBuildMediaHeroHtml === "function")
+        ? S_sh.mlrsBuildMediaHeroHtml(npSheetInfo, { isZh: zh })
+        : (dev.track || dev.source ? `<div style="font-size:12.5px;font-weight:700;margin-bottom:10px;opacity:0.86;">🎵 ${dev.track || "Media"}${dev.source ? ` · ${dev.source}` : ""}</div>` : "");
       bodyHtml = `
-        ${dev.track || dev.source ? `<div style="font-size:12.5px;font-weight:700;margin-bottom:10px;opacity:0.86;">🎵 ${dev.track || "Media"}${dev.source ? ` · ${dev.source}` : ""}</div>` : ""}
+        <div class="js-m-hero-host">${heroHtml}</div>
         ${trBtns.length ? `<div class="ha-sheet-scenes" style="grid-template-columns:repeat(${trBtns.length},1fr);margin-bottom:12px;">${trBtns.join("")}</div>` : ""}
         ${mCap.canVolumeSet ? `<div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${zh ? "音量" : "Volume"}</span><strong class="js-m-vol">${dev.muted ? "Muted" : (dev.volume + "%")}</strong></div>
@@ -42103,8 +42456,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
     }
     backdrop.innerHTML = `<div class="ha-lg-sheet lg-sheet" role="dialog" aria-modal="true" data-smart-sheet="${dev.kind}"><div class="ha-sheet-grab"><span></span></div><div class="ha-sheet-hdr"><div class="ha-sheet-title">${nm}</div><button type="button" class="ha-sheet-close">✕</button></div>${bodyHtml}</div>`;
     const onEscKey = (e) => { if (e.key === "Escape") close(); };
-    const close = () => { document.removeEventListener("keydown", onEscKey); this._activeSheetCleanup = null; backdrop.remove(); if (typeof onDone === "function") onDone(); else this._renderHubOverviewCards(); };
-    this._activeSheetCleanup = () => { document.removeEventListener("keydown", onEscKey); backdrop.remove(); };
+    const close = () => { document.removeEventListener("keydown", onEscKey); this._activeSheetCleanup = null; this._activeMediaSheetSync = null; backdrop.remove(); if (typeof onDone === "function") onDone(); else this._renderHubOverviewCards(); };
+    this._activeSheetCleanup = () => { document.removeEventListener("keydown", onEscKey); this._activeMediaSheetSync = null; backdrop.remove(); };
     document.addEventListener("keydown", onEscKey);
     backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
     backdrop.querySelector(".ha-sheet-close").onclick = close;
@@ -42236,7 +42589,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const ltFxFallback = !fxStudioHost ? backdrop.querySelector(".js-lt-fx-sel") : null;
     if (ltFxFallback) ltFxFallback.onchange = () => applyWizEffect(ltFxFallback.value);
     const mSrcSel = backdrop.querySelector(".js-m-src-sel");
-    if (mSrcSel) mSrcSel.onchange = () => { dev.source = mSrcSel.value; this._dispatchHaSmartDevice(dev, "select_source", { source: dev.source }); };
+    if (mSrcSel) mSrcSel.onchange = () => { dev.source = mSrcSel.value; this._setHaOptimisticState(dev.entity_id, { source: dev.source }); this._dispatchHaSmartDevice(dev, "select_source", { source: dev.source }); };
     const lkUnl = backdrop.querySelector(".js-lk-unlatch");
     if (lkUnl) lkUnl.onclick = () => { this._dispatchHaSmartDevice(dev, "open", {}); };
     const syncCovGlyph = () => {
@@ -42281,11 +42634,62 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (acSw) acSw.onclick = () => { dev.swing = !dev.swing; const swModes = (cap && cap.climate && Array.isArray(cap.climate.swingModes)) ? cap.climate.swingModes : []; const onSw = swModes.find((m) => String(m).toLowerCase() !== "off") || "on"; const offSw = swModes.find((m) => String(m).toLowerCase() === "off") || "off"; acSw.classList.toggle("active", dev.swing); acSw.textContent = `↕ ${zh ? "扫风" : "Swing"}: ${dev.swing ? "ON" : "OFF"}`; this._dispatchHaSmartDevice(dev, "set_swing_mode", { swing_mode: dev.swing ? onSw : offSw }); };
     const mPlay = backdrop.querySelector(".js-m-play");
     if (mPlay) mPlay.onclick = () => { dev.playing = !dev.playing; this._setHaOptimisticState(dev.entity_id, { state: dev.playing ? "playing" : "paused" }); mPlay.classList.toggle("active", dev.playing); mPlay.textContent = dev.playing ? "⏸ Pause" : "▶ Play"; this._dispatchHaSmartDevice(dev, "media_play_pause", {}); };
+    backdrop.querySelectorAll("[data-m-tr]").forEach((b) => {
+      b.onclick = () => {
+        const delta = Number(b.getAttribute("data-m-tr"));
+        this._dispatchHaSmartDevice(dev, delta < 0 ? "media_previous_track" : "media_next_track", {});
+      };
+    });
     const mVol = backdrop.querySelector(".js-m-vol-in");
     if (mVol) mVol.oninput = (e) => { dev.volume = Number(e.target.value); dev.muted = dev.volume === 0; this._setHaOptimisticState(dev.entity_id, { volume: dev.volume, muted: dev.muted }); backdrop.querySelector(".js-m-vol").textContent = `${dev.volume}%`; this._dispatchHaSmartDevice(dev, "volume_set", { volume_level: dev.volume / 100 }); };
     const mMute = backdrop.querySelector(".js-m-mute");
     if (mMute) mMute.onclick = () => { dev.muted = !dev.muted; mMute.classList.toggle("active", dev.muted); this._setHaOptimisticState(dev.entity_id, { muted: dev.muted }); const mv = backdrop.querySelector(".js-m-vol"); if (mv) mv.textContent = dev.muted ? "Muted" : `${dev.volume}%`; this._dispatchHaSmartDevice(dev, "volume_mute", { is_volume_muted: dev.muted }); };
     backdrop.querySelectorAll("[data-m-src]").forEach((b) => { b.onclick = () => { dev.source = b.getAttribute("data-m-src"); this._setHaOptimisticState(dev.entity_id, { source: dev.source }); backdrop.querySelectorAll("[data-m-src]").forEach((x) => x.classList.toggle("active", x === b)); this._dispatchHaSmartDevice(dev, "select_source", { source: dev.source }); }; });
+    if (dev.kind === "media" && S_sh && typeof S_sh.mlrsResolveMediaNowPlaying === "function" && typeof S_sh.mlrsBuildMediaHeroHtml === "function") {
+      let _lastHeroSig = "";
+      let _mVolDragging = false;
+      if (mVol) {
+        const setDragOn = () => { _mVolDragging = true; };
+        const setDragOff = () => { _mVolDragging = false; };
+        mVol.addEventListener("pointerdown", setDragOn);
+        mVol.addEventListener("touchstart", setDragOn, { passive: true });
+        mVol.addEventListener("pointerup", setDragOff);
+        mVol.addEventListener("pointercancel", setDragOff);
+        mVol.addEventListener("touchend", setDragOff);
+        mVol.addEventListener("touchcancel", setDragOff);
+      }
+      this._activeMediaSheetSync = (liveHass) => {
+        if (!liveHass || !liveHass.states || !backdrop.isConnected) return;
+        const st = liveHass.states[dev.entity_id];
+        if (!st) return;
+        const nextInfo = S_sh.mlrsResolveMediaNowPlaying({ entity_id: dev.entity_id, name: dev.name, state: st.state, attributes: st.attributes || {}, group_member_names: dev.group_member_names }, liveHass.states, { isZh: zh });
+        const heroSig = [nextInfo.artUrl, nextInfo.title, nextInfo.artist, nextInfo.album, nextInfo.source, nextInfo.groupSummary, nextInfo.stateLow].join("|");
+        if (heroSig !== _lastHeroSig) {
+          _lastHeroSig = heroSig;
+          const heroHost = backdrop.querySelector(".js-m-hero-host");
+          if (heroHost) heroHost.innerHTML = S_sh.mlrsBuildMediaHeroHtml(nextInfo, { isZh: zh });
+        }
+        const a = st.attributes || {};
+        dev.playing = nextInfo.isPlaying;
+        if (mPlay) { mPlay.classList.toggle("active", dev.playing); mPlay.textContent = dev.playing ? "⏸ Pause" : "▶ Play"; }
+        if (typeof a.volume_level === "number" && Number.isFinite(a.volume_level)) {
+          dev.volume = Math.max(0, Math.min(100, Math.round(a.volume_level * 100)));
+          if (mVol && !_mVolDragging && document.activeElement !== mVol) mVol.value = String(dev.volume);
+        }
+        if (a.is_volume_muted !== undefined) {
+          dev.muted = Boolean(a.is_volume_muted);
+          if (mMute) mMute.classList.toggle("active", dev.muted);
+        }
+        const mv = backdrop.querySelector(".js-m-vol");
+        if (mv && !_mVolDragging && document.activeElement !== mVol) mv.textContent = dev.muted ? "Muted" : `${dev.volume}%`;
+        if (a.source !== undefined) {
+          dev.source = String(a.source || "");
+          backdrop.querySelectorAll("[data-m-src]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-m-src") === dev.source));
+          if (mSrcSel && document.activeElement !== mSrcSel) mSrcSel.value = dev.source;
+        }
+      };
+      if (this._hass) this._activeMediaSheetSync(this._hass);
+    }
     backdrop.querySelectorAll(".js-m-sub").forEach((b) => {
       b.onclick = () => {
         const si = Number(b.getAttribute("data-sub-idx"));
@@ -48136,6 +48540,8 @@ return false;
         if (typeof this._ensureHaRegistriesAndTargets === "function") this._ensureHaRegistriesAndTargets();
         this._loadHubOverviewData(false);
         this._loadRemotes();
+      } else if (typeof this._activeMediaSheetSync === "function" && document.querySelector(".ha-lg-sheet-backdrop [data-smart-sheet='media']")) {
+        try { this._activeMediaSheetSync(hass); } catch (_) {}
       } else if (this._ovAreaFilter === "__smart__" && !document.querySelector(".ha-lg-sheet-backdrop") && !this.querySelector(".is-scrubbing")) {
         const sGrid = this.querySelector("#haSmartDevicesGrid");
         if (sGrid && hass.states) {
@@ -48151,7 +48557,9 @@ return false;
               const fxst = fxsid && hass.states[fxsid];
               if (st) {
                 const a = st.attributes || {};
-                parts.push(id + "=" + st.state + ":" + (a.brightness ?? "") + ":" + (a.color_temp_kelvin ?? "") + ":" + (Array.isArray(a.rgb_color) ? a.rgb_color.join(",") : "") + ":" + (a.effect ?? "") + ":" + (a.preset_mode ?? "") + ":" + (a.percentage ?? "") + ":" + (a.oscillating ?? "") + ":" + (a.current_position ?? "") + ":" + (a.volume_level ?? "") + ":" + (a.is_volume_muted ?? "") + ":" + (a.source ?? "") + ":" + (a.temperature ?? "") + ":" + (sst ? sst.state : "") + ":" + (fxst ? fxst.state : ""));
+                const gmArr = Array.isArray(a.group_members) ? a.group_members : [];
+                const cSt = (gmArr.length > 1 && gmArr[0] !== id && hass.states[gmArr[0]]) ? hass.states[gmArr[0]].attributes || {} : {};
+                parts.push(id + "=" + st.state + ":" + (a.brightness ?? "") + ":" + (a.color_temp_kelvin ?? "") + ":" + (Array.isArray(a.rgb_color) ? a.rgb_color.join(",") : "") + ":" + (a.effect ?? "") + ":" + (a.preset_mode ?? "") + ":" + (a.percentage ?? "") + ":" + (a.oscillating ?? "") + ":" + (a.current_position ?? "") + ":" + (a.volume_level ?? "") + ":" + (a.is_volume_muted ?? "") + ":" + (a.source ?? "") + ":" + (a.temperature ?? "") + ":" + (a.media_title ?? cSt.media_title ?? "") + ":" + (a.media_artist ?? cSt.media_artist ?? "") + ":" + (a.entity_picture_local ?? a.entity_picture ?? cSt.entity_picture_local ?? cSt.entity_picture ?? "") + ":" + gmArr.join(",") + ":" + (sst ? sst.state : "") + ":" + (fxst ? fxst.state : ""));
               }
             });
             const sig = parts.join("|");
