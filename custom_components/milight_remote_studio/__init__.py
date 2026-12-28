@@ -2541,6 +2541,61 @@ class MilightTwinPageView(HomeAssistantView):
         return web.Response(text=_render_ha_twin_html(rem, expected), content_type="text/html")
 
 
+def _find_sibling_fan_speed_entity(
+    hass: HomeAssistant,
+    eid: str,
+) -> tuple[str, str, list[str]] | None:
+    """Find a sibling select.*/number.* speed entity sharing the same device_id as a fan.*."""
+    try:
+        from homeassistant.helpers import entity_registry as er
+        ent_reg = er.async_get(hass)
+        e_entry = ent_reg.async_get(eid)
+        if not e_entry or not e_entry.device_id:
+            return None
+        dev_id = e_entry.device_id
+        speed_specific_re = re.compile(r"speed|level|gear|wind|breeze|airflow", re.I)
+        speed_opt_re = re.compile(r"^(?:[1-9]|1[0-2]|speed[_\s-]*\d+|level[_\s-]*\d+|gear[_\s-]*\d+|low|med(?:ium)?|high|mid|turbo|max|quiet|silent|breeze|auto|off)$", re.I)
+        best: tuple[int, str, str, list[str]] | None = None
+        for entry in er.async_entries_for_device(ent_reg, dev_id, include_disabled_entities=False):
+            dom = entry.entity_id.split(".", 1)[0]
+            if dom not in ("select", "number"):
+                continue
+            sib_st = hass.states.get(entry.entity_id)
+            if not sib_st:
+                continue
+            opts: list[str] = []
+            opt_score = 0
+            if dom == "select":
+                opts = [str(x).strip() for x in (sib_st.attributes.get("options") or []) if x is not None and str(x).strip()]
+                if not (2 <= len(opts) <= 12):
+                    continue
+                if sum(1 for o in opts if speed_opt_re.match(o)) >= max(2, len(opts) - 1):
+                    opt_score = 2
+            else:
+                try:
+                    n_min = float(sib_st.attributes.get("min") if sib_st.attributes.get("min") is not None else 1)
+                    n_max = float(sib_st.attributes.get("max") if sib_st.attributes.get("max") is not None else 6)
+                    n_step = float(sib_st.attributes.get("step") if sib_st.attributes.get("step") is not None else 1)
+                    if n_step <= 0 or n_max <= n_min:
+                        continue
+                    cur = n_min
+                    while cur <= n_max + 1e-6 and len(opts) < 13:
+                        opts.append(str(int(round(cur))) if abs(cur - round(cur)) < 1e-4 else f"{cur:g}")
+                        cur += n_step
+                    if not (2 <= len(opts) <= 12):
+                        continue
+                    opt_score = 1
+                except (TypeError, ValueError, OverflowError):
+                    continue
+            fname = str(sib_st.attributes.get("friendly_name") or entry.entity_id)
+            score = (2 if speed_specific_re.search(f"{entry.entity_id} {fname}") else 0) + opt_score
+            if score > 0 and (not best or score > best[0] or (score == best[0] and entry.entity_id < best[1])):
+                best = (score, entry.entity_id, dom, opts)
+        return (best[1], best[2], best[3]) if best else None
+    except Exception:
+        return None
+
+
 async def _async_dispatch_ha_fan_action(
     hass: HomeAssistant,
     eid: str,
@@ -2555,7 +2610,7 @@ async def _async_dispatch_ha_fan_action(
     sf = int(attrs.get("supported_features") or 0)
     presets = [str(p) for p in (attrs.get("preset_modes") or []) if p is not None and str(p) != ""]
     pct_step = float(attrs.get("percentage_step") or 0)
-    if turn_off or (not preset_mode and speed_index is None and speed_val is not None and float(speed_val) <= 0):
+    if turn_off or (speed_index is not None and int(speed_index) <= 0) or (not preset_mode and speed_index is None and speed_val is not None and float(speed_val) <= 0):
         await hass.services.async_call("fan", "turn_off", {"entity_id": eid})
         return f"fan.turn_off {eid}"
     if preset_mode and (sf & 8):
@@ -2574,6 +2629,23 @@ async def _async_dispatch_ha_fan_action(
             pct = max(1, min(100, int(round(raw_pct / pct_step) * pct_step))) if pct_step > 1 else int(round(raw_pct))
         await hass.services.async_call("fan", "set_percentage", {"entity_id": eid, "percentage": pct})
         return f"fan.set_percentage {eid}={pct}"
+    if not (sf & 1) and (speed_index is not None or (speed_val is not None and not preset_mode)):
+        sib = _find_sibling_fan_speed_entity(hass, eid)
+        if sib:
+            sib_eid, sib_dom, sib_opts = sib
+            if speed_index is not None:
+                idx = max(0, min(len(sib_opts) - 1, int(speed_index) - 1))
+            else:
+                sv = float(speed_val if speed_val is not None else 50)
+                idx = max(0, min(len(sib_opts) - 1, int(round((max(1.0, min(100.0, sv)) / 100.0) * len(sib_opts) - 0.5))))
+            chosen_opt = sib_opts[idx]
+            if not st or st.state != "on":
+                await hass.services.async_call("fan", "turn_on", {"entity_id": eid})
+            if sib_dom == "select":
+                await hass.services.async_call("select", "select_option", {"entity_id": sib_eid, "option": chosen_opt})
+                return f"select.select_option {sib_eid}={chosen_opt}"
+            await hass.services.async_call("number", "set_value", {"entity_id": sib_eid, "value": float(chosen_opt)})
+            return f"number.set_value {sib_eid}={chosen_opt}"
     if (sf & 8) and presets:
         if speed_index is not None and speed_index >= 1:
             idx = max(0, min(len(presets) - 1, int(speed_index) - 1))
@@ -2959,7 +3031,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w58_{h}"
+            return raw, f"w58_1_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3814,7 +3886,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w58_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w58_1_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,

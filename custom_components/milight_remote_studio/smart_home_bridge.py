@@ -302,6 +302,7 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
     # Map device_id -> parent domains (media_player, camera, climate, fan, cover) & primary media_player eid
     dev_parent_domains: dict[str, set[str]] = {}
     dev_media_parent: dict[str, str] = {}
+    fan_device_ids: set[str] = set()
     media_prefix_parent: list[tuple[str, str]] = []
     for st0 in all_states:
         e0 = ent_reg.async_get(st0.entity_id)
@@ -309,6 +310,8 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             dev_parent_domains.setdefault(e0.device_id, set()).add(st0.domain)
             if st0.domain == "media_player" and e0.device_id not in dev_media_parent:
                 dev_media_parent[e0.device_id] = st0.entity_id
+            if st0.domain == "fan":
+                fan_device_ids.add(e0.device_id)
         if st0.domain == "media_player":
             obj_id = st0.entity_id.split(".", 1)[1].lower()
             if obj_id:
@@ -319,6 +322,11 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
                     media_prefix_parent.append((parts[0], st0.entity_id))
     media_prefix_parent.sort(key=lambda pair: len(pair[0]), reverse=True)
 
+    _fan_speed_specific_re = re.compile(r"speed|level|gear|wind|breeze|airflow", re.I)
+    _fan_speed_name_re = re.compile(r"fan|speed|level|gear|wind|breeze|airflow|vent|purifier", re.I)
+    _speed_opt_re = re.compile(r"^(?:[1-9]|1[0-2]|speed[_\s-]*\d+|level[_\s-]*\d+|gear[_\s-]*\d+|low|med(?:ium)?|high|mid|turbo|max|quiet|silent|breeze|auto|off)$", re.I)
+    dev_fan_speed_sibling: dict[str, tuple[int, str, dict[str, Any]]] = {}
+
     out: list[dict[str, Any]] = []
     by_eid: dict[str, dict[str, Any]] = {}
     for st in all_states:
@@ -327,14 +335,30 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             continue
         eid = st.entity_id
         friendly_pre = str(st.attributes.get("friendly_name") or eid)
+        e_entry = ent_reg.async_get(eid)
+        dev_id = e_entry.device_id if e_entry else None
         is_fan_helper = False
         if domain in ("select", "number"):
-            if not re.search(r"fan|speed|breeze|airflow|vent|purifier", f"{eid} {friendly_pre}", re.I):
+            on_fan_dev = bool(dev_id and dev_id in fan_device_ids)
+            name_match = bool(_fan_speed_name_re.search(f"{eid} {friendly_pre}"))
+            opts_match = False
+            if domain == "select":
+                _opts_pre = [str(x).strip() for x in (st.attributes.get("options") or []) if x is not None and str(x).strip()]
+                if 2 <= len(_opts_pre) <= 12 and sum(1 for o in _opts_pre if _speed_opt_re.match(o)) >= max(2, len(_opts_pre) - 1):
+                    opts_match = True
+            elif domain == "number":
+                try:
+                    _mn = float(st.attributes.get("min") if st.attributes.get("min") is not None else 0)
+                    _mx = float(st.attributes.get("max") if st.attributes.get("max") is not None else 100)
+                    _sp = float(st.attributes.get("step") if st.attributes.get("step") is not None else 1)
+                    if _sp > 0 and 2 <= int(round((_mx - _mn) / _sp)) + 1 <= 13:
+                        opts_match = True
+                except (TypeError, ValueError):
+                    opts_match = False
+            if not (name_match or (on_fan_dev and opts_match)):
                 continue
             is_fan_helper = True
-        e_entry = ent_reg.async_get(eid)
         platform = e_entry.platform if e_entry else str(st.attributes.get("platform") or "")
-        dev_id = e_entry.device_id if e_entry else None
         ent_cat = (
             str(e_entry.entity_category.value)
             if e_entry and e_entry.entity_category is not None
@@ -344,10 +368,11 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         disabled_by = str(e_entry.disabled_by) if e_entry and e_entry.disabled_by is not None else None
         uid = e_entry.unique_id if e_entry else ""
         area_id = e_entry.area_id if e_entry else None
-        if not area_id and dev_id:
-            d_entry = dev_reg.async_get(dev_id)
-            if d_entry:
-                area_id = d_entry.area_id
+        d_entry = dev_reg.async_get(dev_id) if dev_id else None
+        if not area_id and d_entry:
+            area_id = d_entry.area_id
+        device_model = str(d_entry.model or "") if d_entry else ""
+        device_manufacturer = str(d_entry.manufacturer or "") if d_entry else ""
         area_obj = area_reg.async_get_area(area_id) if area_id else None
         room_name = area_obj.name if area_obj else str(st.attributes.get("room") or "Whole Home")
 
@@ -506,6 +531,9 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "isVirtual3d": is_virt_3d,
             "is_miboxer_light": is_miboxer_light,
             "device_id": dev_id,
+            "device_model": device_model,
+            "device_manufacturer": device_manufacturer,
+            "unique_id": str(uid or "").strip(),
             "platform": platform,
             "entity_category": ent_cat,
             "hidden_by": hidden_by,
@@ -561,23 +589,81 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             if "source" in _safe_attrs:
                 t_rec["source_active"] = _safe_attrs["source"]
         elif domain == "select":
-            opts = list(st.attributes.get("options") or [])
+            opts = [str(x).strip() for x in (st.attributes.get("options") or []) if x is not None and str(x).strip()]
             t_rec["options"] = opts
             t_rec["isFanHelper"] = is_fan_helper
             t_rec["speed_count"] = max(2, len(opts)) if opts else 6
             t_rec["supports_preset_mode"] = True
             t_rec["preset_modes"] = opts
+            if dev_id and dev_id in fan_device_ids and 2 <= len(opts) <= 12:
+                _spec = 2 if _fan_speed_specific_re.search(f"{eid} {friendly}") else 0
+                _om = 2 if sum(1 for o in opts if _speed_opt_re.match(o)) >= max(2, len(opts) - 1) else 0
+                _sc = _spec + _om
+                prev_s = dev_fan_speed_sibling.get(dev_id)
+                if _sc > 0 and (not prev_s or _sc > prev_s[0] or (_sc == prev_s[0] and eid < prev_s[1])):
+                    dev_fan_speed_sibling[dev_id] = (_sc, eid, t_rec)
         elif domain == "number":
-            n_min = float(st.attributes.get("min") if st.attributes.get("min") is not None else 0)
-            n_max = float(st.attributes.get("max") if st.attributes.get("max") is not None else 100)
-            n_step = float(st.attributes.get("step") if st.attributes.get("step") is not None else 1)
+            import math as _math
+            try:
+                n_min = float(st.attributes.get("min") if st.attributes.get("min") is not None else 0)
+                n_max = float(st.attributes.get("max") if st.attributes.get("max") is not None else 100)
+                n_step = float(st.attributes.get("step") if st.attributes.get("step") is not None else 1)
+                if not (_math.isfinite(n_min) and _math.isfinite(n_max) and _math.isfinite(n_step) and n_step > 0 and n_max > n_min):
+                    raise ValueError("invalid range")
+                n_steps_cnt = int(round((n_max - n_min) / n_step)) + 1
+            except (TypeError, ValueError, OverflowError):
+                n_min, n_max, n_step, n_steps_cnt = 0.0, 100.0, 1.0, 0
             t_rec["min"] = n_min
             t_rec["max"] = n_max
             t_rec["step"] = n_step
             t_rec["isFanHelper"] = is_fan_helper
-            t_rec["speed_count"] = max(2, min(12, int(round((n_max - n_min) / n_step)) if n_step > 0 else 6))
+            t_rec["speed_count"] = max(2, min(12, n_steps_cnt)) if n_steps_cnt > 0 else 6
+            if dev_id and dev_id in fan_device_ids and 2 <= n_steps_cnt <= 12 and n_step > 0:
+                _spec = 2 if _fan_speed_specific_re.search(f"{eid} {friendly}") else 0
+                _sc = _spec + 1
+                prev_n = dev_fan_speed_sibling.get(dev_id)
+                if _sc > 0 and (not prev_n or _sc > prev_n[0] or (_sc == prev_n[0] and eid < prev_n[1])):
+                    dev_fan_speed_sibling[dev_id] = (_sc, eid, t_rec)
         out.append(t_rec)
         by_eid[eid] = t_rec
+
+    # Stitch sibling select.*/number.* speed entities onto fan.* targets lacking SET_SPEED (sf & 1)
+    for item in out:
+        if item.get("kind") != "fan":
+            continue
+        if int(item.get("supported_features") or 0) & 1:
+            continue
+        d_id = item.get("device_id")
+        if not d_id or d_id not in dev_fan_speed_sibling:
+            continue
+        _, _, sib = dev_fan_speed_sibling[d_id]
+        sib_dom = str(sib.get("kind") or "")
+        if sib_dom == "select":
+            sib_opts = [str(o) for o in (sib.get("options") or []) if str(o).strip()]
+        elif sib_dom == "number":
+            n_min = float(sib.get("min") if sib.get("min") is not None else 1)
+            n_max = float(sib.get("max") if sib.get("max") is not None else 6)
+            n_step = float(sib.get("step") if sib.get("step") is not None else 1)
+            vals: list[str] = []
+            cur_v = n_min
+            while cur_v <= n_max + 1e-6 and len(vals) < 13:
+                vals.append(str(int(round(cur_v))) if abs(cur_v - round(cur_v)) < 1e-4 else f"{cur_v:g}")
+                cur_v += max(n_step, 0.01)
+            sib_opts = vals
+            item["speed_min"] = n_min
+            item["speed_max"] = n_max
+            item["speed_step"] = n_step
+        else:
+            sib_opts = []
+        if 2 <= len(sib_opts) <= 12:
+            item["speed_entity_id"] = sib["entity_id"]
+            item["speed_entity_domain"] = sib_dom
+            item["speed_options"] = sib_opts
+            item["current_speed_value"] = sib.get("state")
+            item["speed_count"] = len(sib_opts)
+            sib["is_other_entity"] = True
+            sib["other_reason"] = "stitched_fan_speed"
+            sib["parent_entity_id"] = item["entity_id"]
 
     # Fold child switches onto their parent media_player tile as sub_controls
     for item in out:

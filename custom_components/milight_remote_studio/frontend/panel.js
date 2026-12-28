@@ -8316,8 +8316,17 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     ? opts.mappedIds
     : new Set(Array.isArray(opts.mappedIds) ? opts.mappedIds.map((s) => String(s || "").trim()) : []);
   const entityRegMap = opts.entityRegMap instanceof Map ? opts.entityRegMap : null;
+  const deviceRegMap = opts.deviceRegMap instanceof Map ? opts.deviceRegMap : null;
   const includeLights = Boolean(opts.includeLights);
   const excludeMiboxerLights = opts.excludeMiboxerLights !== false;
+  const _shortDeviceModel = (m) => {
+    let s = String(m || "").trim();
+    if (!s) return "";
+    s = s.replace(/\s+(table\s+lamp|smart\s+bulb|smart\s+light|speaker|lamp|bulb|controller|light|gen\s*\d+)$/i, "").trim();
+    s = s.replace(/^google\s+/i, "").trim();
+    if (s.length > 18) s = s.slice(0, 17).trim();
+    return s;
+  };
 
   const ASSISTANT_RE = /(echo|alexa|fire_?tv|firetv|bedside_dot|do_not_disturb|_wha\b|\bwha\b|everywhere|announcements|communications)/i;
   const HELPER_RE = /(security_camera|_(flip|motion|video|recording|infrared|night_vision|siren|privacy|osd|ptz|watermark|ungroup|autoplay|crossfade|loudness|child_lock|auto_update|schedule|status_light|touch_controls|surround_)|night_sound|speech_enhancement|tv_autoplay|ungroup_on_autoplay|touch_controls|status_light|do_not_disturb|announcements)/i;
@@ -8359,6 +8368,10 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
     const cleaned = cleanMbxPrefix(rawNm);
     const devClass = String((raw && (raw.device_class || (raw.attributes && raw.attributes.device_class))) || "").toLowerCase();
     const devId = (raw && raw.device_id) || (reg && reg.device_id) || null;
+    const devReg = deviceRegMap && devId ? deviceRegMap.get(devId) : null;
+    const deviceModel = String((raw && raw.device_model) || (devReg && devReg.model) || "").trim();
+    const deviceManufacturer = String((raw && raw.device_manufacturer) || (devReg && devReg.manufacturer) || "").trim();
+    const uniqueId = String((raw && raw.unique_id) || (reg && reg.unique_id) || "").trim();
     const entCat = (raw && raw.entity_category) || (reg && reg.entity_category) || null;
     const hiddenBy = (raw && raw.hidden_by) || (reg && reg.hidden_by) || null;
     const disabledBy = (raw && raw.disabled_by) || (reg && reg.disabled_by) || null;
@@ -8381,9 +8394,9 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
       if (/\bgarage\b/.test(lowName) || devClass === "garage") { effKind = "gate"; typeLbl = "Garage"; typeLblZh = "车库门"; }
       else if (/\bgate\b/.test(lowName) || devClass === "gate") { effKind = "gate"; typeLbl = "Gate"; typeLblZh = "大门"; }
       else { effKind = "cover"; typeLbl = "Blind"; typeLblZh = "窗帘"; }
-    } else if (dom === "fan" || (/\b(fan|ceiling fan|exhaust fan|exhaust)\b/.test(lowName) && !/\b(light|lamp|bulb|led|strip)\b/.test(rawNameLow))) {
+    } else if (dom === "fan" || (dom !== "light" && /\b(fan|ceiling fan|exhaust fan|exhaust)\b/.test(lowName) && !/\b(light|lamp|bulb|led|strip)\b/.test(rawNameLow))) {
       effKind = "fan";
-      isBinaryFanSwitch = (dom === "switch" || dom === "light" || dom === "input_boolean") && !hasFanSpeedAttr;
+      isBinaryFanSwitch = (dom === "switch" || dom === "input_boolean") && !hasFanSpeedAttr;
       typeLbl = isBinaryFanSwitch ? "Fan Switch" : "Fan";
       typeLblZh = isBinaryFanSwitch ? "风扇开关" : "风扇";
     } else if (dom === "climate" || /\b(ac|aircon|thermostat|hvac|split|heater)\b/.test(lowName)) {
@@ -8411,6 +8424,9 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
       typeLabelZh: typeLblZh,
       _normDom: dom,
       device_id: devId,
+      device_model: deviceModel,
+      device_manufacturer: deviceManufacturer,
+      unique_id: uniqueId,
       entity_category: entCat,
       hidden_by: hiddenBy,
       disabled_by: disabledBy,
@@ -8427,6 +8443,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
   // Build parent device & media_player prefix maps
   const devParentDoms = new Map();
   const devMediaParent = new Map();
+  const fanDeviceIds = new Set();
   const mediaPrefixes = [];
   const byEid = new Map();
   items.forEach((it) => {
@@ -8437,6 +8454,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
       if (it._normDom === "media_player" && !devMediaParent.has(it.device_id)) {
         devMediaParent.set(it.device_id, it);
       }
+      if (it._normDom === "fan") fanDeviceIds.add(it.device_id);
     }
     if (it._normDom === "media_player" && it.entity_id.includes(".")) {
       const obj = it.entity_id.split(".")[1].toLowerCase();
@@ -8447,16 +8465,71 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
   });
   mediaPrefixes.sort((a, b) => b[0].length - a[0].length);
 
-  // Also include external parent entities from entityRegMap when present (e.g. camera.* devices not in smart_targets)
+  // Also detect sibling fan light kits (light.* sharing device_id with fan.* or unique_id ending in 'light')
   if (entityRegMap) {
     entityRegMap.forEach((reg, eid) => {
       const dom = String(eid).split(".")[0];
       if (reg && reg.device_id && PARENT_DOMS.has(dom)) {
         if (!devParentDoms.has(reg.device_id)) devParentDoms.set(reg.device_id, new Set());
         devParentDoms.get(reg.device_id).add(dom);
+        if (dom === "fan") fanDeviceIds.add(reg.device_id);
       }
     });
   }
+  items.forEach((it) => {
+    if (it._normDom === "light" && /^fan$/i.test(String(it.name || "").trim())) {
+      const sharesFan = Boolean(it.device_id && fanDeviceIds.has(it.device_id));
+      const uidLight = /light$/i.test(String(it.unique_id || "")) || /fan/i.test(String(it.entity_id || ""));
+      if (sharesFan || uidLight) {
+        it.name = "Fan Light";
+        it.nameZh = "风扇灯";
+        it.kind = "light";
+        it.typeLabel = "Fan Light";
+        it.typeLabelZh = "风扇灯";
+      }
+    }
+  });
+  // Fallback JS-side sibling select.*/number.* speed stitching when rawList came directly from hass.states
+  const _speedSibByDev = new Map();
+  list.forEach((raw0) => {
+    if (!raw0) return;
+    const eid0 = String(raw0.entity_id || raw0.key || raw0.id || "").trim();
+    const dom0 = eid0.includes(".") ? eid0.split(".")[0].toLowerCase() : "";
+    if (dom0 !== "select" && dom0 !== "number") return;
+    const reg0 = entityRegMap ? entityRegMap.get(eid0) : null;
+    const did0 = raw0.device_id || (reg0 && reg0.device_id) || null;
+    if (!did0 || !fanDeviceIds.has(did0)) return;
+    const attrs0 = (raw0.attributes && typeof raw0.attributes === "object") ? raw0.attributes : {};
+    let opts0 = [];
+    if (dom0 === "select") {
+      opts0 = (Array.isArray(raw0.options) ? raw0.options : (Array.isArray(attrs0.options) ? attrs0.options : [])).map((x) => String(x).trim()).filter(Boolean);
+    } else {
+      const mn = Number(raw0.min ?? attrs0.min ?? 1), mx = Number(raw0.max ?? attrs0.max ?? 6), sp = Number(raw0.step ?? attrs0.step ?? 1) || 1;
+      for (let v = mn; v <= mx + 1e-6 && opts0.length < 13; v += sp) opts0.push(String(Math.abs(v - Math.round(v)) < 1e-4 ? Math.round(v) : v));
+    }
+    if (opts0.length >= 2 && opts0.length <= 12) {
+      const specHit = /speed|level|gear|wind|breeze|airflow/i.test(eid0 + " " + String(raw0.name || attrs0.friendly_name || "")) ? 2 : 0;
+      const optHit = dom0 === "select" ? (opts0.filter((o) => /^(?:[1-9]|1[0-2]|speed[_\s-]*\d+|level[_\s-]*\d+|gear[_\s-]*\d+|low|med(?:ium)?|high|mid|turbo|max|quiet|silent|breeze|auto|off)$/i.test(o)).length >= Math.max(2, opts0.length - 1) ? 2 : 0) : 1;
+      const sc0 = specHit + optHit;
+      const prev0 = _speedSibByDev.get(did0);
+      if (sc0 > 0 && (!prev0 || sc0 > prev0.score || (sc0 === prev0.score && eid0 < prev0.entity_id))) {
+        _speedSibByDev.set(did0, { entity_id: eid0, domain: dom0, options: opts0, state: raw0.state, score: sc0 });
+      }
+    }
+  });
+  items.forEach((it) => {
+    if (it._normDom !== "fan" || it.speed_entity_id || !it.device_id) return;
+    const sf0 = Number(it.supported_features ?? (it.attributes && it.attributes.supported_features) ?? 0);
+    if (sf0 & 1) return;
+    const sib0 = _speedSibByDev.get(it.device_id);
+    if (sib0) {
+      it.speed_entity_id = sib0.entity_id;
+      it.speed_entity_domain = sib0.domain;
+      it.speed_options = sib0.options;
+      it.current_speed_value = sib0.state;
+      it.speed_count = sib0.options.length;
+    }
+  });
 
   const curated = [];
   const others = [];
@@ -8551,7 +8624,7 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
   });
   curated.length = 0;
   dedupeCur.forEach((x) => curated.push(x));
-  // Disambiguate duplicate display names in curated pool (e.g., Fan vs Fan Switch)
+  // Disambiguate duplicate display names in curated pool (e.g., Sonos Living Room Play:1 vs SYMFONISK, Fan vs Fan Light)
   const dupGroups = new Map();
   curated.forEach((x) => {
     const dk = String(x.name || "").trim().toLowerCase();
@@ -8561,17 +8634,49 @@ window.mlrsCurateSmartDevices = function mlrsCurateSmartDevices(rawList, opts) {
   });
   dupGroups.forEach((arr) => {
     if (arr.length <= 1) return;
+    const models = arr.map((x) => _shortDeviceModel(x.device_model));
+    const distinctModels = new Set(models.filter(Boolean));
+    if (distinctModels.size >= 2) {
+      const seenLabels = new Map();
+      arr.forEach((x, idx) => {
+        const sm = models[idx] || x.typeLabel || "";
+        const base = String(x.name || "").trim();
+        const baseZh = String(x.nameZh || base).trim();
+        let nextNm = sm ? `${base} · ${sm}` : base;
+        let nextZh = sm ? `${baseZh} · ${sm}` : baseZh;
+        const cnt = (seenLabels.get(nextNm.toLowerCase()) || 0) + 1;
+        seenLabels.set(nextNm.toLowerCase(), cnt);
+        if (cnt > 1) { nextNm += ` #${cnt}`; nextZh += ` #${cnt}`; }
+        x.name = nextNm;
+        x.nameZh = nextZh;
+        x.disambigPill = sm || x.typeLabel || "";
+      });
+      return;
+    }
+    const distinctTypes = new Set(arr.map((x) => String(x.typeLabel || "")).filter(Boolean));
+    const seenFinal = new Map();
     arr.forEach((x) => {
-      if (x.isBinaryFanSwitch && /^fan$/i.test(String(x.name || "").trim())) {
+      const base = String(x.name || "").trim();
+      const baseZh = String(x.nameZh || base).trim();
+      if (x.isBinaryFanSwitch && /^fan$/i.test(base)) {
         x.name = "Fan Switch";
         x.nameZh = "风扇开关";
         x.disambigPill = x.typeLabel || "Fan Switch";
-      } else if (x._normDom === "light" && x.kind === "fan" && /^fan$/i.test(String(x.name || "").trim())) {
-        x.name = "Ceiling Fan";
-        x.nameZh = "吊扇";
-        x.disambigPill = x.typeLabel || "Fan Switch";
-      } else if (x.typeLabel) {
+      } else if (x._normDom === "light" && /^fan$/i.test(base)) {
+        x.name = "Fan Light";
+        x.nameZh = "风扇灯";
+        x.disambigPill = "Fan Light";
+      } else if (distinctTypes.size >= 2 && x.typeLabel && base.toLowerCase() !== String(x.typeLabel).toLowerCase()) {
+        x.name = `${base} · ${x.typeLabel}`;
+        x.nameZh = `${baseZh} · ${x.typeLabelZh || x.typeLabel}`;
         x.disambigPill = x.typeLabel;
+      }
+      const fk = String(x.name || "").trim().toLowerCase();
+      const cnt = (seenFinal.get(fk) || 0) + 1;
+      seenFinal.set(fk, cnt);
+      if (cnt > 1) {
+        x.name = `${String(x.name || "").trim()} #${cnt}`;
+        x.nameZh = `${String(x.nameZh || x.name || "").trim()} #${cnt}`;
       }
     });
   });
@@ -21805,7 +21910,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           const fanSubLbl = (d) => {
             if (d.kind !== 'fan') return d.kind === 'cover' ? '0–100%' : 'Level';
             const fc = mlrsIntrospectDeviceCapabilities(d).fan;
-            if (fc.mode === 'preset_speeds' || fc.mode === 'stepped_speeds') return `Spd 1–${fc.speedCount}`;
+            if (fc.mode === 'preset_speeds' || fc.mode === 'stepped_speeds' || fc.mode === 'sibling_speeds') return `Spd 1–${fc.speedCount}`;
             if (fc.mode === 'preset_modes') return 'Modes';
             if (fc.mode === 'binary') return 'On/Off';
             return 'Spd';
@@ -21837,7 +21942,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
           const _fSub1 = (() => {
             if (d1.kind !== 'fan') return d1.kind === 'climate' ? '16–30°C' : 'Vol';
             const fc1 = mlrsIntrospectDeviceCapabilities(d1).fan;
-            if (fc1.mode === 'preset_speeds' || fc1.mode === 'stepped_speeds') return `Spd 1–${fc1.speedCount}`;
+            if (fc1.mode === 'preset_speeds' || fc1.mode === 'stepped_speeds' || fc1.mode === 'sibling_speeds') return `Spd 1–${fc1.speedCount}`;
             if (fc1.mode === 'preset_modes') return 'Modes';
             if (fc1.mode === 'binary') return 'On/Off';
             return 'Spd';
@@ -25756,7 +25861,17 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     let dispatchService = 'turn_on';
     const steppedN = (pctStep > 1) ? Math.round(100 / pctStep) : 0;
 
-    if (isBinaryFanSwitch || (!supportsSetPercentage && !(supportsPresetMode && presetModes.length > 0))) {
+    const speedEntityId = d.speed_entity_id ? String(d.speed_entity_id) : null;
+    const speedEntityDomain = d.speed_entity_domain ? String(d.speed_entity_domain) : (speedEntityId && speedEntityId.includes('.') ? speedEntityId.split('.')[0].toLowerCase() : null);
+    const speedOptions = Array.isArray(d.speed_options) ? d.speed_options.map((x) => String(x ?? '').trim()).filter(Boolean) : [];
+    const hasSiblingSpeeds = !isBinaryFanSwitch && !supportsSetPercentage && Boolean(speedEntityId) && speedOptions.length >= 2 && speedOptions.length <= 12;
+
+    if (hasSiblingSpeeds) {
+      fanMode = 'sibling_speeds';
+      speedCount = speedOptions.length;
+      showPercent = false;
+      dispatchService = speedEntityDomain === 'number' ? 'number.set_value' : 'select.select_option';
+    } else if (isBinaryFanSwitch || (!supportsSetPercentage && !(supportsPresetMode && presetModes.length > 0))) {
       fanMode = 'binary';
       speedCount = 0;
       showPercent = false;
@@ -25804,6 +25919,15 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       const activePreset = t.presetMode ?? t.preset_mode ?? ta.preset_mode ?? null;
       const pctRaw = t.percentage ?? ta.percentage ?? t.speed;
       const pctNum = (pctRaw !== null && pctRaw !== undefined && Number.isFinite(Number(pctRaw))) ? Number(pctRaw) : 0;
+      if (fanMode === 'sibling_speeds') {
+        if (t.speedIndex !== undefined && t.speedIndex !== null && Number(t.speedIndex) >= 0) return Math.min(speedCount, Number(t.speedIndex));
+        const sv = t.current_speed_value ?? t.siblingSpeedValue ?? null;
+        if (sv !== null && sv !== undefined && String(sv) !== '') {
+          const i = speedOptions.findIndex((o) => o.toLowerCase() === String(sv).toLowerCase() || (Number.isFinite(Number(o)) && Number.isFinite(Number(sv)) && Number(o) === Number(sv)));
+          if (i >= 0) return i + 1;
+        }
+        return pctNum > 0 ? Math.max(1, Math.min(speedCount, Math.round((pctNum / 100) * speedCount))) : 0;
+      }
       if (fanMode === 'preset_speeds') {
         if (t.speedIndex !== undefined && t.speedIndex !== null && Number(t.speedIndex) >= 0) return Math.min(speedCount, Number(t.speedIndex));
         if (activePreset) {
@@ -25822,6 +25946,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       return pctNum;
     };
     const speedButtonLabels = (() => {
+      if (fanMode === 'sibling_speeds') return speedOptions.map((opt, i) => ({ index: i + 1, option: opt, label: _w58CleanPresetLabel(opt) }));
       if (fanMode === 'preset_speeds') return speedPresets.map((p, i) => ({ index: i + 1, preset: p, label: _w58CleanPresetLabel(p) }));
       if (fanMode === 'stepped_speeds') {
         const arr = [];
@@ -25910,6 +26035,9 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         speedPresets,
         modePresets,
         speedCount,
+        speedEntityId,
+        speedEntityDomain,
+        speedOptions,
         percentageStep: pctStep,
         speedButtons: speedButtonLabels,
         speedIndexToPct,
@@ -25971,7 +26099,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
     if (!isOn) return zh ? '已关' : 'Off';
     const osc = (d.oscillate || d.oscillating) ? (zh ? ' · 摇头' : ' · Osc') : '';
     if (f.mode === 'binary') return (f.isBinarySwitch ? (zh ? '风扇开关 · 已开' : 'Fan Switch · ON') : (zh ? '已开' : 'ON'));
-    if (f.mode === 'preset_speeds' || f.mode === 'stepped_speeds') {
+    if (f.mode === 'preset_speeds' || f.mode === 'stepped_speeds' || f.mode === 'sibling_speeds') {
       const idx = f.resolveCurrentSpeed(d);
       if (idx > 0) return (zh ? `运转 · ${idx}档` : `Spinning · Speed ${idx}`) + osc;
       return (zh ? '运转' : 'Spinning') + osc;
@@ -26015,6 +26143,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         dispatchFn('turn_off', {});
         return { service: 'turn_off', payload: {} };
       }
+      if (f.mode === 'sibling_speeds' && f.speedEntityId && f.speedOptions[idx - 1] !== undefined) {
+        const opt = f.speedOptions[idx - 1];
+        const svc = f.speedEntityDomain === 'number' ? 'sibling_number_set' : 'sibling_select_option';
+        const p = { speed_entity_id: f.speedEntityId, speed_entity_domain: f.speedEntityDomain, option: opt, value: Number(opt), ensure_fan_on: true };
+        dispatchFn(svc, p);
+        return { service: svc, payload: p };
+      }
       if (f.mode === 'preset_speeds' && f.speedPresets[idx - 1]) {
         const p = { preset_mode: f.speedPresets[idx - 1] };
         dispatchFn('set_preset_mode', p);
@@ -26039,6 +26174,14 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         const p = { percentage: pct };
         dispatchFn('set_percentage', p);
         return { service: 'set_percentage', payload: p };
+      }
+      if (f.mode === 'sibling_speeds' && f.speedEntityId && f.speedOptions.length) {
+        const idx = Math.max(0, Math.min(f.speedOptions.length - 1, Math.round((pct / 100) * f.speedOptions.length - 0.5)));
+        const opt = f.speedOptions[idx];
+        const svc = f.speedEntityDomain === 'number' ? 'sibling_number_set' : 'sibling_select_option';
+        const p = { speed_entity_id: f.speedEntityId, speed_entity_domain: f.speedEntityDomain, option: opt, value: Number(opt), ensure_fan_on: true };
+        dispatchFn(svc, p);
+        return { service: svc, payload: p };
       }
       if (f.mode === 'preset_speeds' && f.speedPresets.length) {
         const idx = Math.max(0, Math.min(f.speedPresets.length - 1, Math.round((pct / 100) * f.speedPresets.length - 0.5)));
@@ -26472,7 +26615,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
       const fCap = mlrsIntrospectDeviceCapabilities(a).fan;
       if (a.on === false || (fCap.mode !== 'binary' && fCap.mode !== 'preset_modes' && !(Number(a.speedIndex || 0) > 0) && !(Number(a.speed) > 0) && !a.presetMode && !a.preset_mode)) return zh ? '关闭' : 'Off';
       if (fCap.mode === 'binary') return zh ? '开启' : 'ON';
-      if (fCap.mode === 'preset_speeds' || fCap.mode === 'stepped_speeds') {
+      if (fCap.mode === 'preset_speeds' || fCap.mode === 'stepped_speeds' || fCap.mode === 'sibling_speeds') {
         const idx = fCap.resolveCurrentSpeed(a);
         return idx > 0 ? (zh ? `${idx}档` : `Speed ${idx}`) : (zh ? '开启' : 'ON');
       }
@@ -26793,7 +26936,7 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             <button type="button" class="w26-mini-pill ${!isOn ? 'sel' : ''}" data-act="pwr" data-val="0">⏹️ ${zh ? '关闭' : 'Off'}</button>
           </div>
         `;
-      } else if (fCap.mode === 'preset_speeds' || fCap.mode === 'stepped_speeds') {
+      } else if (fCap.mode === 'preset_speeds' || fCap.mode === 'stepped_speeds' || fCap.mode === 'sibling_speeds') {
         const curIdx = isOn ? Number(fCap.resolveCurrentSpeed(a) || 0) : 0;
         const nSpd = fCap.speedCount || fCap.speedButtons.length || 6;
         body = `
@@ -27036,7 +27179,8 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
         } else if (act === 'fanidx') {
           const idx = Number(val);
           const fc = mlrsIntrospectDeviceCapabilities(a).fan;
-          if (idx <= 0) applyPatch({ on: false, active: false, speedIndex: 0, speed: 0, presetMode: null, preset_mode: null }, true);
+          if (idx <= 0) applyPatch({ on: false, active: false, speedIndex: 0, speed: 0, presetMode: null, preset_mode: null, current_speed_value: null }, true);
+          else if (fc.mode === 'sibling_speeds' && fc.speedOptions[idx - 1] !== undefined) applyPatch({ on: true, active: true, speedIndex: idx, current_speed_value: fc.speedOptions[idx - 1], speed: fc.speedIndexToPct(idx) }, true);
           else if (fc.mode === 'preset_speeds' && fc.speedPresets[idx - 1]) applyPatch({ on: true, active: true, speedIndex: idx, presetMode: fc.speedPresets[idx - 1], preset_mode: fc.speedPresets[idx - 1], speed: fc.speedIndexToPct(idx) }, true);
           else applyPatch({ on: true, active: true, speedIndex: idx, speed: fc.speedIndexToPct(idx) }, true);
         } else if (act === 'fanpreset') {
@@ -27175,7 +27319,13 @@ function classifyAndStampFaciaOwnership(facia, touchZones, extraBindings) {
             const fCap = mlrsIntrospectDeviceCapabilities(liveStF ? Object.assign({}, a, { supported_features: liveStF.attributes && liveStF.attributes.supported_features, preset_modes: liveStF.attributes && liveStF.attributes.preset_modes, percentage_step: liveStF.attributes && liveStF.attributes.percentage_step }) : a).fan;
             const wantOff = a.on === false || (fCap.mode !== 'binary' && fCap.mode !== 'preset_modes' && !(Number(a.speedIndex || 0) > 0) && !(a.speed > 0) && !a.presetMode && !a.preset_mode);
             if (wantOff) hass.callService('fan', 'turn_off', { entity_id: eid });
-            else if (fCap.mode === 'preset_speeds' || fCap.mode === 'preset_modes') {
+            else if (fCap.mode === 'sibling_speeds' && fCap.speedEntityId) {
+              const idx = Math.max(1, Math.min(fCap.speedCount, Number(a.speedIndex || fCap.pctToSpeedIndex(a.speed || 33))));
+              const opt = fCap.speedOptions[idx - 1];
+              hass.callService('fan', 'turn_on', { entity_id: eid });
+              if (fCap.speedEntityDomain === 'number') hass.callService('number', 'set_value', { entity_id: fCap.speedEntityId, value: Number(opt) });
+              else hass.callService('select', 'select_option', { entity_id: fCap.speedEntityId, option: String(opt) });
+            } else if (fCap.mode === 'preset_speeds' || fCap.mode === 'preset_modes') {
               const pm = a.presetMode || a.preset_mode || (fCap.speedPresets[(Number(a.speedIndex || 1) - 1)] || fCap.modePresets[0]);
               if (pm) hass.callService('fan', 'set_preset_mode', { entity_id: eid, preset_mode: String(pm) });
               else hass.callService('fan', 'turn_on', { entity_id: eid });
@@ -40546,15 +40696,194 @@ class MilightRemoteStudioPanel extends HTMLElement {
     document.body.appendChild(backdrop);
   }
 
+  _setHaOptimisticState(eid, patch, ttlMs) {
+    if (!eid || !patch || typeof patch !== "object") return;
+    if (!this._haOptimisticDevState) this._haOptimisticDevState = new Map();
+    const now = Date.now();
+    const prev = this._haOptimisticDevState.get(eid);
+    const mergedPatch = Object.assign({}, (prev && prev.until > now ? prev.patch : {}), patch);
+    if (patch.rgb_color !== undefined && patch.color_temp_kelvin === undefined) delete mergedPatch.color_temp_kelvin;
+    if (patch.color_temp_kelvin !== undefined && patch.rgb_color === undefined) delete mergedPatch.rgb_color;
+    if (prev && prev.patch && prev.patch.attributes && patch.attributes) {
+      mergedPatch.attributes = Object.assign({}, prev.patch.attributes, patch.attributes);
+    }
+    this._haOptimisticDevState.set(eid, { patch: mergedPatch, ts: now, until: now + (Number(ttlMs) || 3500) });
+  }
+
+  _getHaOptimisticState(eid, sibEid) {
+    if (!eid || !this._haOptimisticDevState) return null;
+    const rec = this._haOptimisticDevState.get(eid);
+    if (!rec) return null;
+    const now = Date.now();
+    if (now >= rec.until) {
+      this._haOptimisticDevState.delete(eid);
+      return null;
+    }
+    const live = (this._hass && this._hass.states) ? this._hass.states[eid] : null;
+    if (live && now - rec.ts >= 450) {
+      const la = live.attributes || {};
+      const pr = rec.patch;
+      const stOk = pr.state === undefined || String(live.state).toLowerCase() === String(pr.state).toLowerCase();
+      const sibLive = (sibEid && this._hass && this._hass.states) ? this._hass.states[sibEid] : null;
+      const keyMap = {
+        brightness: () => la.brightness,
+        brightnessPct: () => (la.brightness !== undefined && la.brightness !== null ? Math.round((Number(la.brightness) / 255) * 100) : undefined),
+        color_temp_kelvin: () => la.color_temp_kelvin,
+        rgb_color: () => la.rgb_color,
+        effect: () => la.effect,
+        preset_mode: () => la.preset_mode,
+        speed: () => la.percentage,
+        position: () => la.current_position,
+        volume: () => (la.volume_level !== undefined && la.volume_level !== null ? Math.round(Number(la.volume_level) * 100) : undefined),
+        muted: () => la.is_volume_muted,
+        oscillate: () => la.oscillating,
+        direction: () => la.direction,
+        targetTemp: () => la.temperature,
+        source: () => la.source,
+        current_speed_value: () => (sibLive ? sibLive.state : undefined)
+      };
+      const topOk = Object.keys(keyMap).every((k) => {
+        if (pr[k] === undefined || pr[k] === null) return true;
+        const lv = keyMap[k]();
+        if (lv === undefined) return false;
+        if (k === "brightnessPct" || k === "speed" || k === "position" || k === "volume") return Math.abs(Number(lv) - Number(pr[k])) <= 2;
+        if (k === "brightness") return Math.abs(Number(lv) - Number(pr[k])) <= 4;
+        return JSON.stringify(lv) === JSON.stringify(pr[k]);
+      });
+      const attrsOk = !pr.attributes || Object.keys(pr.attributes).every((k) => pr.attributes[k] == null || JSON.stringify(la[k]) === JSON.stringify(pr.attributes[k]));
+      if (stOk && topOk && attrsOk) {
+        this._haOptimisticDevState.delete(eid);
+        return null;
+      }
+    }
+    return rec.patch;
+  }
+
+  _showHaSmartToast(msg, tone) {
+    if (typeof document === "undefined" || !document.body) return;
+    this._ensureHaSheetGlobalCss();
+    document.querySelectorAll("[data-ha-sd-toast='1']").forEach((el) => el.remove());
+    const t = document.createElement("div");
+    t.setAttribute("data-ha-sd-toast", "1");
+    t.setAttribute("role", "status");
+    t.className = "ha-sd-toast ha-sd-toast-" + (tone || "info");
+    t.textContent = String(msg || "");
+    document.body.appendChild(t);
+    clearTimeout(this._haSmartToastTimer);
+    this._haSmartToastTimer = setTimeout(() => { try { t.remove(); } catch (_) {} }, 3200);
+  }
+
+  _ensureHaSheetGlobalCss() {
+    if (typeof document === "undefined" || !document.head) return;
+    if (document.getElementById("mlrsHaSheetGlobalStyle")) return;
+    const st = document.createElement("style");
+    st.id = "mlrsHaSheetGlobalStyle";
+    st.textContent = `
+      .ha-lg-sheet-backdrop {
+        position: fixed !important; inset: 0 !important; z-index: 2147483640 !important;
+        background: rgba(7, 19, 34, 0.52); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        display: flex !important; align-items: flex-end; justify-content: center; padding: 10px;
+        box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      @media (min-width: 640px) { .ha-lg-sheet-backdrop { align-items: center; } }
+      .ha-lg-sheet {
+        width: min(460px, 100%); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain;
+        background: rgba(255, 255, 255, 0.96); border: 1px solid rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(32px) saturate(210%); -webkit-backdrop-filter: blur(32px) saturate(210%);
+        border-radius: 24px; box-shadow: 0 26px 56px -12px rgba(15, 23, 42, 0.44);
+        padding: 12px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+        color: #0f172a; box-sizing: border-box;
+      }
+      .ha-lg-sheet-backdrop.theme-evening .ha-lg-sheet {
+        background: rgba(12, 26, 46, 0.97); border-color: rgba(125, 211, 252, 0.40); color: #f8fafc;
+      }
+      .ha-sheet-grab { display: flex; justify-content: center; padding-bottom: 8px; }
+      .ha-sheet-grab span { width: 42px; height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.55); }
+      .ha-sheet-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+      .ha-sheet-title { font-size: 16px; font-weight: 800; line-height: 1.25; }
+      .ha-sheet-sub { font-size: 12px; color: #334155; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      .ha-lg-sheet-backdrop.theme-evening .ha-sheet-sub { color: #cbd5e1; }
+      .ha-sheet-close {
+        min-width: 40px; min-height: 40px; border-radius: 999px; border: 1px solid rgba(148,163,184,0.38);
+        background: rgba(226, 232, 240, 0.85); color: #0f172a; font-size: 15px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+      }
+      .ha-lg-sheet-backdrop.theme-evening .ha-sheet-close { background: rgba(30, 48, 74, 0.92); color: #f8fafc; }
+      .ha-sheet-ctrl { margin-bottom: 12px; }
+      .ha-sheet-row-lbl { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 800; margin-bottom: 6px; }
+      .ha-sheet-range { width: 100%; height: 34px; accent-color: #0284c7; cursor: pointer; }
+      .ha-sheet-scenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+      .ha-sheet-scene {
+        min-height: 40px; padding: 4px 8px; border-radius: 12px; border: 1px solid rgba(2, 132, 199, 0.34);
+        background: rgba(2, 132, 199, 0.10); color: #0c4a6e; font-size: 12px; font-weight: 800; cursor: pointer;
+        box-sizing: border-box;
+      }
+      .ha-sheet-scene.active:not(.ha-sheet-rgb-sw) { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+      .ha-sheet-rgb-sw.active { outline: 3px solid #0f172a; outline-offset: 2px; transform: scale(1.06); }
+      .ha-lg-sheet-backdrop.theme-evening .ha-sheet-rgb-sw.active { outline-color: #f8fafc; }
+      .ha-lg-sheet-backdrop.theme-evening .ha-sheet-scene { background: rgba(2, 132, 199, 0.24); color: #e0f2fe; border-color: rgba(125, 211, 252, 0.42); }
+      .ha-sheet-lt-k-range {
+        -webkit-appearance: none !important; appearance: none !important; height: 14px !important; margin: 10px 0 !important; padding: 0 !important;
+        border-radius: 999px !important; background: linear-gradient(90deg, #f59e0b 0%, #fef3c7 50%, #7dd3fc 100%) !important;
+        border: 1px solid rgba(148,163,184,0.45) !important;
+      }
+      .ha-sheet-lt-k-range::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 999px;
+        background: #ffffff; border: 2.5px solid #0284c7; box-shadow: 0 2px 6px rgba(15,23,42,0.35); cursor: pointer;
+      }
+      .ha-sd-toast {
+        position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+        z-index: 2147483645; max-width: min(92vw, 420px); padding: 10px 14px; border-radius: 14px;
+        font-size: 12.5px; font-weight: 700; line-height: 1.35; text-align: center;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.34); backdrop-filter: blur(18px);
+        background: rgba(15, 23, 42, 0.92); color: #f8fafc; border: 1px solid rgba(148,163,184,0.36);
+        pointer-events: none;
+      }
+      .ha-sd-toast-warn { background: rgba(146, 64, 14, 0.95); border-color: rgba(251, 191, 36, 0.65); color: #fffbeb; }
+      .ha-sd-toast-error { background: rgba(153, 27, 27, 0.96); border-color: rgba(248, 113, 113, 0.68); color: #fef2f2; }
+    `;
+    document.head.appendChild(st);
+  }
+
   _dispatchHaSmartDevice(dev, action, payload) {
     try {
       if (!this._hass || !dev || !dev.entity_id) return;
       const dom = String(dev.entity_id).split(".")[0];
+      const failToast = (err) => {
+        const msg = (err && (err.message || err.body || err.code)) || "Command failed";
+        try { console.warn("[MiLightStudio] HA callService failed:", dom, action, dev.entity_id, err); } catch (_) {}
+        this._showHaSmartToast(`⚠️ ${dev.name || dev.entity_id}: ${String(msg).slice(0, 90)}`, "error");
+      };
+      if (action === "sibling_select_option" || action === "sibling_number_set") {
+        const sibEid = payload && payload.speed_entity_id;
+        if (!sibEid || typeof this._hass.callService !== "function") return;
+        const liveFan = this._hass.states && this._hass.states[dev.entity_id];
+        const callSib = () => {
+          const sibDom = action === "sibling_number_set" ? "number" : "select";
+          const sibSvc = action === "sibling_number_set" ? "set_value" : "select_option";
+          const sibData = action === "sibling_number_set"
+            ? { entity_id: sibEid, value: Number(payload.value) }
+            : { entity_id: sibEid, option: String(payload.option) };
+          Promise.resolve(this._hass.callService(sibDom, sibSvc, sibData)).catch(failToast);
+        };
+        if (payload.ensure_fan_on && (!liveFan || String(liveFan.state).toLowerCase() !== "on")) {
+          Promise.resolve(this._hass.callService("fan", "turn_on", { entity_id: dev.entity_id })).then(callSib).catch(failToast);
+        } else {
+          callSib();
+        }
+        return;
+      }
       if (dom === "fan" && action === "set_percentage") {
         const S_f = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
         if (S_f && typeof S_f.mlrsIntrospectDeviceCapabilities === "function") {
           const cf = S_f.mlrsIntrospectDeviceCapabilities(dev);
           if (!cf.fan.supportsSetPercentage) {
+            if (cf.fan.mode === "sibling_speeds" && cf.fan.speedEntityId && cf.fan.speedOptions.length) {
+              const pct = Number((payload && payload.percentage) || 50);
+              const idx = Math.max(0, Math.min(cf.fan.speedOptions.length - 1, Math.round((pct / 100) * cf.fan.speedOptions.length - 0.5)));
+              const opt = cf.fan.speedOptions[idx];
+              this._dispatchHaSmartDevice(dev, cf.fan.speedEntityDomain === "number" ? "sibling_number_set" : "sibling_select_option", { speed_entity_id: cf.fan.speedEntityId, option: opt, value: Number(opt), ensure_fan_on: true });
+              return;
+            }
             if (cf.fan.mode === "preset_speeds" && cf.fan.speedPresets.length) {
               const pct = Number((payload && payload.percentage) || 50);
               const idx = Math.max(0, Math.min(cf.fan.speedPresets.length - 1, Math.round((pct / 100) * cf.fan.speedPresets.length - 0.5)));
@@ -40567,23 +40896,29 @@ class MilightRemoteStudioPanel extends HTMLElement {
           }
         }
       }
+      if (dom === "cover" && action === "set_cover_tilt_position" && typeof this._hass.callService === "function") {
+        Promise.resolve(this._hass.callService("cover", "set_cover_tilt_position", Object.assign({ entity_id: dev.entity_id }, payload || {}))).catch(failToast);
+        return;
+      }
       if (dom === "cover" && typeof this._hass.callApi === "function") {
         const directMap = { open_cover: "up", close_cover: "down", stop_cover: "stop" };
         const ruleSpec = directMap[action]
           ? { controlId: "cover_toggle", blindDirectCmd: directMap[action] }
           : { controlId: "position", behaviorMode: "slider_range", blindConfig: { motorType: dev.is_timed_rf_default ? "timed_rf" : "native_pos", upSec: 18, downSec: 16 } };
         const pct = (payload && payload.position !== undefined) ? Number(payload.position) : undefined;
-        this._hass.callApi("POST", "milight_remote_studio/smart_rules", {
+        Promise.resolve(this._hass.callApi("POST", "milight_remote_studio/smart_rules", {
           op: "test",
           pct,
           rule: { id: "tile_test_" + dev.entity_id, entity_id: dev.entity_id, ruleSpec }
-        }).catch(() => {});
+        })).catch(failToast);
         return;
       }
       if (typeof this._hass.callService === "function") {
-        this._hass.callService(dom, action, Object.assign({ entity_id: dev.entity_id }, payload || {})).catch(() => {});
+        Promise.resolve(this._hass.callService(dom, action, Object.assign({ entity_id: dev.entity_id }, payload || {}))).catch(failToast);
       }
-    } catch (_) {}
+    } catch (err) {
+      this._showHaSmartToast(`⚠️ ${(dev && dev.name) || "Device"}: ${(err && err.message) || "Command failed"}`, "error");
+    }
   }
 
   _ensureHaRegistriesAndTargets() {
@@ -40672,97 +41007,117 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const mapTargetToTile = (t) => {
       const eid = String(t.entity_id || t.key || t.id || "");
       const dom = String(t.kind || t._normDom || eid.split(".")[0] || "switch");
-      const sLow = String(t.state || "").toLowerCase();
+      const _liveSt = (this._hass && this._hass.states && eid && this._hass.states[eid]) ? this._hass.states[eid] : null;
+      const _opt = (typeof this._getHaOptimisticState === "function") ? this._getHaOptimisticState(eid, t.speed_entity_id || null) : null;
+      const _effState = (_opt && _opt.state !== undefined) ? String(_opt.state) : ((_liveSt && _liveSt.state !== undefined) ? String(_liveSt.state) : String(t.state || "unknown"));
+      const sLow = _effState.toLowerCase();
+      const isUnavailable = (sLow === "unavailable" || sLow === "unknown");
+      const _rawAttrs = Object.assign({}, t.attributes || {}, (_liveSt && _liveSt.attributes) ? _liveSt.attributes : {}, (_opt && _opt.attributes) ? _opt.attributes : {});
       const numMatch = String(t.statusBadge || "").match(/(-?\d+(?:\.\d+)?)\s*%/);
-      const rawCurPos = (t.current_position !== undefined && t.current_position !== null && t.current_position !== "") ? Number(t.current_position) : null;
+      const _liveCurPos = _rawAttrs.current_position !== undefined ? _rawAttrs.current_position : t.current_position;
+      const rawCurPos = (_opt && _opt.position !== undefined) ? Number(_opt.position) : ((_liveCurPos !== undefined && _liveCurPos !== null && _liveCurPos !== "") ? Number(_liveCurPos) : null);
       const posVal = rawCurPos !== null && Number.isFinite(rawCurPos)
         ? rawCurPos
         : (/^(open|opening|up)$/.test(sLow) ? 100 : (/^(close|closed|closing|down)$/.test(sLow) ? 0 : (/^(stop|stopped)$/.test(sLow) ? 50 : (t.position !== undefined && t.position !== null && Number.isFinite(Number(t.position)) ? Number(t.position) : (numMatch ? Number(numMatch[1]) : 50)))));
-      const spdVal = (t.percentage !== undefined && t.percentage !== null)
-        ? Number(t.percentage)
-        : (t.speed !== undefined ? Number(t.speed) : (numMatch ? Number(numMatch[1]) : (sLow === "on" ? 65 : 0)));
-      const volVal = (t.volume_level !== undefined && t.volume_level !== null)
-        ? Number(t.volume_level)
-        : (t.volume !== undefined ? Number(t.volume) : (numMatch ? Number(numMatch[1]) : 50));
+      const _livePct = _rawAttrs.percentage !== undefined ? _rawAttrs.percentage : t.percentage;
+      const spdVal = (_opt && _opt.speed !== undefined) ? Number(_opt.speed) : ((_livePct !== undefined && _livePct !== null && Number.isFinite(Number(_livePct))) ? Number(_livePct) : (t.speed !== undefined ? Number(t.speed) : (numMatch ? Number(numMatch[1]) : (sLow === "on" ? 65 : 0))));
+      const _liveVol = (_rawAttrs.volume_level !== undefined && _rawAttrs.volume_level !== null && Number.isFinite(Number(_rawAttrs.volume_level))) ? Math.round(Number(_rawAttrs.volume_level) * 100) : null;
+      const volVal = (_opt && _opt.volume !== undefined) ? Number(_opt.volume) : (_liveVol !== null ? _liveVol : ((t.volume_level !== undefined && t.volume_level !== null) ? Number(t.volume_level) : (t.volume !== undefined ? Number(t.volume) : (numMatch ? Number(numMatch[1]) : 50))));
       const realW = (t.power_w !== undefined && t.power_w !== null && Number.isFinite(Number(t.power_w))) ? Number(t.power_w) : ((t.watts !== undefined && t.watts !== null && Number.isFinite(Number(t.watts))) ? Number(t.watts) : null);
       const _S_cov0 = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
-      const _liveSt = (this._hass && this._hass.states && eid && this._hass.states[eid]) ? this._hass.states[eid] : null;
-      const _rawAttrs = Object.assign({}, t.attributes || {}, (_liveSt && _liveSt.attributes) ? _liveSt.attributes : {});
       const _effSf = (_rawAttrs.supported_features !== undefined && _rawAttrs.supported_features !== null) ? _rawAttrs.supported_features : t.supported_features;
       const _covProf0 = (dom === "cover" && _S_cov0 && typeof _S_cov0.mlrsResolveCoverProfile === "function")
-        ? _S_cov0.mlrsResolveCoverProfile(Object.assign({}, t, { entity_id: eid, kind: "cover", device_class: t.device_class || _rawAttrs.device_class || "", supported_features: _effSf, current_position: t.current_position !== undefined ? t.current_position : _rawAttrs.current_position, current_tilt_position: t.current_tilt_position !== undefined ? t.current_tilt_position : _rawAttrs.current_tilt_position, attributes: _rawAttrs }))
+        ? _S_cov0.mlrsResolveCoverProfile(Object.assign({}, t, { entity_id: eid, kind: "cover", device_class: _rawAttrs.device_class || t.device_class || "", supported_features: _effSf, current_position: _liveCurPos, current_tilt_position: _rawAttrs.current_tilt_position !== undefined ? _rawAttrs.current_tilt_position : t.current_tilt_position, attributes: _rawAttrs }))
         : null;
       const _covSub0 = _covProf0
         ? (_covProf0.subtype === "venetian" ? "venetian_blind" : (_covProf0.subtype === "curtain" ? "curtain" : (_covProf0.subtype === "shutter" || _covProf0.subtype === "awning" ? "awning_shutter" : "roller_blind")))
         : (t.coverSubtype || (/venetian|slat|louver|百叶/i.test(t.name || "") ? "venetian_blind" : (/vertical/i.test(t.name || "") ? "vertical_blind" : (/curtain|drape/i.test(t.name || "") ? "curtain" : (/awning|shutter/i.test(t.name || "") ? "awning_shutter" : "roller_blind")))));
-      const _rawBri = t.brightness ?? _rawAttrs.brightness;
-      const _briPct = (_rawBri !== undefined && _rawBri !== null && Number.isFinite(Number(_rawBri)))
-        ? Math.max(0, Math.min(100, Math.round((Number(_rawBri) / 255) * 100)))
-        : (t.brightness_pct !== undefined ? Number(t.brightness_pct) : (sLow === "on" ? 100 : 0));
-      const _effCurTemp = t.current_temperature ?? _rawAttrs.current_temperature ?? t.currentTemp ?? 23.0;
-      const _effTgtTemp = t.temperature ?? _rawAttrs.temperature ?? t.targetTemp ?? 22.0;
-      const _effPctRaw = t.percentage ?? _rawAttrs.percentage;
-      const _effSpdVal = (_effPctRaw !== undefined && _effPctRaw !== null && Number.isFinite(Number(_effPctRaw))) ? Number(_effPctRaw) : spdVal;
+      const _rawBri = (_opt && _opt.brightness !== undefined) ? _opt.brightness : (_rawAttrs.brightness !== undefined ? _rawAttrs.brightness : t.brightness);
+      const _briPct = (_opt && _opt.brightnessPct !== undefined)
+        ? Number(_opt.brightnessPct)
+        : (sLow !== "on" ? 0 : ((_rawBri !== undefined && _rawBri !== null && Number.isFinite(Number(_rawBri)))
+          ? Math.max(1, Math.min(100, Math.round((Number(_rawBri) / 255) * 100)))
+          : (t.brightness_pct !== undefined ? Number(t.brightness_pct) : 100)));
+      const _parseFinite = (v, fb) => (v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v))) ? Number(v) : fb;
+      const _effCurTemp = _parseFinite(_rawAttrs.current_temperature, _parseFinite(t.current_temperature, _parseFinite(t.currentTemp, 23.0)));
+      const _effTgtTemp = (_opt && _opt.targetTemp !== undefined) ? _parseFinite(_opt.targetTemp, 22.0) : _parseFinite(_rawAttrs.temperature, _parseFinite(t.temperature, _parseFinite(t.targetTemp, 22.0)));
+      const _sibEid = t.speed_entity_id || null;
+      const _sibLive = (_sibEid && this._hass && this._hass.states && this._hass.states[_sibEid]) ? this._hass.states[_sibEid] : null;
+      const _effSibVal = (_opt && _opt.current_speed_value !== undefined) ? _opt.current_speed_value : (_sibLive && _sibLive.state !== undefined ? _sibLive.state : t.current_speed_value);
+      const _effMuted = (_opt && _opt.muted !== undefined) ? Boolean(_opt.muted) : Boolean(_rawAttrs.is_volume_muted !== undefined ? _rawAttrs.is_volume_muted : (t.is_volume_muted ?? t.muted));
+      const _effOsc = (_opt && _opt.oscillate !== undefined) ? Boolean(_opt.oscillate) : Boolean(_rawAttrs.oscillating !== undefined ? _rawAttrs.oscillating : (t.oscillating ?? t.oscillate));
+      const _effDir = (_opt && _opt.direction) || _rawAttrs.direction || t.direction || "forward";
+      const _effPreset = (_opt && _opt.preset_mode !== undefined) ? _opt.preset_mode : (_rawAttrs.preset_mode !== undefined ? _rawAttrs.preset_mode : (t.preset_mode ?? null));
+      const _effK = (_opt && _opt.color_temp_kelvin !== undefined) ? _opt.color_temp_kelvin : (_rawAttrs.color_temp_kelvin !== undefined ? _rawAttrs.color_temp_kelvin : (t.color_temp_kelvin ?? null));
+      const _effRgb = (_opt && _opt.rgb_color !== undefined) ? _opt.rgb_color : (_rawAttrs.rgb_color !== undefined ? _rawAttrs.rgb_color : (t.rgb_color ?? null));
+      const _effFx = (_opt && _opt.effect !== undefined) ? _opt.effect : (_rawAttrs.effect !== undefined ? _rawAttrs.effect : (t.effect ?? null));
+      const _effSrc = (_opt && _opt.source !== undefined) ? _opt.source : (_rawAttrs.source !== undefined ? _rawAttrs.source : (t.source_active ?? t.media_source ?? t.source ?? ""));
       return Object.assign({}, t, {
         id: eid,
         entity_id: eid,
         kind: dom === "media_player" ? "media" : dom,
-        device_class: t.device_class || _rawAttrs.device_class || "",
+        device_class: _rawAttrs.device_class || t.device_class || "",
         supported_features: _effSf,
-        preset_modes: Array.isArray(t.preset_modes) && t.preset_modes.length ? t.preset_modes : (Array.isArray(_rawAttrs.preset_modes) ? _rawAttrs.preset_modes : []),
-        preset_mode: t.preset_mode ?? _rawAttrs.preset_mode ?? null,
-        percentage: _effPctRaw !== undefined ? _effPctRaw : null,
-        percentage_step: t.percentage_step ?? _rawAttrs.percentage_step ?? null,
-        oscillate: Boolean(t.oscillating ?? _rawAttrs.oscillating ?? t.oscillate),
-        oscillating: Boolean(t.oscillating ?? _rawAttrs.oscillating ?? t.oscillate),
-        direction: t.direction || _rawAttrs.direction || "forward",
-        supported_color_modes: Array.isArray(t.supported_color_modes) && t.supported_color_modes.length ? t.supported_color_modes : (Array.isArray(_rawAttrs.supported_color_modes) ? _rawAttrs.supported_color_modes : []),
-        color_mode: t.color_mode ?? _rawAttrs.color_mode ?? null,
-        min_color_temp_kelvin: t.min_color_temp_kelvin ?? _rawAttrs.min_color_temp_kelvin ?? null,
-        max_color_temp_kelvin: t.max_color_temp_kelvin ?? _rawAttrs.max_color_temp_kelvin ?? null,
-        color_temp_kelvin: t.color_temp_kelvin ?? _rawAttrs.color_temp_kelvin ?? null,
+        preset_modes: Array.isArray(_rawAttrs.preset_modes) && _rawAttrs.preset_modes.length ? _rawAttrs.preset_modes : (Array.isArray(t.preset_modes) ? t.preset_modes : []),
+        preset_mode: _effPreset,
+        presetMode: _effPreset,
+        percentage: _livePct !== undefined ? _livePct : null,
+        percentage_step: _rawAttrs.percentage_step ?? t.percentage_step ?? null,
+        speed_entity_id: _sibEid,
+        speed_entity_domain: t.speed_entity_domain || (_sibEid ? String(_sibEid).split(".")[0] : null),
+        speed_options: Array.isArray(t.speed_options) ? t.speed_options : [],
+        current_speed_value: _effSibVal,
+        oscillate: _effOsc,
+        oscillating: _effOsc,
+        direction: _effDir,
+        supported_color_modes: Array.isArray(_rawAttrs.supported_color_modes) && _rawAttrs.supported_color_modes.length ? _rawAttrs.supported_color_modes : (Array.isArray(t.supported_color_modes) ? t.supported_color_modes : []),
+        color_mode: _rawAttrs.color_mode ?? t.color_mode ?? null,
+        min_color_temp_kelvin: _rawAttrs.min_color_temp_kelvin ?? t.min_color_temp_kelvin ?? null,
+        max_color_temp_kelvin: _rawAttrs.max_color_temp_kelvin ?? t.max_color_temp_kelvin ?? null,
+        color_temp_kelvin: _effK,
         brightness: _rawBri ?? null,
         brightnessPct: _briPct,
-        rgb_color: t.rgb_color ?? _rawAttrs.rgb_color ?? null,
-        hs_color: t.hs_color ?? _rawAttrs.hs_color ?? null,
-        effect_list: Array.isArray(t.effect_list) ? t.effect_list : (Array.isArray(_rawAttrs.effect_list) ? _rawAttrs.effect_list : []),
-        effect: t.effect ?? _rawAttrs.effect ?? null,
-        hvac_modes: Array.isArray(t.hvac_modes) && t.hvac_modes.length ? t.hvac_modes : (Array.isArray(_rawAttrs.hvac_modes) ? _rawAttrs.hvac_modes : []),
-        fan_modes: Array.isArray(t.fan_modes) ? t.fan_modes : (Array.isArray(_rawAttrs.fan_modes) ? _rawAttrs.fan_modes : []),
-        fanSpeed: t.fan_mode ?? _rawAttrs.fan_mode ?? t.fanSpeed ?? "",
-        swing_modes: Array.isArray(t.swing_modes) ? t.swing_modes : (Array.isArray(_rawAttrs.swing_modes) ? _rawAttrs.swing_modes : []),
-        swing: Boolean((t.swing_mode ?? _rawAttrs.swing_mode) && String(t.swing_mode ?? _rawAttrs.swing_mode).toLowerCase() !== "off") || Boolean(t.swing),
-        min_temp: t.min_temp ?? _rawAttrs.min_temp ?? 16,
-        max_temp: t.max_temp ?? _rawAttrs.max_temp ?? 30,
-        target_temp_step: t.target_temp_step ?? _rawAttrs.target_temp_step ?? 0.5,
-        source_list: Array.isArray(t.source_list) ? t.source_list : (Array.isArray(_rawAttrs.source_list) ? _rawAttrs.source_list : []),
-        source: t.source_active ?? _rawAttrs.source ?? t.media_source ?? t.source ?? "",
-        current_position: t.current_position !== undefined ? t.current_position : _rawAttrs.current_position,
-        current_tilt_position: t.current_tilt_position !== undefined ? t.current_tilt_position : _rawAttrs.current_tilt_position,
+        rgb_color: _effRgb,
+        hs_color: _rawAttrs.hs_color ?? t.hs_color ?? null,
+        effect_list: Array.isArray(_rawAttrs.effect_list) && _rawAttrs.effect_list.length ? _rawAttrs.effect_list : (Array.isArray(t.effect_list) ? t.effect_list : []),
+        effect: _effFx,
+        hvac_modes: Array.isArray(_rawAttrs.hvac_modes) && _rawAttrs.hvac_modes.length ? _rawAttrs.hvac_modes : (Array.isArray(t.hvac_modes) ? t.hvac_modes : []),
+        fan_modes: Array.isArray(_rawAttrs.fan_modes) && _rawAttrs.fan_modes.length ? _rawAttrs.fan_modes : (Array.isArray(t.fan_modes) ? t.fan_modes : []),
+        fanSpeed: _rawAttrs.fan_mode ?? t.fan_mode ?? t.fanSpeed ?? "",
+        swing_modes: Array.isArray(_rawAttrs.swing_modes) && _rawAttrs.swing_modes.length ? _rawAttrs.swing_modes : (Array.isArray(t.swing_modes) ? t.swing_modes : []),
+        swing: Boolean((_rawAttrs.swing_mode ?? t.swing_mode) && String(_rawAttrs.swing_mode ?? t.swing_mode).toLowerCase() !== "off") || Boolean(t.swing),
+        min_temp: _rawAttrs.min_temp ?? t.min_temp ?? 16,
+        max_temp: _rawAttrs.max_temp ?? t.max_temp ?? 30,
+        target_temp_step: _rawAttrs.target_temp_step ?? t.target_temp_step ?? 0.5,
+        source_list: Array.isArray(_rawAttrs.source_list) && _rawAttrs.source_list.length ? _rawAttrs.source_list : (Array.isArray(t.source_list) ? t.source_list : []),
+        source: _effSrc,
+        current_position: _liveCurPos,
+        current_tilt_position: _rawAttrs.current_tilt_position !== undefined ? _rawAttrs.current_tilt_position : t.current_tilt_position,
         attributes: _rawAttrs,
         coverSubtype: _covSub0,
-        coverControlMode: _covProf0 ? _covProf0.controlMode : (t.coverControlMode || ((t.current_position !== undefined && t.current_position !== null) || ((Number(_effSf || 0) & 4) !== 0) ? "position" : "up_stop_down")),
+        coverControlMode: _covProf0 ? _covProf0.controlMode : (t.coverControlMode || ((_liveCurPos !== undefined && _liveCurPos !== null) || ((Number(_effSf || 0) & 4) !== 0) ? "position" : "up_stop_down")),
         name: t.name || eid,
         nameZh: t.nameZh || t.name || eid,
         isBinaryFanSwitch: Boolean(t.isBinaryFanSwitch),
         typeLabel: t.typeLabel || "",
         disambigPill: t.disambigPill || "",
         room: t.room || "Whole Home",
-        isOn: sLow === "on" || sLow === "open" || sLow === "playing" || Boolean(t.isOn),
+        isUnavailable,
+        isOn: !isUnavailable && (sLow === "on" || sLow === "open" || sLow === "playing"),
         position: Math.max(0, Math.min(100, Number.isFinite(posVal) ? posVal : 50)),
-        speed: Math.max(0, Math.min(100, Number.isFinite(_effSpdVal) ? _effSpdVal : 0)),
-        mode: ["cool", "heat", "auto", "off", "dry", "fan_only", "heat_cool", "fan"].includes(sLow) ? sLow : (sLow === "unavailable" ? "off" : (t.mode || "cool")),
+        speed: Math.max(0, Math.min(100, Number.isFinite(spdVal) ? spdVal : 0)),
+        mode: isUnavailable ? "off" : (["cool", "heat", "auto", "off", "dry", "fan_only", "heat_cool", "fan"].includes(sLow) ? sLow : (t.mode || "cool")),
         currentTemp: Number(_effCurTemp),
         targetTemp: Number(_effTgtTemp),
-        playing: sLow === "playing" || Boolean(t.playing),
+        playing: !isUnavailable && sLow === "playing",
         volume: Math.max(0, Math.min(100, Number.isFinite(volVal) ? volVal : 50)),
-        muted: Boolean(t.is_volume_muted ?? t.muted),
-        locked: sLow === "locked" || Boolean(t.locked),
+        muted: _effMuted,
+        locked: sLow === "locked",
         watts: realW,
         subControls: Array.isArray(t.subControls) ? t.subControls : (Array.isArray(t.sub_controls) ? t.sub_controls : []),
         isMapped: Boolean(t.isMapped || t.is_mapped),
         isVirtual3d: Boolean(t.isVirtual3d),
-        state: t.state || "unknown"
+        state: _effState
       });
     };
 
@@ -40777,17 +41132,39 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const isZhSd = this._isZhLang();
     const notify = () => { if (typeof onChanged === "function") onChanged(); else this._renderHubOverviewCards(); };
     const tile = document.createElement("div");
-    const active = dev.kind === "fan" ? dev.isOn
+    const isUnavail = Boolean(dev.isUnavailable) || /^(unavailable|unknown)$/i.test(String(dev.state || ""));
+    const active = !isUnavail && (dev.kind === "fan" ? dev.isOn
       : dev.kind === "cover" ? dev.position > 0
       : dev.kind === "climate" ? dev.mode !== "off"
       : dev.kind === "media" ? dev.playing
-      : dev.kind === "switch" ? dev.isOn
-      : !dev.locked;
-    tile.className = "ha-lt-card lg-smart-card" + (active ? " is-on" : "") + " dev-kind-" + dev.kind + (dev.kind === "climate" ? (" dev-mode-" + dev.mode) : "");
+      : (dev.kind === "switch" || dev.kind === "light" || dev.kind === "valve" || dev.kind === "water") ? dev.isOn
+      : !dev.locked);
+    tile.className = "ha-lt-card lg-smart-card" + (active ? " is-on" : "") + (isUnavail ? " is-unavailable" : "") + " dev-kind-" + dev.kind + (dev.kind === "climate" ? (" dev-mode-" + dev.mode) : "");
     tile.setAttribute("data-smart-dev-tile", "1");
     tile.setAttribute("data-dev-kind", dev.kind);
     tile.setAttribute("data-dev-id", dev.id);
-    const nm = isZhSd ? (dev.nameZh || dev.name) : dev.name;
+    if (isUnavail) tile.setAttribute("data-dev-unavailable", "1");
+    if (dev.speed_entity_id) tile.setAttribute("data-speed-eid", String(dev.speed_entity_id));
+    const _escHtml = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const nm = _escHtml(isZhSd ? (dev.nameZh || dev.name) : dev.name);
+    const offlineMsg = isZhSd ? "⚠️ 离线" : "⚠️ Offline";
+    const offlineHint = isZhSd ? "检查开关 / Wi-Fi" : "Check power / Wi-Fi";
+    const offlineToast = () => this._showHaSmartToast(isZhSd ? `⚠️ ${nm} 当前离线，请检查墙面开关或 Wi-Fi` : `⚠️ ${nm} is offline in Home Assistant — check wall switch or Wi-Fi`, "warn");
+    if (isUnavail) {
+      tile.innerHTML = `
+        <div class="ha-lt-title ha-lt-title-top" data-dev-title="1" title="${nm}">${nm}</div>
+        <div class="ha-lt-hdr">
+          <div class="ha-lt-title-wrap" style="min-width:0;max-width:100%;display:flex;flex-direction:column;gap:2px;">
+            <span class="ha-telem-txt js-sd-stat" style="color:#b45309;font-weight:800;white-space:normal;line-height:1.2;">${offlineMsg}</span>
+            <span style="font-size:10.5px;color:#92400e;opacity:0.88;white-space:normal;line-height:1.25;">${offlineHint}</span>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="ha-pwr-pill bulb-orb js-sd-offline" aria-label="${nm}" style="--orb-bg:radial-gradient(circle at 34% 26%,#f1f5f9,#94a3b8);color:#475569;opacity:0.65;">⚠️</button>
+          </div>
+        </div>`;
+      tile.onclick = (e) => { e.stopPropagation(); offlineToast(); };
+      return tile;
+    }
     const mapBadge = "";
     const S_cap = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
     const cap = (S_cap && typeof S_cap.mlrsIntrospectDeviceCapabilities === "function") ? S_cap.mlrsIntrospectDeviceCapabilities(dev) : null;
@@ -40831,8 +41208,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const fMode = fCap.mode;
       const isBinFan = fMode === "binary";
       const fanDom = String(dev.entity_id || "").includes(".") ? String(dev.entity_id).split(".")[0] : "fan";
-      const curSpdVal = (fMode === "preset_speeds" || fMode === "stepped_speeds") ? fCap.resolveCurrentSpeed(dev) : dev.speed;
-      const dur = dev.isOn ? (isBinFan ? "0.95s" : Math.max(0.35, 2.2 - ((fMode === "preset_speeds" || fMode === "stepped_speeds" ? (curSpdVal / Math.max(1, fCap.speedCount)) : (dev.speed / 100)) * 1.75)).toFixed(2) + "s") : "0s";
+      const curSpdVal = (fMode === "preset_speeds" || fMode === "stepped_speeds" || fMode === "sibling_speeds") ? fCap.resolveCurrentSpeed(dev) : dev.speed;
+      const dur = dev.isOn ? (isBinFan ? "0.95s" : Math.max(0.35, 2.2 - ((fMode === "preset_speeds" || fMode === "stepped_speeds" || fMode === "sibling_speeds" ? (curSpdVal / Math.max(1, fCap.speedCount)) : (dev.speed / 100)) * 1.75)).toFixed(2) + "s") : "0s";
       const stat = (S_cap && typeof S_cap.mlrsFormatFanSpeedStatus === "function")
         ? S_cap.mlrsFormatFanSpeedStatus(dev, cap, isZhSd)
         : (isBinFan ? (dev.isOn ? (isZhSd ? "风扇开关 · 已开" : "Fan Switch · ON") : (isZhSd ? "风扇开关 · 已关" : "Fan Switch · OFF")) : (dev.isOn ? `${isZhSd ? "运转" : "Spinning"} · ${dev.speed}%` : (isZhSd ? "已关" : "OFF")));
@@ -40841,7 +41218,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
       let fanBodyHtml = "";
       if (isBinFan) {
         fanBodyHtml = `<div class="lg-sd-quick-row"><button type="button" class="lg-sd-pill ${dev.isOn ? "active" : ""}" data-bin-fan-tog="1">${dev.isOn ? (isZhSd ? "关闭风扇" : "Turn Off") : (isZhSd ? "开启风扇" : "Turn On")}</button></div>`;
-      } else if (fMode === "preset_speeds" || fMode === "stepped_speeds") {
+      } else if (fMode === "preset_speeds" || fMode === "stepped_speeds" || fMode === "sibling_speeds") {
         const nSpd = fCap.speedCount || fCap.speedButtons.length || 6;
         const activeIdx = dev.isOn ? Number(curSpdVal || 0) : 0;
         fanBodyHtml = `<div class="lg-sd-quick-row" data-fan-mode="${fMode}" style="display:grid;grid-template-columns:repeat(${nSpd},minmax(0,1fr));gap:3px;">
@@ -40885,8 +41262,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
         dev.isOn = !dev.isOn;
         dev.state = dev.isOn ? "on" : "off";
         if (fMode === "variable_pct" && dev.isOn && !dev.speed) dev.speed = 65;
+        this._setHaOptimisticState(dev.entity_id, { state: dev.state, speed: fMode === "variable_pct" ? dev.speed : undefined });
         if (isBinFan && this._hass && typeof this._hass.callService === "function" && dev.entity_id) {
-          this._hass.callService(fanDom, dev.isOn ? "turn_on" : "turn_off", { entity_id: dev.entity_id });
+          Promise.resolve(this._hass.callService(fanDom, dev.isOn ? "turn_on" : "turn_off", { entity_id: dev.entity_id })).catch((err) => this._showHaSmartToast(`⚠️ ${dev.name || dev.entity_id}: ${(err && err.message) || "Command failed"}`, "error"));
         } else if (S_cap && typeof S_cap.mlrsDispatchFanCommand === "function") {
           S_cap.mlrsDispatchFanCommand(dev, { type: "toggle", isOn: dev.isOn, percentage: fMode === "variable_pct" ? dev.speed : undefined }, cap, (svc, pl) => this._dispatchHaSmartDevice(dev, svc, pl));
         } else {
@@ -40902,8 +41280,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
           e.stopPropagation();
           const idx = Number(b.getAttribute("data-fan-idx"));
           dev.isOn = idx > 0; dev.state = dev.isOn ? "on" : "off"; dev.speedIndex = idx;
-          if (fMode === "preset_speeds" && fCap.speedPresets[idx - 1]) { dev.preset_mode = fCap.speedPresets[idx - 1]; dev.presetMode = dev.preset_mode; }
-          if (fMode === "stepped_speeds") { dev.speed = fCap.speedIndexToPct(idx); dev.percentage = dev.speed; }
+          const optPatch = { state: dev.state };
+          if (fMode === "sibling_speeds" && fCap.speedOptions[idx - 1] !== undefined) {
+            dev.current_speed_value = fCap.speedOptions[idx - 1];
+            optPatch.current_speed_value = dev.current_speed_value;
+          }
+          if (fMode === "preset_speeds" && fCap.speedPresets[idx - 1]) { dev.preset_mode = fCap.speedPresets[idx - 1]; dev.presetMode = dev.preset_mode; optPatch.preset_mode = dev.preset_mode; }
+          if (fMode === "stepped_speeds") { dev.speed = fCap.speedIndexToPct(idx); dev.percentage = dev.speed; optPatch.speed = dev.speed; }
+          this._setHaOptimisticState(dev.entity_id, optPatch);
           if (S_cap && typeof S_cap.mlrsDispatchFanCommand === "function") {
             S_cap.mlrsDispatchFanCommand(dev, { type: "speed_index", speedIndex: idx }, cap, (svc, pl) => this._dispatchHaSmartDevice(dev, svc, pl));
           }
@@ -40915,11 +41299,12 @@ class MilightRemoteStudioPanel extends HTMLElement {
           e.stopPropagation();
           const pm = b.getAttribute("data-fan-preset");
           dev.isOn = true; dev.state = "on"; dev.preset_mode = pm; dev.presetMode = pm;
+          this._setHaOptimisticState(dev.entity_id, { state: "on", preset_mode: pm });
           this._dispatchHaSmartDevice(dev, "set_preset_mode", { preset_mode: pm });
           notify();
         };
       });
-      tile.querySelectorAll("[data-fan-spd]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); dev.isOn = true; dev.state = "on"; dev.speed = Number(b.getAttribute("data-fan-spd")); dev.percentage = dev.speed; this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: dev.speed }); notify(); }; });
+      tile.querySelectorAll("[data-fan-spd]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); dev.isOn = true; dev.state = "on"; dev.speed = Number(b.getAttribute("data-fan-spd")); dev.percentage = dev.speed; this._setHaOptimisticState(dev.entity_id, { state: "on", speed: dev.speed }); this._dispatchHaSmartDevice(dev, "set_percentage", { percentage: dev.speed }); notify(); }; });
       const fanShBtn = tile.querySelector(".js-sd-sheet");
       if (fanShBtn) fanShBtn.onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
       if (fMode === "variable_pct") bindContinuousScrub(() => dev.speed, (v) => { dev.speed = v; dev.percentage = v; dev.isOn = v > 0; dev.state = dev.isOn ? "on" : "off"; this._dispatchHaSmartDevice(dev, v > 0 ? "set_percentage" : "turn_off", v > 0 ? { percentage: v } : {}); });
@@ -41095,6 +41480,8 @@ class MilightRemoteStudioPanel extends HTMLElement {
       tile.querySelector(".js-sd-toggle").onclick = (e) => {
         e.stopPropagation();
         dev.isOn = !dev.isOn; dev.state = dev.isOn ? "on" : "off";
+        if (dev.isOn && (!dev.brightnessPct || dev.brightnessPct < 1)) dev.brightnessPct = 100;
+        this._setHaOptimisticState(dev.entity_id, { state: dev.state, brightnessPct: dev.isOn ? dev.brightnessPct : 0, brightness: dev.isOn ? Math.round((dev.brightnessPct / 100) * 255) : 0 });
         this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", {});
         notify();
       };
@@ -41103,13 +41490,14 @@ class MilightRemoteStudioPanel extends HTMLElement {
           e.stopPropagation();
           const p = Number(b.getAttribute("data-lt-pct"));
           dev.isOn = true; dev.state = "on"; dev.brightnessPct = p; dev.brightness = Math.round((p / 100) * 255);
+          this._setHaOptimisticState(dev.entity_id, { state: "on", brightnessPct: p, brightness: dev.brightness });
           this._dispatchHaSmartDevice(dev, "turn_on", { brightness_pct: p });
           notify();
         };
       });
       const ltSh = tile.querySelector(".js-sd-sheet");
       if (ltSh) ltSh.onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
-      if (lHasSheet) bindContinuousScrub(() => dev.brightnessPct ?? 100, (v) => { dev.brightnessPct = v; dev.brightness = Math.round((v / 100) * 255); dev.isOn = v > 0; dev.state = dev.isOn ? "on" : "off"; this._dispatchHaSmartDevice(dev, v > 0 ? "turn_on" : "turn_off", v > 0 ? { brightness_pct: v } : {}); });
+      if (lHasSheet) bindContinuousScrub(() => dev.brightnessPct ?? 100, (v) => { dev.brightnessPct = v; dev.brightness = Math.round((v / 100) * 255); dev.isOn = v > 0; dev.state = dev.isOn ? "on" : "off"; this._setHaOptimisticState(dev.entity_id, { state: dev.state, brightnessPct: v, brightness: dev.brightness }); this._dispatchHaSmartDevice(dev, v > 0 ? "turn_on" : "turn_off", v > 0 ? { brightness_pct: v } : {}); });
     } else if (dev.kind === "valve" || dev.kind === "water") {
       const vCap = cap ? cap.valve : { canPosition: false, canStop: false };
       const stat = dev.isOn ? `${isZhSd ? "已开" : "Open"}${vCap.canPosition ? ` · ${dev.position}%` : ""}` : (isZhSd ? "已关" : "Closed");
@@ -41138,7 +41526,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
             <button type="button" class="ha-pwr-pill bulb-orb js-sd-toggle ${dev.isOn ? "is-on" : ""}" aria-label="${nm}" style="--orb-bg:${dev.isOn ? "radial-gradient(circle at 34% 26%,#e0f2fe,#0284c7 65%,#0c4a6e)" : "radial-gradient(circle at 34% 26%,#e2e8f0,#94a3b8)"};color:${dev.isOn ? "#ffffff" : "#334155"};">⚡</button>
           </div>
         </div>`;
-      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.isOn = !dev.isOn; this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", {}); notify(); };
+      tile.querySelector(".js-sd-toggle").onclick = (e) => { e.stopPropagation(); dev.isOn = !dev.isOn; dev.state = dev.isOn ? "on" : "off"; this._setHaOptimisticState(dev.entity_id, { state: dev.state }); this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", {}); notify(); };
       tile.querySelector(".js-sd-sheet").onclick = (e) => { e.stopPropagation(); this._openHaSmartDeviceSheet(dev, onChanged); };
     }
     return tile;
@@ -41224,21 +41612,24 @@ class MilightRemoteStudioPanel extends HTMLElement {
   }
 
   _openHaSmartDeviceSheet(dev, onDone) {
+    this._ensureHaSheetGlobalCss();
     const zh = this._isZhLang();
     const S_sh = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
     const cap = (S_sh && typeof S_sh.mlrsIntrospectDeviceCapabilities === "function") ? S_sh.mlrsIntrospectDeviceCapabilities(dev) : null;
+    if (typeof this._activeSheetCleanup === "function") { try { this._activeSheetCleanup(); } catch (_) {} this._activeSheetCleanup = null; }
     document.querySelectorAll(".ha-lg-sheet-backdrop").forEach((el) => el.remove());
     const backdrop = document.createElement("div");
     backdrop.className = "ha-lg-sheet-backdrop" + (this.classList.contains("theme-evening") ? " theme-evening" : "");
-    const nm = zh ? (dev.nameZh || dev.name) : dev.name;
+    const _escSh = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const nm = _escSh(zh ? (dev.nameZh || dev.name) : dev.name);
     let bodyHtml = "";
     if (dev.kind === "fan") {
       const fCap = cap ? cap.fan : { mode: "variable_pct", canOscillate: true, canDirection: true, speedCount: 0, speedButtons: [], modePresets: [] };
       const fMode = fCap.mode;
-      const curSpdVal = (fMode === "preset_speeds" || fMode === "stepped_speeds") ? fCap.resolveCurrentSpeed(dev) : dev.speed;
+      const curSpdVal = (fMode === "preset_speeds" || fMode === "stepped_speeds" || fMode === "sibling_speeds") ? fCap.resolveCurrentSpeed(dev) : dev.speed;
       const statLbl = (S_sh && typeof S_sh.mlrsFormatFanSpeedStatus === "function") ? S_sh.mlrsFormatFanSpeedStatus(dev, cap, zh) : `${dev.speed}%`;
       let fanMain = "";
-      if (fMode === "preset_speeds" || fMode === "stepped_speeds") {
+      if (fMode === "preset_speeds" || fMode === "stepped_speeds" || fMode === "sibling_speeds") {
         fanMain = `<div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${zh ? "风扇档位" : "Fan Speed"}</span><strong class="js-sd-val">${statLbl}</strong></div>
           <div class="ha-sheet-scenes" style="display:grid;grid-template-columns:repeat(${Math.min(6, Math.max(2, fCap.speedButtons.length))},minmax(0,1fr));gap:5px;">
@@ -41385,25 +41776,31 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const lCap = cap ? cap.light : { hasBrightness: true, hasColorTemp: false, hasColor: false, minKelvin: 2700, maxKelvin: 6500, hasEffects: false, effectList: [] };
       const curK = Number(dev.color_temp_kelvin || Math.round((lCap.minKelvin + lCap.maxKelvin) / 2));
       const lBri = dev.isOn ? Math.max(1, Number(dev.brightnessPct ?? 100)) : 0;
+      const curRgbStr = Array.isArray(dev.rgb_color) && dev.rgb_color.length >= 3 ? dev.rgb_color.slice(0, 3).join(",") : "";
       bodyHtml = `
+        <div class="ha-sheet-ctrl" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <button type="button" class="ha-sheet-scene js-lt-pwr ${dev.isOn ? "active" : ""}" data-sheet-pwr="1" style="flex:1;min-height:42px;font-size:13px;">
+            💡 ${dev.isOn ? (zh ? "已开启 · 点击关闭" : "ON · Tap to Turn Off") : (zh ? "已关闭 · 点击开启" : "OFF · Tap to Turn On")}
+          </button>
+        </div>
         ${lCap.hasBrightness ? `<div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${zh ? "亮度" : "Brightness"}</span><strong class="js-lt-bri">${lBri}%</strong></div>
           <input type="range" class="ha-sheet-range js-lt-bri-in" data-sheet-bri="1" min="0" max="100" value="${lBri}" />
         </div>` : ""}
         ${lCap.hasColorTemp ? `<div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${zh ? "色温" : "Color Temp"}</span><strong class="js-lt-k">${curK}K</strong></div>
-          <input type="range" class="ha-sheet-range js-lt-k-in" data-sheet-kelvin="1" min="${lCap.minKelvin}" max="${lCap.maxKelvin}" step="100" value="${curK}" />
-          <div style="display:flex;justify-content:space-between;font-size:10px;opacity:.65;margin-top:2px;"><span>${lCap.minKelvin}K</span><span>${lCap.maxKelvin}K</span></div>
+          <input type="range" class="ha-sheet-range ha-sheet-lt-k-range js-lt-k-in" data-sheet-kelvin="1" min="${lCap.minKelvin}" max="${lCap.maxKelvin}" step="100" value="${curK}" />
+          <div style="display:flex;justify-content:space-between;font-size:10px;opacity:.7;margin-top:2px;"><span>${lCap.minKelvin}K</span><span>${lCap.maxKelvin}K</span></div>
         </div>` : ""}
         ${lCap.hasColor ? `<div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${zh ? "色彩" : "Color"}</span></div>
           <div class="ha-sheet-scenes" style="grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;">
-            ${[[255,80,40,"#ff5028"],[255,180,40,"#ffb428"],[60,220,130,"#3cdc82"],[56,189,248,"#38bdf8"],[120,110,255,"#786eff"],[255,80,190,"#ff50be"]].map((c) => `<button type="button" class="ha-sheet-scene" data-lt-rgb="${c[0]},${c[1]},${c[2]}" style="min-height:36px;padding:0;background:${c[3]};border-color:rgba(255,255,255,.7);"></button>`).join("")}
+            ${[[255,80,40,"#ff5028"],[255,180,40,"#ffb428"],[60,220,130,"#3cdc82"],[56,189,248,"#38bdf8"],[120,110,255,"#786eff"],[255,80,190,"#ff50be"]].map((c) => { const k = c[0] + "," + c[1] + "," + c[2]; return `<button type="button" class="ha-sheet-scene ha-sheet-rgb-sw ${curRgbStr === k ? "active" : ""}" data-lt-rgb="${k}" aria-label="RGB ${k}" style="min-height:36px;padding:0;background:${c[3]};border-color:rgba(255,255,255,.8);"></button>`; }).join("")}
           </div>
         </div>` : ""}
         ${lCap.hasEffects ? `<div class="ha-sheet-ctrl">
           <div class="ha-sheet-row-lbl"><span>${zh ? "动态灯效" : "Effect"}</span></div>
-          <select class="js-lt-fx-sel" style="width:100%;min-height:38px;border-radius:10px;padding:0 10px;font-size:12.5px;">
+          <select class="js-lt-fx-sel" style="width:100%;min-height:38px;border-radius:10px;padding:0 10px;font-size:12.5px;border:1px solid rgba(148,163,184,0.45);background:#fff;color:#0f172a;">
             ${lCap.effectList.map((fx) => `<option value="${String(fx).replace(/"/g, "&quot;")}" ${dev.effect === fx ? "selected" : ""}>${fx}</option>`).join("")}
           </select>
         </div>` : ""}`;
@@ -41428,7 +41825,10 @@ class MilightRemoteStudioPanel extends HTMLElement {
         <button type="button" class="ha-sheet-scene js-sw-tog ${dev.isOn ? "active" : ""}" style="width:100%;min-height:44px;">${dev.isOn ? (zh ? "关闭开关" : "Turn Off") : (zh ? "开启开关" : "Turn On")}</button>`;
     }
     backdrop.innerHTML = `<div class="ha-lg-sheet lg-sheet" role="dialog" aria-modal="true" data-smart-sheet="${dev.kind}"><div class="ha-sheet-grab"><span></span></div><div class="ha-sheet-hdr"><div class="ha-sheet-title">${nm}</div><button type="button" class="ha-sheet-close">✕</button></div>${bodyHtml}</div>`;
-    const close = () => { backdrop.remove(); if (typeof onDone === "function") onDone(); else this._renderHubOverviewCards(); };
+    const onEscKey = (e) => { if (e.key === "Escape") close(); };
+    const close = () => { document.removeEventListener("keydown", onEscKey); this._activeSheetCleanup = null; backdrop.remove(); if (typeof onDone === "function") onDone(); else this._renderHubOverviewCards(); };
+    this._activeSheetCleanup = () => { document.removeEventListener("keydown", onEscKey); backdrop.remove(); };
+    document.addEventListener("keydown", onEscKey);
     backdrop.onclick = (e) => { if (e.target === backdrop) close(); };
     backdrop.querySelector(".ha-sheet-close").onclick = close;
     const fIn = backdrop.querySelector(".js-fan-in");
@@ -41439,8 +41839,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
         const idx = Number(b.getAttribute("data-f-idx"));
         const fc = cap ? cap.fan : null;
         dev.isOn = idx > 0; dev.state = dev.isOn ? "on" : "off"; dev.speedIndex = idx;
-        if (fc && fc.mode === "preset_speeds" && fc.speedPresets[idx - 1]) { dev.preset_mode = fc.speedPresets[idx - 1]; dev.presetMode = dev.preset_mode; }
-        if (fc && fc.mode === "stepped_speeds") { dev.speed = fc.speedIndexToPct(idx); dev.percentage = dev.speed; }
+        const op = { state: dev.state };
+        if (fc && fc.mode === "sibling_speeds" && fc.speedOptions[idx - 1] !== undefined) { dev.current_speed_value = fc.speedOptions[idx - 1]; op.current_speed_value = dev.current_speed_value; }
+        if (fc && fc.mode === "preset_speeds" && fc.speedPresets[idx - 1]) { dev.preset_mode = fc.speedPresets[idx - 1]; dev.presetMode = dev.preset_mode; op.preset_mode = dev.preset_mode; }
+        if (fc && fc.mode === "stepped_speeds") { dev.speed = fc.speedIndexToPct(idx); dev.percentage = dev.speed; op.speed = dev.speed; }
+        this._setHaOptimisticState(dev.entity_id, op);
         backdrop.querySelectorAll("[data-f-idx]").forEach((x) => x.classList.toggle("active", idx > 0 && x === b));
         const valEl = backdrop.querySelector(".js-sd-val");
         if (valEl && S_sh && typeof S_sh.mlrsFormatFanSpeedStatus === "function") valEl.textContent = S_sh.mlrsFormatFanSpeedStatus(dev, cap, zh);
@@ -41462,13 +41865,29 @@ class MilightRemoteStudioPanel extends HTMLElement {
     if (fOsc) fOsc.onclick = () => { dev.oscillate = !dev.oscillate; dev.oscillating = dev.oscillate; fOsc.classList.toggle("active", dev.oscillate); fOsc.textContent = `⇄ ${zh ? "左右摇头" : "Oscillate"}: ${dev.oscillate ? "ON" : "OFF"}`; this._dispatchHaSmartDevice(dev, "oscillate", { oscillating: dev.oscillate }); };
     const fDir = backdrop.querySelector(".js-fan-dir");
     if (fDir) fDir.onclick = () => { dev.direction = dev.direction === "forward" ? "reverse" : "forward"; fDir.textContent = `↻ ${zh ? "转向" : "Direction"}: ${dev.direction}`; this._dispatchHaSmartDevice(dev, "set_direction", { direction: dev.direction }); };
+    const ltPwr = backdrop.querySelector(".js-lt-pwr");
+    const syncLtPwr = () => {
+      if (!ltPwr) return;
+      ltPwr.classList.toggle("active", dev.isOn);
+      ltPwr.textContent = "💡 " + (dev.isOn ? (zh ? "已开启 · 点击关闭" : "ON · Tap to Turn Off") : (zh ? "已关闭 · 点击开启" : "OFF · Tap to Turn On"));
+    };
     const ltBri = backdrop.querySelector(".js-lt-bri-in");
-    if (ltBri) ltBri.oninput = (e) => { const v = Number(e.target.value); dev.brightnessPct = v; dev.brightness = Math.round((v / 100) * 255); dev.isOn = v > 0; const lbl = backdrop.querySelector(".js-lt-bri"); if (lbl) lbl.textContent = `${v}%`; this._dispatchHaSmartDevice(dev, v > 0 ? "turn_on" : "turn_off", v > 0 ? { brightness_pct: v } : {}); };
+    if (ltPwr) ltPwr.onclick = () => {
+      dev.isOn = !dev.isOn; dev.state = dev.isOn ? "on" : "off";
+      if (dev.isOn && (!dev.brightnessPct || dev.brightnessPct < 1)) dev.brightnessPct = 100;
+      dev.brightness = dev.isOn ? Math.round((dev.brightnessPct / 100) * 255) : 0;
+      this._setHaOptimisticState(dev.entity_id, { state: dev.state, brightnessPct: dev.isOn ? dev.brightnessPct : 0, brightness: dev.brightness });
+      if (ltBri) ltBri.value = String(dev.isOn ? dev.brightnessPct : 0);
+      const lbl = backdrop.querySelector(".js-lt-bri"); if (lbl) lbl.textContent = `${dev.isOn ? dev.brightnessPct : 0}%`;
+      syncLtPwr();
+      this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", {});
+    };
+    if (ltBri) ltBri.oninput = (e) => { const v = Number(e.target.value); dev.brightnessPct = v; dev.brightness = Math.round((v / 100) * 255); dev.isOn = v > 0; dev.state = dev.isOn ? "on" : "off"; this._setHaOptimisticState(dev.entity_id, { state: dev.state, brightnessPct: v, brightness: dev.brightness }); const lbl = backdrop.querySelector(".js-lt-bri"); if (lbl) lbl.textContent = `${v}%`; syncLtPwr(); this._dispatchHaSmartDevice(dev, v > 0 ? "turn_on" : "turn_off", v > 0 ? { brightness_pct: v } : {}); };
     const ltK = backdrop.querySelector(".js-lt-k-in");
-    if (ltK) ltK.oninput = (e) => { const k = Number(e.target.value); dev.color_temp_kelvin = k; dev.isOn = true; const lbl = backdrop.querySelector(".js-lt-k"); if (lbl) lbl.textContent = `${k}K`; this._dispatchHaSmartDevice(dev, "turn_on", { color_temp_kelvin: k }); };
-    backdrop.querySelectorAll("[data-lt-rgb]").forEach((b) => { b.onclick = () => { const rgb = b.getAttribute("data-lt-rgb").split(",").map(Number); dev.rgb_color = rgb; dev.isOn = true; this._dispatchHaSmartDevice(dev, "turn_on", { rgb_color: rgb }); }; });
+    if (ltK) ltK.oninput = (e) => { const k = Number(e.target.value); dev.color_temp_kelvin = k; dev.isOn = true; dev.state = "on"; this._setHaOptimisticState(dev.entity_id, { state: "on", color_temp_kelvin: k }); const lbl = backdrop.querySelector(".js-lt-k"); if (lbl) lbl.textContent = `${k}K`; syncLtPwr(); this._dispatchHaSmartDevice(dev, "turn_on", { color_temp_kelvin: k }); };
+    backdrop.querySelectorAll("[data-lt-rgb]").forEach((b) => { b.onclick = () => { const rgb = b.getAttribute("data-lt-rgb").split(",").map(Number); dev.rgb_color = rgb; dev.isOn = true; dev.state = "on"; this._setHaOptimisticState(dev.entity_id, { state: "on", rgb_color: rgb }); backdrop.querySelectorAll("[data-lt-rgb]").forEach((x) => x.classList.toggle("active", x === b)); syncLtPwr(); this._dispatchHaSmartDevice(dev, "turn_on", { rgb_color: rgb }); }; });
     const ltFx = backdrop.querySelector(".js-lt-fx-sel");
-    if (ltFx) ltFx.onchange = () => { dev.effect = ltFx.value; dev.isOn = true; this._dispatchHaSmartDevice(dev, "turn_on", { effect: dev.effect }); };
+    if (ltFx) ltFx.onchange = () => { dev.effect = ltFx.value; dev.isOn = true; dev.state = "on"; this._setHaOptimisticState(dev.entity_id, { state: "on", effect: dev.effect }); syncLtPwr(); this._dispatchHaSmartDevice(dev, "turn_on", { effect: dev.effect }); };
     const mSrcSel = backdrop.querySelector(".js-m-src-sel");
     if (mSrcSel) mSrcSel.onchange = () => { dev.source = mSrcSel.value; this._dispatchHaSmartDevice(dev, "select_source", { source: dev.source }); };
     const lkUnl = backdrop.querySelector(".js-lk-unlatch");
@@ -41492,33 +41911,34 @@ class MilightRemoteStudioPanel extends HTMLElement {
       const S_t = (typeof window !== "undefined") ? window.MiLightRemoteStudio : null;
       if (S_t && typeof S_t.openBlindTypePickerSheet === "function") {
         const allCovs = (this._getCuratedHaSmartDevices ? (this._getCuratedHaSmartDevices().curated || []) : []).filter((x) => x && x.kind === "cover");
-        S_t.openBlindTypePickerSheet({ device: dev, allCovers: allCovs, hass: this._hass, platform: "ha", isZh: zh, onSaved: () => { backdrop.remove(); this._openHaSmartDeviceSheet(dev, onDone); } });
+        S_t.openBlindTypePickerSheet({ device: dev, allCovers: allCovs, hass: this._hass, platform: "ha", isZh: zh, onSaved: () => { if (typeof this._activeSheetCleanup === "function") this._activeSheetCleanup(); else backdrop.remove(); this._openHaSmartDeviceSheet(dev, onDone); } });
       }
     };
+    const tiltDegToPct = (deg) => Math.max(0, Math.min(100, Math.round(((Number(deg || 0) + 90) / 180) * 100)));
     const cPos = backdrop.querySelector(".js-cov-pos-in");
     const cPosLbl = backdrop.querySelector(".js-cov-pos");
-    if (cPos) cPos.oninput = (e) => { dev.position = Number(e.target.value); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); };
-    backdrop.querySelectorAll("[data-c-act]").forEach((b) => { b.onclick = () => { const a = b.getAttribute("data-c-act"); if (a === "open") { dev.position = 100; dev.state = "open"; } else if (a === "close") { dev.position = 0; dev.state = "closed"; } else dev.state = "stopped"; if (cPos) cPos.value = String(dev.position); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, a + "_cover", dev.coverControlMode === "up_stop_down" ? {} : { position: dev.position }); }; });
-    backdrop.querySelectorAll("[data-c-pre]").forEach((b) => { b.onclick = () => { dev.position = Number(b.getAttribute("data-c-pre")); if (cPos) cPos.value = String(dev.position); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); }; });
+    if (cPos) cPos.oninput = (e) => { dev.position = Number(e.target.value); this._setHaOptimisticState(dev.entity_id, { position: dev.position }); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); };
+    backdrop.querySelectorAll("[data-c-act]").forEach((b) => { b.onclick = () => { const a = b.getAttribute("data-c-act"); if (a === "open") { dev.position = 100; dev.state = "open"; } else if (a === "close") { dev.position = 0; dev.state = "closed"; } else dev.state = "stopped"; this._setHaOptimisticState(dev.entity_id, { state: dev.state, position: dev.position }); if (cPos) cPos.value = String(dev.position); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, a + "_cover", dev.coverControlMode === "up_stop_down" ? {} : { position: dev.position }); }; });
+    backdrop.querySelectorAll("[data-c-pre]").forEach((b) => { b.onclick = () => { dev.position = Number(b.getAttribute("data-c-pre")); this._setHaOptimisticState(dev.entity_id, { position: dev.position }); if (cPos) cPos.value = String(dev.position); if (cPosLbl) cPosLbl.textContent = `${dev.position}%`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_position", { position: dev.position }); }; });
     const cTilt = backdrop.querySelector(".js-cov-tilt-in");
-    if (cTilt) cTilt.oninput = (e) => { dev.tiltDeg = Number(e.target.value); dev.tilt = dev.tiltDeg; backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tiltDeg: dev.tiltDeg }); };
-    backdrop.querySelectorAll("[data-c-tilt]").forEach((b) => { b.onclick = () => { dev.tiltDeg = Number(b.getAttribute("data-c-tilt")); dev.tilt = dev.tiltDeg; if (cTilt) cTilt.value = String(dev.tiltDeg); backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tiltDeg: dev.tiltDeg }); }; });
+    if (cTilt) cTilt.oninput = (e) => { dev.tiltDeg = Number(e.target.value); dev.tilt = dev.tiltDeg; backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tilt_position: tiltDegToPct(dev.tiltDeg) }); };
+    backdrop.querySelectorAll("[data-c-tilt]").forEach((b) => { b.onclick = () => { dev.tiltDeg = Number(b.getAttribute("data-c-tilt")); dev.tilt = dev.tiltDeg; if (cTilt) cTilt.value = String(dev.tiltDeg); backdrop.querySelector(".js-cov-tilt").textContent = `${dev.tiltDeg}°`; syncCovGlyph(); this._dispatchHaSmartDevice(dev, "set_cover_tilt_position", { tilt_position: tiltDegToPct(dev.tiltDeg) }); }; });
     const cInv = backdrop.querySelector(".js-cov-inv");
     if (cInv) cInv.onclick = () => { dev.invertDirection = !dev.invertDirection; cInv.classList.toggle("active", dev.invertDirection); syncCovGlyph(); };
     const acIn = backdrop.querySelector(".js-ac-in");
-    const syncAc = () => { if (acIn) acIn.value = String(dev.targetTemp); const t = backdrop.querySelector(".js-ac-tmp"); if (t) t.textContent = `${dev.targetTemp.toFixed(1)}°C`; this._dispatchHaSmartDevice(dev, "temperature", { targetTemp: dev.targetTemp }); };
+    const syncAc = () => { this._setHaOptimisticState(dev.entity_id, { targetTemp: dev.targetTemp }); if (acIn) acIn.value = String(dev.targetTemp); const t = backdrop.querySelector(".js-ac-tmp"); if (t) t.textContent = `${dev.targetTemp.toFixed(1)}°C`; this._dispatchHaSmartDevice(dev, "set_temperature", { temperature: dev.targetTemp }); };
     if (acIn) acIn.oninput = (e) => { dev.targetTemp = Number(e.target.value); syncAc(); };
     backdrop.querySelectorAll("[data-ac-d]").forEach((b) => { b.onclick = () => { const ccH = cap ? cap.climate : { minTemp: 16, maxTemp: 30 }; dev.targetTemp = Math.max(ccH.minTemp, Math.min(ccH.maxTemp, +(dev.targetTemp + Number(b.getAttribute("data-ac-d"))).toFixed(1))); syncAc(); }; });
-    backdrop.querySelectorAll("[data-ac-m]").forEach((b) => { b.onclick = () => { dev.mode = b.getAttribute("data-ac-m"); backdrop.querySelectorAll("[data-ac-m]").forEach((x) => x.classList.toggle("active", x === b)); this._dispatchHaSmartDevice(dev, "mode", { mode: dev.mode }); if (typeof onDone === "function") onDone(); else if (typeof this._renderHubOverviewCards === "function") this._renderHubOverviewCards(); }; });
+    backdrop.querySelectorAll("[data-ac-m]").forEach((b) => { b.onclick = () => { dev.mode = b.getAttribute("data-ac-m"); this._setHaOptimisticState(dev.entity_id, { state: dev.mode }); backdrop.querySelectorAll("[data-ac-m]").forEach((x) => x.classList.toggle("active", x === b)); this._dispatchHaSmartDevice(dev, "set_hvac_mode", { hvac_mode: dev.mode }); if (typeof onDone === "function") onDone(); else if (typeof this._renderHubOverviewCards === "function") this._renderHubOverviewCards(); }; });
     const acSw = backdrop.querySelector(".js-ac-swing");
-    if (acSw) acSw.onclick = () => { dev.swing = !dev.swing; acSw.classList.toggle("active", dev.swing); acSw.textContent = `↕ ${zh ? "扫风" : "Swing"}: ${dev.swing ? "ON" : "OFF"}`; this._dispatchHaSmartDevice(dev, "swing", { swing: dev.swing }); };
+    if (acSw) acSw.onclick = () => { dev.swing = !dev.swing; const swModes = (cap && cap.climate && Array.isArray(cap.climate.swingModes)) ? cap.climate.swingModes : []; const onSw = swModes.find((m) => String(m).toLowerCase() !== "off") || "on"; const offSw = swModes.find((m) => String(m).toLowerCase() === "off") || "off"; acSw.classList.toggle("active", dev.swing); acSw.textContent = `↕ ${zh ? "扫风" : "Swing"}: ${dev.swing ? "ON" : "OFF"}`; this._dispatchHaSmartDevice(dev, "set_swing_mode", { swing_mode: dev.swing ? onSw : offSw }); };
     const mPlay = backdrop.querySelector(".js-m-play");
-    if (mPlay) mPlay.onclick = () => { dev.playing = !dev.playing; mPlay.classList.toggle("active", dev.playing); mPlay.textContent = dev.playing ? "⏸ Pause" : "▶ Play"; this._dispatchHaSmartDevice(dev, "play_pause", { playing: dev.playing }); };
+    if (mPlay) mPlay.onclick = () => { dev.playing = !dev.playing; this._setHaOptimisticState(dev.entity_id, { state: dev.playing ? "playing" : "paused" }); mPlay.classList.toggle("active", dev.playing); mPlay.textContent = dev.playing ? "⏸ Pause" : "▶ Play"; this._dispatchHaSmartDevice(dev, "media_play_pause", {}); };
     const mVol = backdrop.querySelector(".js-m-vol-in");
-    if (mVol) mVol.oninput = (e) => { dev.volume = Number(e.target.value); dev.muted = dev.volume === 0; backdrop.querySelector(".js-m-vol").textContent = `${dev.volume}%`; this._dispatchHaSmartDevice(dev, "volume", { volume: dev.volume }); };
+    if (mVol) mVol.oninput = (e) => { dev.volume = Number(e.target.value); dev.muted = dev.volume === 0; this._setHaOptimisticState(dev.entity_id, { volume: dev.volume, muted: dev.muted }); backdrop.querySelector(".js-m-vol").textContent = `${dev.volume}%`; this._dispatchHaSmartDevice(dev, "volume_set", { volume_level: dev.volume / 100 }); };
     const mMute = backdrop.querySelector(".js-m-mute");
-    if (mMute) mMute.onclick = () => { dev.muted = !dev.muted; mMute.classList.toggle("active", dev.muted); backdrop.querySelector(".js-m-vol").textContent = dev.muted ? "Muted" : `${dev.volume}%`; };
-    backdrop.querySelectorAll("[data-m-src]").forEach((b) => { b.onclick = () => { dev.source = b.getAttribute("data-m-src"); backdrop.querySelectorAll("[data-m-src]").forEach((x) => x.classList.toggle("active", x === b)); }; });
+    if (mMute) mMute.onclick = () => { dev.muted = !dev.muted; mMute.classList.toggle("active", dev.muted); this._setHaOptimisticState(dev.entity_id, { muted: dev.muted }); const mv = backdrop.querySelector(".js-m-vol"); if (mv) mv.textContent = dev.muted ? "Muted" : `${dev.volume}%`; this._dispatchHaSmartDevice(dev, "volume_mute", { is_volume_muted: dev.muted }); };
+    backdrop.querySelectorAll("[data-m-src]").forEach((b) => { b.onclick = () => { dev.source = b.getAttribute("data-m-src"); this._setHaOptimisticState(dev.entity_id, { source: dev.source }); backdrop.querySelectorAll("[data-m-src]").forEach((x) => x.classList.toggle("active", x === b)); this._dispatchHaSmartDevice(dev, "select_source", { source: dev.source }); }; });
     backdrop.querySelectorAll(".js-m-sub").forEach((b) => {
       b.onclick = () => {
         const si = Number(b.getAttribute("data-sub-idx"));
@@ -41529,18 +41949,19 @@ class MilightRemoteStudioPanel extends HTMLElement {
         b.classList.toggle("active", sc.isOn);
         b.textContent = (sc.isOn ? "● " : "○ ") + (sc.shortLabel || sc.label);
         if (this._hass && typeof this._hass.callService === "function" && sc.entity_id) {
-          this._hass.callService("switch", sc.isOn ? "turn_on" : "turn_off", { entity_id: sc.entity_id });
+          Promise.resolve(this._hass.callService("switch", sc.isOn ? "turn_on" : "turn_off", { entity_id: sc.entity_id })).catch((err) => this._showHaSmartToast(`⚠️ ${sc.shortLabel || sc.entity_id}: ${(err && err.message) || "Command failed"}`, "error"));
         }
       };
     });
     const lkBtn = backdrop.querySelector(".js-lk-confirm");
-    if (lkBtn) lkBtn.onclick = () => { dev.locked = !dev.locked; dev.pendingUnlock = false; lkBtn.classList.toggle("active", dev.locked); lkBtn.textContent = dev.locked ? (zh ? "🔓 确认解锁 (安全确认)" : "🔓 Confirm Unlock (2-Step Safe)") : (zh ? "🔒 立即上锁" : "🔒 Lock Securely Now"); };
+    if (lkBtn) lkBtn.onclick = () => { dev.locked = !dev.locked; dev.pendingUnlock = false; this._setHaOptimisticState(dev.entity_id, { state: dev.locked ? "locked" : "unlocked" }); lkBtn.classList.toggle("active", dev.locked); lkBtn.textContent = dev.locked ? (zh ? "🔓 确认解锁 (安全确认)" : "🔓 Confirm Unlock (2-Step Safe)") : (zh ? "🔒 立即上锁" : "🔒 Lock Securely Now"); this._dispatchHaSmartDevice(dev, dev.locked ? "lock" : "unlock", {}); };
     const swBtn = backdrop.querySelector(".js-sw-tog");
-    if (swBtn) swBtn.onclick = () => { dev.isOn = !dev.isOn; swBtn.classList.toggle("active", dev.isOn); swBtn.textContent = dev.isOn ? (zh ? "关闭插座" : "Turn Off") : (zh ? "开启插座" : "Turn On"); };
+    if (swBtn) swBtn.onclick = () => { dev.isOn = !dev.isOn; dev.state = dev.isOn ? "on" : "off"; this._setHaOptimisticState(dev.entity_id, { state: dev.state }); swBtn.classList.toggle("active", dev.isOn); swBtn.textContent = dev.isOn ? (zh ? "关闭开关" : "Turn Off") : (zh ? "开启开关" : "Turn On"); this._dispatchHaSmartDevice(dev, dev.isOn ? "turn_on" : "turn_off", {}); };
     document.body.appendChild(backdrop);
   }
 
   _applyOverviewStaticLabels() {
+    this._ensureHaSheetGlobalCss();
 
     /* [MLRS_HA_POLISH_RUNTIME_V4_LIQUID_GLASS] */
     const rootNode = this.getRootNode ? this.getRootNode() : document;
@@ -42960,6 +43381,16 @@ class MilightRemoteStudioPanel extends HTMLElement {
           background: rgba(12,74,110,0.72) !important; border-color: rgba(56,189,248,0.48) !important; color: #e0f2fe !important;
         }
 
+        .app-shell .lg-smart-card.is-unavailable {
+          opacity: 0.78 !important;
+          border-style: dashed !important;
+          border-color: rgba(217, 119, 6, 0.48) !important;
+          background: rgba(248, 250, 252, 0.78) !important;
+        }
+        .theme-evening .app-shell .lg-smart-card.is-unavailable, .app-shell.theme-evening .lg-smart-card.is-unavailable {
+          background: rgba(15, 23, 42, 0.72) !important;
+          border-color: rgba(251, 191, 36, 0.45) !important;
+        }
         /* Focused .lg-sheet Dimmer Bottom Sheet (Apple Home / Philips Hue Parity) */
         .ha-lg-sheet-backdrop {
           position: fixed; inset: 0; z-index: 99980;
@@ -43030,7 +43461,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           min-height: 40px; padding: 4px 6px; border-radius: 12px; border: 1px solid rgba(2, 132, 199, 0.34);
           background: rgba(2, 132, 199, 0.10); color: #0c4a6e; font-size: 11px; font-weight: 800; cursor: pointer;
         }
-        .ha-sheet-scene.active { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+        .ha-sheet-scene.active:not(.ha-sheet-rgb-sw) { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
         .ha-lg-sheet-backdrop.theme-evening .ha-sheet-scene { background: rgba(2, 132, 199, 0.24); color: #e0f2fe; border-color: rgba(125, 211, 252, 0.42); }
         .ha-sheet-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.28); }
 
@@ -43178,7 +43609,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
           .ha-sheet-cct-range { -webkit-appearance: none !important; appearance: none !important; height: 14px !important; margin: 10px 0 !important; padding: 0 !important; border-radius: 999px !important; background: linear-gradient(90deg, #f59e0b 0%, #fef3c7 50%, #7dd3fc 100%) !important; border: 1px solid rgba(148,163,184,0.45) !important; }
           .ha-sheet-scenes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
           .ha-sheet-scene { min-height: 40px; padding: 4px 6px; border-radius: 12px; border: 1px solid rgba(2, 132, 199, 0.34); background: rgba(2, 132, 199, 0.10); color: #0c4a6e; font-size: 11px; font-weight: 800; cursor: pointer; }
-          .ha-sheet-scene.active { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
+          .ha-sheet-scene.active:not(.ha-sheet-rgb-sw) { background: #0369a1 !important; color: #ffffff !important; border-color: #7dd3fc !important; }
           .ha-lg-sheet-backdrop.theme-evening .ha-sheet-scene { background: rgba(2, 132, 199, 0.24); color: #e0f2fe; border-color: rgba(125, 211, 252, 0.42); }
           .ha-sheet-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(148,163,184,0.28); }
           .w7-backdrop .w7-btn, .ha-lg-sheet .w7-btn {
@@ -47358,6 +47789,34 @@ return false;
         if (typeof this._ensureHaRegistriesAndTargets === "function") this._ensureHaRegistriesAndTargets();
         this._loadHubOverviewData(false);
         this._loadRemotes();
+      } else if (this._ovAreaFilter === "__smart__" && !document.querySelector(".ha-lg-sheet-backdrop") && !this.querySelector(".is-scrubbing")) {
+        const sGrid = this.querySelector("#haSmartDevicesGrid");
+        if (sGrid && hass.states) {
+          const tiles = sGrid.querySelectorAll("[data-dev-id]");
+          if (tiles.length) {
+            const parts = [];
+            tiles.forEach((el) => {
+              const id = el.getAttribute("data-dev-id");
+              const sid = el.getAttribute("data-speed-eid");
+              const st = id && hass.states[id];
+              const sst = sid && hass.states[sid];
+              if (st) {
+                const a = st.attributes || {};
+                parts.push(id + "=" + st.state + ":" + (a.brightness ?? "") + ":" + (a.color_temp_kelvin ?? "") + ":" + (Array.isArray(a.rgb_color) ? a.rgb_color.join(",") : "") + ":" + (a.effect ?? "") + ":" + (a.preset_mode ?? "") + ":" + (a.percentage ?? "") + ":" + (a.oscillating ?? "") + ":" + (a.current_position ?? "") + ":" + (a.volume_level ?? "") + ":" + (a.is_volume_muted ?? "") + ":" + (a.source ?? "") + ":" + (a.temperature ?? "") + ":" + (sst ? sst.state : ""));
+              }
+            });
+            const sig = parts.join("|");
+            if (sig && sig !== this._lastSmartGridSig) {
+              this._lastSmartGridSig = sig;
+              clearTimeout(this._smartGridRefreshTimer);
+              this._smartGridRefreshTimer = setTimeout(() => {
+                if (this.isConnected && this._ovAreaFilter === "__smart__" && !document.querySelector(".ha-lg-sheet-backdrop") && !this.querySelector(".is-scrubbing")) {
+                  this._renderHubOverviewCards();
+                }
+              }, 120);
+            }
+          }
+        }
       }
     }
   }
