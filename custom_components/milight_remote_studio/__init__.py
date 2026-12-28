@@ -2794,7 +2794,7 @@ class MilightTwinActView(HomeAssistantView):
             except Exception:
                 pass
             return self.json({"ok": True, "dispatched": ", ".join(dispatched) or str(body.get("sceneId") or "smart_scene"), "state": body.get("state")})
-        if action in ("open_cover", "stop_cover", "close_cover", "set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "fan_preset", "fan_direction", "fan_oscillate", "volume", "ac", "brightness", "kelvin", "hue", "saturation", "effect", "effect_speed") and body.get("targetId"):
+        if action in ("open_cover", "stop_cover", "close_cover", "set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "fan_preset", "fan_direction", "fan_oscillate", "volume", "ac", "ac_mode", "set_hvac_mode", "ac_fan_mode", "set_fan_mode", "ac_swing_mode", "set_swing_mode", "ac_preset_mode", "set_preset_mode", "media_queue_jump", "select_song", "switch_toggle", "brightness", "kelvin", "hue", "saturation", "effect", "effect_speed") and body.get("targetId"):
             target_id = str(body.get("targetId") or "")
             target_hint = str(body.get("targetHint") or "")
             try:
@@ -2830,6 +2830,27 @@ class MilightTwinActView(HomeAssistantView):
                         await hass.services.async_call("media_player", "volume_set", {"entity_id": target_id, "volume_level": round(float(out_val) / 100.0, 2)})
                     elif action == "ac":
                         await hass.services.async_call("climate", "set_temperature", {"entity_id": target_id, "temperature": float(out_val)})
+                    elif action in ("ac_mode", "set_hvac_mode"):
+                        await hass.services.async_call("climate", "set_hvac_mode", {"entity_id": target_id, "hvac_mode": str(body.get("hvac_mode") or val or "cool")})
+                    elif action in ("ac_fan_mode", "set_fan_mode"):
+                        await hass.services.async_call("climate", "set_fan_mode", {"entity_id": target_id, "fan_mode": str(body.get("fan_mode") or val or "auto")})
+                    elif action in ("ac_swing_mode", "set_swing_mode"):
+                        await hass.services.async_call("climate", "set_swing_mode", {"entity_id": target_id, "swing_mode": str(body.get("swing_mode") or val or "off")})
+                    elif action in ("ac_preset_mode", "set_preset_mode"):
+                        await hass.services.async_call("climate", "set_preset_mode", {"entity_id": target_id, "preset_mode": str(body.get("preset_mode") or val or "none")})
+                    elif action in ("media_queue_jump", "select_song"):
+                        coord_eid_m, sc_m = _resolve_sonos_soco(hass, target_id)
+                        song_title = str(body.get("title") or val or "").strip()
+                        if song_title and _is_hw_input_title(song_title):
+                            await hass.services.async_call("media_player", "select_source", {"entity_id": coord_eid_m, "source": song_title})
+                        elif sc_m is not None:
+                            q_res = await hass.async_add_executor_job(_sonos_queue_jump_sync, sc_m, song_title, body.get("index"), str(body.get("uri") or ""))
+                            if not q_res.get("ok") and song_title:
+                                await hass.services.async_call("media_player", "select_source", {"entity_id": coord_eid_m, "source": song_title})
+                        elif song_title:
+                            await hass.services.async_call("media_player", "select_source", {"entity_id": coord_eid_m, "source": song_title})
+                    elif action == "switch_toggle":
+                        await hass.services.async_call("switch", "toggle", {"entity_id": target_id})
                     elif action == "brightness":
                         if int(out_val) <= 0:
                             await hass.services.async_call("light", "turn_off", {"entity_id": target_id})
@@ -3149,6 +3170,375 @@ class MilightMediaArtView(HomeAssistantView):
         return web.Response(status=404, text="No artwork available")
 
 
+_HW_INPUT_RE = re.compile(r"^(?:tv|line[\s-]?in|hdmi|optical|spdif|aux|audio\s*in)\b", re.I)
+_NON_QUEUEABLE_URI_PREFIXES = (
+    "x-sonosapi-stream:",
+    "x-sonosapi-radio:",
+    "x-rincon-mp3radio:",
+    "hls-radio:",
+    "aac://",
+)
+
+
+def _is_hw_input_title(title: str) -> bool:
+    return bool(_HW_INPUT_RE.match(str(title or "").strip()))
+
+
+def _is_non_queueable_uri(uri: str) -> bool:
+    u = str(uri or "").strip().lower()
+    if not u:
+        return True
+    return u.startswith(_NON_QUEUEABLE_URI_PREFIXES)
+
+
+def _resolve_sonos_soco(hass: HomeAssistant, entity_id: str) -> tuple[str, Any | None]:
+    """Return (coordinator_entity_id, soco_instance_or_None) for a Sonos media_player."""
+    st = hass.states.get(entity_id)
+    gm = (st.attributes.get("group_members") if st else None) or []
+    coord_eid = str(gm[0]).strip() if (isinstance(gm, (list, tuple)) and gm) else entity_id
+    if not re.match(r"^media_player\.[a-z0-9_]+$", coord_eid):
+        coord_eid = entity_id
+
+    uid_target = ""
+    cfg_ip = ""
+    try:
+        from homeassistant.helpers import device_registry as dr, entity_registry as er
+        ent_reg = er.async_get(hass)
+        dev_reg = dr.async_get(hass)
+        e_entry = ent_reg.async_get(coord_eid) or ent_reg.async_get(entity_id)
+        if e_entry and e_entry.device_id:
+            d_entry = dev_reg.async_get(e_entry.device_id)
+            if d_entry:
+                for dom, ident in (d_entry.identifiers or ()):
+                    if dom == "sonos" and ident:
+                        uid_target = str(ident)
+                        break
+                if d_entry.configuration_url:
+                    from urllib.parse import urlparse
+                    parsed = urlparse(str(d_entry.configuration_url))
+                    if parsed.hostname:
+                        cfg_ip = str(parsed.hostname)
+    except Exception:
+        pass
+
+    # 1) Reuse live SoCo instance from HA Sonos integration runtime_data
+    try:
+        for entry in hass.config_entries.async_entries("sonos"):
+            rd = getattr(entry, "runtime_data", None)
+            disc = getattr(rd, "discovered", None) if rd is not None else None
+            if isinstance(disc, dict):
+                if uid_target and uid_target in disc:
+                    spk = disc[uid_target]
+                    sc = getattr(spk, "soco", None)
+                    if sc is not None:
+                        return coord_eid, sc
+                for spk in disc.values():
+                    sc = getattr(spk, "soco", None)
+                    if sc is not None and cfg_ip and getattr(sc, "ip_address", None) == cfg_ip:
+                        return coord_eid, sc
+    except Exception:
+        pass
+
+    # 2) Fallback to direct private-LAN SoCo(ip)
+    if cfg_ip:
+        try:
+            ip_obj = ipaddress.ip_address(cfg_ip)
+            if ip_obj.is_private or ip_obj.is_link_local:
+                import soco
+                return coord_eid, soco.SoCo(cfg_ip)
+        except Exception:
+            pass
+    return coord_eid, None
+
+
+def _norm_track_title(s: str) -> str:
+    return re.sub(r"\s+", " ", str(s or "").strip()).lower()
+
+
+def _sonos_get_queue_sync(sc: Any) -> dict[str, Any]:
+    coord = sc
+    try:
+        grp = sc.group
+        if grp and grp.coordinator:
+            coord = grp.coordinator
+    except Exception:
+        coord = sc
+    q_list: list[dict[str, Any]] = []
+    try:
+        raw_q = coord.get_queue(start=0, max_items=100)
+        for i, item in enumerate(raw_q):
+            uri = ""
+            try:
+                if getattr(item, "resources", None):
+                    uri = str(item.resources[0].uri or "")
+            except Exception:
+                uri = ""
+            q_list.append({
+                "index": i,
+                "title": str(getattr(item, "title", "") or f"Track {i + 1}"),
+                "artist": str(getattr(item, "creator", "") or ""),
+                "album": str(getattr(item, "album", "") or ""),
+                "uri": uri,
+            })
+    except Exception as err:
+        _LOGGER.debug("sonos get_queue error: %s", err)
+    q_pos = 0
+    try:
+        cur = coord.get_current_track_info() or {}
+        q_pos = int(cur.get("playlist_position") or 0)
+    except Exception:
+        q_pos = 0
+    fav_list: list[dict[str, Any]] = []
+    try:
+        raw_favs = coord.music_library.get_sonos_favorites(max_items=100)
+        for fav in raw_favs:
+            f_title = str(getattr(fav, "title", "") or "")
+            f_uri = ""
+            try:
+                f_uri = str(fav.get_uri() or "")
+            except Exception:
+                try:
+                    if getattr(fav, "resources", None):
+                        f_uri = str(fav.resources[0].uri or "")
+                except Exception:
+                    f_uri = ""
+            is_inp = _is_hw_input_title(f_title)
+            queueable = (not is_inp) and (not _is_non_queueable_uri(f_uri))
+            fav_list.append({
+                "title": f_title,
+                "uri": f_uri,
+                "is_input": is_inp,
+                "queueable": queueable,
+            })
+    except Exception as err:
+        _LOGGER.debug("sonos get_sonos_favorites error: %s", err)
+    return {
+        "queue": q_list,
+        "queue_position": q_pos,
+        "queue_size": len(q_list),
+        "favorites": fav_list,
+    }
+
+
+def _sonos_queue_jump_sync(sc: Any, title: str = "", target_index: int | None = None, uri: str = "") -> dict[str, Any]:
+    coord = sc
+    try:
+        grp = sc.group
+        if grp and grp.coordinator:
+            coord = grp.coordinator
+    except Exception:
+        coord = sc
+    norm_t = _norm_track_title(title)
+    norm_u = str(uri or "").strip()
+    raw_q = []
+    try:
+        raw_q = list(coord.get_queue(start=0, max_items=100))
+    except Exception:
+        raw_q = []
+
+    # Case 2: Song already in Coordinator's live queue (NEVER clear_queue!)
+    if len(raw_q) > 1 or (len(raw_q) == 1 and target_index is not None and not norm_t):
+        matched_idx: int | None = None
+        if target_index is not None and 0 <= int(target_index) < len(raw_q):
+            item_at = raw_q[int(target_index)]
+            if not norm_t or _norm_track_title(getattr(item_at, "title", "")) == norm_t:
+                matched_idx = int(target_index)
+        if matched_idx is None and norm_u:
+            for i, item in enumerate(raw_q):
+                try:
+                    iu = str(item.resources[0].uri or "") if getattr(item, "resources", None) else ""
+                except Exception:
+                    iu = ""
+                if iu and iu == norm_u:
+                    matched_idx = i
+                    break
+        if matched_idx is None and norm_t:
+            for i, item in enumerate(raw_q):
+                it = _norm_track_title(getattr(item, "title", ""))
+                if it == norm_t or (len(norm_t) >= 4 and (norm_t in it or it in norm_t)):
+                    matched_idx = i
+                    break
+        if matched_idx is not None:
+            coord.play_from_queue(matched_idx, start=True)
+            return {
+                "ok": True,
+                "strategy": "play_from_queue",
+                "index": matched_idx,
+                "queue_size": len(raw_q),
+                "title": str(getattr(raw_q[matched_idx], "title", title) or title),
+            }
+
+    # Case 3: Song picked from Favorites when full list isn't queued -> enqueue all queueable Favorites in order
+    try:
+        raw_favs = list(coord.music_library.get_sonos_favorites(max_items=100))
+    except Exception:
+        raw_favs = []
+
+    existing_titles = {_norm_track_title(getattr(x, "title", "")) for x in raw_q}
+    queueable_favs: list[tuple[Any, str, str]] = []
+    target_is_stream = False
+    for fav in raw_favs:
+        ft = str(getattr(fav, "title", "") or "")
+        fu = ""
+        try:
+            fu = str(fav.get_uri() or "")
+        except Exception:
+            try:
+                fu = str(fav.resources[0].uri or "") if getattr(fav, "resources", None) else ""
+            except Exception:
+                fu = ""
+        if _is_hw_input_title(ft):
+            continue
+        if _is_non_queueable_uri(fu):
+            if norm_t and _norm_track_title(ft) == norm_t:
+                target_is_stream = True
+            continue
+        queueable_favs.append((fav, ft, fu))
+
+    if target_is_stream:
+        return {"ok": False, "fallback": "select_source", "reason": "non_queueable_stream"}
+
+    if queueable_favs:
+        found_idx: int | None = None
+        new_q_size = len(raw_q)
+        for fav, ft, fu in queueable_favs:
+            nt = _norm_track_title(ft)
+            if nt in existing_titles:
+                continue
+            try:
+                pos_1based = int(coord.add_to_queue(fav))
+                existing_titles.add(nt)
+                new_q_size = max(new_q_size + 1, pos_1based)
+                if (norm_u and fu == norm_u) or (norm_t and nt == norm_t):
+                    found_idx = max(0, pos_1based - 1)
+            except Exception as err:
+                _LOGGER.debug("sonos add_to_queue skip %s: %s", ft, err)
+        if found_idx is None and norm_t:
+            try:
+                refreshed = list(coord.get_queue(start=0, max_items=100))
+                new_q_size = len(refreshed)
+                for i, item in enumerate(refreshed):
+                    if _norm_track_title(getattr(item, "title", "")) == norm_t:
+                        found_idx = i
+                        break
+            except Exception:
+                pass
+        if found_idx is not None:
+            coord.play_from_queue(found_idx, start=True)
+            return {
+                "ok": True,
+                "strategy": "enqueue_favorites_and_play",
+                "index": found_idx,
+                "queue_size": new_q_size,
+                "title": title,
+            }
+    return {"ok": False, "fallback": "select_source", "reason": "not_found_in_queue_or_favorites"}
+
+
+class MilightMediaQueueView(HomeAssistantView):
+    """Wave 60.2: Queue-preserving Sonos track inspector & jump API (never calls clear_queue)."""
+
+    url = f"/api/{DOMAIN}/media_queue"
+    name = f"api:{DOMAIN}:media_queue"
+    requires_auth = False
+
+    def _is_authorized(self, request: web.Request, hass: HomeAssistant) -> bool:
+        if request.get("hass_user") is not None:
+            return True
+        if _is_private_lan_request(request):
+            expected = _get_or_create_twin_token(hass)
+            provided = str(request.query.get("token") or request.headers.get("X-Twin-Token") or "")
+            return bool(provided) and hmac.compare_digest(provided, expected)
+        return False
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        if not self._is_authorized(request, hass):
+            return self.json({"ok": False, "error": "Forbidden"}, status_code=403)
+        entity_id = str(request.query.get("entity_id") or "").strip()
+        if not re.match(r"^media_player\.[a-z0-9_]+$", entity_id):
+            return self.json({"ok": False, "error": "Invalid media_player entity_id"}, status_code=400)
+        st = hass.states.get(entity_id)
+        if st is None:
+            return self.json({"ok": False, "error": "Entity not found"}, status_code=404)
+        coord_eid, sc = _resolve_sonos_soco(hass, entity_id)
+        raw_sources = [str(x).strip() for x in (st.attributes.get("source_list") or []) if x]
+        inputs = [s for s in raw_sources if _is_hw_input_title(s)]
+        if sc is None:
+            return self.json({
+                "ok": True,
+                "entity_id": entity_id,
+                "coordinator": coord_eid,
+                "queue_position": int(st.attributes.get("queue_position") or 0),
+                "queue_size": int(st.attributes.get("queue_size") or 0),
+                "queue": [],
+                "inputs": inputs,
+                "favorites": [{"title": s, "uri": "", "is_input": False, "queueable": False} for s in raw_sources if not _is_hw_input_title(s)],
+                "soco_available": False,
+            })
+        data = await hass.async_add_executor_job(_sonos_get_queue_sync, sc)
+        q_pos = data.get("queue_position") or int(st.attributes.get("queue_position") or 0)
+        q_size = data.get("queue_size") or int(st.attributes.get("queue_size") or 0)
+        for fav in data.get("favorites") or []:
+            if fav.get("is_input") and fav.get("title") and fav["title"] not in inputs:
+                inputs.append(fav["title"])
+        return self.json({
+            "ok": True,
+            "entity_id": entity_id,
+            "coordinator": coord_eid,
+            "queue_position": q_pos,
+            "queue_size": q_size,
+            "queue": data.get("queue") or [],
+            "inputs": inputs,
+            "favorites": data.get("favorites") or [],
+            "soco_available": True,
+        })
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        if not self._is_authorized(request, hass):
+            return self.json({"ok": False, "error": "Forbidden"}, status_code=403)
+        try:
+            body = await request.json()
+        except Exception:
+            return self.json({"ok": False, "error": "Invalid JSON"}, status_code=400)
+        entity_id = str(body.get("entity_id") or "").strip()
+        if not re.match(r"^media_player\.[a-z0-9_]+$", entity_id):
+            return self.json({"ok": False, "error": "Invalid media_player entity_id"}, status_code=400)
+        if hass.states.get(entity_id) is None:
+            return self.json({"ok": False, "error": "Entity not found"}, status_code=404)
+        title = str(body.get("title") or "").strip()
+        uri = str(body.get("uri") or "").strip()
+        raw_idx = body.get("index")
+        target_idx: int | None = None
+        if raw_idx is not None and raw_idx != "":
+            try:
+                target_idx = int(raw_idx)
+            except (TypeError, ValueError):
+                target_idx = None
+        coord_eid, sc = _resolve_sonos_soco(hass, entity_id)
+
+        # Case 1: Hardware Input (TV, Line-in, HDMI, Optical) -> select_source on Coordinator
+        if title and _is_hw_input_title(title):
+            await hass.services.async_call("media_player", "select_source", {"entity_id": coord_eid, "source": title})
+            return self.json({"ok": True, "strategy": "select_source_input", "coordinator": coord_eid, "title": title})
+
+        if sc is not None:
+            res = await hass.async_add_executor_job(_sonos_queue_jump_sync, sc, title, target_idx, uri)
+            if res.get("ok"):
+                res["coordinator"] = coord_eid
+                return self.json(res)
+            if res.get("fallback") == "select_source" and title:
+                await hass.services.async_call("media_player", "select_source", {"entity_id": coord_eid, "source": title})
+                return self.json({"ok": True, "strategy": "select_source_stream_fallback", "coordinator": coord_eid, "title": title})
+
+        if title:
+            await hass.services.async_call("media_player", "select_source", {"entity_id": coord_eid, "source": title})
+            return self.json({"ok": True, "strategy": "select_source_fallback", "coordinator": coord_eid, "title": title})
+        return self.json({"ok": False, "error": "Missing title or valid queue index"}, status_code=400)
+
+
+
 class MilightPanelJsView(HomeAssistantView):
     url = f"/{DOMAIN}_static/panel.js"
     name = f"api:{DOMAIN}:panel_js"
@@ -3160,7 +3550,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w60_1_{h}"
+            return raw, f"w60_2_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -3998,6 +4388,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightHubProxyView())
         hass.http.register_view(MilightStudioResetView())
         hass.http.register_view(MilightMediaArtView())
+        hass.http.register_view(MilightMediaQueueView())
         hass.http.register_view(MilightPanelJsView())
         fe_dir = Path(__file__).parent / "frontend"
         await hass.http.async_register_static_paths([
@@ -4016,7 +4407,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w60_1_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w60_2_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,

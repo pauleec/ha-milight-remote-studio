@@ -385,6 +385,7 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             area_id = d_entry.area_id
         device_model = str(d_entry.model or "") if d_entry else ""
         device_manufacturer = str(d_entry.manufacturer or "") if d_entry else ""
+        device_name = str(d_entry.name_by_user or d_entry.name or "") if d_entry else ""
         area_obj = area_reg.async_get_area(area_id) if area_id else None
         room_name = area_obj.name if area_obj else str(st.attributes.get("room") or "Whole Home")
 
@@ -433,10 +434,39 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             or re.search(r"^\[(Virtual|TwinCraft|3D|Showcase|HB Showcase)\]", friendly, re.I)
         )
         is_voice_bridge = bool(
-            source in ("alexa_sh", "google_sh")
-            or re.search(r"^\[(ASH|GSH|Alexa)\]", friendly, re.I)
-            or re.search(r"^(light|cover|fan|climate|switch|lock|humidifier|media_player)\.(ash|gsh|alexa)_", eid, re.I)
+            (source == "google_sh" and platform != "cast")
+            or re.search(r"^\[(ASH|GSH)\]", friendly, re.I)
+            or re.search(r"^(light|cover|fan|climate|switch|lock|humidifier|media_player)\.(ash|gsh)_", eid, re.I)
+            or re.search(r"(?:Alexa Smart Home 3D|Google Smart Home \(Bulk Group\))", friendly, re.I)
         )
+        is_wha_group = bool(
+            domain == "media_player"
+            and re.search(r"(?:_wha\b|\bwha\b|\beverywhere\b|firetvwha|this_device)", f"{eid} {friendly}", re.I)
+        )
+        is_real_alexa_appliance = bool(
+            not is_virt_3d
+            and not is_voice_bridge
+            and (
+                (domain == "climate" and not re.search(r"^\[(ASH|GSH)\]", friendly, re.I))
+                or (
+                    domain == "media_player"
+                    and platform in ("alexa_devices", "alexa_media", "cast")
+                    and not is_wha_group
+                )
+            )
+        )
+        if re.search(r"^(?:Amazon\s+Alexa\s+Smart\s+Home\s*\(Bulk\s+Group\)\s*)?\[Alexa\]\s*", friendly, re.I):
+            friendly = re.sub(r"^(?:Amazon\s+Alexa\s+Smart\s+Home\s*\(Bulk\s+Group\)\s*)?\[Alexa\]\s*", "", friendly, flags=re.I).strip() or friendly
+        media_platform = ""
+        if domain == "media_player":
+            if platform == "sonos":
+                media_platform = "sonos"
+            elif platform in ("alexa_devices", "alexa_media"):
+                media_platform = "alexa"
+            elif platform == "cast":
+                media_platform = "cast"
+            else:
+                media_platform = platform or source
         is_miboxer_light = bool(
             domain == "light" and (
                 eid.startswith("light.milight_hub_")
@@ -463,13 +493,24 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
 
         other_reason: str | None = None
         if not is_mapped:
-            if ent_cat in ("config", "diagnostic"):
+            if domain == "climate" and not is_virt_3d and not is_voice_bridge:
+                # Guaranteed climate curation: keep real AC units visible even if temporarily unavailable
+                other_reason = None
+            elif ent_cat in ("config", "diagnostic"):
                 other_reason = f"entity_category:{ent_cat}"
             elif hidden_by or disabled_by:
                 other_reason = "hidden_or_disabled"
             elif domain == "switch" and (parent_eid or bool(parent_doms)):
                 other_reason = "child_sub_setting"
-            elif platform == "alexa_devices" or is_voice_bridge or _OTHER_ASSISTANT_RE.search(f"{eid} {friendly}"):
+            elif is_wha_group:
+                other_reason = "voice_assistant"
+            elif domain == "media_player" and platform in ("alexa_devices", "alexa_media", "cast") and s_val in ("unavailable", "unknown"):
+                other_reason = "voice_assistant"
+            elif is_voice_bridge:
+                other_reason = "voice_assistant"
+            elif is_real_alexa_appliance:
+                other_reason = None
+            elif platform == "alexa_devices" or _OTHER_ASSISTANT_RE.search(f"{eid} {friendly}"):
                 other_reason = "voice_assistant"
             elif _OTHER_HELPER_RE.search(f"{eid} {friendly}"):
                 other_reason = "helper_toggle"
@@ -510,10 +551,14 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "rgb_color", "hs_color", "effect_list", "effect",
             "current_position", "current_tilt_position",
             "hvac_modes", "fan_modes", "fan_mode", "swing_modes", "swing_mode",
+            "swing_horizontal_modes", "swing_horizontal_mode", "preset_modes", "preset_mode",
+            "hvac_action", "hvac_mode_active",
             "min_temp", "max_temp", "target_temp_step", "current_temperature",
             "temperature", "humidity", "current_humidity",
             "volume_level", "is_volume_muted", "source_list", "source", "media_title",
             "media_artist", "media_album_name", "media_channel", "media_content_type",
+            "app_name", "app_id", "media_series_title", "media_season", "media_episode",
+            "media_image_url", "queue_position", "queue_size", "media_playlist",
             "entity_picture", "entity_picture_local", "group_members", "shuffle", "repeat",
         )
         _safe_attrs: dict[str, Any] = {}
@@ -547,10 +592,12 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "isVirtual3d": is_virt_3d,
             "is_miboxer_light": is_miboxer_light,
             "device_id": dev_id,
+            "device_name": device_name,
             "device_model": device_model,
             "device_manufacturer": device_manufacturer,
             "unique_id": str(uid or "").strip(),
             "platform": platform,
+            "media_platform": media_platform if domain == "media_player" else None,
             "entity_category": ent_cat,
             "hidden_by": hidden_by,
             "disabled_by": disabled_by,
@@ -560,7 +607,7 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "parent_entity_id": parent_eid,
             "curated_rank": curated_rank,
             "power_w": real_power_w,
-            "sub_controls": [] if domain == "media_player" else None,
+            "sub_controls": [] if domain in ("media_player", "climate") else None,
             "controls": _build_controls_for_state(domain, st),
         }
         if domain == "fan":
@@ -588,7 +635,7 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             t_rec["current_temperature"] = st.attributes.get("current_temperature")
             t_rec["temperature"] = st.attributes.get("temperature")
             t_rec["hvac_mode"] = s_val
-            for _ck2 in ("hvac_modes", "fan_modes", "fan_mode", "swing_modes", "swing_mode", "min_temp", "max_temp", "target_temp_step"):
+            for _ck2 in ("hvac_modes", "fan_modes", "fan_mode", "swing_modes", "swing_mode", "swing_horizontal_modes", "swing_horizontal_mode", "preset_modes", "preset_mode", "hvac_action", "hvac_mode_active", "min_temp", "max_temp", "target_temp_step"):
                 if _ck2 in _safe_attrs:
                     t_rec[_ck2] = _safe_attrs[_ck2]
             if "current_humidity" in _safe_attrs:
@@ -603,8 +650,15 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             t_rec["media_album_name"] = st.attributes.get("media_album_name")
             t_rec["media_channel"] = st.attributes.get("media_channel")
             t_rec["media_content_type"] = st.attributes.get("media_content_type")
+            t_rec["media_series_title"] = st.attributes.get("media_series_title")
+            t_rec["app_name"] = st.attributes.get("app_name")
+            t_rec["app_id"] = st.attributes.get("app_id")
+            t_rec["media_image_url"] = st.attributes.get("media_image_url")
+            t_rec["queue_position"] = st.attributes.get("queue_position")
+            t_rec["queue_size"] = st.attributes.get("queue_size")
+            t_rec["media_playlist"] = st.attributes.get("media_playlist")
             t_rec["media_source"] = st.attributes.get("source")
-            t_rec["entity_picture"] = st.attributes.get("entity_picture_local") or st.attributes.get("entity_picture")
+            t_rec["entity_picture"] = st.attributes.get("entity_picture_local") or st.attributes.get("entity_picture") or st.attributes.get("media_image_url")
             t_rec["entity_picture_local"] = st.attributes.get("entity_picture_local")
             _gm_raw = st.attributes.get("group_members")
             t_rec["group_members"] = [str(m) for m in (_gm_raw if isinstance(_gm_raw, (list, tuple)) else []) if m]
@@ -738,10 +792,57 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "useful": bool(_USEFUL_AUDIO_SUB_RE.search(f"{sub_eid} {sub_name}")),
             })
 
+    # Stitch sibling Gree / AC switches onto parent climate.* tile (never from shared Bulk Groups)
+    _climate_sub_re = re.compile(r"(?:panel[_\s-]*light|display|quiet|turbo|x[_\s-]*fan|health|sleep|beep|fresh[_\s-]*air|\beco\b|\bion\b|auto[_\s-]*clean|anti[_\s-]*freeze|light)", re.I)
+    _dev_climate_parent: dict[str, list[dict[str, Any]]] = {}
+    _dev_all_doms: dict[str, set[str]] = {}
+    for item in out:
+        did_c = item.get("device_id")
+        if not did_c:
+            continue
+        _dev_all_doms.setdefault(did_c, set()).add(str(item.get("kind") or ""))
+        if item.get("kind") == "climate" and not item.get("isVirtual3d"):
+            _dev_climate_parent.setdefault(did_c, []).append(item)
+    for item in out:
+        if item.get("kind") != "switch" or item.get("is_mapped"):
+            continue
+        did_s = item.get("device_id")
+        if not did_s or did_s not in _dev_climate_parent:
+            continue
+        cl_parents = _dev_climate_parent[did_s]
+        if len(cl_parents) != 1:
+            continue
+        cl_p = cl_parents[0]
+        # Guard: skip bulk multi-device groups (e.g. "Amazon Alexa Smart Home (Bulk Group)")
+        dev_name_chk = f"{cl_p.get('device_name', '')} {cl_p.get('device_model', '')} {cl_p.get('device_manufacturer', '')}"
+        if re.search(r"bulk\s*group|smart\s*home.*group", dev_name_chk, re.I) or bool(_dev_all_doms.get(did_s, set()) - {"climate", "switch", "sensor", "binary_sensor", "select", "number"}):
+            continue
+        hay_s = f"{item.get('entity_id', '')} {item.get('name', '')}"
+        if not _climate_sub_re.search(hay_s):
+            continue
+        sub_list_c = cl_p.setdefault("sub_controls", [])
+        if not any(sc.get("entity_id") == item["entity_id"] for sc in sub_list_c):
+            raw_lbl = str(item.get("name") or item["entity_id"])
+            p_nm = str(cl_p.get("name") or "")
+            short_c = re.sub(rf"^{re.escape(p_nm)}\s*[-:·]?\s*", "", raw_lbl, flags=re.I).strip() or raw_lbl
+            sub_list_c.append({
+                "entity_id": item["entity_id"],
+                "label": raw_lbl,
+                "shortLabel": short_c,
+                "state": item["state"],
+                "isOn": str(item["state"]).lower() == "on",
+                "useful": True,
+            })
+            item["is_other_entity"] = True
+            item["other_reason"] = "child_sub_setting"
+            item["parent_entity_id"] = cl_p["entity_id"]
+
     # Sonos / multi-room group coordinator metadata & artwork fallback
     _media_inherit_keys = (
         "media_title", "media_artist", "media_album_name", "media_channel",
-        "media_content_type", "entity_picture", "entity_picture_local",
+        "media_content_type", "media_series_title", "app_name", "app_id",
+        "media_image_url", "queue_position", "queue_size", "media_playlist",
+        "entity_picture", "entity_picture_local",
         "media_source", "source_active",
     )
     for item in out:
