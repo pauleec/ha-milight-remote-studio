@@ -2596,6 +2596,28 @@ def _find_sibling_fan_speed_entity(
         return None
 
 
+def _find_sibling_light_effect_speed_entity(hass: HomeAssistant, light_eid: str) -> str | None:
+    """Locate sibling number.*_effect_speed entity sharing device_id with a light.* entity."""
+    if not light_eid or "." not in light_eid:
+        return None
+    try:
+        from homeassistant.helpers import entity_registry as er
+        ent_reg = er.async_get(hass)
+        l_entry = ent_reg.async_get(light_eid)
+        if l_entry and l_entry.device_id:
+            for entry in er.async_entries_for_device(ent_reg, l_entry.device_id):
+                if entry.disabled_by or not entry.entity_id.startswith("number."):
+                    continue
+                if "effect_speed" in entry.entity_id.lower() or "effect_speed" in str(entry.unique_id or "").lower():
+                    if hass.states.get(entry.entity_id) is not None:
+                        return entry.entity_id
+    except Exception:
+        pass
+    obj_id = light_eid.split(".", 1)[1]
+    fallback = f"number.{obj_id}_effect_speed"
+    return fallback if hass.states.get(fallback) is not None else None
+
+
 async def _async_dispatch_ha_fan_action(
     hass: HomeAssistant,
     eid: str,
@@ -2728,12 +2750,37 @@ class MilightTwinActView(HomeAssistantView):
                         st_l = hass.states.get(eid)
                         l_modes = [str(m).lower() for m in ((st_l.attributes.get("supported_color_modes") or []) if st_l else [])]
                         l_onoff_only = bool(l_modes) and all(m == "onoff" for m in l_modes)
-                        if a.get("on") is False or (not l_onoff_only and not (float(a.get("bri") or 0) > 0)):
+                        eff_raw = a.get("effect")
+                        eff_str = str(eff_raw).strip() if eff_raw is not None else ""
+                        if a.get("on") is False:
                             await hass.services.async_call("light", "turn_off", {"entity_id": eid})
+                        elif eff_str and eff_str.lower() not in ("none", "off", "exit"):
+                            # WiZ-safe: NEVER mix brightness/color/Kelvin with effect in the same call
+                            await hass.services.async_call("light", "turn_on", {"entity_id": eid, "effect": eff_str})
+                            spd_raw = a.get("effectSpeed") if a.get("effectSpeed") is not None else a.get("effect_speed")
+                            if spd_raw is not None and not isinstance(spd_raw, bool):
+                                try:
+                                    spd_f = float(spd_raw)
+                                    if math.isfinite(spd_f):
+                                        spd_eid = str(a.get("effectSpeedEntityId") or a.get("effect_speed_entity_id") or "") or _find_sibling_light_effect_speed_entity(hass, eid)
+                                        spd_st = hass.states.get(spd_eid) if spd_eid else None
+                                        if spd_eid and spd_st and str(spd_st.state).lower() not in ("unavailable", "unknown"):
+                                            await hass.services.async_call("number", "set_value", {"entity_id": spd_eid, "value": max(10, min(200, int(round(spd_f))))})
+                                except (TypeError, ValueError, OverflowError):
+                                    pass
                         elif l_onoff_only:
                             await hass.services.async_call("light", "turn_on", {"entity_id": eid})
+                        elif not (float(a.get("bri") or 0) > 0):
+                            await hass.services.async_call("light", "turn_off", {"entity_id": eid})
                         else:
-                            await hass.services.async_call("light", "turn_on", {"entity_id": eid, "brightness_pct": max(1, min(100, int(round(float(a.get("bri") or 30)))))})
+                            svc_data: dict[str, Any] = {"entity_id": eid, "brightness_pct": max(1, min(100, int(round(float(a.get("bri") or 30)))))}
+                            if str(a.get("lightMode") or "").lower() == "rgb" and isinstance(a.get("rgb"), dict):
+                                rg = a["rgb"]
+                                if all(k in rg for k in ("r", "g", "b")):
+                                    svc_data["rgb_color"] = [max(0, min(255, int(rg["r"]))), max(0, min(255, int(rg["g"]))), max(0, min(255, int(rg["b"])))]
+                            elif a.get("colorTemp"):
+                                svc_data["color_temp_kelvin"] = max(2000, min(6500, int(round(float(a["colorTemp"])))))
+                            await hass.services.async_call("light", "turn_on", svc_data)
                     elif kind in ("gate", "lock"):
                         await hass.services.async_call("lock", "lock" if (a.get("locked") or float(a.get("position") or 0) <= 2) else "unlock", {"entity_id": eid})
                     else:
@@ -2747,7 +2794,7 @@ class MilightTwinActView(HomeAssistantView):
             except Exception:
                 pass
             return self.json({"ok": True, "dispatched": ", ".join(dispatched) or str(body.get("sceneId") or "smart_scene"), "state": body.get("state")})
-        if action in ("open_cover", "stop_cover", "close_cover", "set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "fan_preset", "fan_direction", "fan_oscillate", "volume", "ac", "brightness", "kelvin", "hue", "saturation") and body.get("targetId"):
+        if action in ("open_cover", "stop_cover", "close_cover", "set_cover_position", "position", "position_inv", "blind", "tilt", "fan", "fan_preset", "fan_direction", "fan_oscillate", "volume", "ac", "brightness", "kelvin", "hue", "saturation", "effect", "effect_speed") and body.get("targetId"):
             target_id = str(body.get("targetId") or "")
             target_hint = str(body.get("targetHint") or "")
             try:
@@ -2794,6 +2841,21 @@ class MilightTwinActView(HomeAssistantView):
                         await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "hs_color": [int(out_val), 100]})
                     elif action == "saturation":
                         await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "hs_color": [0, int(out_val)]})
+                    elif action == "effect":
+                        eff_s = str(body.get("effect") if body.get("effect") is not None else (val if val is not None else "")).strip()
+                        if eff_s.lower() in ("", "none", "exit", "off"):
+                            await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "color_temp_kelvin": 3000})
+                            out_val = "none"
+                        else:
+                            await hass.services.async_call("light", "turn_on", {"entity_id": target_id, "effect": eff_s})
+                            out_val = eff_s
+                    elif action == "effect_speed":
+                        spd_v = max(10, min(200, int(round(f_val))))
+                        spd_eid = target_id if target_id.startswith("number.") else _find_sibling_light_effect_speed_entity(hass, target_id)
+                        spd_st = hass.states.get(spd_eid) if spd_eid else None
+                        if spd_eid and spd_st and str(spd_st.state).lower() not in ("unavailable", "unknown"):
+                            await hass.services.async_call("number", "set_value", {"entity_id": spd_eid, "value": spd_v})
+                        out_val = spd_v
                     dispatched.append(f"{action} {target_id}={out_val}")
                 except Exception as err:
                     _LOGGER.debug("twin_act %s error %s: %s", action, target_id, err)

@@ -303,6 +303,7 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
     dev_parent_domains: dict[str, set[str]] = {}
     dev_media_parent: dict[str, str] = {}
     fan_device_ids: set[str] = set()
+    light_device_ids: set[str] = set()
     media_prefix_parent: list[tuple[str, str]] = []
     for st0 in all_states:
         e0 = ent_reg.async_get(st0.entity_id)
@@ -312,6 +313,8 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
                 dev_media_parent[e0.device_id] = st0.entity_id
             if st0.domain == "fan":
                 fan_device_ids.add(e0.device_id)
+        if e0 and e0.device_id and st0.domain == "light":
+            light_device_ids.add(e0.device_id)
         if st0.domain == "media_player":
             obj_id = st0.entity_id.split(".", 1)[1].lower()
             if obj_id:
@@ -324,8 +327,10 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
 
     _fan_speed_specific_re = re.compile(r"speed|level|gear|wind|breeze|airflow", re.I)
     _fan_speed_name_re = re.compile(r"fan|speed|level|gear|wind|breeze|airflow|vent|purifier", re.I)
+    _light_effect_speed_re = re.compile(r"effect[_\s-]*speed", re.I)
     _speed_opt_re = re.compile(r"^(?:[1-9]|1[0-2]|speed[_\s-]*\d+|level[_\s-]*\d+|gear[_\s-]*\d+|low|med(?:ium)?|high|mid|turbo|max|quiet|silent|breeze|auto|off)$", re.I)
     dev_fan_speed_sibling: dict[str, tuple[int, str, dict[str, Any]]] = {}
+    dev_light_effect_speed_sibling: dict[str, dict[str, Any]] = {}
 
     out: list[dict[str, Any]] = []
     by_eid: dict[str, dict[str, Any]] = {}
@@ -338,26 +343,33 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         e_entry = ent_reg.async_get(eid)
         dev_id = e_entry.device_id if e_entry else None
         is_fan_helper = False
+        is_light_effect_speed_helper = False
         if domain in ("select", "number"):
             on_fan_dev = bool(dev_id and dev_id in fan_device_ids)
-            name_match = bool(_fan_speed_name_re.search(f"{eid} {friendly_pre}"))
-            opts_match = False
-            if domain == "select":
-                _opts_pre = [str(x).strip() for x in (st.attributes.get("options") or []) if x is not None and str(x).strip()]
-                if 2 <= len(_opts_pre) <= 12 and sum(1 for o in _opts_pre if _speed_opt_re.match(o)) >= max(2, len(_opts_pre) - 1):
-                    opts_match = True
-            elif domain == "number":
-                try:
-                    _mn = float(st.attributes.get("min") if st.attributes.get("min") is not None else 0)
-                    _mx = float(st.attributes.get("max") if st.attributes.get("max") is not None else 100)
-                    _sp = float(st.attributes.get("step") if st.attributes.get("step") is not None else 1)
-                    if _sp > 0 and 2 <= int(round((_mx - _mn) / _sp)) + 1 <= 13:
+            on_light_dev = bool(dev_id and dev_id in light_device_ids)
+            if domain == "number" and _light_effect_speed_re.search(f"{eid} {friendly_pre}"):
+                is_light_effect_speed_helper = True
+                if not on_light_dev and not on_fan_dev:
+                    continue
+            else:
+                name_match = bool(_fan_speed_name_re.search(f"{eid} {friendly_pre}"))
+                opts_match = False
+                if domain == "select":
+                    _opts_pre = [str(x).strip() for x in (st.attributes.get("options") or []) if x is not None and str(x).strip()]
+                    if 2 <= len(_opts_pre) <= 12 and sum(1 for o in _opts_pre if _speed_opt_re.match(o)) >= max(2, len(_opts_pre) - 1):
                         opts_match = True
-                except (TypeError, ValueError):
-                    opts_match = False
-            if not (name_match or (on_fan_dev and opts_match)):
-                continue
-            is_fan_helper = True
+                elif domain == "number":
+                    try:
+                        _mn = float(st.attributes.get("min") if st.attributes.get("min") is not None else 0)
+                        _mx = float(st.attributes.get("max") if st.attributes.get("max") is not None else 100)
+                        _sp = float(st.attributes.get("step") if st.attributes.get("step") is not None else 1)
+                        if _sp > 0 and 2 <= int(round((_mx - _mn) / _sp)) + 1 <= 13:
+                            opts_match = True
+                    except (TypeError, ValueError):
+                        opts_match = False
+                if not (name_match or (on_fan_dev and opts_match)):
+                    continue
+                is_fan_helper = True
         platform = e_entry.platform if e_entry else str(st.attributes.get("platform") or "")
         ent_cat = (
             str(e_entry.entity_category.value)
@@ -461,6 +473,8 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
                 other_reason = "voice_assistant"
             elif _OTHER_HELPER_RE.search(f"{eid} {friendly}"):
                 other_reason = "helper_toggle"
+            elif is_light_effect_speed_helper:
+                other_reason = "light_effect_speed_helper"
             elif is_fan_helper:
                 other_reason = "fan_helper"
 
@@ -617,8 +631,11 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             t_rec["max"] = n_max
             t_rec["step"] = n_step
             t_rec["isFanHelper"] = is_fan_helper
+            t_rec["isLightEffectSpeedHelper"] = is_light_effect_speed_helper
             t_rec["speed_count"] = max(2, min(12, n_steps_cnt)) if n_steps_cnt > 0 else 6
-            if dev_id and dev_id in fan_device_ids and 2 <= n_steps_cnt <= 12 and n_step > 0:
+            if is_light_effect_speed_helper and dev_id and dev_id in light_device_ids:
+                dev_light_effect_speed_sibling[dev_id] = t_rec
+            elif dev_id and dev_id in fan_device_ids and 2 <= n_steps_cnt <= 12 and n_step > 0:
                 _spec = 2 if _fan_speed_specific_re.search(f"{eid} {friendly}") else 0
                 _sc = _spec + 1
                 prev_n = dev_fan_speed_sibling.get(dev_id)
@@ -626,6 +643,34 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
                     dev_fan_speed_sibling[dev_id] = (_sc, eid, t_rec)
         out.append(t_rec)
         by_eid[eid] = t_rec
+
+    # Stitch sibling number.*_effect_speed entities onto light.* targets (e.g. WiZ 10..200)
+    import math as _math_fx
+    for item in out:
+        if item.get("kind") != "light":
+            continue
+        d_id = item.get("device_id")
+        if not d_id or d_id not in dev_light_effect_speed_sibling:
+            continue
+        sib = dev_light_effect_speed_sibling[d_id]
+        raw_s = str(sib.get("state") or "").strip().lower()
+        item["effect_speed_entity_id"] = sib["entity_id"]
+        item["effect_speed_min"] = sib.get("min", 10)
+        item["effect_speed_max"] = sib.get("max", 200)
+        item["effect_speed_step"] = sib.get("step", 1)
+        avail = raw_s not in ("unavailable", "unknown", "")
+        item["effect_speed_available"] = avail
+        if avail:
+            try:
+                fv = float(sib.get("state"))
+                item["effect_speed_val"] = int(round(fv)) if (_math_fx.isfinite(fv) and abs(fv - round(fv)) < 1e-4) else (fv if _math_fx.isfinite(fv) else None)
+            except (TypeError, ValueError):
+                item["effect_speed_val"] = None
+        else:
+            item["effect_speed_val"] = None
+        sib["is_other_entity"] = True
+        sib["other_reason"] = "stitched_light_effect_speed"
+        sib["parent_entity_id"] = item["entity_id"]
 
     # Stitch sibling select.*/number.* speed entities onto fan.* targets lacking SET_SPEED (sf & 1)
     for item in out:
