@@ -1033,6 +1033,8 @@ class MilightHubDashboardView(HomeAssistantView):
             out["settings"] = settings_obj
 
         gw_list = out.get("gateways") if isinstance(out.get("gateways"), list) else []
+        if not gw_list and isinstance(cache.get("gateways"), list) and cache.get("gateways"):
+            gw_list = [dict(g) if isinstance(g, dict) else g for g in cache["gateways"]]
         if not gw_list and alias_list:
             gw_list = [
                 {
@@ -1042,13 +1044,16 @@ class MilightHubDashboardView(HomeAssistantView):
                         "group_id": int(a.get("group_id") or 1),
                         "device_type": str(a.get("device_type") or "fut089").lower(),
                     },
-                    "state": {"state": "ON", "level": 80},
+                    "state": {"state": "OFF"},
                 }
                 for a in alias_list if isinstance(a, dict) and a.get("device_id") and a.get("group_id")
             ]
         for gw in gw_list:
             if not isinstance(gw, dict):
                 continue
+            st_obj = gw.get("state")
+            if not isinstance(st_obj, dict) or ("state" not in st_obj and "status" not in st_obj):
+                gw["state"] = {**(st_obj if isinstance(st_obj, dict) else {}), "state": "OFF"}
             dev = gw.get("device") if isinstance(gw.get("device"), dict) else gw
             try:
                 did = int(dev.get("device_id") or 0)

@@ -41504,6 +41504,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
 
   _kelvinStateToInfo(st) {
     // MiLight Hub exposes either kelvin (0..100 where 0=6500K cool, 100=2700K warm OR vice versa) or color_temp (153..370 mireds)
+    const hasKelvin = (typeof st.color_temp === "number" && st.color_temp > 120) || (typeof st.kelvin === "number");
     let warmPct = 55;
     if (typeof st.color_temp === "number" && st.color_temp > 120) {
       warmPct = Math.round(((st.color_temp - 153) / (370 - 153)) * 100);
@@ -41519,7 +41520,7 @@ class MilightRemoteStudioPanel extends HTMLElement {
     const b = Math.round(255 - t * (255 - 115));
     const zh = this._isZhLang();
     const name = k <= 3200 ? (zh ? "暖白" : "Warm") : (k >= 5200 ? (zh ? "冷白" : "Daylight") : (zh ? "自然白" : "Neutral"));
-    return { warmPct, k, mireds: Math.round(153 + (warmPct / 100) * (370 - 153)), r, g, b, name };
+    return { warmPct, k, mireds: Math.round(153 + (warmPct / 100) * (370 - 153)), r, g, b, name, hasKelvin };
   }
 
   _describeHueName(h, s) {
@@ -41541,22 +41542,29 @@ class MilightRemoteStudioPanel extends HTMLElement {
   }
 
   _computeTileAura(st) {
-    const isOn = String(st.state || "").toUpperCase() === "ON";
-    const level = typeof st.level === "number" ? Math.round(st.level) : (isOn ? 100 : 0);
+    const isOn = String(st.state || st.status || "").toUpperCase() === "ON";
+    const hasLevel = typeof st.level === "number" || typeof st.brightness === "number";
+    const level = typeof st.level === "number"
+      ? Math.round(st.level)
+      : (typeof st.brightness === "number" ? Math.round((st.brightness / 255) * 100) : (isOn ? 100 : 0));
     const isNight = String(st.bulb_mode || "").toLowerCase() === "night";
     const isRgb = !isNight && (String(st.color_mode || "").toLowerCase() === "rgb" || String(st.bulb_mode || "").toLowerCase() === "color") && Boolean(st.color);
     const cct = this._kelvinStateToInfo(st);
+    const hasKelvin = Boolean(cct.hasKelvin);
     const hsv = st. _optHsv
       ? st._optHsv
       : (st.color ? this._rgbToHsv(st.color.r, st.color.g, st.color.b) : { h: 32, s: isRgb ? 82 : 0 });
     const effH = hsv.h;
     const effS = isRgb ? hsv.s : 0;
     const rgb = isNight ? { r: 245, g: 158, b: 11 } : (isRgb ? this._hsvToRgb(effH, Math.max(18, effS), 100) : { r: cct.r, g: cct.g, b: cct.b });
-    const swatchName = isNight ? (this._isZhLang() ? "夜灯" : "Night") : (isRgb ? this._describeHueName(effH, effS) : `${cct.k}K ${cct.name}`);
+    const zh = this._isZhLang();
+    const swatchName = isNight ? (zh ? "夜灯" : "Night") : (isRgb ? this._describeHueName(effH, effS) : (hasKelvin ? `${cct.k}K ${cct.name}` : (zh ? "白光" : "White")));
     const telem = !isOn
       ? this._ovText("off")
-      : (isRgb ? `${level}% · H${effH}° S${effS}%` : `${level}% · ${cct.k}K`);
-    return { isOn, level, isRgb, isNight, hsv: { h: effH, s: effS }, cct, rgb, swatchName, telem };
+      : (isRgb
+        ? (hasLevel ? `${level}% · H${effH}° S${effS}%` : `H${effH}° S${effS}%`)
+        : (hasLevel && hasKelvin ? `${level}% · ${cct.k}K` : (hasLevel ? `${level}%` : (hasKelvin ? `${cct.k}K` : this._ovText("on")))));
+    return { isOn, level, hasLevel, hasKelvin, isRgb, isNight, hsv: { h: effH, s: effS }, cct, rgb, swatchName, telem };
   }
 
   _bindHueCoin(coinEl, dotEl, initH, initS, onPreview, onCommit) {
@@ -47383,7 +47391,11 @@ class MilightRemoteStudioPanel extends HTMLElement {
         const nowTs = Date.now();
         if (Array.isArray(res.gateways)) {
           res.gateways.forEach((g) => {
-            const d = g && g.device;
+            if (!g) return;
+            if (!g.state || typeof g.state !== "object" || (g.state.state === undefined && g.state.status === undefined)) {
+              g.state = Object.assign({}, g.state || {}, { state: "OFF" });
+            }
+            const d = g.device;
             if (!d) return;
             const lk = locks[Number(d.device_id) + ":" + Number(d.group_id)];
             if (lk && lk.until > nowTs && lk.statePatch) {
@@ -48111,6 +48123,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
         return this._describeHueName(hsvObj.h || 0, hsvObj.s || 80);
       }
       if (caps.colorTemp) {
+        if (cctObj && cctObj.hasKelvin === false) {
+          return isZhTile ? "白光" : "White";
+        }
         const kv = Math.round((cctObj && cctObj.k) || 4000);
         const wLbl = kv <= 3100 ? (isZhTile ? "暖白" : "Warm") : kv <= 4600 ? (isZhTile ? "自然白" : "Neutral") : (isZhTile ? "日光" : "Daylight");
         return `${wLbl} ${kv}K`;
@@ -48118,7 +48133,9 @@ class MilightRemoteStudioPanel extends HTMLElement {
       return isZhTile ? "调光" : "Dimmer";
     };
     const modeDetail = buildModeText(aura.isOn, aura.level, aura.isRgb, aura.hsv, aura.cct, isNightSt);
-    const mobTelemTxt = !aura.isOn ? (isZhTile ? "已关" : "OFF") : (isNightSt ? modeDetail : `${Math.round(aura.level || 0)}% · ${modeDetail}`);
+    const mobTelemTxt = !aura.isOn
+      ? (isZhTile ? "已关" : "OFF")
+      : (isNightSt ? modeDetail : (!aura.hasLevel && !aura.hasKelvin && !aura.isRgb ? (isZhTile ? "已开" : "ON") : (aura.hasLevel ? `${Math.round(aura.level || 0)}% · ${modeDetail}` : modeDetail)));
 
     const specAria = caps.color
       ? (isZhTile ? "打开彩光色盘、色温与夜灯控制" : "Color wheel, Kelvin & Nightlight")
