@@ -2370,8 +2370,14 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
     const vbStr = vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH;
     const stageRect = stageEl.getBoundingClientRect();
     const isSplit = document.body.classList.contains('is-3d-split');
-    const availW = Math.max(isSplit ? 120 : 240, (stageRect.width || window.innerWidth) - 8);
-    const availH = Math.max(isSplit ? 120 : 300, (stageRect.height || (window.innerHeight - 96)) - 4);
+    const isTallHandheld = vbH > 1.7 * vbW;
+    const isMobPortrait = !isSplit && window.innerWidth <= 640;
+    let availW = Math.max(isSplit ? 120 : 240, (stageRect.width || window.innerWidth) - 8);
+    let availH = Math.max(isSplit ? 120 : 300, (stageRect.height || (window.innerHeight - 96)) - 4);
+    if (isMobPortrait && isTallHandheld) {{
+      availW = Math.min(availW, Math.floor(Math.min(window.innerWidth * 0.78, 230)));
+      availH = Math.min(availH, Math.floor(Math.min(window.innerHeight * 0.58, 470)));
+    }}
     let scale = Math.min(availW / vbW, availH / vbH);
     if (window.innerWidth >= 768 && !isSplit) scale = Math.min(scale, 520 / vbW);
     const wPx = Math.floor(vbW * scale);
@@ -2382,8 +2388,8 @@ def _render_ha_twin_html(rem: dict[str, Any], token: str) -> str:
       s.setAttribute('preserveAspectRatio', 'xMidYMid meet');
       s.removeAttribute('width');
       s.removeAttribute('height');
-      s.style.setProperty('max-width', 'none', 'important');
-      s.style.setProperty('max-height', 'none', 'important');
+      s.style.setProperty('max-width', (isMobPortrait && isTallHandheld) ? 'min(78vw, 230px)' : 'none', 'important');
+      s.style.setProperty('max-height', (isMobPortrait && isTallHandheld) ? 'min(58dvh, 470px)' : 'none', 'important');
       s.style.setProperty('width', wPx + 'px', 'important');
       s.style.setProperty('height', hPx + 'px', 'important');
     }});
@@ -2914,25 +2920,13 @@ class MilightTwinActView(HomeAssistantView):
                 dispatched.append(str(ru.get("entity_id") or ru.get("name") or "rule"))
         except Exception as err:
             _LOGGER.debug("twin_act rule dispatch error: %s", err)
-        # 2) Forward to ESP32 Hub gateway
+        # 2) Forward to ESP32 Hub gateway (full parity payload builder)
         hub_url = _resolve_active_hub_url(hass)
         try:
             dev_id = int(eff_hex.replace("0X", ""), 16) if eff_hex.startswith("0X") else int(rem.get("device_id") or 0)
-            rtype = str(rem.get("remote_type") or "fut089")
+            rtype = str(rem.get("remote_type") or body.get("device_type") or body.get("remote_type") or "fut089")
             if dev_id > 0:
-                payload: dict[str, Any] = {}
-                if action in ("on", "btn_on", "zone_on", "all_on"):
-                    payload = {"state": "ON"}
-                elif action in ("off", "btn_off", "zone_off", "all_off"):
-                    payload = {"state": "OFF"}
-                elif action in ("set_white", "btn_w"):
-                    payload = {"state": "ON", "command": "set_white"}
-                elif action in ("night_mode", "btn_60s"):
-                    payload = {"command": "night_mode"}
-                elif action == "brightness" and val is not None:
-                    payload = {"state": "ON", "level": max(0, min(100, int(round(float(val)))))}
-                else:
-                    payload = {"command": action}
+                payload = _build_esp32_light_payload(action, val, body.get("command") if isinstance(body.get("command"), dict) else None)
                 async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3.0)) as sess:
                     await sess.put(f"{hub_url}/gateways/{dev_id}/{rtype}/{zone}", json=payload)
                 dispatched.append(f"hub:{eff_hex}/Z{zone}:{action}")
@@ -2957,6 +2951,116 @@ class MilightTwinActView(HomeAssistantView):
         except Exception:
             pass
         return self.json({"ok": True, "dispatched": ", ".join(dispatched) or f"{eff_hex} Z{zone} {action}"})
+
+
+def _build_esp32_light_payload(action: str, val: Any = None, explicit_cmd: dict[str, Any] | None = None) -> dict[str, Any]:
+    if isinstance(explicit_cmd, dict) and explicit_cmd:
+        return dict(explicit_cmd)
+    act = str(action or "on").strip().lower()
+    if act in ("on", "btn_on", "zone_on", "all_on"):
+        return {"state": "ON"}
+    if act in ("off", "btn_off", "zone_off", "all_off"):
+        return {"state": "OFF"}
+    if act in ("set_white", "btn_w", "white"):
+        return {"state": "ON", "command": "set_white"}
+    if act in ("night_mode", "btn_60s", "night"):
+        return {"command": "night_mode"}
+    if act in ("brightness", "level", "bri") and val is not None:
+        try:
+            lvl = max(0, min(100, int(round(float(val)))))
+        except (TypeError, ValueError):
+            lvl = 100
+        return {"state": "OFF"} if lvl <= 0 else {"state": "ON", "level": lvl}
+    if act in ("kelvin", "color_temp", "cct") and val is not None:
+        try:
+            fv = float(val)
+        except (TypeError, ValueError):
+            fv = 50.0
+        if fv >= 1000.0:
+            k = max(2700.0, min(6500.0, fv))
+            mired = max(153, min(370, int(round(1000000.0 / k))))
+        elif 153.0 <= fv <= 500.0:
+            mired = max(153, min(370, int(round(fv))))
+        else:
+            pct = max(0.0, min(100.0, fv))
+            mired = max(153, min(370, int(round(370.0 - (pct / 100.0) * (370.0 - 153.0)))))
+        return {"state": "ON", "color_temp": mired}
+    if act == "hue" and val is not None:
+        try:
+            hv = int(round(float(val))) % 360
+        except (TypeError, ValueError):
+            hv = 0
+        return {"state": "ON", "hue": hv}
+    if act in ("saturation", "sat") and val is not None:
+        try:
+            sv = max(0, min(100, int(round(float(val)))))
+        except (TypeError, ValueError):
+            sv = 100
+        return {"state": "ON", "saturation": sv}
+    if act in ("mode", "mode_speed_up", "mode_speed_down", "next_mode", "prev_mode"):
+        return {"command": act}
+    return {"command": act}
+
+
+class MilightHubLightCmdView(HomeAssistantView):
+    """Authenticated HA proxy for live 2.4 GHz RF Hub lighting commands."""
+
+    url = f"/api/{DOMAIN}/hub_light_cmd"
+    name = f"api:{DOMAIN}:hub_light_cmd"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            body = await request.json()
+        except Exception:
+            return self.json({"ok": False, "error": "Invalid JSON"}, status_code=400)
+        raw_dev = body.get("device_id")
+        raw_hex = str(body.get("hex") or body.get("hex_id") or "").strip()
+        dev_id = 0
+        try:
+            if raw_dev is not None and str(raw_dev).strip() != "":
+                sdev = str(raw_dev).strip()
+                dev_id = int(sdev, 16) if sdev.lower().startswith("0x") else int(sdev)
+            elif raw_hex:
+                dev_id = int(raw_hex.upper().replace("0X", ""), 16)
+        except (TypeError, ValueError):
+            dev_id = 0
+        if dev_id <= 0 or dev_id > 0xFFFF:
+            return self.json({"ok": False, "error": "Missing or invalid device_id (expected 1..65535)"}, status_code=400)
+        dtype = str(body.get("device_type") or body.get("remote_type") or "fut089").strip().lower()
+        if not re.match(r"^[a-z0-9_]+$", dtype):
+            dtype = "fut089"
+        try:
+            raw_grp = body.get("group_id") if body.get("group_id") is not None else body.get("zone")
+            grp_id = max(0, min(8, int(raw_grp if raw_grp is not None else 1)))
+        except (TypeError, ValueError):
+            grp_id = 1
+        action = str(body.get("action") or "on").strip().lower()
+        val = body.get("value")
+        explicit_cmd = body.get("command") if isinstance(body.get("command"), dict) else None
+        payload = _build_esp32_light_payload(action, val, explicit_cmd)
+        hub_url = _resolve_active_hub_url(hass)
+        if not hub_url:
+            return self.json({"ok": False, "error": "No RF Hub configured"}, status_code=503)
+        target_url = f"{hub_url.rstrip('/')}/gateways/{dev_id}/{dtype}/{grp_id}"
+        try:
+            async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3.0)) as sess:
+                async with sess.put(target_url, json=payload) as resp:
+                    status = int(resp.status)
+                    resp_txt = await resp.text()
+            return self.json({
+                "ok": 200 <= status < 300,
+                "device_id": dev_id,
+                "device_type": dtype,
+                "group_id": grp_id,
+                "action": action,
+                "payload": payload,
+                "hub_status": status,
+                "hub_body": resp_txt[:240],
+            }, status_code=200 if 200 <= status < 300 else 502)
+        except Exception as err:
+            return self.json({"ok": False, "error": str(err), "device_id": dev_id, "device_type": dtype, "group_id": grp_id, "payload": payload}, status_code=502)
 
 
 _HUB_PROXY_ALLOWED_PREFIXES = (
@@ -3550,7 +3654,7 @@ class MilightPanelJsView(HomeAssistantView):
         def _read_panel():
             raw = p_file.read_bytes()
             h = hashlib.sha256(raw).hexdigest()[:10]
-            return raw, f"w60_2_{h}"
+            return raw, f"w62_{h}"
         try:
             raw, ver = await hass.async_add_executor_job(_read_panel)
         except Exception:
@@ -4385,6 +4489,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MilightTwinRegisterView())
         hass.http.register_view(MilightTwinPageView())
         hass.http.register_view(MilightTwinActView())
+        hass.http.register_view(MilightHubLightCmdView())
         hass.http.register_view(MilightHubProxyView())
         hass.http.register_view(MilightStudioResetView())
         hass.http.register_view(MilightMediaArtView())
@@ -4407,7 +4512,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 return str(int(time.time()))
 
         panel_hash = await hass.async_add_executor_job(_compute_panel_hash)
-        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w60_2_{panel_hash}"
+        panel_module_url = f"/{DOMAIN}_static/panel.js?v=w62_{panel_hash}"
         domain_store["panel_module_url"] = panel_module_url
         await panel_custom.async_register_panel(
             hass=hass,
