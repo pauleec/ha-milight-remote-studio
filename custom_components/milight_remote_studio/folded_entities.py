@@ -13,6 +13,7 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
@@ -76,6 +77,11 @@ class BaseFoldedSmartEntity(Entity):
     async def async_added_to_hass(self) -> None:
         store = self.hass.data.setdefault(DOMAIN, {})
         store.setdefault("_folded_entity_objs", {})[self._attr_unique_id] = self
+        raw_eid = self._item.get("entity_id")
+        if self.entity_id and raw_eid and self.entity_id != raw_eid:
+            ent_reg = er.async_get(self.hass)
+            if ent_reg.async_get(raw_eid) is None and self.hass.states.get(raw_eid) is not None:
+                self.hass.states.async_remove(raw_eid)
 
     async def async_will_remove_from_hass(self) -> None:
         store = self.hass.data.get(DOMAIN) or {}
@@ -91,7 +97,7 @@ class BaseFoldedSmartEntity(Entity):
     async def _dispatch(self, ctrl_id: str, turn_off: bool, val: Any = None) -> None:
         http_session = (self.hass.data.get(DOMAIN) or {}).get("_http_session")
         await execute_folded_external_command(
-            self.hass, http_session, self._item["entity_id"], None, ctrl_id, turn_off, val
+            self.hass, http_session, self.entity_id or self._item["entity_id"], None, ctrl_id, turn_off, val
         )
 
 

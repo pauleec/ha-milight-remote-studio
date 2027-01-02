@@ -392,6 +392,9 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
         source, badge = _classify_ha_ecosystem(platform, eid, st.attributes, uid)
         cat, rgb = ("climate_air", "20, 184, 166") if is_fan_helper else _classify_category_and_rgb(domain, domain)
         friendly = str(st.attributes.get("friendly_name") or eid)
+        if domain == "light" and friendly.strip().lower() == "fan":
+            if (dev_id and dev_id in fan_device_ids) or str(uid or "").lower().endswith("light") or "fan" in eid.lower():
+                friendly = "Fan Light"
 
         s_val = st.state
         badge_state = s_val.capitalize()
@@ -607,6 +610,8 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             "parent_entity_id": parent_eid,
             "curated_rank": curated_rank,
             "power_w": real_power_w,
+            "_is_registered": bool(e_entry),
+            "_is_restored": bool(st.attributes.get("restored")),
             "sub_controls": [] if domain in ("media_player", "climate") else None,
             "controls": _build_controls_for_state(domain, st),
         }
@@ -871,6 +876,35 @@ def discover_ha_smart_targets(hass: HomeAssistant) -> list[dict[str, Any]]:
             item["group_coordinator"] = str(gm[0])
             item["group_size"] = 1
             item["group_member_names"] = [str(item.get("name") or gm[0])]
+
+    # Deduplicate unregistered shadow / restored-ghost duplicate states against registered live entities
+    _live_by_dom_name: dict[tuple[str, str], dict[str, Any]] = {}
+    _live_by_base_eid: dict[str, dict[str, Any]] = {}
+    for _cand in out:
+        _c_eid = str(_cand.get("entity_id") or "").lower()
+        _c_dom = str(_cand.get("kind") or "")
+        _c_nm = re.sub(r"\s+", " ", str(_cand.get("name") or "").strip().lower())
+        _c_unavail = str(_cand.get("state") or "").lower() in ("unavailable", "unknown")
+        if _cand.get("_is_registered") and not (_cand.get("_is_restored") and _c_unavail):
+            _live_by_dom_name.setdefault((_c_dom, _c_nm), _cand)
+            _base_eid = re.sub(r"_\d+$", "", _c_eid)
+            _live_by_base_eid.setdefault(_base_eid, _cand)
+    _deduped_out: list[dict[str, Any]] = []
+    for _cand in out:
+        _c_eid = str(_cand.get("entity_id") or "").lower()
+        _c_dom = str(_cand.get("kind") or "")
+        _c_nm = re.sub(r"\s+", " ", str(_cand.get("name") or "").strip().lower())
+        _c_unavail = str(_cand.get("state") or "").lower() in ("unavailable", "unknown")
+        _base_eid = re.sub(r"_\d+$", "", _c_eid)
+        _is_ghost = (not _cand.get("_is_registered")) or (bool(_cand.get("_is_restored")) and _c_unavail)
+        if _is_ghost:
+            _sib = _live_by_dom_name.get((_c_dom, _c_nm)) or _live_by_base_eid.get(_base_eid)
+            if _sib and _sib.get("entity_id") != _cand.get("entity_id"):
+                continue
+        _cand.pop("_is_registered", None)
+        _cand.pop("_is_restored", None)
+        _deduped_out.append(_cand)
+    out = _deduped_out
 
     out.sort(key=lambda x: (
         1 if x.get("isVirtual3d") else 0,
@@ -1750,12 +1784,23 @@ def mount_folded_entity_state(hass: HomeAssistant, item: dict[str, Any]) -> None
     live_entities: dict[str, Any] = store.setdefault("_folded_entity_objs", {})
     uid = item.get("unique_id") or f"mlrs_folded_{_slugify(item['entity_id'])}"
     item["unique_id"] = uid
+    eid = item["entity_id"]
+    dom = eid.split(".", 1)[0] if "." in eid else ""
+    ent_reg = er.async_get(hass)
+    reg_eid = ent_reg.async_get_entity_id(dom, DOMAIN, uid) if dom else None
+
     ent_obj = live_entities.get(uid)
     if ent_obj is not None:
         ent_obj.update_from_item(item)
+        if ent_obj.entity_id and ent_obj.entity_id != eid and not ent_reg.async_get(eid):
+            hass.states.async_remove(eid)
         return
 
-    eid = item["entity_id"]
+    if reg_eid:
+        if reg_eid != eid and not ent_reg.async_get(eid):
+            hass.states.async_remove(eid)
+        return
+
     st_val = str(item.get("state") or "off")
     attrs = dict(item.get("attributes") or {})
     attrs["friendly_name"] = item.get("name") or eid
@@ -1783,7 +1828,16 @@ async def execute_folded_external_command(
     """Drive bulk-imported Amazon Alexa GraphQL device, GSH device, or 3D bridge endpoint two-way!"""
     store = hass.data.setdefault(DOMAIN, {})
     folded_list: list[dict[str, Any]] = store.setdefault("_folded_devices", [])
-    item = next((d for d in folded_list if d.get("entity_id") == eid), None)
+    ent_reg = er.async_get(hass)
+    e_entry = ent_reg.async_get(eid)
+    item = next(
+        (
+            d for d in folded_list
+            if d.get("entity_id") == eid
+            or (e_entry is not None and d.get("unique_id") and d.get("unique_id") == e_entry.unique_id)
+        ),
+        None,
+    )
 
     attrs = dict((item.get("attributes") if item else None) or (cur_state.attributes if cur_state else {}) or {})
     eco = (item.get("ecosystem") if item else None) or attrs.get("external_ecosystem")
@@ -1868,7 +1922,14 @@ async def execute_folded_external_command(
         item["_last_mutation_ts"] = time.monotonic()
         mount_folded_entity_state(hass, item)
     else:
-        hass.states.async_set(eid, new_state, attrs)
+        _uid_fb = e_entry.unique_id if e_entry else None
+        _live_fb = (store.get("_folded_entity_objs") or {}).get(_uid_fb) if _uid_fb else None
+        if _live_fb is not None:
+            _live_fb._item["state"] = new_state
+            _live_fb._item["attributes"] = attrs
+            _live_fb.async_write_ha_state()
+        else:
+            hass.states.async_set(eid, new_state, attrs)
 
     # 1. Direct Plain-HA Amazon Alexa GraphQL Dispatch (Andy Gree AC, Dyson, Meross, Tuya, WiZ, TV!)
     alexa_ep = str((item.get("alexa_endpoint_id") if item else None) or attrs.get("alexa_endpoint_id") or "")
