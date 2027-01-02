@@ -4422,7 +4422,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             val = data["level"] if "level" in data else round((float(data["brightness"]) / 255.0) * 100.0, 1)
         elif "command" in data:
             cmd = str(data["command"]).lower()
-            if cmd in ("white_mode", "set_white"):
+            sc_raw = data.get("scene_id", data.get("scene"))
+            sc_id = int(sc_raw) if sc_raw is not None and str(sc_raw).isdigit() else 0
+            if cmd in ("scene", "scene_recall") and 1 <= sc_id <= 4:
+                act = f"scene_{sc_id}"
+                val = sc_id
+            elif cmd in ("save_scene", "scene_save") and 1 <= sc_id <= 4:
+                act = f"scene_{sc_id}_hold"
+                val = sc_id
+            elif cmd in ("white_mode", "set_white"):
                 act = "set_white"
             elif cmd == "night_mode":
                 act = "night_mode"
