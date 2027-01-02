@@ -453,6 +453,17 @@ class MilightPlumbingDoctorView(HomeAssistantView):
                 })
             if op == "sniff":
                 return self.json({"about": await hget("/about"), "last_seen": await hget("/api/remotes/last_seen")})
+            if op == "events":
+                try:
+                    since_id = max(0, int(body.get("since") or 0))
+                except Exception:
+                    since_id = 0
+                ev_res = await hget(f"/api/remotes/events?since={since_id}")
+                out_ev = ev_res if isinstance(ev_res, dict) else {"latest_event_id": 0, "events": []}
+                h_host = hub_url.replace("http://", "").replace("https://", "").rstrip("/")
+                out_ev["hub_url"] = hub_url
+                out_ev["hub_host"] = h_host
+                return self.json(out_ev)
             if op == "save_remote":
                 res = await hsend("/api/remotes", "POST", _stamp_ha_smart_payload(body.get("remote") or {}))
                 return self.json(res)
